@@ -1,6 +1,7 @@
 packages:
-  - "apps/**"
-  - "!apps/backend/.medusa/**"
+  - "apps/*"
+  - "!apps/**/.next/**"
+  - "!apps/**/.medusa/**"
 
 # pnpm 11+
 allowBuilds:

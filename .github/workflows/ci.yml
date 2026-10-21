@@ -22,6 +22,11 @@ jobs:
   validate:
     name: Lint, Typecheck & Build
     runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || 'pk_053f89104fab1f785b1caa6a851af037c90b685ea05f5ddf4eb1c27b846b23f2' }}
+      NEXT_PUBLIC_MEDUSA_BACKEND_URL: http://localhost:9000
+      NEXT_PUBLIC_BASE_URL: http://localhost:8000
+      NEXT_PUBLIC_DEFAULT_REGION: dk
 
     steps:
       - name: Checkout Code
@@ -52,10 +57,6 @@ jobs:
 
       - name: Build Storefront
         env:
-          NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: pk_053f89104fab1f785b1caa6a851af037c90b685ea05f5ddf4eb1c27b846b23f2
-          NEXT_PUBLIC_MEDUSA_BACKEND_URL: http://localhost:9000
-          NEXT_PUBLIC_BASE_URL: http://localhost:8000
-          NEXT_PUBLIC_DEFAULT_REGION: dk
           NODE_ENV: production
         run: pnpm --filter @dtc/storefront build
 
