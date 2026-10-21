@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+TARGET="${1:-dev}"
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+BACKUP_DIR="$PROJECT_ROOT/backups"
+TIMESTAMP="$(date +'%Y%m%d_%H%M%S')"
+
+mkdir -p "$BACKUP_DIR"
+
+if [ "$TARGET" = "dev" ]; then
+  CONTAINER="dtc-dev-postgres"
+  DB_USER="postgres"
+  DB_NAME="dtc_store_dev"
+  BACKUP_FILE="$BACKUP_DIR/dtc_dev_${TIMESTAMP}.sql.gz"
+
+  echo "==> Backing up local development database ($DB_NAME)..."
+  docker exec -t "$CONTAINER" pg_dump -U "$DB_USER" "$DB_NAME" | gzip > "$BACKUP_FILE"
+  echo "==> Backup created: $BACKUP_FILE ($(du -h "$BACKUP_FILE" | cut -f1))"
+
+elif [ "$TARGET" = "prod-remote" ]; then
+  REMOTE_HOST="root@100.108.164.107"
+  CONTAINER="dtc-prod-postgres"
+  DB_USER="postgres"
+  DB_NAME="dtc_store_prod"
+  BACKUP_FILE="$BACKUP_DIR/dtc_prod_${TIMESTAMP}.sql.gz"
+
+  echo "==> Backing up production database on Zhenghe ($DB_NAME via Tailscale)..."
+  ssh "$REMOTE_HOST" "docker exec -t $CONTAINER pg_dump -U $DB_USER $DB_NAME | gzip" > "$BACKUP_FILE"
+  echo "==> Backup created: $BACKUP_FILE ($(du -h "$BACKUP_FILE" | cut -f1))"
+
+else
+  echo "Usage: $0 [dev|prod-remote]"
+  exit 1
+fi

@@ -1,0 +1,92 @@
+# Infrastructure Architecture & Environment Inspection
+
+## 1. Executive Summary
+
+This document records the empirical environment discovery and infrastructure baseline performed for the DTC e-commerce platform. It details both the local development toolchain and the production VPS (`zhenghe`) hosting Coolify, Docker containers, and network ingress.
+
+---
+
+## 2. Local Development Environment
+
+| Component | Measured Version / Path | Status & Notes |
+| :--- | :--- | :--- |
+| **Operating System** | macOS (Darwin 24.6.0, Apple Silicon) | Verified |
+| **Node.js** | v26.5.0 (system) / v24.18.0 (Homebrew `node@24`) | Engine requirements `>=22.22.0` satisfied |
+| **pnpm** | 9.15.2 | Monorepo package manager active |
+| **Git** | 2.54.0 (Apple Git-157) | Initialized on `main` branch |
+| **Docker** | 29.6.1 (build 8900f1d330) | Running locally |
+| **Docker Compose** | 5.2.0 | Functional |
+| **Tailscale** | 1.80.3 (`/usr/local/bin/tailscale`) | Connected to Tailnet |
+| **Cloudflare CLI** | Wrangler 4.71.0 (`/opt/homebrew/bin/wrangler`) | `cloudflared` not installed; Wrangler present |
+
+### Local Port Management & Conflict Prevention
+- **Host Port 5432**: Occupied by a local PostgreSQL service (`PID 5938`).
+- **Host Port 6379**: Occupied by a local Redis service (`PID 5927`).
+- **Development Isolation**: The DTC local Docker Compose environment (`infra/docker-compose.dev.yml`) binds:
+  - PostgreSQL container to host port **5434** (`POSTGRES_PORT=5434`).
+  - Redis container to host port **6380** (`REDIS_PORT=6380`).
+  - Named volumes `dtc_dev_pg_data` and `dtc_dev_redis_data` prevent collisions with existing system data.
+
+---
+
+## 3. Remote VPS Inspection: `zhenghe`
+
+Connectivity was established read-only via Tailscale (`100.108.164.107` / `zhenghe-prod-vps`) over SSH using pre-configured public key authentication without modifying host configuration.
+
+### 3.1 Host Specification & Resource Headroom
+
+| Metric | Measured Value | Headroom Assessment |
+| :--- | :--- | :--- |
+| **Hostname** | `vps-2e9fe6b7` (`zhenghe-prod-vps`) | Stable |
+| **OS & Kernel** | Ubuntu 24.04.4 LTS (Noble Numbat), Linux 6.8.0-138-generic x86_64 | Supported production LTS |
+| **CPU** | 6 vCPUs (Intel Core Haswell 2.0GHz) | Low load (`0.58`, `0.79`, `0.87`). Plenty of capacity. |
+| **RAM Total** | 11.0 GiB | Total physical memory |
+| **RAM Used** | 6.2 GiB | Active across all existing services |
+| **RAM Available** | **5.2 GiB** | **Safe headroom for DTC stack (Medusa API ~300MB, Worker ~250MB, Next.js ~200MB, Postgres ~150MB, Redis ~50MB).** |
+| **Swap** | 4.0 GiB total (1.8 GiB free) | Active swap backing |
+| **Root Disk** | 96 GB (`/dev/sda1`) | 53 GB used (55%), **44 GB available**. Sufficient for containers and local caches. |
+| **Public IP** | `51.81.203.43` (IPv4) / `2604:2dc0:202:300::1e7e` (IPv6) | OVHcloud VPS |
+| **Tailscale IP** | `100.108.164.107` | Dedicated administrative access channel |
+
+### 3.2 Coolify Platform Configuration
+- **Version**: `ghcr.io/coollabsio/coolify:4.0.0-beta.472`
+- **Internal Stack**: Coolify Database (PostgreSQL 15), Coolify Redis (Redis 7), Coolify Realtime (`coollabsio/coolify-realtime:1.0.12`), Coolify Sentinel (`coollabsio/sentinel:1.0.2`).
+- **Coolify UI Access**:
+  - Bound internally to `100.108.164.107:8000` (Tailscale private channel).
+  - Also proxied internally via `coolify.easterlies.consulting`.
+- **Existing Coolify Projects (10 active)**:
+  - `My first project` (ID 1)
+  - `zhenghe-staging` (ID 2)
+  - `zhenghe-production` (ID 3)
+  - `gracestowel-staging` (ID 4)
+  - `gracestowel-production` (ID 5)
+  - `alfred-personal-services` (ID 6)
+  - `aviastination-staging` (ID 7)
+  - `aviastination-production` (ID 8)
+  - `triharder-staging` (ID 9)
+  - `triharder-production` (ID 10)
+
+### 3.3 Reverse Proxy & Ingress Layout
+1. **Public Edge Proxy (`coolify-proxy`)**:
+   - Container running Traefik v3.6.
+   - Listens on `0.0.0.0:80` and `0.0.0.0:443` (TCP and UDP/HTTP3).
+   - Manages Let's Encrypt certificates automatically via Traefik ACME (`/data/coolify/proxy/acme.json`).
+   - Routes incoming public traffic to containers attached to the shared Docker network `coolify` based on Docker labels (`traefik.http.routers.<name>.rule=Host(...)`).
+2. **Private Tailnet Proxy (`tailnet-proxy-caddy-1`)**:
+   - Running Caddy 2 on `100.108.164.107:9080` (HTTP) and `100.108.164.107:9443` (HTTPS).
+   - Serves internal management interfaces (`chat.easterlies.consulting`, `crm.easterlies.consulting`, `home.easterlies.consulting`, `coolify.easterlies.consulting`).
+3. **Mail Services (`stalwart`)**:
+   - Dedicated email server (`stalwartlabs/stalwart:v0.16`) binding ports `25`, `465`, `587`, `993`, `4190`, and `8081`.
+
+---
+
+## 4. Isolation & Safety Guarantees
+
+In accordance with strict operating rules:
+1. **Zero Impact on Existing Services**: No existing containers (`twenty`, `calcom`, `ghost`, `stalwart`, `invoiceninja`, `vaultwarden`, etc.) will be restarted, altered, or stopped.
+2. **Private Network Isolation**: The DTC e-commerce stack runs inside its own isolated Docker bridge network (`dtc-network`), only exposing the storefront and backend API HTTP ports to Traefik on the `coolify` network.
+3. **Internal Data Protection**: DTC PostgreSQL and Redis services do **not** publish ports to the public host interface or 0.0.0.0. They remain accessible only within internal container networks.
+4. **Volume Namespace**: Persistent data uses uniquely scoped named volumes:
+   - `dtc_prod_postgres_data`
+   - `dtc_prod_redis_data`
+   - `dtc_prod_medusa_uploads` (fallback when S3 is not active)

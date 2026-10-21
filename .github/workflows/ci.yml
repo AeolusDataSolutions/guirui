@@ -1,0 +1,66 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - staging
+      - "feature/**"
+  pull_request:
+    branches:
+      - main
+      - staging
+
+jobs:
+  validate:
+    name: Lint, Typecheck & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.2
+
+      - name: Setup Node.js LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "pnpm"
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Lint
+        run: pnpm lint
+
+      - name: Run Typecheck
+        run: pnpm typecheck
+
+      - name: Build Backend
+        run: pnpm --filter @dtc/backend build
+
+      - name: Build Storefront
+        env:
+          NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: pk_053f89104fab1f785b1caa6a851af037c90b685ea05f5ddf4eb1c27b846b23f2
+          NEXT_PUBLIC_MEDUSA_BACKEND_URL: http://localhost:9000
+          NEXT_PUBLIC_BASE_URL: http://localhost:8000
+          NEXT_PUBLIC_DEFAULT_REGION: dk
+          NODE_ENV: production
+        run: pnpm --filter @dtc/storefront build
+
+      - name: Validate Docker Compose Configuration
+        env:
+          POSTGRES_PASSWORD: test_password
+          JWT_SECRET: test_jwt_secret
+          COOKIE_SECRET: test_cookie_secret
+          STORE_CORS: http://localhost:8000
+          ADMIN_CORS: http://localhost:9000
+          AUTH_CORS: http://localhost:9000
+          NEXT_PUBLIC_MEDUSA_BACKEND_URL: http://localhost:9000
+          NEXT_PUBLIC_BASE_URL: http://localhost:8000
+          NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: pk_test_key
+        run: docker compose -f infra/docker-compose.prod.yml config --quiet

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+BACKUP_FILE="${1:-}"
+TARGET="${2:-dev}"
+
+if [ -z "$BACKUP_FILE" ] || [ ! -f "$BACKUP_FILE" ]; then
+  echo "Usage: $0 <path-to-backup.sql.gz> [dev|prod-remote]"
+  echo "Error: Backup file '$BACKUP_FILE' not found."
+  exit 1
+fi
+
+echo "=================================================="
+echo " CAUTION: Database Restore Operation"
+echo " File:   $BACKUP_FILE"
+echo " Target: $TARGET"
+echo "=================================================="
+read -p "Are you sure you want to restore? This will overwrite existing data. (y/N): " -r CONFIRM
+if [[ ! "$CONFIRM" =~ ^[Yy]$ ]]; then
+  echo "Restore aborted by user."
+  exit 0
+fi
+
+if [ "$TARGET" = "dev" ]; then
+  CONTAINER="dtc-dev-postgres"
+  DB_USER="postgres"
+  DB_NAME="dtc_store_dev"
+
+  echo "==> Restoring to local container $CONTAINER ($DB_NAME)..."
+  gunzip -c "$BACKUP_FILE" | docker exec -i "$CONTAINER" psql -U "$DB_USER" -d "$DB_NAME"
+  echo "==> Local restore completed successfully!"
+
+elif [ "$TARGET" = "prod-remote" ]; then
+  REMOTE_HOST="root@100.108.164.107"
+  CONTAINER="dtc-prod-postgres"
+  DB_USER="postgres"
+  DB_NAME="dtc_store_prod"
+
+  echo "==> Restoring to production container on Zhenghe..."
+  gunzip -c "$BACKUP_FILE" | ssh "$REMOTE_HOST" "docker exec -i $CONTAINER psql -U $DB_USER -d $DB_NAME"
+  echo "==> Remote production restore completed successfully!"
+
+else
+  echo "Invalid target '$TARGET'. Choose 'dev' or 'prod-remote'."
+  exit 1
+fi
