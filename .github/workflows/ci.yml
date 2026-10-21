@@ -90,7 +90,7 @@ jobs:
             exit 1
           fi
           echo "Triggering Coolify deployment for application $COOLIFY_APP_UUID..."
-          RESPONSE=$(curl -s -w "\n%{http_code}" -X GET "${COOLIFY_URL}/api/v1/deploy?uuid=${COOLIFY_APP_UUID}&force=false" \
+          RESPONSE=$(curl -s -S --max-time 30 --retry 3 --retry-delay 5 -w "\n%{http_code}" -X GET "${COOLIFY_URL}/api/v1/deploy?uuid=${COOLIFY_APP_UUID}&force=false" \
             -H "Authorization: Bearer ${COOLIFY_TOKEN}")
           HTTP_STATUS=$(echo "$RESPONSE" | tail -n1)
           BODY=$(echo "$RESPONSE" | sed '$d')

@@ -1,4 +1,9 @@
-const c = require("ansi-colors");
+const c = {
+  red: { bold: (s) => `\x1b[1;31m${s}\x1b[0m` },
+  yellow: (s) => `\x1b[33m${s}\x1b[0m`,
+  bold: (s) => `\x1b[1m${s}\x1b[0m`,
+  dim: (s) => `\x1b[2m${s}\x1b[0m`,
+};
 
 const requiredEnvs = [
   {
@@ -11,7 +16,6 @@ const requiredEnvs = [
 
 function checkEnvVariables() {
   const missingEnvs = requiredEnvs.filter(function (env) {
-    c;
     return !process.env[env.key];
   });
 

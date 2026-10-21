@@ -1,0 +1,8 @@
+node_modules
+.next
+.turbo
+dist
+.medusa
+.git
+.github
+*.log

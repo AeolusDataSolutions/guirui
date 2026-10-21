@@ -72,6 +72,7 @@ Connectivity was established read-only via Tailscale (`100.108.164.107` / `zheng
    - Listens on `0.0.0.0:80` and `0.0.0.0:443` (TCP and UDP/HTTP3).
    - Manages Let's Encrypt certificates automatically via Traefik ACME (`/data/coolify/proxy/acme.json`).
    - Routes incoming public traffic to containers attached to the shared Docker network `coolify` based on Docker labels (`traefik.http.routers.<name>.rule=Host(...)`).
+   - Dynamic router `/data/coolify/proxy/dynamic/coolify-deploy.yaml` routes `Host('backend.guiruimatcha.com') && PathPrefix('/api/v1/deploy')` with priority 2000 to internal `http://coolify:8080`, allowing GitHub Actions CI to trigger automated application deployments over public Cloudflare-proxied HTTPS with bearer token authentication without exposing Coolify UI or needing Tailscale on CI runners.
 2. **Private Tailnet Proxy (`tailnet-proxy-caddy-1`)**:
    - Running Caddy 2 on `100.108.164.107:9080` (HTTP) and `100.108.164.107:9443` (HTTPS).
    - Serves internal management interfaces (`chat.easterlies.consulting`, `crm.easterlies.consulting`, `home.easterlies.consulting`, `coolify.easterlies.consulting`).

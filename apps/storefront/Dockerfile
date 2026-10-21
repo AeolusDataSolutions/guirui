@@ -14,10 +14,10 @@ RUN pnpm install --frozen-lockfile
 
 # Builder stage
 FROM base AS builder
-COPY --from=dependencies /app/node_modules ./node_modules
-COPY --from=dependencies /app/apps/storefront/node_modules ./apps/storefront/node_modules
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json ./
 COPY apps/storefront ./apps/storefront
+COPY --from=dependencies /app/node_modules ./node_modules
+COPY --from=dependencies /app/apps/storefront/node_modules ./apps/storefront/node_modules
 
 WORKDIR /app/apps/storefront
 
