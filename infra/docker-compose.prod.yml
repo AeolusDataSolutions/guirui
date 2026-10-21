@@ -20,7 +20,9 @@ services:
           cpus: "1.0"
           memory: 768M
     networks:
-      - dtc-prod-net
+      dtc-prod-net:
+        aliases:
+          - dtc-postgres
 
   redis:
     image: redis:7-alpine
@@ -40,7 +42,9 @@ services:
           cpus: "0.5"
           memory: 256M
     networks:
-      - dtc-prod-net
+      dtc-prod-net:
+        aliases:
+          - dtc-redis
 
   migrator:
     build:
@@ -51,8 +55,8 @@ services:
     command: ["migrate"]
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-dtc_store_prod}?sslmode=disable
-      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@dtc-postgres:5432/${POSTGRES_DB:-dtc_store_prod}?sslmode=disable
+      REDIS_URL: redis://dtc-redis:6379
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
       COOKIE_SECRET: ${COOKIE_SECRET:?COOKIE_SECRET must be set}
       STORE_CORS: ${STORE_CORS:-https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com}
@@ -78,8 +82,8 @@ services:
       MEDUSA_WORKER_MODE: server
       PORT: 9000
       MEDUSA_BACKEND_URL: ${MEDUSA_BACKEND_URL:-https://backend.guiruimatcha.com}
-      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-dtc_store_prod}?sslmode=disable
-      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@dtc-postgres:5432/${POSTGRES_DB:-dtc_store_prod}?sslmode=disable
+      REDIS_URL: redis://dtc-redis:6379
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
       COOKIE_SECRET: ${COOKIE_SECRET:?COOKIE_SECRET must be set}
       STORE_CORS: ${STORE_CORS:-https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com}
@@ -138,8 +142,8 @@ services:
     environment:
       NODE_ENV: production
       MEDUSA_WORKER_MODE: worker
-      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-dtc_store_prod}?sslmode=disable
-      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@dtc-postgres:5432/${POSTGRES_DB:-dtc_store_prod}?sslmode=disable
+      REDIS_URL: redis://dtc-redis:6379
       JWT_SECRET: ${JWT_SECRET}
       COOKIE_SECRET: ${COOKIE_SECRET}
       STORE_CORS: ${STORE_CORS:-https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com}
@@ -193,7 +197,7 @@ services:
       backend:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      test: ["CMD", "curl", "-fL", "http://localhost:8000/"]
       interval: 15s
       timeout: 5s
       retries: 3
