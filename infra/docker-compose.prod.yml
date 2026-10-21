@@ -55,9 +55,9 @@ services:
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
       COOKIE_SECRET: ${COOKIE_SECRET:?COOKIE_SECRET must be set}
-      STORE_CORS: ${STORE_CORS}
-      ADMIN_CORS: ${ADMIN_CORS}
-      AUTH_CORS: ${AUTH_CORS}
+      STORE_CORS: ${STORE_CORS:-https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com}
+      ADMIN_CORS: ${ADMIN_CORS:-https://backend.guiruimatcha.com}
+      AUTH_CORS: ${AUTH_CORS:-https://backend.guiruimatcha.com,https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com}
     depends_on:
       postgres:
         condition: service_healthy
@@ -77,25 +77,27 @@ services:
       NODE_ENV: production
       MEDUSA_WORKER_MODE: server
       PORT: 9000
-      MEDUSA_BACKEND_URL: ${MEDUSA_BACKEND_URL:-http://backend:9000}
+      MEDUSA_BACKEND_URL: ${MEDUSA_BACKEND_URL:-https://backend.guiruimatcha.com}
       DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-dtc_store_prod}
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
       COOKIE_SECRET: ${COOKIE_SECRET:?COOKIE_SECRET must be set}
-      STORE_CORS: ${STORE_CORS}
-      ADMIN_CORS: ${ADMIN_CORS}
-      AUTH_CORS: ${AUTH_CORS}
+      STORE_CORS: ${STORE_CORS:-https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com}
+      ADMIN_CORS: ${ADMIN_CORS:-https://backend.guiruimatcha.com}
+      AUTH_CORS: ${AUTH_CORS:-https://backend.guiruimatcha.com,https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com}
       DISABLE_MEDUSA_ADMIN: ${DISABLE_MEDUSA_ADMIN:-false}
       # S3 / Cloudflare R2 object storage
-      S3_FILE_URL: ${S3_FILE_URL:-}
+      S3_FILE_URL: ${S3_FILE_URL:-https://media.guiruimatcha.com}
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
       S3_REGION: ${S3_REGION:-auto}
-      S3_BUCKET: ${S3_BUCKET:-}
-      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_BUCKET: ${S3_BUCKET:-guirui-media}
+      S3_ENDPOINT: ${S3_ENDPOINT:-https://61ecdebdf79feeed43b7e74f65bf1ae8.r2.cloudflarestorage.com}
       # Stripe Payment Provider (test mode initially)
       STRIPE_API_KEY: ${STRIPE_API_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      # Klaviyo Marketing / Email
+      KLAVIYO_API_KEY: ${KLAVIYO_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -116,7 +118,7 @@ services:
     labels:
       - "coolify.managed=true"
       - "traefik.enable=true"
-      - "traefik.http.routers.dtc-backend.rule=Host(`${MEDUSA_BACKEND_HOST:-backend.dtc-store.local}`)"
+      - "traefik.http.routers.dtc-backend.rule=Host(`${MEDUSA_BACKEND_HOST:-backend.guiruimatcha.com}`)"
       - "traefik.http.routers.dtc-backend.entrypoints=https"
       - "traefik.http.routers.dtc-backend.tls=true"
       - "traefik.http.routers.dtc-backend.tls.certresolver=letsencrypt"
@@ -139,17 +141,18 @@ services:
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET}
       COOKIE_SECRET: ${COOKIE_SECRET}
-      STORE_CORS: ${STORE_CORS}
-      ADMIN_CORS: ${ADMIN_CORS}
-      AUTH_CORS: ${AUTH_CORS}
-      S3_FILE_URL: ${S3_FILE_URL:-}
+      STORE_CORS: ${STORE_CORS:-https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com}
+      ADMIN_CORS: ${ADMIN_CORS:-https://backend.guiruimatcha.com}
+      AUTH_CORS: ${AUTH_CORS:-https://backend.guiruimatcha.com,https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com}
+      S3_FILE_URL: ${S3_FILE_URL:-https://media.guiruimatcha.com}
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
       S3_REGION: ${S3_REGION:-auto}
-      S3_BUCKET: ${S3_BUCKET:-}
-      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_BUCKET: ${S3_BUCKET:-guirui-media}
+      S3_ENDPOINT: ${S3_ENDPOINT:-https://61ecdebdf79feeed43b7e74f65bf1ae8.r2.cloudflarestorage.com}
       STRIPE_API_KEY: ${STRIPE_API_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      KLAVIYO_API_KEY: ${KLAVIYO_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -170,18 +173,19 @@ services:
       context: ..
       dockerfile: apps/storefront/Dockerfile
       args:
-        NEXT_PUBLIC_MEDUSA_BACKEND_URL: ${NEXT_PUBLIC_MEDUSA_BACKEND_URL}
-        NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_BASE_URL}
-        NEXT_PUBLIC_DEFAULT_REGION: ${NEXT_PUBLIC_DEFAULT_REGION:-dk}
+        NEXT_PUBLIC_MEDUSA_BACKEND_URL: ${NEXT_PUBLIC_MEDUSA_BACKEND_URL:-https://backend.guiruimatcha.com}
+        NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_BASE_URL:-https://guiruimatcha.com}
+        NEXT_PUBLIC_DEFAULT_REGION: ${NEXT_PUBLIC_DEFAULT_REGION:-us}
         NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY}
+        NEXT_PUBLIC_STRIPE_KEY: ${NEXT_PUBLIC_STRIPE_KEY:-}
     container_name: dtc-prod-storefront
     restart: unless-stopped
     environment:
       NODE_ENV: production
       PORT: 8000
-      NEXT_PUBLIC_MEDUSA_BACKEND_URL: ${NEXT_PUBLIC_MEDUSA_BACKEND_URL}
-      NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_BASE_URL}
-      NEXT_PUBLIC_DEFAULT_REGION: ${NEXT_PUBLIC_DEFAULT_REGION:-dk}
+      NEXT_PUBLIC_MEDUSA_BACKEND_URL: ${NEXT_PUBLIC_MEDUSA_BACKEND_URL:-https://backend.guiruimatcha.com}
+      NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_BASE_URL:-https://guiruimatcha.com}
+      NEXT_PUBLIC_DEFAULT_REGION: ${NEXT_PUBLIC_DEFAULT_REGION:-us}
       NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY}
       NEXT_PUBLIC_STRIPE_KEY: ${NEXT_PUBLIC_STRIPE_KEY:-}
     depends_on:
@@ -200,7 +204,7 @@ services:
     labels:
       - "coolify.managed=true"
       - "traefik.enable=true"
-      - "traefik.http.routers.dtc-storefront.rule=Host(`${STOREFRONT_HOST:-store.dtc-store.local}`)"
+      - "traefik.http.routers.dtc-storefront.rule=Host(`${STOREFRONT_HOST:-guiruimatcha.com}`) || Host(`${STOREFRONT_ALT_HOST:-www.guiruimatcha.com}`) || Host(`${STOREFRONT_SUB_HOST:-store.guiruimatcha.com}`)"
       - "traefik.http.routers.dtc-storefront.entrypoints=https"
       - "traefik.http.routers.dtc-storefront.tls=true"
       - "traefik.http.routers.dtc-storefront.tls.certresolver=letsencrypt"

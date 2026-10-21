@@ -90,3 +90,41 @@ In accordance with strict operating rules:
    - `dtc_prod_postgres_data`
    - `dtc_prod_redis_data`
    - `dtc_prod_medusa_uploads` (fallback when S3 is not active)
+
+---
+
+## 5. Domain, Edge & External Integrations
+
+### 5.1 Domain & Cloudflare DNS (`guiruimatcha.com`)
+- **Zone**: `guiruimatcha.com` (Zone ID `28443bd9f7f30893136817ba3214bf30`, Account ID `61ecdebdf79feeed43b7e74f65bf1ae8`).
+- **Nameservers**: `laura.ns.cloudflare.com`, `lloyd.ns.cloudflare.com`.
+- **DNS Records Configured**:
+  - `A guiruimatcha.com` -> `51.81.203.43` (Proxied: true, TTL: 1)
+  - `CNAME www.guiruimatcha.com` -> `guiruimatcha.com` (Proxied: true, TTL: 1)
+  - `CNAME store.guiruimatcha.com` -> `guiruimatcha.com` (Proxied: true, TTL: 1)
+  - `A backend.guiruimatcha.com` -> `51.81.203.43` (Proxied: true, TTL: 1)
+  - `CNAME media.guiruimatcha.com` -> `public.r2.dev` (Proxied: true, Managed R2 Custom Domain)
+- **SSL/TLS Mode**: Full (Strict) with Traefik Let's Encrypt certificates.
+
+### 5.2 Cloudflare R2 Object Storage
+- **Bucket Name**: `guirui-media`
+- **Storage Class**: Standard (Location: `WNAM`)
+- **Custom Domain**: `https://media.guiruimatcha.com`
+- **S3 API Endpoint**: `https://61ecdebdf79feeed43b7e74f65bf1ae8.r2.cloudflarestorage.com`
+- **Medusa v2 Integration**: Uses `@medusajs/file-s3` provider configured via `medusa-config.ts`.
+
+### 5.3 Stripe Payments
+- **Stripe Account**: Easterlies Sandbox (`acct_1UGDfOEi9X2qdbhC`)
+- **Mode**: Test Mode
+- **Webhook Endpoint**: `https://backend.guiruimatcha.com/hooks/payment/stripe_stripe`
+- **Webhook Events**:
+  - `payment_intent.succeeded`
+  - `payment_intent.amount_capturable_updated`
+  - `payment_intent.payment_failed`
+- **Webhook ID**: `we_1USxVfEi9X2qdbhCtPLUz6pY`
+
+### 5.4 Klaviyo Marketing & CRM
+- **Subscribers**:
+  - `order.placed` (`apps/backend/src/subscribers/klaviyo-order-placed.ts`): Automatically tracks placed orders and line items.
+  - `customer.created` (`apps/backend/src/subscribers/klaviyo-customer-created.ts`): Syncs customer profiles and tracks account creation.
+- **Configuration**: Activated automatically when `KLAVIYO_API_KEY` is provided; safely no-ops with zero runtime overhead when unset.

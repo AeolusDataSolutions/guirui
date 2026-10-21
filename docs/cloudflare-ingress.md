@@ -12,19 +12,20 @@ Therefore, the established architecture utilizes **Cloudflare DNS Proxy (Orange 
 
 ---
 
-## 2. DNS Record Setup
+## 2. DNS Record Setup (`guiruimatcha.com`)
 
-When the target domain (e.g. `yourbrand.com`) is designated, create the following DNS records in the Cloudflare Dashboard:
+The zone `guiruimatcha.com` (Zone ID `28443bd9f7f30893136817ba3214bf30`) is configured with the following active DNS records:
 
-| Type | Name | Content / Target | Proxy Status | TTL |
-| :--- | :--- | :--- | :--- | :--- |
-| **A** | `store` (or `@`) | `51.81.203.43` | Proxied (Orange Cloud) | Auto |
-| **AAAA**| `store` (or `@`) | `2604:2dc0:202:300::1e7e` | Proxied (Orange Cloud) | Auto |
-| **A** | `api` | `51.81.203.43` | Proxied (Orange Cloud) | Auto |
-| **AAAA**| `api` | `2604:2dc0:202:300::1e7e` | Proxied (Orange Cloud) | Auto |
+| Type | Name | Content / Target | Proxy Status | TTL | Purpose |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **A** | `guiruimatcha.com` (`@`) | `51.81.203.43` | Proxied (Orange Cloud) | Auto | Apex storefront domain |
+| **CNAME**| `www` | `guiruimatcha.com` | Proxied (Orange Cloud) | Auto | WWW storefront alias |
+| **CNAME**| `store` | `guiruimatcha.com` | Proxied (Orange Cloud) | Auto | Store subdomain alias |
+| **A** | `backend` | `51.81.203.43` | Proxied (Orange Cloud) | Auto | Medusa API server & Admin |
+| **CNAME**| `media` | `public.r2.dev` | Proxied (Orange Cloud) | Auto | Cloudflare R2 bucket (`guirui-media`) |
 
-> [!WARNING]
-> In accordance with operating rules, do not overwrite or replace existing DNS records on any active Cloudflare zone. Add only dedicated hostnames for the new DTC application.
+> [!NOTE]
+> All records are active and proxied through Cloudflare edge. Traefik on Zhenghe VPS handles TLS certificates automatically via Let's Encrypt, with Cloudflare set to **Full (Strict)** SSL.
 
 ---
 
