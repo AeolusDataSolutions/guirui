@@ -72,3 +72,32 @@ jobs:
           NEXT_PUBLIC_BASE_URL: http://localhost:8000
           NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: pk_test_key
         run: docker compose -f infra/docker-compose.prod.yml config --quiet
+
+  deploy:
+    name: Deploy to Coolify
+    needs: validate
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Coolify Deployment
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          COOLIFY_APP_UUID: ${{ secrets.COOLIFY_APP_UUID }}
+        run: |
+          if [ -z "$COOLIFY_URL" ] || [ -z "$COOLIFY_TOKEN" ] || [ -z "$COOLIFY_APP_UUID" ]; then
+            echo "::error::Coolify secrets (COOLIFY_URL, COOLIFY_TOKEN, COOLIFY_APP_UUID) are not configured."
+            exit 1
+          fi
+          echo "Triggering Coolify deployment for application $COOLIFY_APP_UUID..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" -X GET "${COOLIFY_URL}/api/v1/deploy?uuid=${COOLIFY_APP_UUID}&force=false" \
+            -H "Authorization: Bearer ${COOLIFY_TOKEN}")
+          HTTP_STATUS=$(echo "$RESPONSE" | tail -n1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "Coolify response ($HTTP_STATUS): $BODY"
+          if [ "$HTTP_STATUS" -ne 200 ]; then
+            echo "::error::Coolify deployment trigger failed with status $HTTP_STATUS"
+            exit 1
+          fi
+          echo "Deployment successfully queued in Coolify."
+

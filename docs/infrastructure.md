@@ -54,8 +54,8 @@ Connectivity was established read-only via Tailscale (`100.108.164.107` / `zheng
 - **Coolify UI Access**:
   - Bound internally to `100.108.164.107:8000` (Tailscale private channel).
   - Also proxied internally via `coolify.easterlies.consulting`.
-- **Existing Coolify Projects (10 active)**:
-  - `My first project` (ID 1)
+- **Active Coolify Projects**:
+  - `guiruimatcha-production` (UUID `pvih9cbfahjoloem1yi2aoy4`, App `b11dh9g87394wdi4mgccf52r`)
   - `zhenghe-staging` (ID 2)
   - `zhenghe-production` (ID 3)
   - `gracestowel-staging` (ID 4)

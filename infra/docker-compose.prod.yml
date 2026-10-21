@@ -44,7 +44,7 @@ services:
 
   migrator:
     build:
-      context: ..
+      context: .
       dockerfile: apps/backend/Dockerfile
     container_name: dtc-prod-migrator
     restart: "no"
@@ -68,7 +68,7 @@ services:
 
   backend:
     build:
-      context: ..
+      context: .
       dockerfile: apps/backend/Dockerfile
     container_name: dtc-prod-backend
     restart: unless-stopped
@@ -129,7 +129,7 @@ services:
 
   worker:
     build:
-      context: ..
+      context: .
       dockerfile: apps/backend/Dockerfile
     container_name: dtc-prod-worker
     restart: unless-stopped
@@ -170,7 +170,7 @@ services:
 
   storefront:
     build:
-      context: ..
+      context: .
       dockerfile: apps/storefront/Dockerfile
       args:
         NEXT_PUBLIC_MEDUSA_BACKEND_URL: ${NEXT_PUBLIC_MEDUSA_BACKEND_URL:-https://backend.guiruimatcha.com}
