@@ -123,7 +123,8 @@ services:
     labels:
       - "coolify.managed=true"
       - "traefik.enable=true"
-      - "traefik.http.routers.dtc-backend.rule=Host(`${MEDUSA_BACKEND_HOST:-backend.guiruimatcha.com}`)"
+      - "traefik.docker.network=coolify"
+      - "traefik.http.routers.dtc-backend.rule=Host(`backend.guiruimatcha.com`)"
       - "traefik.http.routers.dtc-backend.entrypoints=https"
       - "traefik.http.routers.dtc-backend.tls=true"
       - "traefik.http.routers.dtc-backend.tls.certresolver=letsencrypt"
@@ -181,17 +182,18 @@ services:
         NEXT_PUBLIC_MEDUSA_BACKEND_URL: ${NEXT_PUBLIC_MEDUSA_BACKEND_URL:-https://backend.guiruimatcha.com}
         NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_BASE_URL:-https://guiruimatcha.com}
         NEXT_PUBLIC_DEFAULT_REGION: ${NEXT_PUBLIC_DEFAULT_REGION:-us}
-        NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY}
+        NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY:-pk_c862e348dcd623c2b73fc08dd7e9f75df7f1f0f07b744c1c63862b6a05fcaaa2}
         NEXT_PUBLIC_STRIPE_KEY: ${NEXT_PUBLIC_STRIPE_KEY:-}
     container_name: dtc-prod-storefront
     restart: unless-stopped
     environment:
       NODE_ENV: production
       PORT: 8000
+      MEDUSA_INTERNAL_BACKEND_URL: http://backend:9000
       NEXT_PUBLIC_MEDUSA_BACKEND_URL: ${NEXT_PUBLIC_MEDUSA_BACKEND_URL:-https://backend.guiruimatcha.com}
       NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_BASE_URL:-https://guiruimatcha.com}
       NEXT_PUBLIC_DEFAULT_REGION: ${NEXT_PUBLIC_DEFAULT_REGION:-us}
-      NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY}
+      NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY:-pk_c862e348dcd623c2b73fc08dd7e9f75df7f1f0f07b744c1c63862b6a05fcaaa2}
       NEXT_PUBLIC_STRIPE_KEY: ${NEXT_PUBLIC_STRIPE_KEY:-}
     depends_on:
       backend:
@@ -200,8 +202,8 @@ services:
       test: ["CMD", "curl", "-fL", "http://localhost:8000/"]
       interval: 15s
       timeout: 5s
-      retries: 3
-      start_period: 30s
+      retries: 5
+      start_period: 60s
     deploy:
       resources:
         limits:
@@ -210,7 +212,8 @@ services:
     labels:
       - "coolify.managed=true"
       - "traefik.enable=true"
-      - "traefik.http.routers.dtc-storefront.rule=Host(`${STOREFRONT_HOST:-guiruimatcha.com}`) || Host(`${STOREFRONT_ALT_HOST:-www.guiruimatcha.com}`) || Host(`${STOREFRONT_SUB_HOST:-store.guiruimatcha.com}`)"
+      - "traefik.docker.network=coolify"
+      - "traefik.http.routers.dtc-storefront.rule=Host(`guiruimatcha.com`) || Host(`www.guiruimatcha.com`) || Host(`store.guiruimatcha.com`)"
       - "traefik.http.routers.dtc-storefront.entrypoints=https"
       - "traefik.http.routers.dtc-storefront.tls=true"
       - "traefik.http.routers.dtc-storefront.tls.certresolver=letsencrypt"
