@@ -23,7 +23,7 @@ if (process.env.REDIS_URL) {
   })
 }
 
-if (process.env.S3_BUCKET) {
+if (process.env.S3_BUCKET && process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY) {
   modules.push({
     resolve: "@medusajs/medusa/file",
     key: Modules.FILE,
