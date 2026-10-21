@@ -7,10 +7,11 @@ WORKDIR /app
 
 # Dependencies stage
 FROM base AS dependencies
+ENV NODE_ENV=development
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/storefront/package.json ./apps/storefront/package.json
 COPY apps/backend/package.json ./apps/backend/package.json
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile --prod=false
 
 # Builder stage
 FROM base AS builder
