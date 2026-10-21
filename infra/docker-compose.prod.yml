@@ -51,7 +51,7 @@ services:
     command: ["migrate"]
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-dtc_store_prod}
+      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-dtc_store_prod}?sslmode=disable
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
       COOKIE_SECRET: ${COOKIE_SECRET:?COOKIE_SECRET must be set}
@@ -78,7 +78,7 @@ services:
       MEDUSA_WORKER_MODE: server
       PORT: 9000
       MEDUSA_BACKEND_URL: ${MEDUSA_BACKEND_URL:-https://backend.guiruimatcha.com}
-      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-dtc_store_prod}
+      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-dtc_store_prod}?sslmode=disable
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
       COOKIE_SECRET: ${COOKIE_SECRET:?COOKIE_SECRET must be set}
@@ -137,7 +137,7 @@ services:
     environment:
       NODE_ENV: production
       MEDUSA_WORKER_MODE: worker
-      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-dtc_store_prod}
+      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-dtc_store_prod}?sslmode=disable
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET}
       COOKIE_SECRET: ${COOKIE_SECRET}

@@ -69,6 +69,9 @@ if (process.env.STRIPE_API_KEY) {
 module.exports = defineConfig({
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
+    databaseDriverOptions: process.env.DATABASE_URL?.includes("sslmode=require")
+      ? { connection: { ssl: { rejectUnauthorized: false } }, ssl: { rejectUnauthorized: false } }
+      : { ssl: false, connection: { ssl: false } },
     redisUrl: process.env.REDIS_URL,
     workerMode: (process.env.MEDUSA_WORKER_MODE as any) || "shared",
     http: {
