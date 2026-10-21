@@ -114,14 +114,14 @@ In accordance with strict operating rules:
 - **Medusa v2 Integration**: Uses `@medusajs/file-s3` provider configured via `medusa-config.ts`.
 
 ### 5.3 Stripe Payments
-- **Stripe Account**: Easterlies Sandbox (`acct_1UGDfOEi9X2qdbhC`)
+- **Stripe Account**: Guirui Matcha sandbox (`acct_1USwtyIU14oOngge`)
 - **Mode**: Test Mode
 - **Webhook Endpoint**: `https://backend.guiruimatcha.com/hooks/payment/stripe_stripe`
 - **Webhook Events**:
   - `payment_intent.succeeded`
   - `payment_intent.amount_capturable_updated`
   - `payment_intent.payment_failed`
-- **Webhook ID**: `we_1USxVfEi9X2qdbhCtPLUz6pY`
+- **Webhook ID**: `we_1USxsQIU14oOnggejCT8TZUV`
 
 ### 5.4 Klaviyo Marketing & CRM
 - **Subscribers**:
