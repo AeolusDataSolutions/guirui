@@ -41,7 +41,7 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/apps/backend/package.json ./apps/backend/
 COPY --from=builder /app/apps/backend/node_modules ./apps/backend/node_modules
 COPY --from=builder /app/apps/backend/.medusa ./apps/backend/.medusa
-COPY --from=builder /app/apps/backend/medusa-config.ts ./apps/backend/
+COPY --from=builder /app/apps/backend/medusa-config.* ./apps/backend/
 COPY --from=builder /app/apps/backend/tsconfig.json ./apps/backend/
 COPY --from=builder /app/apps/backend/src ./apps/backend/src
 
