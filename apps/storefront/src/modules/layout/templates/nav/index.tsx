@@ -32,8 +32,7 @@ export default async function Nav() {
               className="txt-compact-xlarge-plus hover:text-ui-fg-base uppercase tracking-widest font-semibold flex items-center gap-x-2"
               data-testid="nav-store-link"
             >
-              <span>GUIRUI</span>
-              <span className="text-xs font-normal tracking-normal text-ui-fg-subtle border-l border-ui-border-base pl-2">贵睿抹茶</span>
+              <span>GUIRUI MATCHA</span>
             </LocalizedClientLink>
           </div>
 

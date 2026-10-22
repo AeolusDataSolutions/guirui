@@ -8,9 +8,15 @@ export type Locale = {
   name: string
 }
 
+const DEFAULT_LOCALES: Locale[] = [
+  { code: "en-US", name: "English (US)" },
+  { code: "en-CA", name: "English (Canada)" },
+  { code: "fr-CA", name: "Français (Canada)" },
+]
+
 /**
  * Fetches available locales from the backend.
- * Returns null if the endpoint returns 404 (locales not configured).
+ * Falls back to US and Canada locales if the endpoint returns 404 or empty.
  */
 export const listLocales = async (): Promise<Locale[] | null> => {
   const next = {
@@ -23,6 +29,6 @@ export const listLocales = async (): Promise<Locale[] | null> => {
       next,
       cache: "force-cache",
     })
-    .then(({ locales }) => locales)
-    .catch(() => null)
+    .then(({ locales }) => (locales && locales.length > 0 ? locales : DEFAULT_LOCALES))
+    .catch(() => DEFAULT_LOCALES)
 }

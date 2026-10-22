@@ -4,11 +4,17 @@ import {
   createProductCategoriesWorkflow,
   createProductOptionsWorkflow,
   createProductsWorkflow,
+  createRegionsWorkflow,
+  createShippingOptionsWorkflow,
+  createTaxRegionsWorkflow,
   deleteProductsWorkflow,
+  deleteRegionsWorkflow,
+  updateStoresWorkflow,
 } from "@medusajs/medusa/core-flows"
 import {
   ContainerRegistrationKeys,
   MedusaError,
+  ModuleRegistrationName,
   ProductStatus,
 } from "@medusajs/framework/utils"
 import type { ExecArgs } from "@medusajs/framework/types"
@@ -16,8 +22,11 @@ import type { ExecArgs } from "@medusajs/framework/types"
 export default async function seedGuiruiMatcha({ container }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const fulfillmentModuleService = container.resolve(
+    ModuleRegistrationName.FULFILLMENT
+  )
 
-  logger.info("==> Starting Guirui Matcha catalog seeding...")
+  logger.info("==> Starting Guirui Matcha North American setup (USD & CAD)...")
 
   // 1. Fetch prerequisite entities
   const { data: salesChannels } = await query.graph({
@@ -30,7 +39,7 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
   })
   const { data: stockLocations } = await query.graph({
     entity: "stock_location",
-    fields: ["id"],
+    fields: ["id", "name"],
   })
   const { data: stores } = await query.graph({
     entity: "store",
@@ -40,27 +49,220 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
   const salesChannel = salesChannels[0]
   const shippingProfile = shippingProfiles[0]
   const stockLocation = stockLocations[0]
+  const store = stores[0]
 
-  if (!salesChannel || !shippingProfile || !stockLocation) {
+  if (!salesChannel || !shippingProfile || !stockLocation || !store) {
     throw new MedusaError(
       MedusaError.Types.NOT_FOUND,
-      "Required prerequisite (salesChannel, shippingProfile, stockLocation) missing."
+      "Required prerequisite (salesChannel, shippingProfile, stockLocation, store) missing."
     )
   }
 
-  // 2. Remove old demo clothing products if they exist
+  // 2. Configure Store Supported Currencies: USD (default: true) & CAD (default: false)
+  logger.info("Configuring store currencies: USD (default) and CAD...")
+  await updateStoresWorkflow(container).run({
+    input: {
+      selector: { id: store.id },
+      update: {
+        supported_currencies: [
+          { currency_code: "usd", is_default: true },
+          { currency_code: "cad", is_default: false },
+        ],
+      },
+    },
+  })
+
+  // 3. Configure North American Regions (US & Canada) and purge obsolete EUR regions
+  const { data: existingRegions } = await query.graph({
+    entity: "region",
+    fields: ["id", "name", "currency_code", "countries.iso_2"],
+  })
+
+  const obsoleteRegions = existingRegions.filter(
+    (r) => r.currency_code === "eur" || r.name === "Europe"
+  )
+  if (obsoleteRegions.length > 0) {
+    logger.info(`Deleting ${obsoleteRegions.length} obsolete EUR/Europe region(s)...`)
+    await deleteRegionsWorkflow(container).run({
+      input: { ids: obsoleteRegions.map((r) => r.id) },
+    })
+  }
+
+  const { data: refreshedRegions } = await query.graph({
+    entity: "region",
+    fields: ["id", "name", "currency_code", "countries.iso_2"],
+  })
+
+  const { data: paymentProviders } = await query.graph({
+    entity: "payment_provider",
+    fields: ["id"],
+  })
+  const availablePaymentProviders = paymentProviders.map((p) => p.id)
+  const regionPaymentProviders =
+    availablePaymentProviders.length > 0
+      ? availablePaymentProviders
+      : ["pp_system_default"]
+
+  const hasUsRegion = refreshedRegions.some((r) =>
+    r.countries?.some((c) => c?.iso_2 === "us")
+  )
+  const hasCaRegion = refreshedRegions.some((r) =>
+    r.countries?.some((c) => c?.iso_2 === "ca")
+  )
+
+  const newRegionsToCreate: any[] = []
+  if (!hasUsRegion) {
+    newRegionsToCreate.push({
+      name: "United States",
+      currency_code: "usd",
+      countries: ["us"],
+      payment_providers: regionPaymentProviders,
+    })
+  }
+  if (!hasCaRegion) {
+    newRegionsToCreate.push({
+      name: "Canada",
+      currency_code: "cad",
+      countries: ["ca"],
+      payment_providers: regionPaymentProviders,
+    })
+  }
+
+  if (newRegionsToCreate.length > 0) {
+    logger.info(`Creating ${newRegionsToCreate.length} North American region(s)...`)
+    await createRegionsWorkflow(container).run({
+      input: {
+        regions: newRegionsToCreate,
+      },
+    })
+  }
+
+  // 4. Configure Tax Regions for US and Canada
+  const { data: existingTaxRegions } = await query.graph({
+    entity: "tax_region",
+    fields: ["id", "country_code"],
+  })
+  const existingTaxCodes = new Set(existingTaxRegions.map((tr) => tr.country_code))
+  const missingTaxCodes = ["us", "ca"].filter((c) => !existingTaxCodes.has(c))
+  if (missingTaxCodes.length > 0) {
+    logger.info(`Creating tax regions for ${missingTaxCodes.join(", ")}...`)
+    await createTaxRegionsWorkflow(container).run({
+      input: missingTaxCodes.map((country_code) => ({
+        country_code,
+        provider_id: "tp_system",
+      })),
+    })
+  }
+
+  // 5. Ensure Fulfillment Service Zones and Shipping Options for US & CA
+  const { data: fulfillmentSets } = await query.graph({
+    entity: "fulfillment_set",
+    fields: [
+      "id",
+      "name",
+      "service_zones.id",
+      "service_zones.name",
+      "service_zones.geo_zones.country_code",
+    ],
+  })
+
+  let fulfillmentSet = fulfillmentSets[0]
+  if (fulfillmentSet) {
+    const existingGeoCountries = new Set(
+      fulfillmentSet.service_zones?.flatMap(
+        (sz: any) => sz.geo_zones?.map((gz: any) => gz.country_code) || []
+      ) || []
+    )
+
+    if (!existingGeoCountries.has("us") || !existingGeoCountries.has("ca")) {
+      logger.info("Adding North America service zone to fulfillment set...")
+      const createdZone = await fulfillmentModuleService.createServiceZones({
+        fulfillment_set_id: fulfillmentSet.id,
+        name: "North America (US & CA)",
+        geo_zones: [
+          { country_code: "us", type: "country" },
+          { country_code: "ca", type: "country" },
+        ],
+      })
+
+      // Create Standard and Express Shipping Options for North America
+      logger.info("Creating shipping options with USD and CAD pricing...")
+      await createShippingOptionsWorkflow(container).run({
+        input: [
+          {
+            name: "Standard Ground Delivery",
+            price_type: "flat",
+            provider_id: "manual_manual",
+            service_zone_id: createdZone.id,
+            shipping_profile_id: shippingProfile.id,
+            type: {
+              label: "Standard",
+              description: "Cold-chain conscious packaging. 3-5 business days.",
+              code: "standard",
+            },
+            prices: [
+              { currency_code: "usd", amount: 5 },
+              { currency_code: "cad", amount: 7 },
+            ],
+            rules: [
+              { attribute: "enabled_in_store", value: "true", operator: "eq" },
+              { attribute: "is_return", value: "false", operator: "eq" },
+            ],
+          },
+          {
+            name: "Express Priority Air",
+            price_type: "flat",
+            provider_id: "manual_manual",
+            service_zone_id: createdZone.id,
+            shipping_profile_id: shippingProfile.id,
+            type: {
+              label: "Express",
+              description: "Priority insulated cold-pack air courier. 1-2 business days.",
+              code: "express",
+            },
+            prices: [
+              { currency_code: "usd", amount: 15 },
+              { currency_code: "cad", amount: 20 },
+            ],
+            rules: [
+              { attribute: "enabled_in_store", value: "true", operator: "eq" },
+              { attribute: "is_return", value: "false", operator: "eq" },
+            ],
+          },
+        ],
+      })
+    }
+  }
+
+  // 6. Remove existing products to re-seed cleanly with USD & CAD prices and zero Chinese characters
   const { data: existingProducts } = await query.graph({
     entity: "product",
     fields: ["id", "handle"],
   })
 
-  const demoClothingHandles = ["t-shirt", "sweatshirt", "sweatpants", "shorts"]
+  const targetHandles = [
+    "01-mist-matcha",
+    "02-dew-matcha",
+    "03-grove-matcha",
+    "04-ridge-matcha",
+    "05-summit-matcha",
+    "qiancha-1-ceremonial-matcha",
+    "06-ember-hojicha",
+    "handcrafted-ceramic-chawan",
+    "bamboo-chasen-whisk-set",
+    "ceremonial-matcha-ritual-kit",
+    "t-shirt",
+    "sweatshirt",
+    "sweatpants",
+    "shorts",
+  ]
+
   const productsToDelete = existingProducts.filter((p) =>
-    demoClothingHandles.includes(p.handle)
+    targetHandles.includes(p.handle)
   )
 
   if (productsToDelete.length > 0) {
-    logger.info(`Deleting ${productsToDelete.length} obsolete demo clothing product(s)...`)
+    logger.info(`Deleting ${productsToDelete.length} product(s) to refresh with USD/CAD pricing...`)
     await deleteProductsWorkflow(container).run({
       input: {
         ids: productsToDelete.map((p) => p.id),
@@ -68,7 +270,7 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
     })
   }
 
-  // 3. Create or fetch Collections
+  // 7. Create or fetch Collections
   const targetCollections = [
     { title: "Matcha Samples (01–05 Discovery Series)", handle: "samples" },
     { title: "Ceremonial Grade Matcha", handle: "ceremonial" },
@@ -107,7 +309,7 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
   const hojichaCol = allCollections.find((c) => c.handle === "hojicha")
   const teawareCol = allCollections.find((c) => c.handle === "teaware")
 
-  // 4. Create or fetch Categories
+  // 8. Create or fetch Categories
   const targetCategories = [
     { name: "Matcha Samples", handle: "matcha-samples" },
     { name: "Ceremonial Matcha", handle: "ceremonial-matcha" },
@@ -147,7 +349,7 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
   const hojichaCat = allCategories.find((c) => c.handle === "hojicha")
   const teawareCat = allCategories.find((c) => c.handle === "accessories")
 
-  // 5. Shared Product Option: Packaging / Size
+  // 9. Shared Product Option: Packaging / Size
   const { data: existingOptions } = await query.graph({
     entity: "product_option",
     fields: ["id", "title"],
@@ -169,7 +371,7 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
     logger.info("Created Packaging product option.")
   }
 
-  // 6. Guirui Matcha Catalog Definitions
+  // 10. Guirui Matcha Catalog Definitions (USD & CAD, Clean English/French/Japanese terminology)
   const baseUrl = "https://guiruimatcha.com"
 
   const matchaProducts = [
@@ -187,8 +389,8 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
         { url: `${baseUrl}/images/products/01-mist-front.png` },
         { url: `${baseUrl}/images/products/matcha-shared-back.png` },
       ],
-      priceEur: 14,
       priceUsd: 15,
+      priceCad: 20,
       sku: "GUI-SAMPLE-01",
       optionValue: "20g Sample Pouch",
       metadata: {
@@ -196,7 +398,7 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
         french_name: "Brume",
         grade: "Ceremonial Grade A",
         harvest: "First Flush (Spring)",
-        cultivar: "Qiancha 1 (黔茶1号)",
+        cultivar: "Qiancha 1",
         origin: "Tongren, Guizhou, China",
         elevation: "1,000–1,200m",
         tasting_notes: "Spring meadow, delicate florals, sweet umami, zero astringency",
@@ -217,8 +419,8 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
         { url: `${baseUrl}/images/products/02-dew-front.png` },
         { url: `${baseUrl}/images/products/matcha-shared-back.png` },
       ],
-      priceEur: 16,
       priceUsd: 18,
+      priceCad: 24,
       sku: "GUI-SAMPLE-02",
       optionValue: "20g Sample Pouch",
       metadata: {
@@ -247,8 +449,8 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
         { url: `${baseUrl}/images/products/03-grove-front.png` },
         { url: `${baseUrl}/images/products/matcha-shared-back.png` },
       ],
-      priceEur: 14,
       priceUsd: 15,
+      priceCad: 20,
       sku: "GUI-SAMPLE-03",
       optionValue: "20g Sample Pouch",
       metadata: {
@@ -277,8 +479,8 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
         { url: `${baseUrl}/images/products/04-ridge-front.png` },
         { url: `${baseUrl}/images/products/matcha-shared-back.png` },
       ],
-      priceEur: 12,
       priceUsd: 14,
+      priceCad: 19,
       sku: "GUI-SAMPLE-04",
       optionValue: "20g Sample Pouch",
       metadata: {
@@ -306,8 +508,8 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
         { url: `${baseUrl}/images/products/05-summit-front.png` },
         { url: `${baseUrl}/images/products/matcha-shared-back.png` },
       ],
-      priceEur: 22,
       priceUsd: 24,
+      priceCad: 32,
       sku: "GUI-SAMPLE-05",
       optionValue: "20g Sample Pouch",
       metadata: {
@@ -325,7 +527,7 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
     {
       title: "Qiancha No. 1 Ceremonial Reserve Matcha (30g Tin)",
       handle: "qiancha-1-ceremonial-matcha",
-      subtitle: "黔茶1号 · High Mountain Ceremonial Grade A · 30g Sealed Tin",
+      subtitle: "Single-Cultivar Qiancha 1 · High Mountain Ceremonial Grade A · 30g Sealed Tin",
       description:
         "The flagship ceremonial matcha of Guirui Agricultural Estate. Shaded for 25 days in the pristine UNESCO biosphere of Mount Fanjingshan. Nitrogen-sealed in an airtight tin to protect vibrant chlorophyll and volatile aromatic esters. Hand-stone milled to perfection.",
       weight: 30,
@@ -336,13 +538,13 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
         { url: `${baseUrl}/images/products/qiancha-ceremonial-tin.webp` },
         { url: `${baseUrl}/images/products/matcha-shared-back.png` },
       ],
-      priceEur: 28,
       priceUsd: 32,
+      priceCad: 44,
       sku: "GUI-TIN-30G",
       optionValue: "30g Sealed Tin",
       metadata: {
         grade: "Ceremonial Grade A",
-        cultivar: "Qiancha 1 (黔茶1号)",
+        cultivar: "Qiancha 1",
         origin: "Fanjingshan UNESCO Biosphere, Guizhou, China",
         packaging: "Gold-lined airtight metal tin with pull-tab seal",
         net_wt: "30g (1.06 oz)",
@@ -353,7 +555,7 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
       handle: "06-ember-hojicha",
       subtitle: "Sample 06 · High-Fire Roasted · Low Caffeine Hojicha",
       description:
-        "Single-ingredient roasted green tea powder (焙茶粉). Slow-roasted at high temperature over porcelain cylinders to produce a nutty, caramel, and smoky aroma with low caffeine. Perfect for afternoon hojicha lattes, gelato, and artisanal baking.",
+        "Single-ingredient roasted green tea powder (Hojicha). Slow-roasted at high temperature over porcelain cylinders to produce a nutty, caramel, and smoky aroma with low caffeine. Perfect for afternoon hojicha lattes, gelato, and artisanal baking.",
       weight: 20,
       collection_id: hojichaCol?.id,
       category_ids: [hojichaCat?.id].filter(Boolean) as string[],
@@ -362,8 +564,8 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
         { url: `${baseUrl}/images/products/06-ember-front.png` },
         { url: `${baseUrl}/images/products/matcha-shared-back.png` },
       ],
-      priceEur: 12,
       priceUsd: 14,
+      priceCad: 19,
       sku: "GUI-SAMPLE-06-HOJI",
       optionValue: "20g Sample Pouch",
       metadata: {
@@ -388,8 +590,8 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
       category_ids: [teawareCat?.id].filter(Boolean) as string[],
       thumbnail: `${baseUrl}/images/products/ceramic-chawan.webp`,
       images: [{ url: `${baseUrl}/images/products/ceramic-chawan.webp` }],
-      priceEur: 34,
       priceUsd: 38,
+      priceCad: 52,
       sku: "GUI-TEAW-CHAWAN",
       optionValue: "Standard Set",
       metadata: {
@@ -405,14 +607,14 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
       handle: "bamboo-chasen-whisk-set",
       subtitle: "100-Prong Golden Bamboo Whisk + Carved Scoop",
       description:
-        "Hand-split 100-prong golden bamboo whisk (Chasen / 茶筅) paired with a traditional curved bamboo scoop (Chashaku / 茶杓). Flexible, fine tines produce a velvety, lump-free crema in seconds.",
+        "Hand-split 100-prong golden bamboo whisk (Chasen) paired with a traditional curved bamboo scoop (Chashaku). Flexible, fine tines produce a velvety, lump-free crema in seconds.",
       weight: 80,
       collection_id: teawareCol?.id,
       category_ids: [teawareCat?.id].filter(Boolean) as string[],
       thumbnail: `${baseUrl}/images/products/bamboo-chasen.webp`,
       images: [{ url: `${baseUrl}/images/products/bamboo-chasen.webp` }],
-      priceEur: 22,
       priceUsd: 25,
+      priceCad: 34,
       sku: "GUI-TEAW-CHASEN",
       optionValue: "Standard Set",
       metadata: {
@@ -438,8 +640,8 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
         { url: `${baseUrl}/images/products/ceramic-chawan.webp` },
         { url: `${baseUrl}/images/products/bamboo-chasen.webp` },
       ],
-      priceEur: 68,
       priceUsd: 75,
+      priceCad: 102,
       sku: "GUI-KIT-RITUAL",
       optionValue: "Standard Set",
       metadata: {
@@ -449,61 +651,49 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
     },
   ]
 
-  // 7. Upsert Products
-  const { data: currentProducts } = await query.graph({
-    entity: "product",
-    fields: ["id", "handle"],
-  })
+  // 11. Create Products with USD & CAD Prices
+  logger.info(`Creating ${matchaProducts.length} Guirui Matcha & Teaware products with USD/CAD pricing...`)
 
-  const currentHandles = new Set(currentProducts.map((p) => p.handle))
-  const newProducts = matchaProducts.filter((p) => !currentHandles.has(p.handle))
-
-  if (newProducts.length > 0) {
-    logger.info(`Creating ${newProducts.length} Guirui Matcha & Teaware product(s)...`)
-
-    for (const prod of newProducts) {
-      await createProductsWorkflow(container).run({
-        input: {
-          products: [
-            {
-              title: prod.title,
-              handle: prod.handle,
-              subtitle: prod.subtitle,
-              description: prod.description,
-              status: ProductStatus.PUBLISHED,
-              thumbnail: prod.thumbnail,
-              images: prod.images,
-              weight: prod.weight,
-              shipping_profile_id: shippingProfile.id,
-              collection_id: prod.collection_id,
-              category_ids: prod.category_ids,
-              sales_channels: [{ id: salesChannel.id }],
-              metadata: prod.metadata,
-              options: [{ id: packagingOption!.id }],
-              variants: [
-                {
-                  title: prod.optionValue,
-                  sku: prod.sku,
-                  options: {
-                    Packaging: prod.optionValue,
-                  },
-                  prices: [
-                    { amount: prod.priceEur, currency_code: "eur" },
-                    { amount: prod.priceUsd, currency_code: "usd" },
-                  ],
+  for (const prod of matchaProducts) {
+    await createProductsWorkflow(container).run({
+      input: {
+        products: [
+          {
+            title: prod.title,
+            handle: prod.handle,
+            subtitle: prod.subtitle,
+            description: prod.description,
+            status: ProductStatus.PUBLISHED,
+            thumbnail: prod.thumbnail,
+            images: prod.images,
+            weight: prod.weight,
+            shipping_profile_id: shippingProfile.id,
+            collection_id: prod.collection_id,
+            category_ids: prod.category_ids,
+            sales_channels: [{ id: salesChannel.id }],
+            metadata: prod.metadata,
+            options: [{ id: packagingOption!.id }],
+            variants: [
+              {
+                title: prod.optionValue,
+                sku: prod.sku,
+                options: {
+                  Packaging: prod.optionValue,
                 },
-              ],
-            },
-          ],
-        },
-      })
-      logger.info(`✓ Created product: ${prod.title}`)
-    }
-  } else {
-    logger.info("All Guirui Matcha products already exist.")
+                prices: [
+                  { amount: prod.priceUsd, currency_code: "usd" },
+                  { amount: prod.priceCad, currency_code: "cad" },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    })
+    logger.info(`✓ Created product: ${prod.title} ($${prod.priceUsd} USD / $${prod.priceCad} CAD)`)
   }
 
-  // 8. Re-index inventory levels
+  // 12. Re-index inventory levels
   const { data: allInventoryItems } = await query.graph({
     entity: "inventory_item",
     fields: ["id"],
@@ -531,5 +721,5 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
     })
   }
 
-  logger.info("==> Successfully seeded Guirui Matcha & Teaware catalog!")
+  logger.info("==> Successfully completed Guirui Matcha North American setup!")
 }

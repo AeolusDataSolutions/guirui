@@ -21,7 +21,6 @@ export default async function Footer() {
               className="txt-compact-xlarge-plus text-ui-fg-base hover:text-emerald-700 uppercase tracking-widest font-semibold flex items-center gap-x-2"
             >
               <span>GUIRUI MATCHA</span>
-              <span className="text-xs font-normal tracking-normal text-ui-fg-subtle border-l border-ui-border-base pl-2">贵睿抹茶</span>
             </LocalizedClientLink>
             <Text className="txt-small text-ui-fg-subtle leading-relaxed">
               Single-origin ceremonial matcha & high-mountain rare teas. Shaded 25 days and slow stone-milled in the UNESCO Biosphere Reserve of Mount Fanjingshan (1,000–1,200m), Guizhou.
@@ -153,7 +152,7 @@ export default async function Footer() {
         </div>
         <div className="flex w-full mb-16 justify-between text-ui-fg-muted">
           <Text className="txt-compact-small">
-            © {new Date().getFullYear()} Guirui Agricultural Development Co., Ltd. (贵州贵睿农业). All rights reserved.
+            © {new Date().getFullYear()} Guirui Agricultural Development Co., Ltd. All rights reserved.
           </Text>
           <MedusaCTA />
         </div>

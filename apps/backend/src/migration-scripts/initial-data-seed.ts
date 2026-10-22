@@ -36,7 +36,7 @@ export default async function initial_data_seed({
     ModuleRegistrationName.FULFILLMENT
   );
 
-  const countries = ["gb", "de", "dk", "se", "fr", "es", "it"];
+  const countries = ["us", "ca"];
 
   logger.info("Seeding store data...");
   const {
@@ -79,14 +79,14 @@ export default async function initial_data_seed({
     input: {
       stores: [
         {
-          name: "Default Store",
+          name: "Guirui Matcha Store",
           supported_currencies: [
             {
-              currency_code: "eur",
+              currency_code: "usd",
               is_default: true,
             },
             {
-              currency_code: "usd",
+              currency_code: "cad",
               is_default: false,
             },
           ],
@@ -96,20 +96,31 @@ export default async function initial_data_seed({
     },
   });
 
+  const { data: paymentProviders } = await query.graph({
+    entity: "payment_provider",
+    fields: ["id"],
+  });
+  const availablePaymentProviders = paymentProviders.map((p) => p.id);
+  const regionPaymentProviders =
+    availablePaymentProviders.length > 0
+      ? availablePaymentProviders
+      : ["pp_system_default"];
+
   logger.info("Seeding region data...");
   const { result: regionResult } = await createRegionsWorkflow(container).run({
     input: {
       regions: [
         {
-          name: "Europe",
-          currency_code: "eur",
-          countries,
-          payment_providers: [
-            "pp_system_default",
-            "pp_stripe_stripe",
-            "pp_stripe-ideal_stripe",
-            "pp_stripe-bancontact_stripe",
-          ],
+          name: "United States",
+          currency_code: "usd",
+          countries: ["us"],
+          payment_providers: regionPaymentProviders,
+        },
+        {
+          name: "Canada",
+          currency_code: "cad",
+          countries: ["ca"],
+          payment_providers: regionPaymentProviders,
         },
       ],
     },
@@ -133,10 +144,10 @@ export default async function initial_data_seed({
     input: {
       locations: [
         {
-          name: "European Warehouse",
+          name: "North America Warehouse",
           address: {
-            city: "Copenhagen",
-            country_code: "DK",
+            city: "New York",
+            country_code: "US",
             address_1: "",
           },
         },
@@ -163,38 +174,18 @@ export default async function initial_data_seed({
   const shippingProfile = shippingProfileResult[0];
 
   const fulfillmentSet = await fulfillmentModuleService.createFulfillmentSets({
-    name: "European Warehouse delivery",
+    name: "North America Warehouse delivery",
     type: "shipping",
     service_zones: [
       {
-        name: "Europe",
+        name: "North America",
         geo_zones: [
           {
-            country_code: "gb",
+            country_code: "us",
             type: "country",
           },
           {
-            country_code: "de",
-            type: "country",
-          },
-          {
-            country_code: "dk",
-            type: "country",
-          },
-          {
-            country_code: "se",
-            type: "country",
-          },
-          {
-            country_code: "fr",
-            type: "country",
-          },
-          {
-            country_code: "es",
-            type: "country",
-          },
-          {
-            country_code: "it",
+            country_code: "ca",
             type: "country",
           },
         ],
@@ -214,28 +205,24 @@ export default async function initial_data_seed({
   await createShippingOptionsWorkflow(container).run({
     input: [
       {
-        name: "Standard Shipping",
+        name: "Standard Ground Shipping",
         price_type: "flat",
         provider_id: "manual_manual",
         service_zone_id: fulfillmentSet.service_zones[0].id,
         shipping_profile_id: shippingProfile.id,
         type: {
           label: "Standard",
-          description: "Ship in 2-3 days.",
+          description: "Ship in 3-5 business days.",
           code: "standard",
         },
         prices: [
           {
             currency_code: "usd",
-            amount: 10,
+            amount: 5,
           },
           {
-            currency_code: "eur",
-            amount: 10,
-          },
-          {
-            region_id: region.id,
-            amount: 10,
+            currency_code: "cad",
+            amount: 7,
           },
         ],
         rules: [
@@ -252,28 +239,24 @@ export default async function initial_data_seed({
         ],
       },
       {
-        name: "Express Shipping",
+        name: "Express Priority Air",
         price_type: "flat",
         provider_id: "manual_manual",
         service_zone_id: fulfillmentSet.service_zones[0].id,
         shipping_profile_id: shippingProfile.id,
         type: {
           label: "Express",
-          description: "Ship in 24 hours.",
+          description: "Ship in 1-2 business days.",
           code: "express",
         },
         prices: [
           {
             currency_code: "usd",
-            amount: 10,
+            amount: 15,
           },
           {
-            currency_code: "eur",
-            amount: 10,
-          },
-          {
-            region_id: region.id,
-            amount: 10,
+            currency_code: "cad",
+            amount: 20,
           },
         ],
         rules: [
@@ -390,7 +373,7 @@ export default async function initial_data_seed({
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "cad",
                 },
                 {
                   amount: 15,
@@ -408,7 +391,7 @@ export default async function initial_data_seed({
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "cad",
                 },
                 {
                   amount: 15,
@@ -426,7 +409,7 @@ export default async function initial_data_seed({
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "cad",
                 },
                 {
                   amount: 15,
@@ -444,7 +427,7 @@ export default async function initial_data_seed({
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "cad",
                 },
                 {
                   amount: 15,
@@ -462,7 +445,7 @@ export default async function initial_data_seed({
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "cad",
                 },
                 {
                   amount: 15,
@@ -480,7 +463,7 @@ export default async function initial_data_seed({
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "cad",
                 },
                 {
                   amount: 15,
@@ -498,7 +481,7 @@ export default async function initial_data_seed({
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "cad",
                 },
                 {
                   amount: 15,
@@ -516,7 +499,7 @@ export default async function initial_data_seed({
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "cad",
                 },
                 {
                   amount: 15,
@@ -561,7 +544,7 @@ export default async function initial_data_seed({
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "cad",
                 },
                 {
                   amount: 15,
@@ -578,7 +561,7 @@ export default async function initial_data_seed({
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "cad",
                 },
                 {
                   amount: 15,
@@ -595,7 +578,7 @@ export default async function initial_data_seed({
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "cad",
                 },
                 {
                   amount: 15,
@@ -612,7 +595,7 @@ export default async function initial_data_seed({
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "cad",
                 },
                 {
                   amount: 15,
@@ -657,7 +640,7 @@ export default async function initial_data_seed({
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "cad",
                 },
                 {
                   amount: 15,
@@ -674,7 +657,7 @@ export default async function initial_data_seed({
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "cad",
                 },
                 {
                   amount: 15,
@@ -691,7 +674,7 @@ export default async function initial_data_seed({
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "cad",
                 },
                 {
                   amount: 15,
@@ -708,7 +691,7 @@ export default async function initial_data_seed({
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "cad",
                 },
                 {
                   amount: 15,
@@ -753,7 +736,7 @@ export default async function initial_data_seed({
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "cad",
                 },
                 {
                   amount: 15,
@@ -770,7 +753,7 @@ export default async function initial_data_seed({
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "cad",
                 },
                 {
                   amount: 15,
@@ -787,7 +770,7 @@ export default async function initial_data_seed({
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "cad",
                 },
                 {
                   amount: 15,
@@ -804,7 +787,7 @@ export default async function initial_data_seed({
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "cad",
                 },
                 {
                   amount: 15,

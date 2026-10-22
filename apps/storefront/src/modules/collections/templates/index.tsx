@@ -43,7 +43,7 @@ export default function CollectionTemplate({
       badge: "Artisanal Roasted · Low Caffeine",
       subtitle: "Slow Porcelain-Roasted Green Tea Powder",
       description:
-        "Single-ingredient roasted green tea powder (焙茶粉). Slow-roasted at high temperature over porcelain cylinders to produce a nutty, caramel, and woodsmoke aroma.",
+        "Single-ingredient roasted green tea powder. Slow-roasted at high temperature over porcelain cylinders to produce a nutty, caramel, and woodsmoke aroma.",
     },
     teaware: {
       badge: "Mindful Ritual · Handcrafted",
