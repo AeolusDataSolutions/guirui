@@ -29,10 +29,11 @@ export default async function Nav() {
           <div className="flex items-center h-full">
             <LocalizedClientLink
               href="/"
-              className="txt-compact-xlarge-plus hover:text-ui-fg-base uppercase"
+              className="txt-compact-xlarge-plus hover:text-ui-fg-base uppercase tracking-widest font-semibold flex items-center gap-x-2"
               data-testid="nav-store-link"
             >
-              Medusa Store
+              <span>GUIRUI</span>
+              <span className="text-xs font-normal tracking-normal text-ui-fg-subtle border-l border-ui-border-base pl-2">贵睿抹茶</span>
             </LocalizedClientLink>
           </div>
 

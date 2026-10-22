@@ -26,8 +26,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   }
 
   const metadata = {
-    title: `${collection.title} | Medusa Store`,
-    description: `${collection.title} collection`,
+    title: `${collection.title} | Guirui Matcha`,
+    description: `Explore the ${collection.title} from Guirui Agricultural Estate in Mount Fanjingshan.`,
   } as Metadata
 
   return metadata

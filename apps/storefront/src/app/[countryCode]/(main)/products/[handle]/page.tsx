@@ -46,11 +46,11 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   }
 
   return {
-    title: `${product.title} | Medusa Store`,
-    description: `${product.title}`,
+    title: `${product.title} | Guirui Matcha`,
+    description: product.description || `${product.title} - High-mountain artisanal tea from Guirui.`,
     openGraph: {
-      title: `${product.title} | Medusa Store`,
-      description: `${product.title}`,
+      title: `${product.title} | Guirui Matcha`,
+      description: product.description || `${product.title} - High-mountain artisanal tea from Guirui.`,
       images: product.thumbnail ? [product.thumbnail] : [],
     },
   }

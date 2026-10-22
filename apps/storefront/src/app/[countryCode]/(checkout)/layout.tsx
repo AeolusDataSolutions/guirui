@@ -26,10 +26,10 @@ export default function CheckoutLayout({
           </LocalizedClientLink>
           <LocalizedClientLink
             href="/"
-            className="txt-compact-xlarge-plus text-ui-fg-subtle hover:text-ui-fg-base uppercase"
+            className="txt-compact-xlarge-plus text-ui-fg-subtle hover:text-ui-fg-base uppercase tracking-widest font-semibold"
             data-testid="store-link"
           >
-            Medusa Store
+            GUIRUI MATCHA
           </LocalizedClientLink>
           <div className="flex-1 basis-0" />
         </nav>

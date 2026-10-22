@@ -14,7 +14,11 @@ import { Locale } from "@lib/data/locales"
 
 const SideMenuItems = {
   Home: "/",
-  Store: "/store",
+  "All Products": "/store",
+  "01–05 Discovery Flight": "/collections/samples",
+  "Ceremonial Reserve": "/collections/ceremonial",
+  "Roasted Hojicha": "/collections/hojicha",
+  "Teaware & Ritual Kit": "/collections/teaware",
   Account: "/account",
   Cart: "/cart",
 }
@@ -127,8 +131,7 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
                         />
                       </div>
                       <Text className="flex justify-between txt-compact-small">
-                        © {new Date().getFullYear()} Medusa Store. All rights
-                        reserved.
+                        © {new Date().getFullYear()} Guirui Agricultural Development Co., Ltd.
                       </Text>
                     </div>
                   </div>

@@ -22,6 +22,7 @@ import {
   linkSalesChannelsToApiKeyWorkflow,
   linkSalesChannelsToStockLocationWorkflow,
 } from "@medusajs/medusa/core-flows";
+import seedGuiruiMatcha from "../scripts/seed-guirui-matcha";
 
 export default async function initial_data_seed({
   container,
@@ -841,4 +842,6 @@ export default async function initial_data_seed({
   });
 
   logger.info("Finished seeding inventory levels data.");
+  logger.info("Invoking Guirui Matcha catalog seed...");
+  await seedGuiruiMatcha({ container } as any);
 }

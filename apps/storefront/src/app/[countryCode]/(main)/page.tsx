@@ -6,9 +6,9 @@ import { listCollections } from "@lib/data/collections"
 import { getRegion } from "@lib/data/regions"
 
 export const metadata: Metadata = {
-  title: "Medusa Next.js Starter Template",
+  title: "GUIRUI MATCHA | Single-Origin Ceremonial Matcha & Rare Teas",
   description:
-    "A performant frontend ecommerce starter template with Next.js 15 and Medusa.",
+    "Single-origin ceremonial matcha and high-mountain teas cultivated in the UNESCO Biosphere Reserve of Mount Fanjingshan, Guizhou. 100% stone-milled first harvest tea.",
 }
 
 export default async function Home(props: {

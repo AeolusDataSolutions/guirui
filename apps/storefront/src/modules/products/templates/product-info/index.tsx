@@ -26,6 +26,12 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
           {product.title}
         </Heading>
 
+        {product.subtitle && (
+          <Text className="text-sm font-medium text-emerald-800 -mt-2">
+            {product.subtitle}
+          </Text>
+        )}
+
         <Text
           className="text-medium text-ui-fg-subtle whitespace-pre-line"
           data-testid="product-description"
