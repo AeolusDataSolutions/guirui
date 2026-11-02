@@ -1,0 +1,59 @@
+/**
+ * Brand facts and claims in one place, so copy stays consistent and the
+ * organic claim can only appear when the certificate exists.
+ *
+ * See docs/brand-claims.md before adding any new claim.
+ */
+
+/**
+ * Organic switch. Keep false until the USDA NOP / Canada COR certificate is
+ * issued: in the US and Canada only certified operations may label or
+ * represent products as organic. Flipping it needs a rebuild because these
+ * are NEXT_PUBLIC_ variables.
+ */
+export const organic = {
+  certified: process.env.NEXT_PUBLIC_ORGANIC_CERTIFIED === "true",
+  certifier: process.env.NEXT_PUBLIC_ORGANIC_CERTIFIER || "",
+  certificateId: process.env.NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID || "",
+}
+
+export const brand = {
+  name: "Guirui Matcha",
+  wordmark: "GUIRUI",
+  domain: "guiruimatcha.com",
+  email: "hello@guiruimatcha.com",
+  wholesaleEmail: "cafes@guiruimatcha.com",
+  legalName: "Guizhou Gui Rui Agricultural Development Co., Ltd.",
+  importer: "Easterlies Trading Co, San Francisco, CA",
+  position:
+    "Rare matcha from a small, independent farm inside Fanjing Mountain, a UNESCO World Heritage Site in Guizhou, China.",
+  tagline: "One mountain. One small farm.",
+  farming: organic.certified
+    ? "Certified organic, farmed by hand in small batches."
+    : "Sustainably farmed by hand, in small batches.",
+  /** Short label for proof strips and spec tables. */
+  farmingShort: organic.certified ? "Certified Organic" : "Sustainably farmed",
+  farmDescriptor: organic.certified
+    ? "small, independent organic farm"
+    : "small, independent farm",
+}
+
+export const fanjingshan = {
+  name: "Fanjing Mountain",
+  chineseName: "Fanjingshan",
+  province: "Guizhou, China",
+  heritageYear: 2018,
+  biosphereYear: 1986,
+  heritageLine: "UNESCO World Heritage Site since 2018",
+}
+
+/** Grams of powder in one serving, used for per-serving pricing. */
+export const GRAMS_PER_SERVING = 2
+
+export const photos = {
+  caveOverlook: "/images/fanjingshan/cave-overlook.webp",
+  summitTemple: "/images/fanjingshan/summit-temple.webp",
+  cliffPavilion: "/images/fanjingshan/cliff-pavilion.webp",
+  summitAerial: "/images/fanjingshan/summit-aerial.webp",
+  redClouds: "/images/fanjingshan/red-clouds-golden-summit.webp",
+}

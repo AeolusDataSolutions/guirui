@@ -1,44 +1,42 @@
+import { getGradeMeta, gradeCode, MATCHA_GRADE_COUNT } from "@lib/util/grade"
 import { HttpTypes } from "@medusajs/types"
-import { Heading, Text } from "@modules/common/components/ui"
-import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { Eyebrow } from "@modules/common/components/label"
 
 type ProductInfoProps = {
   product: HttpTypes.StoreProduct
 }
 
 const ProductInfo = ({ product }: ProductInfoProps) => {
+  const meta = getGradeMeta(product)
+
+  const eyebrow = meta
+    ? meta.kind === "matcha"
+      ? `Matcha · Grade ${gradeCode(meta.level)} of ${gradeCode(MATCHA_GRADE_COUNT)}`
+      : "Hojicha · Roasted green tea powder"
+    : product.collection?.title ?? "Guirui"
+
   return (
-    <div id="product-info">
-      <div className="flex flex-col gap-y-4 lg:max-w-[500px] mx-auto">
-        {product.collection && (
-          <LocalizedClientLink
-            href={`/collections/${product.collection.handle}`}
-            className="text-medium text-ui-fg-muted hover:text-ui-fg-subtle"
-          >
-            {product.collection.title}
-          </LocalizedClientLink>
-        )}
-        <Heading
-          level="h2"
-          className="text-3xl leading-10 text-ui-fg-base"
-          data-testid="product-title"
-        >
-          {product.title}
-        </Heading>
-
-        {product.subtitle && (
-          <Text className="text-sm font-medium text-emerald-800 -mt-2">
-            {product.subtitle}
-          </Text>
-        )}
-
-        <Text
-          className="text-medium text-ui-fg-subtle whitespace-pre-line"
-          data-testid="product-description"
-        >
-          {product.description}
-        </Text>
-      </div>
+    <div id="product-info" className="flex flex-col gap-4">
+      <Eyebrow>{eyebrow}</Eyebrow>
+      <h1 className="display text-5xl small:text-6xl" data-testid="product-title">
+        {product.title}
+      </h1>
+      {meta?.frName && (
+        <p className="font-mono text-xs uppercase tracking-label text-ink-muted -mt-2">
+          {meta.name} / {meta.frName}
+        </p>
+      )}
+      {product.subtitle && (
+        <p className="font-mono text-sm uppercase tracking-label text-matcha-dark">
+          {product.subtitle}
+        </p>
+      )}
+      <p
+        className="text-base leading-relaxed text-ink-soft whitespace-pre-line"
+        data-testid="product-description"
+      >
+        {product.description}
+      </p>
     </div>
   )
 }

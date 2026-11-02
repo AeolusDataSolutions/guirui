@@ -1,0 +1,67 @@
+# Brand claims policy
+
+Every customer-facing claim on guiruimatcha.com, in emails, ads and on
+packaging has to pass this page. Copy that matters legally lives in one place,
+`apps/storefront/src/lib/brand.ts`, so a change there updates the whole site.
+
+## Positioning
+
+> Rare matcha from a small, independent farm inside Fanjing Mountain, a UNESCO
+> World Heritage Site in Guizhou, China. Farmed sustainably, in small batches,
+> the way the mountain allows.
+
+Short lines: "One mountain. One small farm." and "Grown inside a UNESCO World
+Heritage Site."
+
+## The organic switch
+
+"Organic" may only appear once the farm holds a certificate recognised in the
+market we sell into:
+
+- **United States:** USDA National Organic Program (7 CFR 205). Since the 2024
+  Strengthening Organic Enforcement rule, selling, labelling or *representing*
+  a product as organic without NOP certification carries civil penalties per
+  violation.
+- **Canada:** Canada Organic Regime (COR) under the Safe Food for Canadians
+  Regulations.
+- Our current China organic certificate (GB/T 19630) is not recognised in
+  either market.
+
+The storefront reads three build-time variables:
+
+| Variable | Meaning |
+| --- | --- |
+| `NEXT_PUBLIC_ORGANIC_CERTIFIED` | `true` only once the NOP / COR certificate is issued |
+| `NEXT_PUBLIC_ORGANIC_CERTIFIER` | Certifying agent's name, shown in the footer and JSON-LD |
+| `NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID` | Certificate number |
+
+When `true`, "Sustainably farmed" becomes "Certified Organic" everywhere, the
+footer names the certifier, and product structured data includes the
+certification. Set the variables in Coolify (build args) and redeploy. Keep the
+same rule for packaging, Faire listings, ads and emails.
+
+## Claims table
+
+| Don't say | Say instead |
+| --- | --- |
+| organic, certified organic (before the switch is on) | small independent farm, sustainably farmed, hand-picked in small batches |
+| "zero radiation", "heavy-metal free", "pesticide free" | "Every lot third-party lab tested. Results published." Link the lot's report. |
+| "the only UNESCO matcha" | "grown entirely within the Fanjing Mountain World Heritage Site" |
+| UNESCO emblem or logo | The name only, stated as fact, with no implied endorsement |
+| health, detox or cure claims | Taste, origin and process |
+| cold-chain shipping, specific mesh or shading numbers | Only once the farm or 3PL confirms them in writing |
+
+## Facts we can state
+
+- Fanjing Mountain (Fanjingshan), Guizhou: UNESCO Biosphere Reserve since 1986,
+  UNESCO World Heritage Site since 2018.
+- Whisked powdered tea was central to Song-dynasty Chinese tea culture; the
+  monk Eisai brought tea seeds and the practice to Japan in 1191.
+- Manufacturer: Guizhou Gui Rui Agricultural Development Co., Ltd., Tongren.
+  Importer: Easterlies Trading Co, San Francisco (from the packaging label).
+
+## Still to confirm with the farm
+
+These are written as placeholders in the catalog seed and should be replaced
+with the farm's own data before launch: per-grade harvest window, cultivar,
+shading days, tasting notes, taste-profile scores, lot codes and lab reports.

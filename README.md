@@ -25,7 +25,9 @@ dtc-store/
 │   ├── architecture.md        # System architecture, micro-services, CORS
 │   ├── operations.md          # Operations, backups, disaster recovery
 │   ├── cloudflare-ingress.md  # Cloudflare DNS, SSL, WAF, and caching
-│   └── faire-interoperability.md # Wholesale sync & SKU architecture
+│   ├── faire-interoperability.md # Wholesale sync & SKU architecture
+│   ├── brand-claims.md        # What the site may claim, and the organic switch
+│   └── selling-playbook.md    # Catalog, bundles, promotions and Klaviyo flows
 ├── scripts/
 │   ├── setup-local.sh         # Automated local environment bootstrap
 │   ├── migrate.sh             # Database migration script
@@ -76,7 +78,7 @@ pnpm storefront:dev    # Starts Storefront on http://localhost:8000
 
 | Service | Local URL | Notes & Credentials |
 | :--- | :--- | :--- |
-| **Storefront** | [http://localhost:8000](http://localhost:8000) | Region: `/dk`, Cart, Products, Checkout |
+| **Storefront** | [http://localhost:8000](http://localhost:8000) | Region: `/us` or `/ca`, Cart, Products, Checkout |
 | **Backend API**| [http://localhost:9000](http://localhost:9000) | Health endpoint: `GET /health` |
 | **Medusa Admin**| [http://localhost:9000/app](http://localhost:9000/app) | User: `admin@dtc-store.local`<br>Pass: `supersecret123` |
 | **PostgreSQL** | `localhost:5434` | DB: `dtc_store_dev` (isolated from host port 5432) |
@@ -95,7 +97,7 @@ pnpm infra:logs          # Follow database and redis container logs
 # --- Database & Admin ---
 pnpm backend:migrate     # Execute Medusa migrations and schema updates
 pnpm backend:create-admin# Create the default administrator account
-pnpm backend:seed        # Seed additional demo catalog products
+pnpm backend:seed        # Re-seed the Guirui catalog (idempotent)
 
 # --- Quality Assurance ---
 pnpm lint                # Run ESLint across monorepo packages
@@ -170,3 +172,5 @@ Outputs compressed archive to `backups/dtc_[env]_[timestamp].sql.gz`.
 - [Platform Operations](docs/operations.md): Health monitoring, rollout runbooks, and rollback guide.
 - [Cloudflare Ingress & CDN](docs/cloudflare-ingress.md): DNS records, SSL Full (Strict), WAF, and caching rules.
 - [Faire Interoperability](docs/faire-interoperability.md): Wholesale sync patterns and SKU mapping.
+- [Brand Claims Policy](docs/brand-claims.md): Approved positioning, the organic switch and claims to avoid.
+- [Selling Playbook](docs/selling-playbook.md): The 14-SKU catalog, bundles, promotions, Flight credit and Klaviyo events and flows.

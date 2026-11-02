@@ -27,29 +27,17 @@ export default function CollectionTemplate({
     string,
     { badge: string; subtitle: string; description: string }
   > = {
-    samples: {
-      badge: "Discovery Flight · 20g Pouches",
-      subtitle: "01–05 Discovery Series · High-Altitude Shaded Matcha",
+    "the-ladder": {
+      badge: "The Ladder · 01 → 06",
+      subtitle: "Five matcha grades and a roasted hojicha",
       description:
-        "Explore five distinct single-origin expressions from the misty slopes of Mount Fanjingshan (1,000–1,200m). Shaded 20–25 days and stone-milled to 1,500+ mesh, spanning from delicate florals to concentrated, velvety umami.",
+        "Named for the climb up Fanjing Mountain, from 01 Mist, a bright latte grade, to 05 Summit, our smallest reserve pick, plus 06 Ember hojicha. Every grade comes in a 30g tin or a 100g refill pouch.",
     },
-    ceremonial: {
-      badge: "Pinnacle Reserve · First Harvest",
-      subtitle: "Traditional Ceremonial Usucha Grade",
+    sets: {
+      badge: "Sets & teaware",
+      subtitle: "Start, share or refill",
       description:
-        "Hand-plucked tender spring shoots shaded under double-layer mats. Silky mouthfeel, vibrant emerald jade hue, zero bitterness, and deep L-theanine sweetness.",
-    },
-    hojicha: {
-      badge: "Artisanal Roasted · Low Caffeine",
-      subtitle: "Slow Porcelain-Roasted Green Tea Powder",
-      description:
-        "Single-ingredient roasted green tea powder. Slow-roasted at high temperature over porcelain cylinders to produce a nutty, caramel, and woodsmoke aroma.",
-    },
-    teaware: {
-      badge: "Mindful Ritual · Handcrafted",
-      subtitle: "Artisan Ceramic Chawan Bowls & 100-Prong Whisks",
-      description:
-        "Essential tools crafted for meditative Japanese tea ceremonies. Hand-thrown stoneware bowls with wide flat bases and hand-split golden bamboo whisks engineered for dense microfoam.",
+        "The Flight sample box, the Ritual Starter, Tin + Refill bundles and our stoneware bowl with bamboo whisk.",
     },
   }
 

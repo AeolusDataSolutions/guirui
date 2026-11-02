@@ -3,8 +3,8 @@
 import { addToCart } from "@lib/data/cart"
 import { useIntersection } from "@lib/hooks/use-in-view"
 import { HttpTypes } from "@medusajs/types"
-import { Button } from "@modules/common/components/ui"
-import Divider from "@modules/common/components/divider"
+import { track } from "@lib/klaviyo"
+import { servingsFor, variantGrams } from "@lib/util/grade"
 import OptionSelect from "@modules/products/components/product-actions/option-select"
 import { isEqual } from "lodash"
 import { useParams, usePathname, useSearchParams } from "next/navigation"
@@ -40,12 +40,47 @@ export default function ProductActions({
   const [isAdding, setIsAdding] = useState(false)
   const countryCode = useParams().countryCode as string
 
-  // If there is only 1 variant, preselect the options
+  // Preselect the variant from ?v_id=, otherwise the first one (the tin),
+  // so the price, servings and add-to-cart button are live on first view.
   useEffect(() => {
-    if (product.variants?.length === 1) {
-      const variantOptions = optionsAsKeymap(product.variants[0].options)
-      setOptions(variantOptions ?? {})
+    const fromUrl = product.variants?.find(
+      (v) => v.id === searchParams.get("v_id")
+    )
+    const initial = fromUrl ?? product.variants?.[0]
+    if (initial) {
+      setOptions(optionsAsKeymap(initial.options) ?? {})
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product.variants])
+
+  // Caption each option value with servings and the per-gram saving, which
+  // is what makes the 100g pouch the obvious refill.
+  const captions = useMemo(() => {
+    const perGram = (v: HttpTypes.StoreProductVariant) => {
+      const grams = variantGrams(v)
+      const amount = v.calculated_price?.calculated_amount
+      return grams && amount ? amount / grams : null
+    }
+    const rates = (product.variants ?? [])
+      .map(perGram)
+      .filter((r): r is number => r !== null)
+    const highest = rates.length ? Math.max(...rates) : null
+
+    const result: Record<string, string | undefined> = {}
+    for (const variant of product.variants ?? []) {
+      const value = variant.options?.[0]?.value
+      const servings = servingsFor(variant)
+      const rate = perGram(variant)
+      if (!value || !servings) {
+        continue
+      }
+      const saving =
+        rate && highest && rate < highest
+          ? Math.round((1 - rate / highest) * 100)
+          : 0
+      result[value] = `~${servings} bowls${saving ? ` · save ${saving}% per gram` : ""}`
+    }
+    return result
   }, [product.variants])
 
   const selectedVariant = useMemo(() => {
@@ -132,12 +167,22 @@ export default function ProductActions({
       countryCode,
     })
 
+    track("Added to Cart", {
+      ProductName: product.title,
+      ProductID: product.id,
+      VariantName: selectedVariant.title,
+      SKU: selectedVariant.sku,
+      Price: selectedVariant.calculated_price?.calculated_amount,
+      Currency: selectedVariant.calculated_price?.currency_code,
+      ImageURL: product.thumbnail,
+    })
+
     setIsAdding(false)
   }
 
   return (
     <>
-      <div className="flex flex-col gap-y-2" ref={actionsRef}>
+      <div className="flex flex-col gap-y-5" ref={actionsRef}>
         <div>
           {(product.variants?.length ?? 0) > 1 && (
             <div className="flex flex-col gap-y-4">
@@ -149,20 +194,21 @@ export default function ProductActions({
                       current={options[option.id]}
                       updateOption={setOptionValue}
                       title={option.title ?? ""}
+                      captions={captions}
                       data-testid="product-options"
                       disabled={!!disabled || isAdding}
                     />
                   </div>
                 )
               })}
-              <Divider />
             </div>
           )}
         </div>
 
         <ProductPrice product={product} variant={selectedVariant} />
 
-        <Button
+        <button
+          type="button"
           onClick={handleAddToCart}
           disabled={
             !inStock ||
@@ -171,17 +217,17 @@ export default function ProductActions({
             isAdding ||
             !isValidVariant
           }
-          variant="primary"
-          className="w-full h-10"
-          isLoading={isAdding}
+          className="btn-ink w-full"
           data-testid="add-product-button"
         >
-          {!selectedVariant
-            ? "Select variant"
+          {isAdding
+            ? "Adding…"
+            : !selectedVariant
+            ? "Select an option"
             : !inStock || !isValidVariant
             ? "Out of stock"
             : "Add to cart"}
-        </Button>
+        </button>
         <MobileActions
           product={product}
           variant={selectedVariant}

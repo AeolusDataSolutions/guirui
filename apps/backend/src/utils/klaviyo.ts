@@ -65,12 +65,7 @@ export async function sendKlaviyoEvent(
   try {
     const res = await fetch(`${KLAVIYO_API_URL}/events/`, {
       method: "POST",
-      headers: {
-        Authorization: `Klaviyo-API-Key ${key}`,
-        revision: KLAVIYO_REVISION,
-        "content-type": "application/vnd.api+json",
-        accept: "application/vnd.api+json",
-      },
+      headers: klaviyoHeaders(key),
       body: JSON.stringify(body),
     })
 
@@ -87,6 +82,19 @@ export async function sendKlaviyoEvent(
   }
 }
 
+function klaviyoHeaders(key: string) {
+  return {
+    Authorization: `Klaviyo-API-Key ${key}`,
+    revision: KLAVIYO_REVISION,
+    "content-type": "application/vnd.api+json",
+    accept: "application/vnd.api+json",
+  }
+}
+
+/**
+ * Creates the profile, or updates it if the email already exists, so repeat
+ * signups and returning customers keep their custom properties current.
+ */
 export async function createOrUpdateKlaviyoProfile(
   profile: KlaviyoProfile,
   apiKey?: string
@@ -110,14 +118,9 @@ export async function createOrUpdateKlaviyoProfile(
   }
 
   try {
-    const res = await fetch(`${KLAVIYO_API_URL}/profiles/`, {
+    const res = await fetch(`${KLAVIYO_API_URL}/profile-import/`, {
       method: "POST",
-      headers: {
-        Authorization: `Klaviyo-API-Key ${key}`,
-        revision: KLAVIYO_REVISION,
-        "content-type": "application/vnd.api+json",
-        accept: "application/vnd.api+json",
-      },
+      headers: klaviyoHeaders(key),
       body: JSON.stringify(body),
     })
 
@@ -130,6 +133,67 @@ export async function createOrUpdateKlaviyoProfile(
     return true
   } catch (err) {
     console.error("[Klaviyo] Error syncing profile:", err)
+    return false
+  }
+}
+
+/**
+ * Subscribes an email to a list with explicit email marketing consent.
+ * Klaviyo processes the job asynchronously; a 202 means it was accepted.
+ */
+export async function subscribeToKlaviyoList(
+  input: { email: string; listId: string; source: string },
+  apiKey?: string
+): Promise<boolean> {
+  const key = apiKey || process.env.KLAVIYO_API_KEY
+  if (!key) {
+    return false
+  }
+
+  const body = {
+    data: {
+      type: "profile-subscription-bulk-create-job",
+      attributes: {
+        custom_source: input.source,
+        profiles: {
+          data: [
+            {
+              type: "profile",
+              attributes: {
+                email: input.email,
+                subscriptions: {
+                  email: { marketing: { consent: "SUBSCRIBED" } },
+                },
+              },
+            },
+          ],
+        },
+      },
+      relationships: {
+        list: { data: { type: "list", id: input.listId } },
+      },
+    },
+  }
+
+  try {
+    const res = await fetch(
+      `${KLAVIYO_API_URL}/profile-subscription-bulk-create-jobs/`,
+      {
+        method: "POST",
+        headers: klaviyoHeaders(key),
+        body: JSON.stringify(body),
+      }
+    )
+
+    if (!res.ok) {
+      const errText = await res.text()
+      console.error("[Klaviyo] Failed to subscribe profile:", res.status, errText)
+      return false
+    }
+
+    return true
+  } catch (err) {
+    console.error("[Klaviyo] Error subscribing profile:", err)
     return false
   }
 }
