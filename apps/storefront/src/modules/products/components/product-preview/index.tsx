@@ -1,5 +1,5 @@
-import { Text } from "@modules/common/components/ui"
 import { getProductPrice } from "@lib/util/get-product-price"
+import { getGradeMeta, gradeCode } from "@lib/util/grade"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Thumbnail from "../thumbnail"
@@ -14,35 +14,36 @@ export default async function ProductPreview({
   isFeatured?: boolean
   region: HttpTypes.StoreRegion
 }) {
-  // const pricedProduct = await listProducts({
-  //   regionId: region.id,
-  //   queryParams: { id: [product.id!] },
-  // }).then(({ response }) => response.products[0])
-
-  // if (!pricedProduct) {
-  //   return null
-  // }
-
-  const { cheapestPrice } = getProductPrice({
-    product,
-  })
+  const { cheapestPrice } = getProductPrice({ product })
+  const meta = getGradeMeta(product)
 
   return (
     <LocalizedClientLink href={`/products/${product.handle}`} className="group">
-      <div data-testid="product-wrapper">
+      <div data-testid="product-wrapper" className="flex flex-col gap-3">
         <Thumbnail
           thumbnail={product.thumbnail}
           images={product.images}
-          size="full"
+          size="square"
           isFeatured={isFeatured}
         />
-        <div className="flex txt-compact-medium mt-4 justify-between">
-          <Text className="text-ui-fg-subtle" data-testid="product-title">
+        <div className="flex flex-col gap-1">
+          {meta && (
+            <span className="label-eyebrow">
+              Grade {gradeCode(meta.level)} · {meta.kind}
+            </span>
+          )}
+          <span className="display text-2xl" data-testid="product-title">
             {product.title}
-          </Text>
-          <div className="flex items-center gap-x-2">
-            {cheapestPrice && <PreviewPrice price={cheapestPrice} />}
-          </div>
+          </span>
+          {product.subtitle && (
+            <span className="text-xs text-ink-muted">{product.subtitle}</span>
+          )}
+          {cheapestPrice && (
+            <span className="font-mono text-sm mt-1 flex gap-1">
+              {(product.variants?.length ?? 0) > 1 && "From"}
+              <PreviewPrice price={cheapestPrice} />
+            </span>
+          )}
         </div>
       </div>
     </LocalizedClientLink>

@@ -1,41 +1,50 @@
 import { Metadata } from "next"
 
-import FeaturedProducts from "@modules/home/components/featured-products"
-import Hero from "@modules/home/components/hero"
-import { listCollections } from "@lib/data/collections"
+import { brand } from "@lib/brand"
+import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
+import Hero from "@modules/home/components/hero"
+import Ladder from "@modules/home/components/ladder"
+import BrewSteps from "@modules/home/components/sections/brew-steps"
+import NewsletterBand from "@modules/home/components/sections/newsletter-band"
+import OriginTeaser from "@modules/home/components/sections/origin-teaser"
+import ProofAndCafes from "@modules/home/components/sections/proof-and-cafes"
+import ProofStrip from "@modules/home/components/sections/proof-strip"
+import StartHere from "@modules/home/components/start-here"
 
 export const metadata: Metadata = {
-  title: "GUIRUI MATCHA | Single-Origin Ceremonial Matcha & Rare Teas",
-  description:
-    "Single-origin ceremonial matcha and high-mountain teas cultivated in the UNESCO Biosphere Reserve of Mount Fanjingshan, Guizhou. 100% stone-milled first harvest tea.",
+  title: `${brand.name} | Matcha from a UNESCO World Heritage mountain`,
+  description: `${brand.position} ${brand.farming}`,
 }
 
 export default async function Home(props: {
   params: Promise<{ countryCode: string }>
 }) {
-  const params = await props.params
-
-  const { countryCode } = params
+  const { countryCode } = await props.params
 
   const region = await getRegion(countryCode)
 
-  const { collections } = await listCollections({
-    fields: "id, handle, title",
-  })
-
-  if (!collections || !region) {
+  if (!region) {
     return null
   }
+
+  const {
+    response: { products },
+  } = await listProducts({
+    countryCode,
+    queryParams: { limit: 50 },
+  })
 
   return (
     <>
       <Hero />
-      <div className="py-12">
-        <ul className="flex flex-col gap-x-6">
-          <FeaturedProducts collections={collections} region={region} />
-        </ul>
-      </div>
+      <ProofStrip />
+      <Ladder products={products} />
+      <StartHere products={products} />
+      <OriginTeaser />
+      <BrewSteps />
+      <ProofAndCafes />
+      <NewsletterBand />
     </>
   )
 }
