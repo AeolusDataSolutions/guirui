@@ -11,9 +11,11 @@ on:
       - main
       - staging
 
+# Superseded runs are cancelled on feature branches and PRs. On main and
+# staging they queue instead, so a deploy is never cut off halfway.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/staging' }}
 
 permissions:
   contents: read
@@ -73,68 +75,187 @@ jobs:
           NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: pk_test_key
         run: docker compose -f infra/docker-compose.prod.yml config --quiet
 
-  deploy:
-    name: Deploy to Coolify
-    needs: validate
+  e2e:
+    name: Migrations, Catalog & Smoke Test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: guirui_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d guirui_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/guirui_ci
+      REDIS_URL: redis://localhost:6379
+      JWT_SECRET: ci_jwt_secret
+      COOKIE_SECRET: ci_cookie_secret
+      STORE_CORS: http://localhost:8000
+      ADMIN_CORS: http://localhost:9000
+      AUTH_CORS: http://localhost:9000,http://localhost:8000
+      STOREFRONT_URL: http://localhost:8000
+      DISABLE_MEDUSA_ADMIN: "true"
+      # The initial seed registers this key on the fresh database.
+      MEDUSA_PUBLISHABLE_KEY: pk_ci_0000000000000000000000000000000000000000000000000000000000000001
+      NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: pk_ci_0000000000000000000000000000000000000000000000000000000000000001
+      NEXT_PUBLIC_MEDUSA_BACKEND_URL: http://localhost:9000
+      NEXT_PUBLIC_BASE_URL: http://localhost:8000
+      NEXT_PUBLIC_DEFAULT_REGION: us
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.2
+
+      - name: Setup Node.js LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "pnpm"
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The same command the production migrator container runs on every deploy:
+      # schema migrations, the initial seed and the catalog release scripts.
+      - name: Migrate a fresh database
+        working-directory: apps/backend
+        run: pnpm exec medusa db:migrate
+
+      - name: Migrate again (must be a no-op)
+        working-directory: apps/backend
+        run: |
+          set -o pipefail
+          pnpm exec medusa db:migrate 2>&1 | tee migrate-again.log
+          # Medusa always logs "Running migration scripts..."; each script it
+          # actually runs is logged as "Running migration script <path>".
+          if grep -qE "Running migration script /" migrate-again.log; then
+            echo "::error::A migration script ran twice. Scripts must run once per database."
+            exit 1
+          fi
+
+      - name: Start backend
+        working-directory: apps/backend
+        run: |
+          # Log outside the project: `medusa develop` watches apps/backend and
+          # would restart on every line written to a log file inside it.
+          nohup pnpm exec medusa develop > "$RUNNER_TEMP/backend.log" 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:9000/health && exit 0
+            sleep 3
+          done
+          tail -n 200 "$RUNNER_TEMP/backend.log"
+          exit 1
+
+      - name: Build and start storefront
+        working-directory: apps/storefront
+        env:
+          NODE_ENV: production
+        run: |
+          pnpm build
+          nohup pnpm exec next start -p 8000 > "$RUNNER_TEMP/storefront.log" 2>&1 &
+          for i in $(seq 1 30); do
+            curl -s -o /dev/null http://localhost:8000 && exit 0
+            sleep 2
+          done
+          tail -n 200 "$RUNNER_TEMP/storefront.log"
+          exit 1
+
+      - name: Smoke test
+        env:
+          BACKEND_URL: http://localhost:9000
+          STOREFRONT_URL: http://localhost:8000
+          PUBLISHABLE_KEY: pk_ci_0000000000000000000000000000000000000000000000000000000000000001
+          SMOKE_MODE: full
+        run: node scripts/smoke-test.mjs
+
+      - name: Server logs
+        if: failure()
+        run: |
+          tail -n 200 "$RUNNER_TEMP/backend.log" || true
+          tail -n 200 "$RUNNER_TEMP/storefront.log" || true
+
+  deploy-staging:
+    name: Deploy to Staging
+    needs: [validate, e2e]
+    if: github.ref == 'refs/heads/staging' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: ${{ vars.STAGING_STOREFRONT_URL || 'https://staging.guiruimatcha.com' }}
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Deploy staging stack on Coolify
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          STAGING_UUID: ${{ secrets.STAGING_COOLIFY_APP_UUID }}
+        run: |
+          if [ -z "$STAGING_UUID" ]; then
+            echo "::error::Secret STAGING_COOLIFY_APP_UUID is not set. Create the staging resource in Coolify first (docs/staging.md)."
+            exit 1
+          fi
+          scripts/coolify-deploy.sh "$STAGING_UUID" "staging deployment"
+
+      - name: Smoke test staging
+        env:
+          BACKEND_URL: ${{ vars.STAGING_BACKEND_URL || 'https://staging-api.guiruimatcha.com' }}
+          STOREFRONT_URL: ${{ vars.STAGING_STOREFRONT_URL || 'https://staging.guiruimatcha.com' }}
+          PUBLISHABLE_KEY: ${{ vars.STAGING_PUBLISHABLE_KEY }}
+          SMOKE_MODE: full
+        run: node scripts/smoke-test.mjs
+
+  deploy-production:
+    name: Deploy to Production
+    needs: [validate, e2e]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
-    # Never cancel a production deploy halfway; a newer push queues behind it.
+    environment:
+      name: production
+      url: https://guiruimatcha.com
     concurrency:
       group: deploy-production
       cancel-in-progress: false
     steps:
-      - name: Trigger Coolify deployment
-        id: trigger
-        env:
-          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
-          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
-          COOLIFY_APP_UUID: ${{ secrets.COOLIFY_APP_UUID }}
-        run: |
-          if [ -z "$COOLIFY_URL" ] || [ -z "$COOLIFY_TOKEN" ] || [ -z "$COOLIFY_APP_UUID" ]; then
-            echo "::error::Coolify secrets (COOLIFY_URL, COOLIFY_TOKEN, COOLIFY_APP_UUID) are not configured."
-            exit 1
-          fi
-          echo "Triggering Coolify deployment of the production stack (backend, worker, storefront)..."
-          # Coolify v4 only accepts POST on /deploy (GET returns 405).
-          RESPONSE=$(curl -s -S --max-time 30 --retry 3 --retry-delay 5 -w "\n%{http_code}" -X POST \
-            "${COOLIFY_URL%/}/api/v1/deploy?uuid=${COOLIFY_APP_UUID}&force=false" \
-            -H "Authorization: Bearer ${COOLIFY_TOKEN}" \
-            -H "Accept: application/json")
-          HTTP_STATUS=$(echo "$RESPONSE" | tail -n1)
-          BODY=$(echo "$RESPONSE" | sed '$d')
-          echo "Coolify response ($HTTP_STATUS): $BODY"
-          if [ "$HTTP_STATUS" -lt 200 ] || [ "$HTTP_STATUS" -ge 300 ]; then
-            echo "::error::Coolify deployment trigger failed with status $HTTP_STATUS"
-            exit 1
-          fi
-          DEPLOYMENT_UUID=$(echo "$BODY" | jq -r '.deployments[0].deployment_uuid // empty')
-          echo "deployment_uuid=$DEPLOYMENT_UUID" >> "$GITHUB_OUTPUT"
+      - name: Checkout Code
+        uses: actions/checkout@v4
 
-      - name: Wait for build and rollout
-        if: steps.trigger.outputs.deployment_uuid != ''
+      - name: Deploy production stack on Coolify
         env:
           COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
-          DEPLOYMENT_UUID: ${{ steps.trigger.outputs.deployment_uuid }}
-        run: |
-          # Poll for up to 30 minutes so a failed image build turns this job red.
-          for i in $(seq 1 90); do
-            STATUS=$(curl -s -S --max-time 30 \
-              "${COOLIFY_URL%/}/api/v1/deployments/${DEPLOYMENT_UUID}" \
-              -H "Authorization: Bearer ${COOLIFY_TOKEN}" \
-              -H "Accept: application/json" | jq -r '.status // "unknown"')
-            echo "[$i] Coolify deployment ${DEPLOYMENT_UUID}: ${STATUS}"
-            case "$STATUS" in
-              finished)
-                echo "Deployment finished."
-                exit 0
-                ;;
-              failed|cancelled*|error)
-                echo "::error::Coolify deployment ${DEPLOYMENT_UUID} ended with status ${STATUS}. Check the deployment logs in Coolify."
-                exit 1
-                ;;
-            esac
-            sleep 20
-          done
-          echo "::error::Timed out waiting for Coolify deployment ${DEPLOYMENT_UUID}."
-          exit 1
+          PRODUCTION_UUID: ${{ secrets.COOLIFY_APP_UUID }}
+        run: scripts/coolify-deploy.sh "$PRODUCTION_UUID" "production deployment"
+
+      # Read-only: production gets no test carts.
+      - name: Smoke test production
+        env:
+          BACKEND_URL: https://backend.guiruimatcha.com
+          STOREFRONT_URL: https://guiruimatcha.com
+          PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || 'pk_c862e348dcd623c2b73fc08dd7e9f75df7f1f0f07b744c1c63862b6a05fcaaa2' }}
+          SMOKE_MODE: readonly
+        run: node scripts/smoke-test.mjs

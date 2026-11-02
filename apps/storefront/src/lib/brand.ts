@@ -17,6 +17,9 @@ export const organic = {
   certificateId: process.env.NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID || "",
 }
 
+/** "staging" turns off search indexing and shows a banner. */
+export const isStaging = process.env.NEXT_PUBLIC_DEPLOY_ENV === "staging"
+
 export const brand = {
   name: "Guirui Matcha",
   wordmark: "GUIRUI",
