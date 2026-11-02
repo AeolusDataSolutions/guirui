@@ -210,6 +210,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Deploy staging stack on Coolify
+        id: deploy
         env:
           COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
@@ -229,6 +230,13 @@ jobs:
           SMOKE_MODE: full
         run: node scripts/smoke-test.mjs
 
+      - name: Coolify logs
+        if: failure() && steps.deploy.outputs.deployment_uuid != ''
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: scripts/coolify-logs.sh "${{ steps.deploy.outputs.deployment_uuid }}" "${{ secrets.STAGING_COOLIFY_APP_UUID }}"
+
   deploy-production:
     name: Deploy to Production
     needs: [validate, e2e]
@@ -245,6 +253,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Deploy production stack on Coolify
+        id: deploy
         env:
           COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
@@ -259,3 +268,25 @@ jobs:
           PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || 'pk_c862e348dcd623c2b73fc08dd7e9f75df7f1f0f07b744c1c63862b6a05fcaaa2' }}
           SMOKE_MODE: readonly
         run: node scripts/smoke-test.mjs
+
+      - name: Coolify logs
+        if: failure() && steps.deploy.outputs.deployment_uuid != ''
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: scripts/coolify-logs.sh "${{ steps.deploy.outputs.deployment_uuid }}" "${{ secrets.COOLIFY_APP_UUID }}"
+
+  # TEMPORARY: read the logs of the 2026-11-02 09:41 production deployment that
+  # left the site returning 503. Remove once the cause is fixed.
+  diagnose-production:
+    name: Diagnose production deployment
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+      - name: Coolify logs
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: scripts/coolify-logs.sh yltcavajzvmyqb3m5dtbidu5 "${{ secrets.COOLIFY_APP_UUID }}"
