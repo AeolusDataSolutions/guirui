@@ -137,12 +137,28 @@ The production stack runs on VPS `zhenghe` (`Ubuntu 24.04 LTS`, 6 vCPUs, 11 GB R
 - **Pre-Deploy Migrator**: Dedicated one-shot container executing `medusa db:migrate` prior to API startup.
 
 ### 7.2 Deployment Workflow
-1. Push repository changes to GitHub/GitLab:
-   - Branching model: `feature/*` -> `staging` -> `main`.
-2. In Coolify (`http://100.108.164.107:8000`):
-   - Create a new application pointing to `infra/docker-compose.prod.yml`.
-   - Configure production secrets (see [docs/operations.md](docs/operations.md)).
-   - Deploy.
+Every push to `main` deploys automatically:
+
+1. GitHub Actions (`.github/workflows/ci.yml`) runs lint, typecheck and both builds.
+2. If they pass, the **Deploy to Coolify** job calls the Coolify API (`POST /api/v1/deploy`) for the production stack. Coolify rebuilds the backend and storefront images, runs the one-shot migrator, then restarts the backend, worker and storefront.
+3. The job waits for Coolify to report `finished` (up to 30 minutes) and turns red if the build or rollout fails. Deploys never cancel each other; a newer push queues behind the running one.
+
+Required GitHub repository secrets (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+| :--- | :--- |
+| `COOLIFY_URL` | Coolify base URL reachable from GitHub, e.g. `https://coolify.example.com` |
+| `COOLIFY_TOKEN` | Coolify API token with deploy permission (Keys & Tokens → API tokens) |
+| `COOLIFY_APP_UUID` | UUID of the production stack resource in Coolify |
+
+Branching model: `feature/*` → `staging` → `main`. Only `main` deploys.
+
+### 7.3 Refreshing the product catalog
+Deploys run database migrations but never touch products, so edits made in Medusa Admin are safe. To replace the catalog with the one defined in `apps/backend/src/scripts/guirui-catalog.ts` (this removes and recreates the products it owns), run once on the server:
+
+```bash
+docker exec dtc-prod-backend /app/entrypoint.sh seed-catalog
+```
 
 ---
 
