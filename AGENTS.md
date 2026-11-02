@@ -128,7 +128,7 @@ cd apps/backend
 <pm> exec medusa db:generate <module-name>   # generate migrations for a custom module
 <pm> exec medusa db:migrate                  # run migrations + migration-scripts (initial data seed)
 <pm> exec medusa user -e admin@test.com -p supersecret
-<pm> run seed                                # re-seed the Guirui catalog (idempotent)
+<pm> run seed                                # create any missing catalog items (deploys do this via release-* migration scripts)
 ```
 
 ## Medusa Package Docs (`node_modules`)
