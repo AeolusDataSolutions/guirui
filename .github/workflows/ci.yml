@@ -156,12 +156,14 @@ jobs:
       - name: Start backend
         working-directory: apps/backend
         run: |
-          nohup pnpm exec medusa develop > backend.log 2>&1 &
+          # Log outside the project: `medusa develop` watches apps/backend and
+          # would restart on every line written to a log file inside it.
+          nohup pnpm exec medusa develop > "$RUNNER_TEMP/backend.log" 2>&1 &
           for i in $(seq 1 60); do
             curl -sf http://localhost:9000/health && exit 0
             sleep 3
           done
-          cat backend.log
+          tail -n 200 "$RUNNER_TEMP/backend.log"
           exit 1
 
       - name: Build and start storefront
@@ -170,12 +172,12 @@ jobs:
           NODE_ENV: production
         run: |
           pnpm build
-          nohup pnpm exec next start -p 8000 > storefront.log 2>&1 &
+          nohup pnpm exec next start -p 8000 > "$RUNNER_TEMP/storefront.log" 2>&1 &
           for i in $(seq 1 30); do
             curl -s -o /dev/null http://localhost:8000 && exit 0
             sleep 2
           done
-          cat storefront.log
+          tail -n 200 "$RUNNER_TEMP/storefront.log"
           exit 1
 
       - name: Smoke test
@@ -189,8 +191,8 @@ jobs:
       - name: Server logs
         if: failure()
         run: |
-          tail -n 200 apps/backend/backend.log || true
-          tail -n 200 apps/storefront/storefront.log || true
+          tail -n 200 "$RUNNER_TEMP/backend.log" || true
+          tail -n 200 "$RUNNER_TEMP/storefront.log" || true
 
   deploy-staging:
     name: Deploy to Staging
