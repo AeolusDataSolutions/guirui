@@ -16,7 +16,9 @@ import {
   linkSalesChannelsToApiKeyWorkflow,
   linkSalesChannelsToStockLocationWorkflow,
 } from "@medusajs/medusa/core-flows";
-import { standardShippingPrices } from "../scripts/seed-guirui-matcha";
+import seedGuiruiMatcha, {
+  standardShippingPrices,
+} from "../scripts/seed-guirui-matcha";
 
 export default async function initial_data_seed({
   container,
@@ -66,22 +68,6 @@ export default async function initial_data_seed({
       add: [defaultSalesChannel.id],
     },
   });
-
-  // A new environment (staging, CI) gets the publishable key its storefront was
-  // built with, so it works without copying a key out of the admin. The API
-  // key module generates tokens itself and has no way to set one, hence the
-  // direct update.
-  const presetKey = process.env.MEDUSA_PUBLISHABLE_KEY;
-  if (presetKey?.startsWith("pk_")) {
-    const pg = container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
-    await pg("api_key")
-      .where({ id: publishableApiKey.id })
-      .update({
-        token: presetKey,
-        redacted: `${presetKey.slice(0, 6)}***${presetKey.slice(-3)}`,
-      });
-    logger.info("Publishable API key set from MEDUSA_PUBLISHABLE_KEY.");
-  }
 
   const {
     result: [store],
@@ -285,6 +271,8 @@ export default async function initial_data_seed({
   });
   logger.info("Finished seeding stock location data.");
 
-  // The product catalog is loaded by the release-* migration scripts that run
-  // after this one, so catalog changes ship as new, versioned scripts.
+  // Products, inventory kits and promotions live in the Guirui catalog seed so
+  // they can be re-run on their own with `pnpm backend:seed`.
+  logger.info("Invoking Guirui Matcha catalog seed...");
+  await seedGuiruiMatcha({ container } as any);
 }

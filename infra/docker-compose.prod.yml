@@ -1,15 +1,7 @@
-# Production stack, also used for staging.
-#
-# Every name that must be unique on a shared Docker host (containers, the
-# private network, volumes, Traefik routers and hostnames) comes from an
-# environment variable whose default is the production value, so production
-# renders exactly as before. A second Coolify resource pointing at this file
-# with the values from infra/.env.staging.example runs a fully separate
-# staging stack (own database, Redis, domains) on the same server.
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: ${STACK_NAME:-dtc-prod}-postgres
+    container_name: dtc-prod-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
@@ -34,7 +26,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: ${STACK_NAME:-dtc-prod}-redis
+    container_name: dtc-prod-redis
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
@@ -58,7 +50,7 @@ services:
     build:
       context: .
       dockerfile: apps/backend/Dockerfile
-    container_name: ${STACK_NAME:-dtc-prod}-migrator
+    container_name: dtc-prod-migrator
     restart: "no"
     command: ["migrate"]
     environment:
@@ -70,13 +62,6 @@ services:
       STORE_CORS: ${STORE_CORS:-https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com}
       ADMIN_CORS: ${ADMIN_CORS:-https://backend.guiruimatcha.com}
       AUTH_CORS: ${AUTH_CORS:-https://backend.guiruimatcha.com,https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com}
-      # Needed by the migration scripts: regions get the Stripe provider, product
-      # images point at the storefront, and a new database gets the publishable
-      # key the storefront was built with.
-      STRIPE_API_KEY: ${STRIPE_API_KEY:-}
-      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
-      STOREFRONT_URL: ${NEXT_PUBLIC_BASE_URL:-https://guiruimatcha.com}
-      MEDUSA_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY:-pk_c862e348dcd623c2b73fc08dd7e9f75df7f1f0f07b744c1c63862b6a05fcaaa2}
     depends_on:
       postgres:
         condition: service_healthy
@@ -89,7 +74,7 @@ services:
     build:
       context: .
       dockerfile: apps/backend/Dockerfile
-    container_name: ${STACK_NAME:-dtc-prod}-backend
+    container_name: dtc-prod-backend
     restart: unless-stopped
     command: ["server"]
     environment:
@@ -142,22 +127,20 @@ services:
       - "coolify.managed=true"
       - "traefik.enable=true"
       - "traefik.docker.network=coolify"
-      - "traefik.http.routers.${TRAEFIK_ROUTER_PREFIX:-dtc}-backend.rule=Host(`${MEDUSA_BACKEND_HOST:-backend.guiruimatcha.com}`)"
-      - "traefik.http.routers.${TRAEFIK_ROUTER_PREFIX:-dtc}-backend.entrypoints=https"
-      - "traefik.http.routers.${TRAEFIK_ROUTER_PREFIX:-dtc}-backend.tls=true"
-      - "traefik.http.routers.${TRAEFIK_ROUTER_PREFIX:-dtc}-backend.tls.certresolver=letsencrypt"
-      - "traefik.http.services.${TRAEFIK_ROUTER_PREFIX:-dtc}-backend.loadbalancer.server.port=9000"
+      - "traefik.http.routers.dtc-backend.rule=Host(`backend.guiruimatcha.com`)"
+      - "traefik.http.routers.dtc-backend.entrypoints=https"
+      - "traefik.http.routers.dtc-backend.tls=true"
+      - "traefik.http.routers.dtc-backend.tls.certresolver=letsencrypt"
+      - "traefik.http.services.dtc-backend.loadbalancer.server.port=9000"
     networks:
-      dtc-prod-net:
-        aliases:
-          - dtc-backend
-      coolify: {}
+      - dtc-prod-net
+      - coolify
 
   worker:
     build:
       context: .
       dockerfile: apps/backend/Dockerfile
-    container_name: ${STACK_NAME:-dtc-prod}-worker
+    container_name: dtc-prod-worker
     restart: unless-stopped
     command: ["worker"]
     environment:
@@ -211,15 +194,12 @@ services:
         NEXT_PUBLIC_ORGANIC_CERTIFIED: ${NEXT_PUBLIC_ORGANIC_CERTIFIED:-false}
         NEXT_PUBLIC_ORGANIC_CERTIFIER: ${NEXT_PUBLIC_ORGANIC_CERTIFIER:-}
         NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID: ${NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID:-}
-        NEXT_PUBLIC_DEPLOY_ENV: ${DEPLOY_ENV:-production}
-    container_name: ${STACK_NAME:-dtc-prod}-storefront
+    container_name: dtc-prod-storefront
     restart: unless-stopped
     environment:
       NODE_ENV: production
       PORT: 8000
-      # Private-network alias; the service name "backend" is also visible on the
-      # shared coolify network, where another stack's backend could answer.
-      MEDUSA_INTERNAL_BACKEND_URL: http://dtc-backend:9000
+      MEDUSA_INTERNAL_BACKEND_URL: http://backend:9000
       NEXT_PUBLIC_MEDUSA_BACKEND_URL: ${NEXT_PUBLIC_MEDUSA_BACKEND_URL:-https://backend.guiruimatcha.com}
       NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_BASE_URL:-https://guiruimatcha.com}
       NEXT_PUBLIC_DEFAULT_REGION: ${NEXT_PUBLIC_DEFAULT_REGION:-us}
@@ -229,7 +209,6 @@ services:
       NEXT_PUBLIC_ORGANIC_CERTIFIED: ${NEXT_PUBLIC_ORGANIC_CERTIFIED:-false}
       NEXT_PUBLIC_ORGANIC_CERTIFIER: ${NEXT_PUBLIC_ORGANIC_CERTIFIER:-}
       NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID: ${NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID:-}
-      NEXT_PUBLIC_DEPLOY_ENV: ${DEPLOY_ENV:-production}
     depends_on:
       backend:
         condition: service_healthy
@@ -248,24 +227,24 @@ services:
       - "coolify.managed=true"
       - "traefik.enable=true"
       - "traefik.docker.network=coolify"
-      - "traefik.http.routers.${TRAEFIK_ROUTER_PREFIX:-dtc}-storefront.rule=${STOREFRONT_ROUTER_RULE:-Host(`guiruimatcha.com`) || Host(`www.guiruimatcha.com`) || Host(`store.guiruimatcha.com`)}"
-      - "traefik.http.routers.${TRAEFIK_ROUTER_PREFIX:-dtc}-storefront.entrypoints=https"
-      - "traefik.http.routers.${TRAEFIK_ROUTER_PREFIX:-dtc}-storefront.tls=true"
-      - "traefik.http.routers.${TRAEFIK_ROUTER_PREFIX:-dtc}-storefront.tls.certresolver=letsencrypt"
-      - "traefik.http.services.${TRAEFIK_ROUTER_PREFIX:-dtc}-storefront.loadbalancer.server.port=8000"
+      - "traefik.http.routers.dtc-storefront.rule=Host(`guiruimatcha.com`) || Host(`www.guiruimatcha.com`) || Host(`store.guiruimatcha.com`)"
+      - "traefik.http.routers.dtc-storefront.entrypoints=https"
+      - "traefik.http.routers.dtc-storefront.tls=true"
+      - "traefik.http.routers.dtc-storefront.tls.certresolver=letsencrypt"
+      - "traefik.http.services.dtc-storefront.loadbalancer.server.port=8000"
     networks:
       - dtc-prod-net
       - coolify
 
 volumes:
   dtc_prod_postgres_data:
-    name: ${POSTGRES_VOLUME_NAME:-dtc_prod_postgres_data}
+    name: dtc_prod_postgres_data
   dtc_prod_redis_data:
-    name: ${REDIS_VOLUME_NAME:-dtc_prod_redis_data}
+    name: dtc_prod_redis_data
 
 networks:
   dtc-prod-net:
-    name: ${STACK_NAME:-dtc-prod}-net
+    name: dtc-prod-net
     driver: bridge
   coolify:
     external: true

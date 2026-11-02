@@ -136,34 +136,29 @@ The production stack runs on VPS `zhenghe` (`Ubuntu 24.04 LTS`, 6 vCPUs, 11 GB R
 - **Cache/Queue**: Redis 7 container with dedicated persistent volume `dtc_prod_redis_data`.
 - **Pre-Deploy Migrator**: Dedicated one-shot container executing `medusa db:migrate` prior to API startup.
 
-### 7.2 Environments and automatic deploys
-There are two fully separate stacks on the same server, built from the same `infra/docker-compose.prod.yml`:
+### 7.2 Deployment Workflow
+Every push to `main` deploys automatically:
 
-| Environment | Branch | URLs | Database |
-| :--- | :--- | :--- | :--- |
-| **Staging** | `staging` | staging.guiruimatcha.com, staging-api.guiruimatcha.com | its own (`dtc-staging-*`) |
-| **Production** | `main` | guiruimatcha.com, backend.guiruimatcha.com | its own (`dtc-prod-*`) |
+1. GitHub Actions (`.github/workflows/ci.yml`) runs lint, typecheck and both builds.
+2. If they pass, the **Deploy to Coolify** job calls the Coolify API (`POST /api/v1/deploy`) for the production stack. Coolify rebuilds the backend and storefront images, runs the one-shot migrator, then restarts the backend, worker and storefront.
+3. The job waits for Coolify to report `finished` (up to 30 minutes) and turns red if the build or rollout fails. Deploys never cancel each other; a newer push queues behind the running one.
 
-Nothing is run by hand. Every push runs `.github/workflows/ci.yml`:
+Required GitHub repository secrets (Settings → Secrets and variables → Actions):
 
-1. **Lint, Typecheck & Build:** both apps.
-2. **Migrations, Catalog & Smoke Test:** a throwaway Postgres in CI runs `medusa db:migrate` exactly as a deploy does (schema migrations, initial seed, catalog release scripts), runs it again to prove it is a no-op, starts the backend and storefront, and runs `scripts/smoke-test.mjs`: catalog complete, prices set, third-tin promotion, free shipping, key pages render.
-3. **Deploy** (only when 1 and 2 pass):
-   - push to `staging` → staging stack, then the full smoke test against staging;
-   - push to `main` → production stack, then a read-only smoke test against production.
+| Secret | Value |
+| :--- | :--- |
+| `COOLIFY_URL` | Coolify base URL reachable from GitHub, e.g. `https://coolify.example.com` |
+| `COOLIFY_TOKEN` | Coolify API token with deploy permission (Keys & Tokens → API tokens) |
+| `COOLIFY_APP_UUID` | UUID of the production stack resource in Coolify |
 
-   Coolify rebuilds the images, runs the one-shot **migrator** (database migrations and any new catalog release scripts), then restarts backend, worker and storefront. The job waits for Coolify and turns red if the build, a migration or the smoke test fails. Deploys never cancel each other.
+Branching model: `feature/*` → `staging` → `main`. Only `main` deploys.
 
-Flow for a change: branch → PR into `staging` (tests run) → merge (deploys staging) → check staging → PR `staging` → `main` (deploys production).
+### 7.3 Refreshing the product catalog
+Deploys run database migrations but never touch products, so edits made in Medusa Admin are safe. To replace the catalog with the one defined in `apps/backend/src/scripts/guirui-catalog.ts` (this removes and recreates the products it owns), run once on the server:
 
-GitHub secrets (Settings → Secrets and variables → Actions): `COOLIFY_URL`, `COOLIFY_TOKEN`, `COOLIFY_APP_UUID` (production), `STAGING_COOLIFY_APP_UUID`. Variables: `STAGING_PUBLISHABLE_KEY` and optionally `STAGING_BACKEND_URL` / `STAGING_STOREFRONT_URL`. One-time staging setup: [docs/staging.md](docs/staging.md).
-
-### 7.3 Catalog changes ship as migrations
-The product catalog is code: `apps/backend/src/scripts/guirui-catalog.ts`. It is loaded by release scripts in `apps/backend/src/migration-scripts/` (for example `release-2026-11-02-catalog-v2.ts`), which Medusa runs **once per database** during the deploy's migration step, on staging first and then production.
-
-- Release scripts only add what is missing. Products that already exist are left as they are, so edits made in Medusa Admin survive. Products from older catalog versions are unpublished, never deleted, so past and open orders stay intact.
-- To change the catalog in code, add a new script named `release-YYYY-MM-DD-<what>.ts`. Never edit one that has already run; it will not run again.
-- Day-to-day changes (prices, stock, descriptions, photos) are best made in Medusa Admin.
+```bash
+docker exec dtc-prod-backend /app/entrypoint.sh seed-catalog
+```
 
 ---
 

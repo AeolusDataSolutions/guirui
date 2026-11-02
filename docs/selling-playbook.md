@@ -4,10 +4,8 @@ How the store is set up to sell, and what to configure outside the code.
 
 ## Catalog (14 SKUs, 8 products)
 
-Defined in `apps/backend/src/scripts/guirui-catalog.ts` and loaded
-automatically on deploy by the release scripts in
-`apps/backend/src/migration-scripts/` (see README section 7.3). It only creates
-what is missing, so edits made in Medusa Admin are kept.
+Defined in `apps/backend/src/scripts/guirui-catalog.ts` and seeded by
+`pnpm backend:seed` (safe to re-run; it replaces the products it owns).
 
 | Product | Variants | SKUs |
 | --- | --- | --- |

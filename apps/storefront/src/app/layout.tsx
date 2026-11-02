@@ -1,4 +1,4 @@
-import { brand, fanjingshan, isStaging, organic } from "@lib/brand"
+import { brand, fanjingshan, organic } from "@lib/brand"
 import { getBaseURL } from "@lib/util/env"
 import { Metadata } from "next"
 import Script from "next/script"
@@ -17,7 +17,6 @@ export const metadata: Metadata = {
     template: `%s`,
   },
   description: `${brand.position} ${brand.farming}`,
-  robots: isStaging ? { index: false, follow: false } : undefined,
   openGraph: {
     siteName: brand.name,
     type: "website",
