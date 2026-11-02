@@ -1,6 +1,6 @@
 import { Suspense } from "react"
 
-import { brand } from "@lib/brand"
+import { brand, isStaging } from "@lib/brand"
 import { listLocales } from "@lib/data/locales"
 import { getLocale } from "@lib/data/locale-actions"
 import { listRegions } from "@lib/data/regions"
@@ -20,6 +20,11 @@ export default async function Nav() {
 
   return (
     <div className="sticky top-0 inset-x-0 z-50 group">
+      {isStaging && (
+        <p className="bg-ember text-paper font-mono text-[11px] uppercase tracking-label text-center py-1">
+          Staging · test payments only · not the live store
+        </p>
+      )}
       <div className="bg-ink text-paper">
         <p className="content-container font-mono text-[11px] uppercase tracking-label py-2 text-center">
           Free standard shipping over $60 USD / $80 CAD · Grown inside a UNESCO
