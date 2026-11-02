@@ -46,10 +46,15 @@ for i in $(seq 1 90); do
   case "$STATUS" in
     finished)
       echo "Coolify ${LABEL} finished."
+      # Keep the id so a failing smoke test can print this deployment's logs.
+      if [ -n "${GITHUB_OUTPUT:-}" ]; then
+        echo "deployment_uuid=${DEPLOYMENT_UUID}" >> "$GITHUB_OUTPUT"
+      fi
       exit 0
       ;;
     failed|cancelled*|error)
-      echo "::error::Coolify ${LABEL} ${DEPLOYMENT_UUID} ended with status ${STATUS}. Open the deployment in Coolify for the build and migrator logs."
+      echo "::error::Coolify ${LABEL} ${DEPLOYMENT_UUID} ended with status ${STATUS}."
+      "$(dirname "$0")/coolify-logs.sh" "$DEPLOYMENT_UUID" "$UUID" || true
       exit 1
       ;;
   esac

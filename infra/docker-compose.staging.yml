@@ -1,0 +1,265 @@
+# Staging stack. Same images and settings as infra/docker-compose.prod.yml,
+# with every name that must be unique on the shared server fixed to a staging
+# value: service names (so "backend" on the shared coolify network is always
+# production's), containers, network, volumes, Traefik routers and domains.
+# Klaviyo and S3 are hard-wired off. Keep in step with the production file;
+# CI checks that both render. See docs/staging.md.
+services:
+  staging-postgres:
+    image: postgres:16-alpine
+    container_name: dtc-staging-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      POSTGRES_DB: ${POSTGRES_DB:-dtc_store_staging}
+    volumes:
+      - dtc_staging_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-dtc_store_staging}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 768M
+    networks:
+      dtc-staging-net:
+        aliases:
+          - dtc-staging-postgres
+
+  staging-redis:
+    image: redis:7-alpine
+    container_name: dtc-staging-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - dtc_staging_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+    networks:
+      dtc-staging-net:
+        aliases:
+          - dtc-staging-redis
+
+  staging-migrator:
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    container_name: dtc-staging-migrator
+    restart: "no"
+    command: ["migrate"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@dtc-staging-postgres:5432/${POSTGRES_DB:-dtc_store_staging}?sslmode=disable
+      REDIS_URL: redis://dtc-staging-redis:6379
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+      COOKIE_SECRET: ${COOKIE_SECRET:?COOKIE_SECRET must be set}
+      STORE_CORS: ${STORE_CORS:-https://staging.guiruimatcha.com}
+      ADMIN_CORS: ${ADMIN_CORS:-https://staging-api.guiruimatcha.com}
+      AUTH_CORS: ${AUTH_CORS:-https://staging-api.guiruimatcha.com,https://staging.guiruimatcha.com}
+      # Needed by the migration scripts: regions get the Stripe provider, product
+      # images point at the storefront, and a new database gets the publishable
+      # key the storefront was built with.
+      STRIPE_API_KEY: ${STRIPE_API_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STOREFRONT_URL: ${NEXT_PUBLIC_BASE_URL:-https://staging.guiruimatcha.com}
+      MEDUSA_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY:?NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY must be set (any new pk_ value)}
+    depends_on:
+      staging-postgres:
+        condition: service_healthy
+      staging-redis:
+        condition: service_healthy
+    networks:
+      - dtc-staging-net
+
+  staging-backend:
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    container_name: dtc-staging-backend
+    restart: unless-stopped
+    command: ["server"]
+    environment:
+      NODE_ENV: production
+      MEDUSA_WORKER_MODE: server
+      PORT: 9000
+      MEDUSA_BACKEND_URL: ${MEDUSA_BACKEND_URL:-https://staging-api.guiruimatcha.com}
+      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@dtc-staging-postgres:5432/${POSTGRES_DB:-dtc_store_staging}?sslmode=disable
+      REDIS_URL: redis://dtc-staging-redis:6379
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+      COOKIE_SECRET: ${COOKIE_SECRET:?COOKIE_SECRET must be set}
+      STORE_CORS: ${STORE_CORS:-https://staging.guiruimatcha.com}
+      ADMIN_CORS: ${ADMIN_CORS:-https://staging-api.guiruimatcha.com}
+      AUTH_CORS: ${AUTH_CORS:-https://staging-api.guiruimatcha.com,https://staging.guiruimatcha.com}
+      DISABLE_MEDUSA_ADMIN: ${DISABLE_MEDUSA_ADMIN:-false}
+      # S3 / Cloudflare R2 object storage
+      S3_FILE_URL: ${S3_FILE_URL:-https://media.guiruimatcha.com}
+      S3_ACCESS_KEY_ID: ""
+      S3_SECRET_ACCESS_KEY: ""
+      S3_REGION: ${S3_REGION:-auto}
+      S3_BUCKET: ${S3_BUCKET:-guirui-media}
+      S3_ENDPOINT: ${S3_ENDPOINT:-https://61ecdebdf79feeed43b7e74f65bf1ae8.r2.cloudflarestorage.com}
+      # Stripe Payment Provider (test mode initially)
+      STRIPE_API_KEY: ${STRIPE_API_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      # Klaviyo Marketing / Email
+      KLAVIYO_API_KEY: ""
+      KLAVIYO_NEWSLETTER_LIST_ID: ""
+      KLAVIYO_CAFE_LIST_ID: ""
+      STOREFRONT_URL: ${NEXT_PUBLIC_BASE_URL:-https://staging.guiruimatcha.com}
+    depends_on:
+      staging-postgres:
+        condition: service_healthy
+      staging-redis:
+        condition: service_healthy
+      staging-migrator:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1024M
+    labels:
+      - "coolify.managed=true"
+      - "traefik.enable=true"
+      - "traefik.docker.network=coolify"
+      - "traefik.http.routers.dtc-staging-backend.rule=Host(`staging-api.guiruimatcha.com`)"
+      - "traefik.http.routers.dtc-staging-backend.entrypoints=https"
+      - "traefik.http.routers.dtc-staging-backend.tls=true"
+      - "traefik.http.routers.dtc-staging-backend.tls.certresolver=letsencrypt"
+      - "traefik.http.services.dtc-staging-backend.loadbalancer.server.port=9000"
+    networks:
+      - dtc-staging-net
+      - coolify
+
+  staging-worker:
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    container_name: dtc-staging-worker
+    restart: unless-stopped
+    command: ["worker"]
+    environment:
+      NODE_ENV: production
+      MEDUSA_WORKER_MODE: worker
+      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@dtc-staging-postgres:5432/${POSTGRES_DB:-dtc_store_staging}?sslmode=disable
+      REDIS_URL: redis://dtc-staging-redis:6379
+      JWT_SECRET: ${JWT_SECRET}
+      COOKIE_SECRET: ${COOKIE_SECRET}
+      STORE_CORS: ${STORE_CORS:-https://staging.guiruimatcha.com}
+      ADMIN_CORS: ${ADMIN_CORS:-https://staging-api.guiruimatcha.com}
+      AUTH_CORS: ${AUTH_CORS:-https://staging-api.guiruimatcha.com,https://staging.guiruimatcha.com}
+      S3_FILE_URL: ${S3_FILE_URL:-https://media.guiruimatcha.com}
+      S3_ACCESS_KEY_ID: ""
+      S3_SECRET_ACCESS_KEY: ""
+      S3_REGION: ${S3_REGION:-auto}
+      S3_BUCKET: ${S3_BUCKET:-guirui-media}
+      S3_ENDPOINT: ${S3_ENDPOINT:-https://61ecdebdf79feeed43b7e74f65bf1ae8.r2.cloudflarestorage.com}
+      STRIPE_API_KEY: ${STRIPE_API_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      KLAVIYO_API_KEY: ""
+      KLAVIYO_NEWSLETTER_LIST_ID: ""
+      KLAVIYO_CAFE_LIST_ID: ""
+      STOREFRONT_URL: ${NEXT_PUBLIC_BASE_URL:-https://staging.guiruimatcha.com}
+    depends_on:
+      staging-postgres:
+        condition: service_healthy
+      staging-redis:
+        condition: service_healthy
+      staging-migrator:
+        condition: service_completed_successfully
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 768M
+    networks:
+      - dtc-staging-net
+
+  staging-storefront:
+    build:
+      context: .
+      dockerfile: apps/storefront/Dockerfile
+      args:
+        NEXT_PUBLIC_MEDUSA_BACKEND_URL: ${NEXT_PUBLIC_MEDUSA_BACKEND_URL:-https://staging-api.guiruimatcha.com}
+        NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_BASE_URL:-https://staging.guiruimatcha.com}
+        NEXT_PUBLIC_DEFAULT_REGION: ${NEXT_PUBLIC_DEFAULT_REGION:-us}
+        NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY:?NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY must be set (any new pk_ value)}
+        NEXT_PUBLIC_STRIPE_KEY: ${NEXT_PUBLIC_STRIPE_KEY:-}
+        NEXT_PUBLIC_KLAVIYO_COMPANY_ID: ""
+        NEXT_PUBLIC_ORGANIC_CERTIFIED: ${NEXT_PUBLIC_ORGANIC_CERTIFIED:-false}
+        NEXT_PUBLIC_ORGANIC_CERTIFIER: ${NEXT_PUBLIC_ORGANIC_CERTIFIER:-}
+        NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID: ${NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID:-}
+        NEXT_PUBLIC_DEPLOY_ENV: staging
+    container_name: dtc-staging-storefront
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 8000
+      MEDUSA_INTERNAL_BACKEND_URL: http://staging-backend:9000
+      NEXT_PUBLIC_MEDUSA_BACKEND_URL: ${NEXT_PUBLIC_MEDUSA_BACKEND_URL:-https://staging-api.guiruimatcha.com}
+      NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_BASE_URL:-https://staging.guiruimatcha.com}
+      NEXT_PUBLIC_DEFAULT_REGION: ${NEXT_PUBLIC_DEFAULT_REGION:-us}
+      NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY:?NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY must be set (any new pk_ value)}
+      NEXT_PUBLIC_STRIPE_KEY: ${NEXT_PUBLIC_STRIPE_KEY:-}
+      NEXT_PUBLIC_KLAVIYO_COMPANY_ID: ""
+      NEXT_PUBLIC_ORGANIC_CERTIFIED: ${NEXT_PUBLIC_ORGANIC_CERTIFIED:-false}
+      NEXT_PUBLIC_ORGANIC_CERTIFIER: ${NEXT_PUBLIC_ORGANIC_CERTIFIER:-}
+      NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID: ${NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID:-}
+      NEXT_PUBLIC_DEPLOY_ENV: staging
+    depends_on:
+      staging-backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fL", "http://localhost:8000/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    labels:
+      - "coolify.managed=true"
+      - "traefik.enable=true"
+      - "traefik.docker.network=coolify"
+      - "traefik.http.routers.dtc-staging-storefront.rule=Host(`staging.guiruimatcha.com`)"
+      - "traefik.http.routers.dtc-staging-storefront.entrypoints=https"
+      - "traefik.http.routers.dtc-staging-storefront.tls=true"
+      - "traefik.http.routers.dtc-staging-storefront.tls.certresolver=letsencrypt"
+      - "traefik.http.services.dtc-staging-storefront.loadbalancer.server.port=8000"
+    networks:
+      - dtc-staging-net
+      - coolify
+
+volumes:
+  dtc_staging_postgres_data:
+    name: dtc_staging_postgres_data
+  dtc_staging_redis_data:
+    name: dtc_staging_redis_data
+
+networks:
+  dtc-staging-net:
+    name: dtc-staging-net
+    driver: bridge
+  coolify:
+    external: true

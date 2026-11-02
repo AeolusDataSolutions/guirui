@@ -23,7 +23,7 @@ Cloudflare's free certificate only covers one level below the domain.
 
 1. In the same Coolify project, add a new **Docker Compose** resource from this
    GitHub repository, branch **`staging`**, compose file
-   `infra/docker-compose.prod.yml` (the same file production uses).
+   `infra/docker-compose.staging.yml`.
 2. Paste the variables from `infra/.env.staging.example` into its environment
    and replace every `change_me`:
    - new `POSTGRES_PASSWORD`, `JWT_SECRET` and `COOKIE_SECRET`
@@ -31,9 +31,10 @@ Cloudflare's free certificate only covers one level below the domain.
    - `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`: any new value starting with `pk_`,
      for example `echo "pk_$(openssl rand -hex 32)"`;
    - Stripe **test** keys.
-   The `STACK_NAME`, volume and router names keep staging's containers and
-   data apart from production's. Leave S3 and Klaviyo empty so staging never
-   writes to the production bucket or emails real lists.
+   The staging compose file gives every service, container, network, volume
+   and router its own staging name, so nothing collides with production on
+   the shared server. Klaviyo and S3 are switched off in that file, so staging
+   never writes to the production bucket or emails real lists.
 3. Copy the resource's UUID (from its URL or settings page).
 
 You do not need to create an admin user or a publishable key: the first
