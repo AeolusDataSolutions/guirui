@@ -144,8 +144,11 @@ jobs:
       - name: Migrate again (must be a no-op)
         working-directory: apps/backend
         run: |
+          set -o pipefail
           pnpm exec medusa db:migrate 2>&1 | tee migrate-again.log
-          if grep -q "Running migration script" migrate-again.log; then
+          # Medusa always logs "Running migration scripts..."; each script it
+          # actually runs is logged as "Running migration script <path>".
+          if grep -qE "Running migration script /" migrate-again.log; then
             echo "::error::A migration script ran twice. Scripts must run once per database."
             exit 1
           fi
