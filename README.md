@@ -19,7 +19,8 @@ dtc-store/
 │       └── src/               # Pages, checkout, cart, components
 ├── infra/
 │   ├── docker-compose.dev.yml # Local PostgreSQL (5434) & Redis (6380)
-│   └── docker-compose.prod.yml# Production Compose stack for Coolify
+│   ├── docker-compose.prod.yml# Production Compose stack for Coolify
+│   └── docker-compose.staging.yml # Staging stack (staging names, domains, data)
 ├── docs/
 │   ├── infrastructure.md      # VPS Zhenghe specs, ports, and discovery
 │   ├── architecture.md        # System architecture, micro-services, CORS
@@ -137,7 +138,7 @@ The production stack runs on VPS `zhenghe` (`Ubuntu 24.04 LTS`, 6 vCPUs, 11 GB R
 - **Pre-Deploy Migrator**: Dedicated one-shot container executing `medusa db:migrate` prior to API startup.
 
 ### 7.2 Environments and automatic deploys
-There are two fully separate stacks on the same server, built from the same `infra/docker-compose.prod.yml`:
+There are two fully separate stacks on the same server: production from `infra/docker-compose.prod.yml`, staging from `infra/docker-compose.staging.yml` (same services with staging names, domains and data):
 
 | Environment | Branch | URLs | Database |
 | :--- | :--- | :--- | :--- |

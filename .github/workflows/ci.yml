@@ -73,7 +73,9 @@ jobs:
           NEXT_PUBLIC_MEDUSA_BACKEND_URL: http://localhost:9000
           NEXT_PUBLIC_BASE_URL: http://localhost:8000
           NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: pk_test_key
-        run: docker compose -f infra/docker-compose.prod.yml config --quiet
+        run: |
+          docker compose -f infra/docker-compose.prod.yml config --quiet
+          docker compose -f infra/docker-compose.staging.yml config --quiet
 
   e2e:
     name: Migrations, Catalog & Smoke Test
@@ -275,25 +277,3 @@ jobs:
           COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
         run: scripts/coolify-logs.sh "${{ steps.deploy.outputs.deployment_uuid }}" "${{ secrets.COOLIFY_APP_UUID }}"
-
-  # TEMPORARY: read the logs of the 2026-11-02 09:41 production deployment that
-  # left the site returning 503. Remove once the cause is fixed.
-  diagnose-production:
-    name: Diagnose production deployment
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-      - name: Generated compose (networks and labels only)
-        run: |
-          curl -s -S -o app.json -w "applications endpoint HTTP %{http_code}\n" \
-            "${COOLIFY_URL%/}/api/v1/applications/${APP_UUID}" \
-            -H "Authorization: Bearer ${COOLIFY_TOKEN}" -H "Accept: application/json"
-          python3 -c "import yaml" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pyyaml
-          python3 scripts/coolify-compose-shape.py < app.json
-          rm -f app.json
-        env:
-          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
-          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
-          APP_UUID: ${{ secrets.COOLIFY_APP_UUID }}
