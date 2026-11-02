@@ -285,8 +285,15 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
-      - name: Coolify logs
+      - name: Generated compose (networks and labels only)
+        run: |
+          curl -s -S -o app.json -w "applications endpoint HTTP %{http_code}\n" \
+            "${COOLIFY_URL%/}/api/v1/applications/${APP_UUID}" \
+            -H "Authorization: Bearer ${COOLIFY_TOKEN}" -H "Accept: application/json"
+          python3 -c "import yaml" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pyyaml
+          python3 scripts/coolify-compose-shape.py < app.json
+          rm -f app.json
         env:
           COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
-        run: scripts/coolify-logs.sh yltcavajzvmyqb3m5dtbidu5 "${{ secrets.COOLIFY_APP_UUID }}"
+          APP_UUID: ${{ secrets.COOLIFY_APP_UUID }}
