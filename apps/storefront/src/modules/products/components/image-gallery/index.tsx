@@ -1,12 +1,19 @@
+"use client"
+
+import { getImagesForVariant } from "@lib/util/variant-images"
 import { HttpTypes } from "@medusajs/types"
+import { useSelectedVariant } from "@modules/products/context/selected-variant"
 import Image from "next/image"
 
 type ImageGalleryProps = {
-  images: HttpTypes.StoreProductImage[]
+  product: Pick<HttpTypes.StoreProduct, "images" | "variants">
   title?: string
 }
 
-const ImageGallery = ({ images, title = "Product" }: ImageGalleryProps) => {
+const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
+  const { variantId } = useSelectedVariant()
+  const images = getImagesForVariant(product, variantId)
+
   return (
     <div className="grid grid-cols-1 gap-[1.5px] bg-ink border-rule border-ink">
       {images.map((image, index) => (

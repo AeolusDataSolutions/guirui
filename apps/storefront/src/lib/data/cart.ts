@@ -155,6 +155,15 @@ export async function addToCart({
       revalidateTag(fulfillmentCacheTag)
     })
     .catch(medusaError)
+
+  // Hand the fresh cart back to the caller. revalidateTag() makes Next.js send
+  // a refreshed layout (and so the header cart) with this action's response,
+  // but on the product page the client router was observed to often not
+  // commit that payload, leaving the header at "Cart (0)". The client
+  // publishes this return value as well (see lib/cart-store), so the header
+  // does not depend on the router applying the payload.
+  // Read after revalidateTag, so this is a fresh fetch, not the cached cart.
+  return retrieveCart(cart.id)
 }
 
 export async function updateLineItem({

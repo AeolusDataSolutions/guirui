@@ -10,6 +10,7 @@ import ProductSpecs from "@modules/products/components/product-specs"
 import ProductTabs from "@modules/products/components/product-tabs"
 import TrackViewedProduct from "@modules/products/components/track-viewed-product"
 import ProductInfo from "@modules/products/templates/product-info"
+import { SelectedVariantProvider } from "@modules/products/context/selected-variant"
 import { notFound } from "next/navigation"
 
 import CompleteTheRitual from "./complete-the-ritual"
@@ -20,7 +21,8 @@ type ProductTemplateProps = {
   product: HttpTypes.StoreProduct
   region: HttpTypes.StoreRegion
   countryCode: string
-  images: HttpTypes.StoreProductImage[]
+  /** Variant from ?v_id=, so the first paint already shows its images. */
+  selectedVariantId?: string
   /** Every product in the region, for the ladder and cross-sell. */
   catalog: HttpTypes.StoreProduct[]
 }
@@ -29,7 +31,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
   product,
   region,
   countryCode,
-  images,
+  selectedVariantId,
   catalog,
 }) => {
   if (!product || !product.id) {
@@ -43,26 +45,28 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
     <>
       <ProductJsonLd product={product} url={url} />
       <TrackViewedProduct product={product} url={url} />
-      <div
-        className="content-container grid grid-cols-1 small:grid-cols-2 gap-10 small:gap-16 py-8 small:py-12"
-        data-testid="product-container"
-      >
-        <div className="small:sticky small:top-28 self-start w-full">
-          <ImageGallery images={images} title={product.title} />
+      <SelectedVariantProvider initialVariantId={selectedVariantId}>
+        <div
+          className="content-container grid grid-cols-1 small:grid-cols-2 gap-10 small:gap-16 py-8 small:py-12"
+          data-testid="product-container"
+        >
+          <div className="small:sticky small:top-28 self-start w-full">
+            <ImageGallery product={product} title={product.title} />
+          </div>
+          <div className="flex flex-col gap-8">
+            <ProductInfo product={product} />
+            <Suspense
+              fallback={
+                <ProductActions disabled={true} product={product} region={region} />
+              }
+            >
+              <ProductActionsWrapper id={product.id} region={region} />
+            </Suspense>
+            <ProductSpecs product={product} />
+            <ProductTabs product={product} />
+          </div>
         </div>
-        <div className="flex flex-col gap-8">
-          <ProductInfo product={product} />
-          <Suspense
-            fallback={
-              <ProductActions disabled={true} product={product} region={region} />
-            }
-          >
-            <ProductActionsWrapper id={product.id} region={region} />
-          </Suspense>
-          <ProductSpecs product={product} />
-          <ProductTabs product={product} />
-        </div>
-      </div>
+      </SelectedVariantProvider>
 
       <CompleteTheRitual product={product} catalog={catalog} />
 
