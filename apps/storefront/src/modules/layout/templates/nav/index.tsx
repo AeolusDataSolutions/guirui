@@ -7,6 +7,7 @@ import { listRegions } from "@lib/data/regions"
 import { primaryNav } from "@lib/navigation"
 import { StoreRegion } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import AutoHideHeader from "@modules/layout/components/auto-hide-header"
 import CartButton from "@modules/layout/components/cart-button"
 import Search from "@modules/layout/components/search"
 import SideMenu from "@modules/layout/components/side-menu"
@@ -19,7 +20,7 @@ export default async function Nav() {
   ])
 
   return (
-    <div className="sticky top-0 inset-x-0 z-50 group">
+    <AutoHideHeader>
       {isStaging && (
         <p className="bg-ember text-paper font-mono text-[11px] uppercase tracking-label text-center py-1">
           Staging · test payments only · not the live store
@@ -94,6 +95,6 @@ export default async function Nav() {
           </div>
         </nav>
       </header>
-    </div>
+    </AutoHideHeader>
   )
 }
