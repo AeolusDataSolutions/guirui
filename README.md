@@ -19,13 +19,16 @@ dtc-store/
 │       └── src/               # Pages, checkout, cart, components
 ├── infra/
 │   ├── docker-compose.dev.yml # Local PostgreSQL (5434) & Redis (6380)
-│   └── docker-compose.prod.yml# Production Compose stack for Coolify
+│   ├── docker-compose.prod.yml# Production Compose stack for Coolify
+│   └── docker-compose.staging.yml # Staging stack (staging names, domains, data)
 ├── docs/
 │   ├── infrastructure.md      # VPS Zhenghe specs, ports, and discovery
 │   ├── architecture.md        # System architecture, micro-services, CORS
 │   ├── operations.md          # Operations, backups, disaster recovery
 │   ├── cloudflare-ingress.md  # Cloudflare DNS, SSL, WAF, and caching
-│   └── faire-interoperability.md # Wholesale sync & SKU architecture
+│   ├── faire-interoperability.md # Wholesale sync & SKU architecture
+│   ├── brand-claims.md        # What the site may claim, and the organic switch
+│   └── selling-playbook.md    # Catalog, bundles, promotions and Klaviyo flows
 ├── scripts/
 │   ├── setup-local.sh         # Automated local environment bootstrap
 │   ├── migrate.sh             # Database migration script
@@ -76,7 +79,7 @@ pnpm storefront:dev    # Starts Storefront on http://localhost:8000
 
 | Service | Local URL | Notes & Credentials |
 | :--- | :--- | :--- |
-| **Storefront** | [http://localhost:8000](http://localhost:8000) | Region: `/dk`, Cart, Products, Checkout |
+| **Storefront** | [http://localhost:8000](http://localhost:8000) | Region: `/us` or `/ca`, Cart, Products, Checkout |
 | **Backend API**| [http://localhost:9000](http://localhost:9000) | Health endpoint: `GET /health` |
 | **Medusa Admin**| [http://localhost:9000/app](http://localhost:9000/app) | User: `admin@dtc-store.local`<br>Pass: `supersecret123` |
 | **PostgreSQL** | `localhost:5434` | DB: `dtc_store_dev` (isolated from host port 5432) |
@@ -95,7 +98,7 @@ pnpm infra:logs          # Follow database and redis container logs
 # --- Database & Admin ---
 pnpm backend:migrate     # Execute Medusa migrations and schema updates
 pnpm backend:create-admin# Create the default administrator account
-pnpm backend:seed        # Seed additional demo catalog products
+pnpm backend:seed        # Re-seed the Guirui catalog (idempotent)
 
 # --- Quality Assurance ---
 pnpm lint                # Run ESLint across monorepo packages
@@ -134,13 +137,34 @@ The production stack runs on VPS `zhenghe` (`Ubuntu 24.04 LTS`, 6 vCPUs, 11 GB R
 - **Cache/Queue**: Redis 7 container with dedicated persistent volume `dtc_prod_redis_data`.
 - **Pre-Deploy Migrator**: Dedicated one-shot container executing `medusa db:migrate` prior to API startup.
 
-### 7.2 Deployment Workflow
-1. Push repository changes to GitHub/GitLab:
-   - Branching model: `feature/*` -> `staging` -> `main`.
-2. In Coolify (`http://100.108.164.107:8000`):
-   - Create a new application pointing to `infra/docker-compose.prod.yml`.
-   - Configure production secrets (see [docs/operations.md](docs/operations.md)).
-   - Deploy.
+### 7.2 Environments and automatic deploys
+There are two fully separate stacks on the same server: production from `infra/docker-compose.prod.yml`, staging from `infra/docker-compose.staging.yml` (same services with staging names, domains and data):
+
+| Environment | Branch | URLs | Database |
+| :--- | :--- | :--- | :--- |
+| **Staging** | `staging` | staging.guiruimatcha.com, staging-api.guiruimatcha.com | its own (`dtc-staging-*`) |
+| **Production** | `main` | guiruimatcha.com, backend.guiruimatcha.com | its own (`dtc-prod-*`) |
+
+Nothing is run by hand. Every push runs `.github/workflows/ci.yml`:
+
+1. **Lint, Typecheck & Build:** both apps.
+2. **Migrations, Catalog & Smoke Test:** a throwaway Postgres in CI runs `medusa db:migrate` exactly as a deploy does (schema migrations, initial seed, catalog release scripts), runs it again to prove it is a no-op, starts the backend and storefront, and runs `scripts/smoke-test.mjs`: catalog complete, prices set, third-tin promotion, free shipping, key pages render.
+3. **Deploy** (only when 1 and 2 pass):
+   - push to `staging` → staging stack, then the full smoke test against staging;
+   - push to `main` → production stack, then a read-only smoke test against production.
+
+   Coolify rebuilds the images, runs the one-shot **migrator** (database migrations and any new catalog release scripts), then restarts backend, worker and storefront. The job waits for Coolify and turns red if the build, a migration or the smoke test fails. Deploys never cancel each other.
+
+Flow for a change: branch → PR into `staging` (tests run) → merge (deploys staging) → check staging → PR `staging` → `main` (deploys production).
+
+GitHub secrets (Settings → Secrets and variables → Actions): `COOLIFY_URL`, `COOLIFY_TOKEN`, `COOLIFY_APP_UUID` (production), `STAGING_COOLIFY_APP_UUID`. Variables: `STAGING_PUBLISHABLE_KEY` and optionally `STAGING_BACKEND_URL` / `STAGING_STOREFRONT_URL`. One-time staging setup: [docs/staging.md](docs/staging.md).
+
+### 7.3 Catalog changes ship as migrations
+The product catalog is code: `apps/backend/src/scripts/guirui-catalog.ts`. It is loaded by release scripts in `apps/backend/src/migration-scripts/` (for example `release-2026-11-02-catalog-v2.ts`), which Medusa runs **once per database** during the deploy's migration step, on staging first and then production.
+
+- Release scripts only add what is missing. Products that already exist are left as they are, so edits made in Medusa Admin survive. Products from older catalog versions are unpublished, never deleted, so past and open orders stay intact.
+- To change the catalog in code, add a new script named `release-YYYY-MM-DD-<what>.ts`. Never edit one that has already run; it will not run again.
+- Day-to-day changes (prices, stock, descriptions, photos) are best made in Medusa Admin.
 
 ---
 
@@ -170,3 +194,5 @@ Outputs compressed archive to `backups/dtc_[env]_[timestamp].sql.gz`.
 - [Platform Operations](docs/operations.md): Health monitoring, rollout runbooks, and rollback guide.
 - [Cloudflare Ingress & CDN](docs/cloudflare-ingress.md): DNS records, SSL Full (Strict), WAF, and caching rules.
 - [Faire Interoperability](docs/faire-interoperability.md): Wholesale sync patterns and SKU mapping.
+- [Brand Claims Policy](docs/brand-claims.md): Approved positioning, the organic switch and claims to avoid.
+- [Selling Playbook](docs/selling-playbook.md): The 14-SKU catalog, bundles, promotions, Flight credit and Klaviyo events and flows.

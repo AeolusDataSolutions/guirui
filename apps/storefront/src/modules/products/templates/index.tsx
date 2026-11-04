@@ -1,22 +1,28 @@
 import React, { Suspense } from "react"
 
+import { getBaseURL } from "@lib/util/env"
+import { getGradeMeta } from "@lib/util/grade"
+import { HttpTypes } from "@medusajs/types"
+import Ladder from "@modules/home/components/ladder"
 import ImageGallery from "@modules/products/components/image-gallery"
 import ProductActions from "@modules/products/components/product-actions"
-import ProductOnboardingCta from "@modules/products/components/product-onboarding-cta"
+import ProductSpecs from "@modules/products/components/product-specs"
 import ProductTabs from "@modules/products/components/product-tabs"
-import RelatedProducts from "@modules/products/components/related-products"
+import TrackViewedProduct from "@modules/products/components/track-viewed-product"
 import ProductInfo from "@modules/products/templates/product-info"
-import SkeletonRelatedProducts from "@modules/skeletons/templates/skeleton-related-products"
 import { notFound } from "next/navigation"
-import { HttpTypes } from "@medusajs/types"
 
+import CompleteTheRitual from "./complete-the-ritual"
 import ProductActionsWrapper from "./product-actions-wrapper"
+import ProductJsonLd from "./product-json-ld"
 
 type ProductTemplateProps = {
   product: HttpTypes.StoreProduct
   region: HttpTypes.StoreRegion
   countryCode: string
   images: HttpTypes.StoreProductImage[]
+  /** Every product in the region, for the ladder and cross-sell. */
+  catalog: HttpTypes.StoreProduct[]
 }
 
 const ProductTemplate: React.FC<ProductTemplateProps> = ({
@@ -24,46 +30,48 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
   region,
   countryCode,
   images,
+  catalog,
 }) => {
   if (!product || !product.id) {
     return notFound()
   }
 
+  const url = `${getBaseURL()}/${countryCode}/products/${product.handle}`
+  const isGrade = !!getGradeMeta(product)
+
   return (
     <>
+      <ProductJsonLd product={product} url={url} />
+      <TrackViewedProduct product={product} url={url} />
       <div
-        className="content-container  flex flex-col small:flex-row small:items-start py-6 relative"
+        className="content-container grid grid-cols-1 small:grid-cols-2 gap-10 small:gap-16 py-8 small:py-12"
         data-testid="product-container"
       >
-        <div className="flex flex-col small:sticky small:top-48 small:py-0 small:max-w-[300px] w-full py-8 gap-y-6">
+        <div className="small:sticky small:top-28 self-start w-full">
+          <ImageGallery images={images} title={product.title} />
+        </div>
+        <div className="flex flex-col gap-8">
           <ProductInfo product={product} />
-          <ProductTabs product={product} />
-        </div>
-        <div className="block w-full relative">
-          <ImageGallery images={images} />
-        </div>
-        <div className="flex flex-col small:sticky small:top-48 small:py-0 small:max-w-[300px] w-full py-8 gap-y-12">
-          <ProductOnboardingCta />
           <Suspense
             fallback={
-              <ProductActions
-                disabled={true}
-                product={product}
-                region={region}
-              />
+              <ProductActions disabled={true} product={product} region={region} />
             }
           >
             <ProductActionsWrapper id={product.id} region={region} />
           </Suspense>
+          <ProductSpecs product={product} />
+          <ProductTabs product={product} />
         </div>
       </div>
-      <div
-        className="content-container my-16 small:my-32"
-        data-testid="related-products-container"
-      >
-        <Suspense fallback={<SkeletonRelatedProducts />}>
-          <RelatedProducts product={product} countryCode={countryCode} />
-        </Suspense>
+
+      <CompleteTheRitual product={product} catalog={catalog} />
+
+      <div className="border-t-rule border-ink">
+        <Ladder
+          products={catalog}
+          activeHandle={product.handle}
+          heading={!isGrade}
+        />
       </div>
     </>
   )

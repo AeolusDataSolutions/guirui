@@ -1,8 +1,10 @@
 import { Suspense } from "react"
 
+import { brand, isStaging } from "@lib/brand"
 import { listLocales } from "@lib/data/locales"
 import { getLocale } from "@lib/data/locale-actions"
 import { listRegions } from "@lib/data/regions"
+import { primaryNav } from "@lib/navigation"
 import { StoreRegion } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import CartButton from "@modules/layout/components/cart-button"
@@ -18,29 +20,58 @@ export default async function Nav() {
 
   return (
     <div className="sticky top-0 inset-x-0 z-50 group">
-      <header className="relative h-16 mx-auto border-b duration-200 bg-white border-ui-border-base">
-        <nav className="content-container txt-xsmall-plus text-ui-fg-subtle flex items-center justify-between w-full h-full text-small-regular">
-          <div className="flex-1 basis-0 h-full flex items-center">
-            <div className="h-full">
-              <SideMenu regions={regions} locales={locales} currentLocale={currentLocale} />
+      {isStaging && (
+        <p className="bg-ember text-paper font-mono text-[11px] uppercase tracking-label text-center py-1">
+          Staging · test payments only · not the live store
+        </p>
+      )}
+      <div className="bg-ink text-paper">
+        <p className="content-container font-mono text-[11px] uppercase tracking-label py-2 text-center">
+          Free standard shipping over $60 USD / $80 CAD · Grown inside a UNESCO
+          World Heritage Site
+        </p>
+      </div>
+      <header className="relative h-16 mx-auto border-b-rule border-ink bg-paper">
+        <nav className="content-container flex items-center justify-between w-full h-full font-mono text-xs uppercase tracking-label text-ink">
+          <div className="flex-1 basis-0 h-full flex items-center gap-x-8">
+            <div className="h-full small:hidden">
+              <SideMenu
+                regions={regions}
+                locales={locales}
+                currentLocale={currentLocale}
+              />
             </div>
-          </div>
-
-          <div className="flex items-center h-full">
             <LocalizedClientLink
               href="/"
-              className="txt-compact-xlarge-plus hover:text-ui-fg-base uppercase tracking-widest font-semibold flex items-center gap-x-2"
+              className="flex items-baseline gap-x-2 normal-case tracking-normal"
               data-testid="nav-store-link"
+              aria-label={`${brand.name} home`}
             >
-              <span>GUIRUI MATCHA</span>
+              <span className="display text-3xl">{brand.wordmark}</span>
+              <span className="hidden xsmall:inline font-mono text-[10px] uppercase tracking-label text-ink-muted">
+                Matcha · Fanjing Mtn.
+              </span>
             </LocalizedClientLink>
           </div>
 
-          <div className="flex items-center gap-x-6 h-full flex-1 basis-0 justify-end">
+          <ul className="hidden small:flex items-center gap-x-6 h-full">
+            {primaryNav.map((item) => (
+              <li key={item.href}>
+                <LocalizedClientLink
+                  href={item.href}
+                  className="hover:text-matcha-dark"
+                >
+                  {item.label}
+                </LocalizedClientLink>
+              </li>
+            ))}
+          </ul>
+
+          <div className="flex items-center gap-x-5 h-full flex-1 basis-0 justify-end">
             <Search />
-            <div className="hidden small:flex items-center gap-x-6 h-full">
+            <div className="hidden small:flex items-center h-full">
               <LocalizedClientLink
-                className="hover:text-ui-fg-base"
+                className="hover:text-matcha-dark"
                 href="/account"
                 data-testid="nav-account-link"
               >
@@ -50,7 +81,7 @@ export default async function Nav() {
             <Suspense
               fallback={
                 <LocalizedClientLink
-                  className="hover:text-ui-fg-base flex gap-2"
+                  className="hover:text-matcha-dark flex gap-2"
                   href="/cart"
                   data-testid="nav-cart-link"
                 >

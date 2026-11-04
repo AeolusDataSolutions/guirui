@@ -1,5 +1,5 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, MathBN } from "@medusajs/framework/utils"
 import { sendKlaviyoEvent } from "../utils/klaviyo"
 
 export default async function klaviyoOrderPlacedHandler({
@@ -38,12 +38,20 @@ export default async function klaviyoOrderPlacedHandler({
       return
     }
 
+    const storefrontUrl = process.env.STOREFRONT_URL || "https://guiruimatcha.com"
+
     const items = (order.items || []).map((item: any) => ({
       ProductID: item.product_id,
       VariantID: item.variant_id,
-      ItemName: item.title,
+      SKU: item.variant_sku,
+      ItemName: item.product_title || item.title,
+      VariantName: item.variant_title,
       Quantity: item.quantity,
       ItemPrice: item.unit_price,
+      ProductURL: item.product_handle
+        ? `${storefrontUrl}/products/${item.product_handle}`
+        : undefined,
+      ImageURL: item.thumbnail,
     }))
 
     const success = await sendKlaviyoEvent({
@@ -58,14 +66,29 @@ export default async function klaviyoOrderPlacedHandler({
         OrderId: order.id,
         OrderNumber: order.display_id,
         Items: items,
-        ItemNames: items.map((i: any) => i.ItemName),
-        ItemCount: items.reduce((acc: number, i: any) => acc + (i.Quantity || 1), 0),
+        ItemNames: items.map((i) => i.ItemName),
+        SKUs: items.map((i) => i.SKU),
+        ItemCount: items.reduce((acc, i) => acc + (Number(i.Quantity) || 1), 0),
         Currency: order.currency_code,
         TotalValue: order.total,
       },
       value: typeof order.total === "number" ? order.total : undefined,
       uniqueId: order.id,
     })
+
+    // One "Ordered Product" event per line item lets Klaviyo replenishment
+    // flows filter on SKU (tin vs pouch) and product.
+    await Promise.all(
+      items.map((item, index) =>
+        sendKlaviyoEvent({
+          metricName: "Ordered Product",
+          profile: { email: order.email as string },
+          properties: { OrderId: order.id, ...item },
+          value: MathBN.convert(MathBN.mult(item.ItemPrice, item.Quantity)).toNumber(),
+          uniqueId: `${order.id}-${index}`,
+        })
+      )
+    )
 
     if (success) {
       logger.info(`[Klaviyo] Successfully synced order ${order.display_id || order.id} to Klaviyo`)

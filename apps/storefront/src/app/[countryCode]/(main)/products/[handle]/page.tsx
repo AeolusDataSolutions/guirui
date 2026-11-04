@@ -47,10 +47,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
   return {
     title: `${product.title} | Guirui Matcha`,
-    description: product.description || `${product.title} - High-mountain artisanal tea from Guirui.`,
+    description: product.description || `${product.title} from Fanjing Mountain, Guizhou.`,
     openGraph: {
       title: `${product.title} | Guirui Matcha`,
-      description: product.description || `${product.title} - High-mountain artisanal tea from Guirui.`,
+      description: product.description || `${product.title} from Fanjing Mountain, Guizhou.`,
       images: product.thumbnail ? [product.thumbnail] : [],
     },
   }
@@ -78,12 +78,20 @@ export default async function ProductPage(props: Props) {
 
   const images = getImagesForVariant(pricedProduct, selectedVariantId)
 
+  const {
+    response: { products: catalog },
+  } = await listProducts({
+    countryCode: params.countryCode,
+    queryParams: { limit: 50 },
+  })
+
   return (
     <ProductTemplate
       product={pricedProduct}
       region={region}
       countryCode={params.countryCode}
       images={images ?? []}
+      catalog={catalog}
     />
   )
 }

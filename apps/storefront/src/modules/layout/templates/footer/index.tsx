@@ -1,162 +1,79 @@
-import { listCategories } from "@lib/data/categories";
-import { listCollections } from "@lib/data/collections";
-import { Text, clx } from "@modules/common/components/ui";
+import { brand, fanjingshan, organic } from "@lib/brand"
+import { learnNav, shopNav } from "@lib/navigation"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { Eyebrow } from "@modules/common/components/label"
+import NewsletterForm from "@modules/marketing/components/newsletter-form"
 
-import LocalizedClientLink from "@modules/common/components/localized-client-link";
-import MedusaCTA from "@modules/layout/components/medusa-cta";
-
-export default async function Footer() {
-  const { collections } = await listCollections({
-    fields: "*products",
-  });
-  const productCategories = await listCategories();
-
+export default function Footer() {
   return (
-    <footer className="border-t border-ui-border-base w-full">
-      <div className="content-container flex flex-col w-full">
-        <div className="flex flex-col gap-y-6 xsmall:flex-row items-start justify-between py-40">
-          <div className="flex flex-col gap-y-2 max-w-sm">
-            <LocalizedClientLink
-              href="/"
-              className="txt-compact-xlarge-plus text-ui-fg-base hover:text-emerald-700 uppercase tracking-widest font-semibold flex items-center gap-x-2"
-            >
-              <span>GUIRUI MATCHA</span>
-            </LocalizedClientLink>
-            <Text className="txt-small text-ui-fg-subtle leading-relaxed">
-              Single-origin ceremonial matcha & high-mountain rare teas. Shaded 25 days and slow stone-milled in the UNESCO Biosphere Reserve of Mount Fanjingshan (1,000–1,200m), Guizhou.
-            </Text>
-          </div>
-          <div className="text-small-regular gap-10 md:gap-x-16 grid grid-cols-2 sm:grid-cols-3">
-            {productCategories && productCategories?.length > 0 && (
-              <div className="flex flex-col gap-y-2">
-                <span className="txt-small-plus txt-ui-fg-base">
-                  Categories
-                </span>
-                <ul
-                  className="grid grid-cols-1 gap-2"
-                  data-testid="footer-categories"
-                >
-                  {productCategories?.slice(0, 6).map((c) => {
-                    if (c.parent_category) {
-                      return;
-                    }
-
-                    const children =
-                      c.category_children?.map((child) => ({
-                        name: child.name,
-                        handle: child.handle,
-                        id: child.id,
-                      })) || null;
-
-                    return (
-                      <li
-                        className="flex flex-col gap-2 text-ui-fg-subtle txt-small"
-                        key={c.id}
-                      >
-                        <LocalizedClientLink
-                          className={clx(
-                            "hover:text-ui-fg-base",
-                            children && "txt-small-plus"
-                          )}
-                          href={`/categories/${c.handle}`}
-                          data-testid="category-link"
-                        >
-                          {c.name}
-                        </LocalizedClientLink>
-                        {children && (
-                          <ul className="grid grid-cols-1 ml-3 gap-2">
-                            {children &&
-                              children.map((child) => (
-                                <li key={child.id}>
-                                  <LocalizedClientLink
-                                    className="hover:text-ui-fg-base"
-                                    href={`/categories/${child.handle}`}
-                                    data-testid="category-link"
-                                  >
-                                    {child.name}
-                                  </LocalizedClientLink>
-                                </li>
-                              ))}
-                          </ul>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
-            {collections && collections.length > 0 && (
-              <div className="flex flex-col gap-y-2">
-                <span className="txt-small-plus txt-ui-fg-base">
-                  Collections
-                </span>
-                <ul
-                  className={clx(
-                    "grid grid-cols-1 gap-2 text-ui-fg-subtle txt-small",
-                    {
-                      "grid-cols-2": (collections?.length || 0) > 3,
-                    }
-                  )}
-                >
-                  {collections?.slice(0, 6).map((c) => (
-                    <li key={c.id}>
-                      <LocalizedClientLink
-                        className="hover:text-ui-fg-base"
-                        href={`/collections/${c.handle}`}
-                      >
-                        {c.title}
-                      </LocalizedClientLink>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            <div className="flex flex-col gap-y-2">
-              <span className="txt-small-plus txt-ui-fg-base">The Ritual</span>
-              <ul className="grid grid-cols-1 gap-y-2 text-ui-fg-subtle txt-small">
-                <li>
-                  <LocalizedClientLink
-                    href="/collections/samples"
-                    className="hover:text-ui-fg-base"
-                  >
-                    01–05 Discovery Flight
-                  </LocalizedClientLink>
-                </li>
-                <li>
-                  <LocalizedClientLink
-                    href="/collections/ceremonial"
-                    className="hover:text-ui-fg-base"
-                  >
-                    Qiancha No. 1 Reserve
-                  </LocalizedClientLink>
-                </li>
-                <li>
-                  <LocalizedClientLink
-                    href="/collections/hojicha"
-                    className="hover:text-ui-fg-base"
-                  >
-                    Roasted Hojicha
-                  </LocalizedClientLink>
-                </li>
-                <li>
-                  <LocalizedClientLink
-                    href="/collections/teaware"
-                    className="hover:text-ui-fg-base"
-                  >
-                    Chawan & Chasen Sets
-                  </LocalizedClientLink>
-                </li>
-              </ul>
-            </div>
+    <footer className="bg-ink text-paper">
+      <div className="content-container grid grid-cols-1 small:grid-cols-12 border-x-rule border-paper/20">
+        <div className="small:col-span-5 py-12 small:pr-12 small:border-r-[1.5px] border-paper/20 flex flex-col gap-6">
+          <LocalizedClientLink href="/" className="display text-6xl">
+            {brand.wordmark}
+          </LocalizedClientLink>
+          <p className="text-sm leading-relaxed text-paper/80 max-w-md">
+            {brand.position} {brand.farming}
+          </p>
+          <div className="max-w-md">
+            <Eyebrow className="text-paper/60 mb-3">Letters from the mountain</Eyebrow>
+            <NewsletterForm source="Footer" tone="dark" />
           </div>
         </div>
-        <div className="flex w-full mb-16 justify-between text-ui-fg-muted">
-          <Text className="txt-compact-small">
-            © {new Date().getFullYear()} Guirui Agricultural Development Co., Ltd. All rights reserved.
-          </Text>
-          <MedusaCTA />
+
+        <nav
+          className="small:col-span-7 grid grid-cols-2 gap-8 py-12 small:pl-12"
+          aria-label="Footer"
+        >
+          <div className="flex flex-col gap-3">
+            <Eyebrow className="text-paper/60">Shop</Eyebrow>
+            <ul className="flex flex-col gap-2 text-sm">
+              {shopNav.map((item) => (
+                <li key={item.href}>
+                  <LocalizedClientLink href={item.href} className="hover:text-matcha-pale">
+                    {item.label}
+                  </LocalizedClientLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex flex-col gap-3">
+            <Eyebrow className="text-paper/60">Learn</Eyebrow>
+            <ul className="flex flex-col gap-2 text-sm">
+              {learnNav.map((item) => (
+                <li key={item.href}>
+                  <LocalizedClientLink href={item.href} className="hover:text-matcha-pale">
+                    {item.label}
+                  </LocalizedClientLink>
+                </li>
+              ))}
+              <li>
+                <a href={`mailto:${brand.email}`} className="hover:text-matcha-pale">
+                  {brand.email}
+                </a>
+              </li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+
+      <div className="border-t-rule border-paper/20">
+        <div className="content-container flex flex-col small:flex-row gap-3 justify-between py-6 font-mono text-[11px] uppercase tracking-label text-paper/60">
+          <span>
+            Grown on {fanjingshan.name}, {fanjingshan.province} ·{" "}
+            {fanjingshan.heritageLine}
+          </span>
+          {organic.certified && organic.certifier && (
+            <span>
+              Certified organic by {organic.certifier}
+              {organic.certificateId ? ` · ${organic.certificateId}` : ""}
+            </span>
+          )}
+          <span>
+            © {new Date().getFullYear()} {brand.legalName}
+          </span>
         </div>
       </div>
     </footer>
-  );
+  )
 }

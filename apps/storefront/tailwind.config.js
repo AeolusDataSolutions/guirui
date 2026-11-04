@@ -20,6 +20,24 @@ module.exports = {
         padding: "padding-top padding-right padding-bottom padding-left",
       },
       colors: {
+        // Guirui label system: cream paper, black ink, one matcha accent.
+        paper: {
+          DEFAULT: "#F2EEE3",
+          deep: "#E8E2D3",
+        },
+        ink: {
+          DEFAULT: "#111111",
+          soft: "#3A3A36",
+          muted: "#6B675E",
+        },
+        mist: "#D9D6CC",
+        matcha: {
+          DEFAULT: "#5E7F2A",
+          light: "#7A9A3A",
+          pale: "#DCE5C4",
+          dark: "#3F5A17",
+        },
+        ember: "#8A4B2A",
         grey: {
           0: "#FFFFFF",
           5: "#F9FAFB",
@@ -57,8 +75,28 @@ module.exports = {
       fontSize: {
         "3xl": "2rem",
       },
+      borderWidth: {
+        rule: "1.5px",
+      },
+      letterSpacing: {
+        label: "0.12em",
+      },
       fontFamily: {
+        display: [
+          "Oswald Variable",
+          "Oswald",
+          "Arial Narrow",
+          "sans-serif",
+        ],
+        mono: [
+          "IBM Plex Mono",
+          "ui-monospace",
+          "SFMono-Regular",
+          "Menlo",
+          "monospace",
+        ],
         sans: [
+          "Inter Variable",
           "Inter",
           "-apple-system",
           "BlinkMacSystemFont",

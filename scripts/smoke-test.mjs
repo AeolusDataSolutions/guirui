@@ -1,0 +1,172 @@
+#!/usr/bin/env node
+/**
+ * End-to-end smoke test for a running Guirui stack. No dependencies.
+ *
+ * Env:
+ *   BACKEND_URL      Medusa URL, e.g. https://staging-api.guiruimatcha.com
+ *   PUBLISHABLE_KEY  Store publishable API key
+ *   STOREFRONT_URL   Optional storefront URL; its pages are checked when set
+ *   SMOKE_MODE       "full" (default) also builds a cart and checks the
+ *                    catalog, promotion and free shipping. "readonly" only
+ *                    reads, for production.
+ *   WAIT_SECONDS     How long to wait for /health (default 180)
+ */
+
+const BACKEND_URL = (process.env.BACKEND_URL || "").replace(/\/$/, "")
+const STOREFRONT_URL = (process.env.STOREFRONT_URL || "").replace(/\/$/, "")
+const PUBLISHABLE_KEY = process.env.PUBLISHABLE_KEY || ""
+const MODE = process.env.SMOKE_MODE || "full"
+const WAIT_SECONDS = Number(process.env.WAIT_SECONDS || 180)
+
+const CATALOG_HANDLES = [
+  "01-mist-matcha",
+  "02-dew-matcha",
+  "03-grove-matcha",
+  "04-ridge-matcha",
+  "05-summit-matcha",
+  "06-ember-hojicha",
+  "fanjingshan-flight",
+  "whisk-and-bowl-set",
+  "ritual-starter",
+  "tin-and-refill",
+]
+
+let failures = 0
+const pass = (msg) => console.log(`  ok    ${msg}`)
+const fail = (msg) => {
+  failures++
+  console.log(`  FAIL  ${msg}`)
+}
+const check = (cond, msg) => (cond ? pass(msg) : fail(msg))
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+async function store(path, body) {
+  const res = await fetch(`${BACKEND_URL}${path}`, {
+    method: body ? "POST" : "GET",
+    headers: {
+      "x-publishable-api-key": PUBLISHABLE_KEY,
+      "content-type": "application/json",
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    throw new Error(`${path} -> ${res.status} ${JSON.stringify(json).slice(0, 300)}`)
+  }
+  return json
+}
+
+async function waitForHealth() {
+  const deadline = Date.now() + WAIT_SECONDS * 1000
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`${BACKEND_URL}/health`)
+      if (res.ok) return true
+    } catch {
+      // not up yet
+    }
+    await sleep(3000)
+  }
+  return false
+}
+
+async function backendChecks() {
+  console.log(`Backend ${BACKEND_URL} (${MODE})`)
+  check(await waitForHealth(), "/health responds")
+
+  const { regions } = await store("/store/regions")
+  const us = regions.find((r) => r.countries?.some((c) => c.iso_2 === "us"))
+  const ca = regions.find((r) => r.countries?.some((c) => c.iso_2 === "ca"))
+  check(us && ca, "US and Canada regions exist")
+  if (!us) return
+
+  const { products } = await store(
+    `/store/products?limit=100&region_id=${us.id}&fields=handle,*variants,*variants.calculated_price`
+  )
+  check(products.length > 0, `${products.length} published products`)
+
+  if (MODE === "readonly") return
+
+  const handles = new Set(products.map((p) => p.handle))
+  const missing = CATALOG_HANDLES.filter((h) => !handles.has(h))
+  check(missing.length === 0, `catalog complete${missing.length ? ` (missing ${missing.join(", ")})` : ""}`)
+
+  const unpriced = products
+    .flatMap((p) => p.variants ?? [])
+    .filter((v) => !v.calculated_price?.calculated_amount)
+  check(unpriced.length === 0, "every variant has a USD price")
+
+  const tin = (handle) =>
+    products
+      .find((p) => p.handle === handle)
+      ?.variants?.find((v) => v.title === "30g Tin")
+  const tins = ["01-mist-matcha", "03-grove-matcha", "05-summit-matcha"].map(tin)
+  if (tins.some((v) => !v)) {
+    fail("30g tin variants found")
+    return
+  }
+
+  let { cart } = await store("/store/carts", { region_id: us.id })
+  for (const variant of tins) {
+    ;({ cart } = await store(`/store/carts/${cart.id}/line-items`, {
+      variant_id: variant.id,
+      quantity: 1,
+    }))
+  }
+  ;({ cart } = await store(
+    `/store/carts/${cart.id}?fields=item_total,discount_total,*promotions`
+  ))
+  check(
+    cart.promotions?.some((p) => p.code === "TRIO") && cart.discount_total > 0,
+    `third tin half price applied (discount ${cart.discount_total})`
+  )
+
+  await store(`/store/carts/${cart.id}`, {
+    shipping_address: { country_code: "us", postal_code: "97201" },
+  })
+  const { shipping_options } = await store(
+    `/store/shipping-options?cart_id=${cart.id}`
+  )
+  const standard = shipping_options.find((o) => o.type?.code === "standard")
+  check(
+    standard && Number(standard.amount) === 0,
+    `standard shipping free over the threshold (item total ${cart.item_total})`
+  )
+}
+
+async function storefrontChecks() {
+  if (!STOREFRONT_URL) return
+  console.log(`Storefront ${STOREFRONT_URL}`)
+  const pages = [
+    ["/us", "GUIRUI"],
+    ["/us/products/03-grove-matcha", "Grove"],
+    ["/us/find-your-matcha", "Find your matcha"],
+  ]
+  for (const [path, text] of MODE === "readonly" ? pages.slice(0, 1) : pages) {
+    try {
+      const res = await fetch(`${STOREFRONT_URL}${path}`, { redirect: "follow" })
+      const html = await res.text()
+      check(res.ok && html.includes(text), `${path} renders (${res.status})`)
+    } catch (error) {
+      fail(`${path} unreachable: ${error.message}`)
+    }
+  }
+}
+
+if (!BACKEND_URL || !PUBLISHABLE_KEY) {
+  console.error("BACKEND_URL and PUBLISHABLE_KEY are required")
+  process.exit(2)
+}
+
+try {
+  await backendChecks()
+  await storefrontChecks()
+} catch (error) {
+  fail(error.message)
+}
+
+if (failures > 0) {
+  console.log(`\n${failures} check(s) failed`)
+  process.exit(1)
+}
+console.log("\nAll smoke checks passed")

@@ -62,6 +62,13 @@ services:
       STORE_CORS: ${STORE_CORS:-https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com}
       ADMIN_CORS: ${ADMIN_CORS:-https://backend.guiruimatcha.com}
       AUTH_CORS: ${AUTH_CORS:-https://backend.guiruimatcha.com,https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com}
+      # Needed by the migration scripts: regions get the Stripe provider, product
+      # images point at the storefront, and a new database gets the publishable
+      # key the storefront was built with.
+      STRIPE_API_KEY: ${STRIPE_API_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STOREFRONT_URL: ${NEXT_PUBLIC_BASE_URL:-https://guiruimatcha.com}
+      MEDUSA_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY:-pk_c862e348dcd623c2b73fc08dd7e9f75df7f1f0f07b744c1c63862b6a05fcaaa2}
     depends_on:
       postgres:
         condition: service_healthy
@@ -102,6 +109,9 @@ services:
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       # Klaviyo Marketing / Email
       KLAVIYO_API_KEY: ${KLAVIYO_API_KEY:-}
+      KLAVIYO_NEWSLETTER_LIST_ID: ${KLAVIYO_NEWSLETTER_LIST_ID:-}
+      KLAVIYO_CAFE_LIST_ID: ${KLAVIYO_CAFE_LIST_ID:-}
+      STOREFRONT_URL: ${NEXT_PUBLIC_BASE_URL:-https://guiruimatcha.com}
     depends_on:
       postgres:
         condition: service_healthy
@@ -159,6 +169,9 @@ services:
       STRIPE_API_KEY: ${STRIPE_API_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       KLAVIYO_API_KEY: ${KLAVIYO_API_KEY:-}
+      KLAVIYO_NEWSLETTER_LIST_ID: ${KLAVIYO_NEWSLETTER_LIST_ID:-}
+      KLAVIYO_CAFE_LIST_ID: ${KLAVIYO_CAFE_LIST_ID:-}
+      STOREFRONT_URL: ${NEXT_PUBLIC_BASE_URL:-https://guiruimatcha.com}
     depends_on:
       postgres:
         condition: service_healthy
@@ -184,6 +197,11 @@ services:
         NEXT_PUBLIC_DEFAULT_REGION: ${NEXT_PUBLIC_DEFAULT_REGION:-us}
         NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY:-pk_c862e348dcd623c2b73fc08dd7e9f75df7f1f0f07b744c1c63862b6a05fcaaa2}
         NEXT_PUBLIC_STRIPE_KEY: ${NEXT_PUBLIC_STRIPE_KEY:-}
+        NEXT_PUBLIC_KLAVIYO_COMPANY_ID: ${NEXT_PUBLIC_KLAVIYO_COMPANY_ID:-}
+        NEXT_PUBLIC_ORGANIC_CERTIFIED: ${NEXT_PUBLIC_ORGANIC_CERTIFIED:-false}
+        NEXT_PUBLIC_ORGANIC_CERTIFIER: ${NEXT_PUBLIC_ORGANIC_CERTIFIER:-}
+        NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID: ${NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID:-}
+        NEXT_PUBLIC_DEPLOY_ENV: production
     container_name: dtc-prod-storefront
     restart: unless-stopped
     environment:
@@ -195,6 +213,11 @@ services:
       NEXT_PUBLIC_DEFAULT_REGION: ${NEXT_PUBLIC_DEFAULT_REGION:-us}
       NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY:-pk_c862e348dcd623c2b73fc08dd7e9f75df7f1f0f07b744c1c63862b6a05fcaaa2}
       NEXT_PUBLIC_STRIPE_KEY: ${NEXT_PUBLIC_STRIPE_KEY:-}
+      NEXT_PUBLIC_KLAVIYO_COMPANY_ID: ${NEXT_PUBLIC_KLAVIYO_COMPANY_ID:-}
+      NEXT_PUBLIC_ORGANIC_CERTIFIED: ${NEXT_PUBLIC_ORGANIC_CERTIFIED:-false}
+      NEXT_PUBLIC_ORGANIC_CERTIFIER: ${NEXT_PUBLIC_ORGANIC_CERTIFIER:-}
+      NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID: ${NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID:-}
+      NEXT_PUBLIC_DEPLOY_ENV: production
     depends_on:
       backend:
         condition: service_healthy

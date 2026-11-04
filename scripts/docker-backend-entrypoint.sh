@@ -18,6 +18,11 @@ case "$1" in
     cd /app/apps/backend
     exec ./node_modules/.bin/medusa exec ./src/migration-scripts/initial-data-seed.ts
     ;;
+  seed-catalog)
+    echo "==> Re-seeding the Guirui catalog (products, bundle kits, promotions)..."
+    cd /app/apps/backend
+    exec ./node_modules/.bin/medusa exec ./src/scripts/seed-guirui-matcha.ts
+    ;;
   worker)
     echo "==> Starting Medusa in worker mode..."
     export MEDUSA_WORKER_MODE=worker
