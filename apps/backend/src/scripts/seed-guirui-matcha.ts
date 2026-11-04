@@ -1,4 +1,5 @@
 import {
+  batchVariantImagesWorkflow,
   createCollectionsWorkflow,
   createInventoryLevelsWorkflow,
   createProductCategoriesWorkflow,
@@ -31,6 +32,8 @@ import {
   WHISK_BOWL_SET,
   bundlePrice,
   gradeImages,
+  gradePouchImages,
+  gradeTinImages,
   sku,
 } from "./guirui-catalog"
 import { storePaymentProviders } from "./payment-providers"
@@ -454,6 +457,48 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
       }
     }),
   )
+
+  // Associate variant images for the ladder grades
+  for (const grade of GRADES) {
+    const {
+      data: [product],
+    } = await query.graph({
+      entity: "product",
+      fields: [
+        "id",
+        "images.id",
+        "images.url",
+        "variants.id",
+        "variants.title",
+        "variants.images.id",
+      ],
+      filters: { handle: grade.handle },
+    })
+    if (!product) continue
+
+    const tinUrls = gradeTinImages(grade)
+    const pouchUrls = gradePouchImages(grade)
+    const tinVariant = product.variants?.find((v) => v.title === FORMAT_TIN)
+    const pouchVariant = product.variants?.find((v) => v.title === FORMAT_POUCH)
+
+    const tinImageIds = (product.images || [])
+      .filter((img) => tinUrls.includes(img.url))
+      .map((img) => img.id)
+    const pouchImageIds = (product.images || [])
+      .filter((img) => pouchUrls.includes(img.url))
+      .map((img) => img.id)
+
+    if (tinVariant && tinImageIds.length > 0) {
+      await batchVariantImagesWorkflow(container).run({
+        input: { variant_id: tinVariant.id, add: tinImageIds },
+      })
+    }
+    if (pouchVariant && pouchImageIds.length > 0) {
+      await batchVariantImagesWorkflow(container).run({
+        input: { variant_id: pouchVariant.id, add: pouchImageIds },
+      })
+    }
+  }
 
   // 9. The Flight sample box and the Whisk & Bowl Set
   await createMissingProducts([
