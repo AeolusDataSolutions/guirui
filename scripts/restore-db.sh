@@ -37,7 +37,7 @@ elif [ "$TARGET" = "prod-remote" ]; then
   DB_NAME="dtc_store_prod"
 
   echo "==> Resolving production database container on Zhenghe..."
-  CONTAINER="$(ssh "$REMOTE_HOST" "docker ps --format '{{.Names}}' | grep -m1 '^postgres-${PROD_UUID}-'")"
+  CONTAINER="$(ssh "$REMOTE_HOST" "docker ps --format '{{.Names}}' | grep -m1 '^postgres-${PROD_UUID}-'" || true)"
   if [ -z "$CONTAINER" ]; then
     echo "Error: Could not find postgres container for resource $PROD_UUID on $REMOTE_HOST" >&2
     exit 1

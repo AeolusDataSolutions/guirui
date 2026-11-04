@@ -15,7 +15,7 @@ if [ "$TARGET" = "dev" ]; then
   BACKUP_FILE="$BACKUP_DIR/dtc_dev_${TIMESTAMP}.sql.gz"
 
   echo "==> Backing up local development database ($DB_NAME)..."
-  docker exec -t "$CONTAINER" pg_dump -U "$DB_USER" "$DB_NAME" | gzip > "$BACKUP_FILE"
+  docker exec "$CONTAINER" pg_dump -U "$DB_USER" "$DB_NAME" | gzip > "$BACKUP_FILE"
   echo "==> Backup created: $BACKUP_FILE ($(du -h "$BACKUP_FILE" | cut -f1))"
 
 elif [ "$TARGET" = "prod-remote" ]; then
@@ -26,14 +26,15 @@ elif [ "$TARGET" = "prod-remote" ]; then
   BACKUP_FILE="$BACKUP_DIR/dtc_prod_${TIMESTAMP}.sql.gz"
 
   echo "==> Resolving production database container on Zhenghe..."
-  CONTAINER="$(ssh "$REMOTE_HOST" "docker ps --format '{{.Names}}' | grep -m1 '^postgres-${PROD_UUID}-'")"
+  CONTAINER="$(ssh "$REMOTE_HOST" "docker ps --format '{{.Names}}' | grep -m1 '^postgres-${PROD_UUID}-'" || true)"
   if [ -z "$CONTAINER" ]; then
     echo "Error: Could not find postgres container for resource $PROD_UUID on $REMOTE_HOST" >&2
     exit 1
   fi
 
   echo "==> Backing up production database on Zhenghe ($DB_NAME via Tailscale from container $CONTAINER)..."
-  ssh "$REMOTE_HOST" "docker exec -t $CONTAINER pg_dump -U $DB_USER $DB_NAME | gzip" > "$BACKUP_FILE"
+  # No -t: a TTY would turn LF into CRLF and corrupt the dump.
+  ssh "$REMOTE_HOST" "set -o pipefail; docker exec $CONTAINER pg_dump -U $DB_USER $DB_NAME | gzip" > "$BACKUP_FILE"
   echo "==> Backup created: $BACKUP_FILE ($(du -h "$BACKUP_FILE" | cut -f1))"
 
 else
