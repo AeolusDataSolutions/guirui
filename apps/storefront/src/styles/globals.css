@@ -7,8 +7,9 @@
 :root,
 .light,
 [data-mode="light"] {
-  --bg-base: #f7f4ec;
-  --bg-base-hover: #efeadd;
+  /* Panels sit flush on the paper page; only fields are lighter. */
+  --bg-base: #f2eee3;
+  --bg-base-hover: #e8e2d3;
   --bg-subtle: #f2eee3;
   --bg-subtle-hover: #e8e2d3;
   --bg-component: #efeadd;

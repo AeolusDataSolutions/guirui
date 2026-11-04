@@ -16,6 +16,7 @@ import {
   linkSalesChannelsToApiKeyWorkflow,
   linkSalesChannelsToStockLocationWorkflow,
 } from "@medusajs/medusa/core-flows";
+import { storePaymentProviders } from "../scripts/payment-providers";
 import { standardShippingPrices } from "../scripts/seed-guirui-matcha";
 
 export default async function initial_data_seed({
@@ -110,11 +111,9 @@ export default async function initial_data_seed({
     entity: "payment_provider",
     fields: ["id"],
   });
-  const availablePaymentProviders = paymentProviders.map((p) => p.id);
-  const regionPaymentProviders =
-    availablePaymentProviders.length > 0
-      ? availablePaymentProviders
-      : ["pp_system_default"];
+  const regionPaymentProviders = storePaymentProviders(
+    paymentProviders.map((p) => p.id)
+  );
 
   logger.info("Seeding region data...");
   const { result: regionResult } = await createRegionsWorkflow(container).run({

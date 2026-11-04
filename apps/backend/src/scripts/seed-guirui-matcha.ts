@@ -33,6 +33,7 @@ import {
   gradeImages,
   sku,
 } from "./guirui-catalog"
+import { storePaymentProviders } from "./payment-providers"
 
 /** Standard shipping is free once the cart item total reaches the threshold. */
 export const standardShippingPrices = [
@@ -151,9 +152,9 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
     entity: "payment_provider",
     fields: ["id"],
   })
-  const regionPaymentProviders = paymentProviders.length
-    ? paymentProviders.map((p) => p.id)
-    : ["pp_system_default"]
+  const regionPaymentProviders = storePaymentProviders(
+    paymentProviders.map((p) => p.id)
+  )
 
   const hasCountry = (code: string) =>
     existingRegions.some(

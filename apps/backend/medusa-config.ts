@@ -59,6 +59,13 @@ if (process.env.STRIPE_API_KEY) {
           options: {
             apiKey: process.env.STRIPE_API_KEY,
             webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+            // Cards plus the wallets enabled in the Stripe Dashboard (Apple Pay,
+            // Google Pay, Link) in one Payment Element.
+            automaticPaymentMethods: true,
+            // Charge when the order is placed. Without this, payments are only
+            // authorized and must be captured in Medusa Admin before the
+            // authorization expires (7 days for cards).
+            capture: true,
           },
         },
       ],
