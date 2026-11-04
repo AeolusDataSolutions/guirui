@@ -111,7 +111,7 @@ If a faulty release is deployed to production:
 4. **Flush Cache**:
    - Clear Redis cache if stale workflow state persists:
    ```bash
-   ssh root@100.108.164.107 "docker exec dtc-prod-redis redis-cli FLUSHDB"
+   ssh root@100.108.164.107 "docker exec \$(docker ps --format '{{.Names}}' | grep -m1 '^redis-b11dh9g87394wdi4mgccf52r-') redis-cli FLUSHDB"
    ```
 
 ---
@@ -121,8 +121,8 @@ If a faulty release is deployed to production:
 ### 5.1 Service Health Endpoints
 - **Storefront Health**: `GET /` (HTTP 200)
 - **Backend API Health**: `GET /health` (HTTP 200)
-- **Database Status**: `docker exec dtc-prod-postgres pg_isready -U postgres`
-- **Redis Status**: `docker exec dtc-prod-redis redis-cli ping`
+- **Database Status**: `docker exec $(docker ps --format '{{.Names}}' | grep -m1 '^postgres-b11dh9g87394wdi4mgccf52r-') pg_isready -U postgres`
+- **Redis Status**: `docker exec $(docker ps --format '{{.Names}}' | grep -m1 '^redis-b11dh9g87394wdi4mgccf52r-') redis-cli ping`
 
 ### 5.2 Container Resource Monitoring
 To inspect real-time CPU and memory usage on Zhenghe without third-party agent overhead:

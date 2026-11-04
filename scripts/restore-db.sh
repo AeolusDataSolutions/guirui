@@ -32,11 +32,18 @@ if [ "$TARGET" = "dev" ]; then
 
 elif [ "$TARGET" = "prod-remote" ]; then
   REMOTE_HOST="root@100.108.164.107"
-  CONTAINER="dtc-prod-postgres"
+  PROD_UUID="b11dh9g87394wdi4mgccf52r"
   DB_USER="postgres"
   DB_NAME="dtc_store_prod"
 
-  echo "==> Restoring to production container on Zhenghe..."
+  echo "==> Resolving production database container on Zhenghe..."
+  CONTAINER="$(ssh "$REMOTE_HOST" "docker ps --format '{{.Names}}' | grep -m1 '^postgres-${PROD_UUID}-'")"
+  if [ -z "$CONTAINER" ]; then
+    echo "Error: Could not find postgres container for resource $PROD_UUID on $REMOTE_HOST" >&2
+    exit 1
+  fi
+
+  echo "==> Restoring to production container $CONTAINER on Zhenghe..."
   gunzip -c "$BACKUP_FILE" | ssh "$REMOTE_HOST" "docker exec -i $CONTAINER psql -U $DB_USER -d $DB_NAME"
   echo "==> Remote production restore completed successfully!"
 
