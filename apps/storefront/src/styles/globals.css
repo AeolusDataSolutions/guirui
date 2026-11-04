@@ -7,13 +7,15 @@
 :root,
 .light,
 [data-mode="light"] {
-  /* Panels sit flush on the paper page; only fields are lighter. */
-  --bg-base: #f2eee3;
-  --bg-base-hover: #e8e2d3;
-  --bg-subtle: #f2eee3;
-  --bg-subtle-hover: #e8e2d3;
+  /* Panels sit flush on the paper page; only fields and floating cards are
+     lighter. Derived from the Tailwind palette so the page background and
+     the Medusa panels can never drift apart again. */
+  --bg-base: theme("colors.paper.DEFAULT");
+  --bg-base-hover: theme("colors.paper.deep");
+  --bg-subtle: theme("colors.paper.DEFAULT");
+  --bg-subtle-hover: theme("colors.paper.deep");
   --bg-component: #efeadd;
-  --bg-field: #fbf9f4;
+  --bg-field: theme("colors.paper.light");
   --bg-field-hover: #f7f4ec;
   --bg-interactive: #5e7f2a;
   --fg-base: #111111;
