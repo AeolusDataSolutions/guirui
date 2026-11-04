@@ -7,6 +7,8 @@ automatically after the tests pass on every push to that branch.
 
 ## One-time setup (about 15 minutes)
 
+An agent with Cloudflare, Coolify and GitHub CLI access can follow the step-by-step runbook in [runbooks/staging-setup-local-agent.md](runbooks/staging-setup-local-agent.md).
+
 ### 1. DNS (Cloudflare)
 
 Add two proxied records in the `guiruimatcha.com` zone, like the production ones:
