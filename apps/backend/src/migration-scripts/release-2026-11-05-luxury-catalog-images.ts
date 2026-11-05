@@ -8,6 +8,8 @@ import {
 import {
   GRADES,
   FLIGHT,
+  WHISK_BOWL_SET,
+  RITUAL_STARTER,
   gradeTinImages,
   gradePouchImages,
   FORMAT_TIN,
@@ -15,14 +17,18 @@ import {
 } from "../scripts/guirui-catalog"
 
 /**
- * Release 2026-11-05: High-end mock images for 6 matcha grades and the Flight box.
+ * Release 2026-11-05: Luxury photorealistic catalog photography.
  *
- * Updates each grade product with 10 high-resolution images (5 for the 30g tin,
- * 5 for the 100g pouch) and links the corresponding 5 images to each format variant
- * so the storefront gallery dynamically switches on variant selection.
- * Also updates The Fanjingshan Flight with its 5 presentation and tasting images.
+ * 1. Updates each of the 6 single-origin grades with 10 high-resolution studio photographs:
+ *    - 5 for the 30g tin (linked to 30g Tin variant)
+ *    - 5 for the 100g pouch (linked to 100g Pouch variant)
+ *    Dynamic gallery switching between format variants.
+ *    06 Ember hojicha is rendered under neutral daylight with authentic roasted cocoa-brown powder (no color filter).
+ * 2. Updates The Fanjingshan Flight with 5 bespoke tasting box and presentation images.
+ * 3. Updates the Whisk & Bowl Set with 5 handcrafted stoneware chawan and 100-prong bamboo chasen images.
+ * 4. Updates The Ritual Starter with 5 cohesive ritual kit imagery.
  */
-export default async function releaseVariantProductImages({
+export default async function releaseLuxuryCatalogImages({
   container,
 }: {
   container: MedusaContainer
@@ -30,7 +36,7 @@ export default async function releaseVariantProductImages({
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
 
-  logger.info("==> Updating catalog products and variants with new photography...")
+  logger.info("==> Updating catalog products and variants with luxury photography...")
 
   for (const grade of GRADES) {
     const {
@@ -167,5 +173,73 @@ export default async function releaseVariantProductImages({
       },
     })
     logger.info(`✓ Updated Flight box with ${FLIGHT.images.length} images`)
+  }
+
+  // 7. Update Whisk & Bowl Set
+  const {
+    data: [wbProduct],
+  } = await query.graph({
+    entity: "product",
+    fields: ["id", "handle", "variants.id"],
+    filters: { handle: WHISK_BOWL_SET.handle },
+  })
+
+  if (wbProduct) {
+    await updateProductsWorkflow(container).run({
+      input: {
+        products: [
+          {
+            id: wbProduct.id,
+            thumbnail: WHISK_BOWL_SET.images[0],
+            images: WHISK_BOWL_SET.images.map((url) => ({ url })),
+          },
+        ],
+      },
+    })
+    if (wbProduct.variants?.length) {
+      await updateProductVariantsWorkflow(container).run({
+        input: {
+          product_variants: wbProduct.variants.map((v) => ({
+            id: v.id,
+            thumbnail: WHISK_BOWL_SET.images[0],
+          })),
+        },
+      })
+    }
+    logger.info(`✓ Updated Whisk & Bowl Set with ${WHISK_BOWL_SET.images.length} images`)
+  }
+
+  // 8. Update The Ritual Starter
+  const {
+    data: [starterProduct],
+  } = await query.graph({
+    entity: "product",
+    fields: ["id", "handle", "variants.id"],
+    filters: { handle: RITUAL_STARTER.handle },
+  })
+
+  if (starterProduct) {
+    await updateProductsWorkflow(container).run({
+      input: {
+        products: [
+          {
+            id: starterProduct.id,
+            thumbnail: RITUAL_STARTER.images[0],
+            images: RITUAL_STARTER.images.map((url) => ({ url })),
+          },
+        ],
+      },
+    })
+    if (starterProduct.variants?.length) {
+      await updateProductVariantsWorkflow(container).run({
+        input: {
+          product_variants: starterProduct.variants.map((v) => ({
+            id: v.id,
+            thumbnail: RITUAL_STARTER.images[0],
+          })),
+        },
+      })
+    }
+    logger.info(`✓ Updated Ritual Starter with ${RITUAL_STARTER.images.length} images`)
   }
 }
