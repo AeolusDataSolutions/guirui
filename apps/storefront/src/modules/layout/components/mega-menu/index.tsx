@@ -31,7 +31,6 @@ export default function MegaMenu() {
 
   const handleMouseEnterItem = (id: string) => {
     clearTimers()
-    // Small 60ms delay prevents accidental popups when quickly sweeping cursor across
     enterTimeoutRef.current = setTimeout(() => {
       setActiveId(id)
     }, 60)
@@ -39,7 +38,6 @@ export default function MegaMenu() {
 
   const handleMouseLeaveItem = () => {
     clearTimers()
-    // 180ms grace delay gives ample time for diagonal cursor travel into dropdown
     leaveTimeoutRef.current = setTimeout(() => {
       setActiveId(null)
     }, 180)
@@ -101,7 +99,7 @@ export default function MegaMenu() {
             >
               <LocalizedClientLink
                 href={item.href}
-                className={`py-5 transition-colors tracking-label ${
+                className={`relative py-5 tracking-label transition-colors focus:outline-none focus-visible:outline-none ${
                   isActive
                     ? "text-ink font-semibold"
                     : "text-ink hover:text-matcha-dark"
@@ -110,12 +108,12 @@ export default function MegaMenu() {
                 aria-haspopup="true"
               >
                 {item.label}
-              </LocalizedClientLink>
 
-              {/* Active Underline Indicator matching Le Labo */}
-              {isActive && (
-                <span className="absolute bottom-0 inset-x-0 h-[2px] bg-ink z-10" />
-              )}
+                {/* Tight Active Underline Indicator matching Le Labo */}
+                {isActive && (
+                  <span className="absolute bottom-2.5 inset-x-0 h-[2px] bg-ink pointer-events-none" />
+                )}
+              </LocalizedClientLink>
             </li>
           )
         })}
@@ -130,76 +128,76 @@ export default function MegaMenu() {
           onMouseLeave={handleMouseLeavePanel}
           className="absolute top-full left-0 right-0 w-full bg-paper border-b-rule border-ink shadow-2xl z-50 animate-fade-in-top transition-all duration-150"
         >
-          <div className="content-container py-8">
-            <div className="grid grid-cols-12 gap-8 items-start">
-              {/* Left Column: Featured Photography Card */}
-              <div className="col-span-4 pr-4 border-r border-ink/15">
+          <div className="content-container py-7">
+            <div className="grid grid-cols-12 gap-6 items-start">
+              {/* Left Column: Borderless Editorial Photography Card (Le Labo Papyrus 20 Style) */}
+              <div className="col-span-3 pr-4 border-r border-ink/10">
                 <LocalizedClientLink
                   href={activeItem.featuredCard.href}
                   onClick={handleClose}
-                  className="group block"
+                  className="group block relative w-full overflow-hidden bg-paper-deep focus:outline-none"
                 >
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-paper-deep border-rule border-ink">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden">
                     <Image
                       src={activeItem.featuredCard.image}
                       alt={activeItem.featuredCard.title}
                       fill
-                      sizes="340px"
-                      className="object-cover transition-transform duration-300 group-hover:scale-105"
+                      sizes="300px"
+                      className="object-cover transition-transform duration-500 group-hover:scale-105"
                     />
-                    {activeItem.featuredCard.badge && (
-                      <span className="absolute top-2.5 left-2.5 z-10 font-mono text-[9px] uppercase tracking-widest bg-ink text-paper px-2 py-0.5">
-                        {activeItem.featuredCard.badge}
+                    {/* Dark gradient + Integrated Title Overlay matching Le Labo */}
+                    <div className="absolute inset-x-0 bottom-0 p-3.5 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex flex-col justify-end">
+                      <span className="font-display text-sm md:text-base uppercase tracking-widest text-paper font-semibold leading-tight drop-shadow-sm group-hover:text-matcha-pale transition-colors">
+                        {activeItem.featuredCard.title}
                       </span>
-                    )}
-                  </div>
-                  <div className="mt-3">
-                    <h4 className="font-display text-lg uppercase tracking-wider text-ink group-hover:text-matcha-dark transition-colors">
-                      {activeItem.featuredCard.title}
-                    </h4>
-                    <p className="font-mono text-xs text-ink-muted leading-relaxed mt-1">
-                      {activeItem.featuredCard.subtitle}
-                    </p>
-                    <span className="inline-block mt-2 font-mono text-[11px] uppercase tracking-widest text-ink group-hover:text-matcha-dark underline underline-offset-4 decoration-ink/40">
-                      Explore →
-                    </span>
+                      {activeItem.featuredCard.subtitle && (
+                        <span className="font-mono text-[10px] text-paper/80 tracking-wider mt-0.5 line-clamp-1">
+                          {activeItem.featuredCard.subtitle}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </LocalizedClientLink>
               </div>
 
-              {/* Right Columns: Categorized Thematic Links */}
+              {/* Right Columns: Structured Categorized Links with Vertical Hairlines */}
               <div
-                className={`col-span-8 grid gap-8 ${
-                  activeItem.columns.length === 3
+                className={`col-span-9 grid gap-6 ${
+                  activeItem.columns.length === 4
+                    ? "grid-cols-4"
+                    : activeItem.columns.length === 3
                     ? "grid-cols-3"
                     : "grid-cols-2"
                 }`}
               >
-                {activeItem.columns.map((col) => (
-                  <div key={col.title} className="flex flex-col">
-                    <h5 className="font-mono text-[11px] uppercase tracking-widest text-ink-muted border-b border-ink/20 pb-2 mb-3.5">
+                {activeItem.columns.map((col, idx) => (
+                  <div
+                    key={col.title}
+                    className={`flex flex-col ${
+                      idx < activeItem.columns.length - 1
+                        ? "border-r border-ink/10 pr-5"
+                        : ""
+                    }`}
+                  >
+                    {/* Section Header: Sentence-case & Muted (Le Labo Style) */}
+                    <h5 className="font-sans text-xs text-ink-muted capitalize font-normal tracking-wide mb-3">
                       {col.title}
                     </h5>
-                    <ul className="flex flex-col gap-3">
+
+                    {/* Links List */}
+                    <ul className="flex flex-col gap-2.5">
                       {col.links.map((link) => (
                         <li key={link.href + link.label}>
                           <LocalizedClientLink
                             href={link.href}
                             onClick={handleClose}
-                            className="group/link block"
+                            className="group/link block focus:outline-none"
                           >
-                            <div className="flex items-center gap-2">
-                              <span className="font-sans text-xs uppercase font-medium tracking-wider text-ink group-hover/link:text-matcha-dark transition-colors">
-                                {link.label}
-                              </span>
-                              {link.badge && (
-                                <span className="font-mono text-[9px] uppercase tracking-widest px-1.5 py-0.2 bg-paper-deep text-ink border border-ink/20">
-                                  {link.badge}
-                                </span>
-                              )}
-                            </div>
+                            <span className="font-sans text-xs uppercase font-medium tracking-wider text-ink group-hover/link:text-matcha-dark transition-colors block">
+                              {link.label}
+                            </span>
                             {link.description && (
-                              <p className="font-mono text-[11px] text-ink-soft leading-tight mt-0.5">
+                              <p className="font-sans text-[11px] text-ink-soft leading-tight mt-0.5 lowercase first-letter:uppercase">
                                 {link.description}
                               </p>
                             )}
