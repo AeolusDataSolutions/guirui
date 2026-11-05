@@ -287,6 +287,148 @@ export async function applyPromotions(codes: string[]) {
     .catch(medusaError)
 }
 
+/**
+ * Applies a single coupon/promotion code to the active cart.
+ * Normalizes input, filters out automatic promotions from manual promo_codes,
+ * updates the cart, and re-syncs any active payment session with the new total.
+ */
+export async function applyPromoCode(
+  code: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const cartId = await getCartId()
+    if (!cartId) {
+      return { success: false, error: "No active cart found" }
+    }
+
+    const trimmed = (code || "").trim().toUpperCase()
+    if (!trimmed) {
+      return { success: false, error: "Please enter a coupon code" }
+    }
+
+    const headers = { ...(await getAuthHeaders()) }
+    const cart = await retrieveCart(
+      cartId,
+      "*promotions,*payment_collection,*payment_collection.payment_sessions"
+    )
+    const existingManualCodes = (cart?.promotions ?? [])
+      .filter((p) => p.code && !p.is_automatic)
+      .map((p) => p.code!)
+
+    if (existingManualCodes.includes(trimmed)) {
+      return { success: false, error: "Coupon code is already applied" }
+    }
+
+    const nextCodes = [...existingManualCodes, trimmed]
+    const updated = await sdk.store.cart.update(
+      cartId,
+      { promo_codes: nextCodes },
+      {},
+      headers
+    )
+
+    // If a payment session was already initialized (e.g. Stripe), re-initialize
+    // it so the Stripe PaymentIntent amount reflects the newly discounted total.
+    const previousSession =
+      cart?.payment_collection?.payment_sessions?.find(
+        (s) => s.status === "pending"
+      )
+    if (previousSession?.provider_id && updated.cart) {
+      try {
+        await sdk.store.payment.initiatePaymentSession(
+          updated.cart,
+          { provider_id: previousSession.provider_id },
+          {},
+          headers
+        )
+      } catch {
+        // Ignored; payment step will initiate if not ready
+      }
+    }
+
+    const cartCacheTag = await getCacheTag("carts")
+    revalidateTag(cartCacheTag)
+    const fulfillmentCacheTag = await getCacheTag("fulfillment")
+    revalidateTag(fulfillmentCacheTag)
+
+    return { success: true }
+  } catch (error: any) {
+    const errorData = error?.response?.data
+    const message =
+      typeof errorData === "object" && errorData !== null
+        ? errorData.message || error.message
+        : error?.message || "Invalid coupon code"
+    return {
+      success: false,
+      error: message.charAt(0).toUpperCase() + message.slice(1),
+    }
+  }
+}
+
+/**
+ * Removes a manual promotion code from the cart.
+ */
+export async function removePromoCode(
+  code: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const cartId = await getCartId()
+    if (!cartId) {
+      return { success: false, error: "No active cart found" }
+    }
+
+    const headers = { ...(await getAuthHeaders()) }
+    const cart = await retrieveCart(
+      cartId,
+      "*promotions,*payment_collection,*payment_collection.payment_sessions"
+    )
+    const existingManualCodes = (cart?.promotions ?? [])
+      .filter((p) => p.code && !p.is_automatic && p.code !== code)
+      .map((p) => p.code!)
+
+    const updated = await sdk.store.cart.update(
+      cartId,
+      { promo_codes: existingManualCodes },
+      {},
+      headers
+    )
+
+    const previousSession =
+      cart?.payment_collection?.payment_sessions?.find(
+        (s) => s.status === "pending"
+      )
+    if (previousSession?.provider_id && updated.cart) {
+      try {
+        await sdk.store.payment.initiatePaymentSession(
+          updated.cart,
+          { provider_id: previousSession.provider_id },
+          {},
+          headers
+        )
+      } catch {
+        // Ignored
+      }
+    }
+
+    const cartCacheTag = await getCacheTag("carts")
+    revalidateTag(cartCacheTag)
+    const fulfillmentCacheTag = await getCacheTag("fulfillment")
+    revalidateTag(fulfillmentCacheTag)
+
+    return { success: true }
+  } catch (error: any) {
+    const errorData = error?.response?.data
+    const message =
+      typeof errorData === "object" && errorData !== null
+        ? errorData.message || error.message
+        : error?.message || "Failed to remove coupon code"
+    return {
+      success: false,
+      error: message.charAt(0).toUpperCase() + message.slice(1),
+    }
+  }
+}
+
 export async function applyGiftCard(code: string) {
   //   const cartId = getCartId()
   //   if (!cartId) return "No cartId cookie found"

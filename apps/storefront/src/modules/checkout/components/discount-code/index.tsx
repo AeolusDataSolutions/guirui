@@ -1,174 +1,162 @@
 "use client"
 
-import { Badge, Heading, Input, Label, Text } from "@modules/common/components/ui"
-import React from "react"
-
-import { applyPromotions } from "@lib/data/cart"
+import React, { useState, useTransition } from "react"
+import { applyPromoCode, removePromoCode } from "@lib/data/cart"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import Trash from "@modules/common/icons/trash"
-import ErrorMessage from "../error-message"
-import { SubmitButton } from "../submit-button"
 
 type DiscountCodeProps = {
   cart: HttpTypes.StoreCart
 }
 
 const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
-  const [isOpen, setIsOpen] = React.useState(false)
-  const [errorMessage, setErrorMessage] = React.useState("")
+  const [code, setCode] = useState("")
+  const [errorMessage, setErrorMessage] = useState("")
+  const [isPending, startTransition] = useTransition()
 
   const { promotions = [] } = cart
-  const removePromotionCode = async (code: string) => {
-    const validPromotions = promotions.filter(
-      (promotion) => promotion.code !== code
-    )
 
-    await applyPromotions(
-      validPromotions.filter((p) => p.code !== undefined).map((p) => p.code!)
-    )
-  }
-
-  const addPromotionCode = async (formData: FormData) => {
+  const handleApply = async (e: React.FormEvent) => {
+    e.preventDefault()
     setErrorMessage("")
 
-    const code = formData.get("code")
-    if (!code) {
+    const trimmed = code.trim().toUpperCase()
+    if (!trimmed) {
       return
     }
-    const input = document.getElementById("promotion-input") as HTMLInputElement
-    const codes = promotions
-      .filter((p) => p.code !== undefined)
-      .map((p) => p.code!)
-    codes.push(code.toString())
 
-    try {
-      await applyPromotions(codes)
-    } catch (e) {
-      setErrorMessage(e instanceof Error ? e.message : String(e))
-    }
+    startTransition(async () => {
+      const res = await applyPromoCode(trimmed)
+      if (!res.success) {
+        setErrorMessage(res.error || "Invalid coupon code")
+      } else {
+        setCode("")
+        setErrorMessage("")
+      }
+    })
+  }
 
-    if (input) {
-      input.value = ""
-    }
+  const handleRemove = async (promoCode: string) => {
+    setErrorMessage("")
+    startTransition(async () => {
+      const res = await removePromoCode(promoCode)
+      if (!res.success) {
+        setErrorMessage(res.error || "Failed to remove coupon code")
+      }
+    })
   }
 
   return (
-    <div className="w-full bg-ui-bg-base flex flex-col">
-      <div className="txt-medium">
-        <form action={(a) => addPromotionCode(a)} className="w-full mb-5">
-          <Label className="flex gap-x-1 my-2 items-center">
-            <button
-              onClick={() => setIsOpen(!isOpen)}
-              type="button"
-              className="txt-medium text-ui-fg-interactive hover:text-ui-fg-interactive-hover"
-              data-testid="add-discount-button"
-            >
-              Add Promotion Code(s)
-            </button>
+    <div className="w-full flex flex-col py-2" data-testid="discount-container">
+      {/* Input row */}
+      <form onSubmit={handleApply} className="w-full">
+        <label
+          htmlFor="promotion-input"
+          className="block text-[11px] uppercase tracking-wider font-mono text-ink/70 mb-1.5"
+        >
+          Coupon / Promo Code
+        </label>
+        <div className="flex w-full gap-2">
+          <input
+            id="promotion-input"
+            name="code"
+            type="text"
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            placeholder="e.g. WELCOME10"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            className="flex-1 min-w-0 h-10 px-3 text-[13px] font-mono tracking-wider uppercase bg-paper-light border border-ink/20 text-ink placeholder:normal-case placeholder:font-sans placeholder:tracking-normal placeholder:text-ink/40 focus:outline-none focus:border-ink transition-colors"
+            data-testid="discount-input"
+          />
+          <button
+            type="submit"
+            disabled={isPending || !code.trim()}
+            className="h-10 px-4 bg-ink text-paper text-[11px] font-mono uppercase tracking-wider font-semibold hover:bg-matcha-dark transition-colors disabled:opacity-40 disabled:hover:bg-ink flex items-center justify-center shrink-0"
+            data-testid="discount-apply-button"
+          >
+            {isPending ? "Applying..." : "Apply"}
+          </button>
+        </div>
 
-            {/* <Tooltip content="You can add multiple promotion codes">
-              <InformationCircleSolid color="var(--fg-muted)" />
-            </Tooltip> */}
-          </Label>
-
-          {isOpen && (
-            <>
-              <div className="flex w-full gap-x-2">
-                <Input
-                  className="size-full"
-                  id="promotion-input"
-                  name="code"
-                  type="text"
-                  autoFocus={false}
-                  data-testid="discount-input"
-                />
-                <SubmitButton
-                  variant="secondary"
-                  data-testid="discount-apply-button"
-                >
-                  Apply
-                </SubmitButton>
-              </div>
-
-              <ErrorMessage
-                error={errorMessage}
-                data-testid="discount-error-message"
-              />
-            </>
-          )}
-        </form>
-
-        {promotions.length > 0 && (
-          <div className="w-full flex items-center">
-            <div className="flex flex-col w-full">
-              <Heading className="txt-medium mb-2">
-                Promotion(s) applied:
-              </Heading>
-
-              {promotions.map((promotion) => {
-                return (
-                  <div
-                    key={promotion.id}
-                    className="flex items-center justify-between w-full max-w-full mb-2"
-                    data-testid="discount-row"
-                  >
-                    <Text className="flex gap-x-1 items-baseline txt-small-plus w-4/5 pr-1">
-                      <span className="truncate" data-testid="discount-code">
-                        <Badge
-                          color={promotion.is_automatic ? "green" : "grey"}
-                        >
-                          {promotion.code}
-                        </Badge>{" "}
-                        (
-                        {promotion.application_method?.value !== undefined &&
-                          promotion.application_method.currency_code !==
-                            undefined && (
-                            <>
-                              {promotion.application_method.type ===
-                              "percentage"
-                                ? `${promotion.application_method.value}%`
-                                : convertToLocale({
-                                    amount: +promotion.application_method.value,
-                                    currency_code:
-                                      promotion.application_method
-                                        .currency_code,
-                                  })}
-                            </>
-                          )}
-                        )
-                        {/* {promotion.is_automatic && (
-                          <Tooltip content="This promotion is automatically applied">
-                            <InformationCircleSolid className="inline text-zinc-400" />
-                          </Tooltip>
-                        )} */}
-                      </span>
-                    </Text>
-                    {!promotion.is_automatic && (
-                      <button
-                        className="flex items-center"
-                        onClick={() => {
-                          if (!promotion.code) {
-                            return
-                          }
-
-                          removePromotionCode(promotion.code)
-                        }}
-                        data-testid="remove-discount-button"
-                      >
-                        <Trash size={14} />
-                        <span className="sr-only">
-                          Remove discount code from order
-                        </span>
-                      </button>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          </div>
+        {errorMessage && (
+          <p
+            className="text-[12px] text-red-600 font-sans mt-1.5 leading-snug"
+            data-testid="discount-error-message"
+          >
+            {errorMessage}
+          </p>
         )}
-      </div>
+      </form>
+
+      {/* Applied promotions */}
+      {promotions.length > 0 && (
+        <div className="w-full flex flex-col gap-y-1.5 mt-3 pt-3 border-t border-ink/10">
+          <span className="text-[11px] uppercase tracking-wider font-mono text-ink/60">
+            Applied Promotions
+          </span>
+          {promotions.map((promotion) => {
+            const isPercent =
+              promotion.application_method?.type === "percentage"
+            const val = promotion.application_method?.value
+            const discountLabel =
+              val !== undefined && val !== null
+                ? isPercent
+                  ? `${val}% off`
+                  : convertToLocale({
+                      amount: +val,
+                      currency_code:
+                        promotion.application_method?.currency_code ||
+                        cart.currency_code ||
+                        "USD",
+                    })
+                : null
+
+            return (
+              <div
+                key={promotion.id}
+                className="flex items-center justify-between py-1.5 px-2 bg-paper-deep/50 border border-ink/10"
+                data-testid="discount-row"
+              >
+                <div className="flex items-center gap-2 truncate">
+                  <span
+                    className="font-mono text-[12px] font-bold text-ink uppercase tracking-wider"
+                    data-testid="discount-code"
+                  >
+                    {promotion.code}
+                  </span>
+                  {discountLabel && (
+                    <span className="text-[11px] font-mono text-matcha-dark font-medium">
+                      ({discountLabel})
+                    </span>
+                  )}
+                  {promotion.is_automatic && (
+                    <span className="text-[10px] font-sans text-ink/50 uppercase tracking-widest bg-ink/5 px-1 py-0.5">
+                      Auto
+                    </span>
+                  )}
+                </div>
+
+                {!promotion.is_automatic && promotion.code && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemove(promotion.code!)}
+                    disabled={isPending}
+                    aria-label={`Remove coupon ${promotion.code}`}
+                    className="p-1 text-ink/50 hover:text-red-600 transition-colors"
+                    data-testid="remove-discount-button"
+                  >
+                    <Trash size={14} />
+                  </button>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }
