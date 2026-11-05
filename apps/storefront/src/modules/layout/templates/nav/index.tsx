@@ -4,11 +4,11 @@ import { brand, isStaging } from "@lib/brand"
 import { listLocales } from "@lib/data/locales"
 import { getLocale } from "@lib/data/locale-actions"
 import { listRegions } from "@lib/data/regions"
-import { primaryNav } from "@lib/navigation"
 import { StoreRegion } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import AutoHideHeader from "@modules/layout/components/auto-hide-header"
 import CartButton from "@modules/layout/components/cart-button"
+import MegaMenu from "@modules/layout/components/mega-menu"
 import Search from "@modules/layout/components/search"
 import SideMenu from "@modules/layout/components/side-menu"
 
@@ -55,18 +55,7 @@ export default async function Nav() {
             </LocalizedClientLink>
           </div>
 
-          <ul className="hidden small:flex items-center gap-x-6 h-full">
-            {primaryNav.map((item) => (
-              <li key={item.href}>
-                <LocalizedClientLink
-                  href={item.href}
-                  className="hover:text-matcha-dark"
-                >
-                  {item.label}
-                </LocalizedClientLink>
-              </li>
-            ))}
-          </ul>
+          <MegaMenu />
 
           <div className="flex items-center gap-x-5 h-full flex-1 basis-0 justify-end">
             <Search />
