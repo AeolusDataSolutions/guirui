@@ -29,6 +29,7 @@ import {
   FREE_SHIPPING_THRESHOLD,
   GRADES,
   GRAMS_PER_SERVING,
+  RITUAL_STARTER,
   WHISK_BOWL_SET,
   bundlePrice,
   gradeImages,
@@ -607,10 +608,8 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
       subtitle: "Any 30g tin + the Whisk & Bowl Set",
       description:
         "Everything you need to start a daily matcha ritual: a 30g tin of the grade you choose, plus our stoneware chawan and 100-prong bamboo whisk. Saves 10% against buying them separately.",
-      thumbnail: WHISK_BOWL_SET.images[0],
-      images: [...WHISK_BOWL_SET.images, gradeImages(GRADES[2])[0]].map(
-        (url) => ({ url }),
-      ),
+      thumbnail: RITUAL_STARTER.images[0],
+      images: RITUAL_STARTER.images.map((url) => ({ url })),
       collection_id: collectionId("sets"),
       category_ids: [categoryId("sets")],
       metadata: { kind: "bundle", bundle: "ritual-starter" },

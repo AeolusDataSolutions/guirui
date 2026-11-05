@@ -208,8 +208,28 @@ export const WHISK_BOWL_SET = {
   description:
     "Everything you need to whisk a proper bowl. A hand-thrown stoneware chawan with a wide, flat base, and a 100-prong bamboo chasen that turns matcha and water into a fine, even foam in about 20 seconds.",
   price: { usd: 58, cad: 80 },
-  images: [image("ceramic-chawan.webp"), image("bamboo-chasen.webp")],
+  images: [
+    image("whisk-and-bowl-1.webp"),
+    image("whisk-and-bowl-2.webp"),
+    image("whisk-and-bowl-3.webp"),
+    image("whisk-and-bowl-4.webp"),
+    image("whisk-and-bowl-5.webp"),
+  ],
   weightGrams: 450,
+}
+
+export const RITUAL_STARTER = {
+  handle: "ritual-starter",
+  sku: "GR-KIT-RS",
+  title: "The Ritual Starter",
+  subtitle: "30g ceremonial tin · Stoneware chawan · Bamboo chasen & scoop",
+  images: [
+    image("ritual-starter-1.webp"),
+    image("ritual-starter-2.webp"),
+    image("ritual-starter-3.webp"),
+    image("ritual-starter-4.webp"),
+    image("ritual-starter-5.webp"),
+  ],
 }
 
 /** Bundles are discounted ~10% against the sum of their components. */
