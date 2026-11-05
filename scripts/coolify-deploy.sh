@@ -40,8 +40,8 @@ fi
 
 # Poll for up to 30 minutes so a failed build or migration turns the job red.
 for i in $(seq 1 90); do
-  STATUS=$(curl -s -S --max-time 30 "${API}/deployments/${DEPLOYMENT_UUID}" "${AUTH[@]}" \
-    | jq -r '.status // "unknown"')
+  STATUS=$(curl -s -S --max-time 45 --retry 3 --retry-delay 5 "${API}/deployments/${DEPLOYMENT_UUID}" "${AUTH[@]}" 2>/dev/null \
+    | jq -r '.status // "unknown"' || echo "in_progress")
   echo "[$i] ${LABEL} ${DEPLOYMENT_UUID}: ${STATUS}"
   case "$STATUS" in
     finished)
