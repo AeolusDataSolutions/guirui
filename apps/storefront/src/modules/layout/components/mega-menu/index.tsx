@@ -126,12 +126,12 @@ export default function MegaMenu() {
           aria-label={`${activeItem.label} sub-navigation`}
           onMouseEnter={handleMouseEnterPanel}
           onMouseLeave={handleMouseLeavePanel}
-          className="absolute top-full left-0 right-0 w-full bg-paper border-b-rule border-ink shadow-2xl z-50 animate-fade-in-top transition-all duration-150"
+          className="absolute top-full left-0 right-0 w-full bg-paper border-b border-ink/15 shadow-2xl z-50 animate-fade-in-top transition-all duration-150"
         >
-          <div className="content-container py-7">
-            <div className="grid grid-cols-12 gap-6 items-start">
-              {/* Left Column: Borderless Editorial Photography Card (Le Labo Papyrus 20 Style) */}
-              <div className="col-span-3 pr-4 border-r border-ink/10">
+          <div className="content-container py-8">
+            <div className="flex items-start">
+              {/* Left Column: Borderless Photo Card with bottom title overlay (Le Labo Papyrus 20 / Violette 30 style) */}
+              <div className="w-[220px] shrink-0 mr-12">
                 <LocalizedClientLink
                   href={activeItem.featuredCard.href}
                   onClick={handleClose}
@@ -142,69 +142,55 @@ export default function MegaMenu() {
                       src={activeItem.featuredCard.image}
                       alt={activeItem.featuredCard.title}
                       fill
-                      sizes="300px"
+                      sizes="220px"
                       className="object-cover transition-transform duration-500 group-hover:scale-105"
                     />
-                    {/* Dark gradient + Integrated Title Overlay matching Le Labo */}
-                    <div className="absolute inset-x-0 bottom-0 p-3.5 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex flex-col justify-end">
-                      <span className="font-display text-sm md:text-base uppercase tracking-widest text-paper font-semibold leading-tight drop-shadow-sm group-hover:text-matcha-pale transition-colors">
+                    {/* Subtle dark gradient + Bold uppercase single-line title overlay at bottom */}
+                    <div className="absolute inset-x-0 bottom-0 px-3.5 py-2.5 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex items-end">
+                      <span className="font-sans text-[11px] md:text-xs uppercase tracking-widest text-paper font-bold leading-none drop-shadow-sm group-hover:text-matcha-pale transition-colors">
                         {activeItem.featuredCard.title}
                       </span>
-                      {activeItem.featuredCard.subtitle && (
-                        <span className="font-mono text-[10px] text-paper/80 tracking-wider mt-0.5 line-clamp-1">
-                          {activeItem.featuredCard.subtitle}
-                        </span>
-                      )}
                     </div>
                   </div>
                 </LocalizedClientLink>
               </div>
 
-              {/* Right Columns: Structured Categorized Links with Vertical Hairlines */}
-              <div
-                className={`col-span-9 grid gap-6 ${
-                  activeItem.columns.length === 4
-                    ? "grid-cols-4"
-                    : activeItem.columns.length === 3
-                    ? "grid-cols-3"
-                    : "grid-cols-2"
-                }`}
-              >
-                {activeItem.columns.map((col, idx) => (
+              {/* Right Sections: Parallel Sub-columns with Vertical Hairlines */}
+              <div className="flex-1 flex items-start">
+                {activeItem.sections.map((section, secIdx) => (
                   <div
-                    key={col.title}
-                    className={`flex flex-col ${
-                      idx < activeItem.columns.length - 1
-                        ? "border-r border-ink/10 pr-5"
+                    key={section.title}
+                    className={`flex-1 flex flex-col ${
+                      secIdx < activeItem.sections.length - 1
+                        ? "border-r border-ink/10 pr-12 mr-12"
                         : ""
                     }`}
                   >
                     {/* Section Header: Sentence-case & Muted (Le Labo Style) */}
-                    <h5 className="font-sans text-xs text-ink-muted capitalize font-normal tracking-wide mb-3">
-                      {col.title}
+                    <h5 className="font-sans text-xs text-ink-muted capitalize font-normal tracking-wide mb-3.5">
+                      {section.title}
                     </h5>
 
-                    {/* Links List */}
-                    <ul className="flex flex-col gap-2.5">
-                      {col.links.map((link) => (
-                        <li key={link.href + link.label}>
-                          <LocalizedClientLink
-                            href={link.href}
-                            onClick={handleClose}
-                            className="group/link block focus:outline-none"
-                          >
-                            <span className="font-sans text-xs uppercase font-medium tracking-wider text-ink group-hover/link:text-matcha-dark transition-colors block">
-                              {link.label}
-                            </span>
-                            {link.description && (
-                              <p className="font-sans text-[11px] text-ink-soft leading-tight mt-0.5 lowercase first-letter:uppercase">
-                                {link.description}
-                              </p>
-                            )}
-                          </LocalizedClientLink>
-                        </li>
+                    {/* Sub-columns container */}
+                    <div className="flex gap-x-10 lg:gap-x-14">
+                      {section.subColumns.map((colLinks, colIdx) => (
+                        <ul key={colIdx} className="flex-1 flex flex-col gap-y-2">
+                          {colLinks.map((link) => (
+                            <li key={link.href + link.label}>
+                              <LocalizedClientLink
+                                href={link.href}
+                                onClick={handleClose}
+                                className="group/link block py-0.5 focus:outline-none"
+                              >
+                                <span className="font-sans text-[12px] uppercase font-bold tracking-wider text-ink group-hover/link:text-ink-muted transition-colors block leading-tight">
+                                  {link.label}
+                                </span>
+                              </LocalizedClientLink>
+                            </li>
+                          ))}
+                        </ul>
                       ))}
-                    </ul>
+                    </div>
                   </div>
                 ))}
               </div>
