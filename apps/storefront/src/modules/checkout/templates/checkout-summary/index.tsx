@@ -8,7 +8,7 @@ import { HttpTypes } from "@medusajs/types"
 
 const CheckoutSummary = ({ cart }: { cart: HttpTypes.StoreCart }) => {
   return (
-    <div className="sticky top-0 flex flex-col-reverse small:flex-col gap-y-8 py-8 small:py-0 ">
+    <div className="sticky top-0 flex flex-col gap-y-8 py-8 small:py-0">
       <div className="w-full bg-ui-bg-base flex flex-col">
         <Divider className="my-6 small:hidden" />
         <Heading
@@ -18,11 +18,12 @@ const CheckoutSummary = ({ cart }: { cart: HttpTypes.StoreCart }) => {
           In your Cart
         </Heading>
         <Divider className="my-6" />
-        <CartTotals totals={cart} />
         <ItemsPreviewTemplate cart={cart} />
-        <div className="my-6">
+        <div className="my-4">
           <DiscountCode cart={cart} />
         </div>
+        <Divider className="my-4" />
+        <CartTotals totals={cart} />
       </div>
     </div>
   )
