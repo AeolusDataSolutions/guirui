@@ -14,7 +14,7 @@ export type MegaMenuFeaturedCard = {
   image: string
   badge?: string
   title: string
-  subtitle: string
+  subtitle?: string
   href: string
 }
 
@@ -33,9 +33,8 @@ export const megaMenuItems: MegaMenuItem[] = [
     href: "/store",
     featuredCard: {
       image: "/images/products/flight-box-1.webp",
-      badge: "Bestseller",
       title: "The Fanjingshan Flight",
-      subtitle: "Taste all six grades · 6 × 20g pouches · Full price credited to your next order",
+      subtitle: "Taste all 6 grades · 6 × 20g pouches",
       href: "/products/fanjingshan-flight",
     },
     columns: [
@@ -45,32 +44,37 @@ export const megaMenuItems: MegaMenuItem[] = [
           {
             label: "01 Mist Matcha",
             href: "/products/01-mist-matcha",
-            description: "Latte & kitchen grade · Bold, brisk finish",
+            description: "Latte & kitchen grade",
           },
           {
             label: "02 Dew Matcha",
             href: "/products/02-dew-matcha",
-            description: "Premium latte & first bowl · Fresh greens & gentle umami",
+            description: "Premium latte & first bowl",
           },
           {
             label: "03 Grove Matcha",
             href: "/products/03-grove-matcha",
-            description: "Daily ceremonial · Steamed edamame & sweet cream",
+            description: "Daily ceremonial usucha",
           },
+        ],
+      },
+      {
+        title: "Ceremonial & Hojicha",
+        links: [
           {
             label: "04 Ridge Matcha",
             href: "/products/04-ridge-matcha",
-            description: "Premium ceremonial · Sweet pea & velvet texture",
+            description: "Premium ceremonial harvest",
           },
           {
             label: "05 Summit Matcha",
             href: "/products/05-summit-matcha",
-            description: "Reserve ceremonial · Concentrated umami & rare harvest",
+            description: "Reserve single-bud harvest",
           },
           {
             label: "06 Ember Hojicha",
             href: "/products/06-ember-hojicha",
-            description: "Slow-roasted green tea · Toasted caramel & low caffeine",
+            description: "Slow-roasted green tea",
           },
         ],
       },
@@ -80,43 +84,37 @@ export const megaMenuItems: MegaMenuItem[] = [
           {
             label: "The Ritual Starter Kit",
             href: "/products/ritual-starter",
-            description: "Ceremonial tin, stoneware chawan, bamboo whisk & scoop",
-            badge: "Gift Choice",
+            description: "Complete ceremonial kit",
           },
           {
             label: "Whisk & Bowl Set",
             href: "/products/whisk-and-bowl-set",
-            description: "Hand-thrown speckled stoneware & 100-prong bamboo chasen",
+            description: "Stoneware chawan & bamboo chasen",
           },
           {
             label: "The Fanjingshan Flight",
             href: "/products/fanjingshan-flight",
-            description: "Complete 6-grade cupping flight",
-          },
-          {
-            label: "Ceremonial Teaware",
-            href: "/store",
-            description: "Curved bamboo scoops, whisk holders & stoneware bowls",
+            description: "6-grade cupping flight",
           },
         ],
       },
       {
-        title: "Explore by Format",
+        title: "By Format",
         links: [
           {
             label: "30g Ceremonial Tins",
             href: "/store",
-            description: "Airtight sealed freshness (~15 bowls)",
+            description: "Airtight sealed freshness",
           },
           {
             label: "100g Refill Pouches",
             href: "/store",
-            description: "Resealable barrier pouches · Save 25% per gram",
+            description: "Save 25% per gram",
           },
           {
             label: "View All Products →",
             href: "/store",
-            description: "Browse the entire single-origin collection",
+            description: "Browse the catalog",
           },
         ],
       },
@@ -128,9 +126,8 @@ export const megaMenuItems: MegaMenuItem[] = [
     href: "/find-your-matcha",
     featuredCard: {
       image: "/images/products/whisk-and-bowl-1.webp",
-      badge: "Interactive",
       title: "Taste Profile Matcher",
-      subtitle: "Answer 3 simple questions to discover your ideal umami, sweetness, and ritual",
+      subtitle: "Find your grade in 60 seconds",
       href: "/find-your-matcha",
     },
     columns: [
@@ -140,22 +137,22 @@ export const megaMenuItems: MegaMenuItem[] = [
           {
             label: "For Iced & Hot Lattes",
             href: "/products/01-mist-matcha",
-            description: "Robust body with structured finish (01 Mist & 02 Dew)",
+            description: "Robust body that cuts through milk",
           },
           {
             label: "For Pure Water (Usucha)",
             href: "/products/03-grove-matcha",
-            description: "Silky, balanced daily bowl with microfoam (03 Grove & 04 Ridge)",
+            description: "Silky, balanced daily bowl with microfoam",
           },
           {
             label: "For Intense Umami (Koicha)",
             href: "/products/05-summit-matcha",
-            description: "Sweet, concentrated thick ceremonial paste (04 Ridge & 05 Summit)",
+            description: "Sweet, concentrated thick ceremonial paste",
           },
           {
             label: "For Evening Relaxation",
             href: "/products/06-ember-hojicha",
-            description: "Toasty caramel roasted green tea with minimal caffeine (06 Ember)",
+            description: "Toasty caramel tea with minimal caffeine",
           },
         ],
       },
@@ -165,18 +162,32 @@ export const megaMenuItems: MegaMenuItem[] = [
           {
             label: "Take the Matcha Quiz",
             href: "/find-your-matcha",
-            description: "Pinpoint your perfect grade in 60 seconds",
-            badge: "Quiz",
+            description: "3 simple questions to pinpoint your grade",
           },
           {
             label: "Order The Tasting Flight",
             href: "/products/fanjingshan-flight",
-            description: "Compare all six grades side-by-side at home",
+            description: "Compare all 6 grades at home",
           },
           {
             label: "Interactive Taste Matrix",
             href: "/store",
-            description: "Inspect umami, sweetness, astringency & body charts",
+            description: "Inspect umami, sweetness & body charts",
+          },
+        ],
+      },
+      {
+        title: "Starting the Ritual",
+        links: [
+          {
+            label: "The First Bowl Guide",
+            href: "/brew",
+            description: "Water ratio and sifting basics",
+          },
+          {
+            label: "Ceremonial Teaware Set",
+            href: "/products/whisk-and-bowl-set",
+            description: "Hand-thrown stoneware bowl & bamboo chasen",
           },
         ],
       },
@@ -188,9 +199,8 @@ export const megaMenuItems: MegaMenuItem[] = [
     href: "/origin",
     featuredCard: {
       image: "/images/fanjingshan/red-clouds-golden-summit.webp",
-      badge: "Heritage",
       title: "Mount Fanjingshan",
-      subtitle: "UNESCO World Heritage Site · 2,570m altitude single-origin tea plateau",
+      subtitle: "UNESCO World Heritage Site · 2,570m",
       href: "/origin",
     },
     columns: [
@@ -198,9 +208,9 @@ export const megaMenuItems: MegaMenuItem[] = [
         title: "Terroir & Cultivation",
         links: [
           {
-            label: "The Mountain Terroir",
+            label: "The Mountain Plateau",
             href: "/origin",
-            description: "Perpetual cloud cover, mineral mist & untouched forest biosphere",
+            description: "Untouched forest biosphere and pure springs",
           },
           {
             label: "First Spring Harvest",
@@ -215,23 +225,32 @@ export const megaMenuItems: MegaMenuItem[] = [
         ],
       },
       {
-        title: "Purity & Transparency",
+        title: "Purity & Testing",
         links: [
           {
             label: "Quality & Lab Reports",
             href: "/quality",
-            description: "Third-party tested for heavy metals, pesticides & radiation",
-            badge: "Verified",
+            description: "Batch-tested for heavy metals and pesticides",
           },
           {
             label: "Clean Farming Principles",
             href: "/quality",
             description: "Zero synthetic fertilizers or artificial coloring",
           },
+        ],
+      },
+      {
+        title: "Stories & Journal",
+        links: [
           {
             label: "The Guirui Journal",
             href: "/journal",
-            description: "Field dispatches, harvest diaries & tea philosophy",
+            description: "Field dispatches, harvest diaries & philosophy",
+          },
+          {
+            label: "UNESCO Heritage Context",
+            href: "/origin",
+            description: "Why high-elevation shade produces rich umami",
           },
         ],
       },
@@ -243,9 +262,8 @@ export const megaMenuItems: MegaMenuItem[] = [
     href: "/brew",
     featuredCard: {
       image: "/images/products/ritual-starter-1.webp",
-      badge: "Ritual Guide",
       title: "The Art of the Bowl",
-      subtitle: "Master water temperature, sift density, and the 'W' whisking technique",
+      subtitle: "Ratios, temperatures & whisking",
       href: "/brew",
     },
     columns: [
@@ -255,27 +273,27 @@ export const megaMenuItems: MegaMenuItem[] = [
           {
             label: "Usucha (Thin Matcha)",
             href: "/brew",
-            description: "2g matcha, 70ml 80°C water · Vigorous 'W' whisking for microfoam",
+            description: "2g matcha, 70ml 80°C water · 'W' whisking",
           },
           {
             label: "Koicha (Thick Matcha)",
             href: "/brew",
-            description: "4g matcha, 35ml 70°C water · Gentle rhythmic kneading",
+            description: "4g matcha, 35ml 70°C water · Gentle kneading",
           },
           {
             label: "Matcha Latte (Hot & Iced)",
             href: "/brew",
-            description: "2g matcha, 30ml water concentrate, 180ml milk of choice",
+            description: "2g matcha, 30ml water concentrate, 180ml milk",
           },
           {
             label: "Cold Brew Matcha",
             href: "/brew",
-            description: "Shaken over iced spring water for brisk, crisp energy",
+            description: "Shaken over iced spring water",
           },
           {
             label: "Hojicha Latte",
             href: "/brew",
-            description: "Roasted tea powder whisked with warm textured milk",
+            description: "Roasted tea powder with warm microfoam",
           },
         ],
       },
@@ -285,17 +303,32 @@ export const megaMenuItems: MegaMenuItem[] = [
           {
             label: "The Chasen (Bamboo Whisk)",
             href: "/brew",
-            description: "100-prong maintenance, blooming, and shaping on a kusenaoshi",
+            description: "100-prong maintenance and shaping",
           },
           {
             label: "The Chawan (Matcha Bowl)",
             href: "/products/whisk-and-bowl-set",
-            description: "Flat-bottom stoneware geometry designed for optimal froth",
+            description: "Flat-bottom geometry for dense microfoam",
           },
           {
             label: "Why Sifting Matters",
             href: "/brew",
-            description: "Eliminating electrostatic clumps for silky, uniform texture",
+            description: "Eliminating clumps for uniform silk froth",
+          },
+        ],
+      },
+      {
+        title: "Teaware Collection",
+        links: [
+          {
+            label: "Whisk & Bowl Set",
+            href: "/products/whisk-and-bowl-set",
+            description: "Stoneware chawan & 100-prong whisk",
+          },
+          {
+            label: "The Ritual Starter Kit",
+            href: "/products/ritual-starter",
+            description: "Ceremonial tin with full teaware set",
           },
         ],
       },
@@ -307,9 +340,8 @@ export const megaMenuItems: MegaMenuItem[] = [
     href: "/cafes",
     featuredCard: {
       image: "/images/products/06-ember-hojicha-tin-2.webp",
-      badge: "Wholesale",
       title: "Specialty Coffee & Bars",
-      subtitle: "Single-origin grade reliability, barista workflows & wholesale pricing",
+      subtitle: "Wholesale program & barista support",
       href: "/cafes",
     },
     columns: [
@@ -319,18 +351,17 @@ export const megaMenuItems: MegaMenuItem[] = [
           {
             label: "Bulk Barista Bags (1kg)",
             href: "/cafes",
-            description: "Engineered for high-volume drink consistency & vibrant green color",
+            description: "High-volume consistency & vivid emerald green",
           },
           {
             label: "Wholesale Sample Flight",
             href: "/cafes",
-            description: "Request a complimentary cupping flight for your beverage team",
-            badge: "Samples",
+            description: "Complimentary cupping flight for beverage teams",
           },
           {
             label: "Custom Drink Formulation",
             href: "/cafes",
-            description: "Dosing ratios calibrated for oat milk, syrups & iced builds",
+            description: "Ratios calibrated for oat milk and cold brew",
           },
         ],
       },
@@ -338,19 +369,29 @@ export const megaMenuItems: MegaMenuItem[] = [
         title: "Barista Support",
         links: [
           {
-            label: "Staff Training & Workflows",
+            label: "Staff Calibration & Training",
             href: "/cafes",
-            description: "Barista training on dosing speed, pre-batching & steaming",
+            description: "Dosing speed, pre-batching & steam workflows",
           },
           {
             label: "Commercial Teaware Supply",
             href: "/cafes",
-            description: "Durable stoneware bowls, whisks & electric milk frothers",
+            description: "Durable stoneware bowls & commercial whisks",
+          },
+        ],
+      },
+      {
+        title: "Partnership Inquiries",
+        links: [
+          {
+            label: "Open Wholesale Account",
+            href: "/cafes",
+            description: "Direct relationship with our origin team",
           },
           {
-            label: "Inquire & Open Account",
+            label: "Request Cupping Call",
             href: "/cafes",
-            description: "Direct partnership with our mountain origin team",
+            description: "Schedule taste consultation with our tea master",
           },
         ],
       },
