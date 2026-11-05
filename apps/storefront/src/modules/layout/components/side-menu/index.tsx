@@ -115,13 +115,13 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
                               {/* Expanded Category Links */}
                               {isExpanded && (
                                 <div className="pl-4 py-3 border-l border-paper/20 flex flex-col gap-4 mt-2">
-                                  {item.columns.map((col) => (
-                                    <div key={col.title} className="flex flex-col gap-2">
+                                  {item.sections.map((section) => (
+                                    <div key={section.title} className="flex flex-col gap-2">
                                       <span className="font-mono text-[10px] uppercase tracking-widest text-paper/50">
-                                        {col.title}
+                                        {section.title}
                                       </span>
                                       <ul className="flex flex-col gap-1.5 pl-1">
-                                        {col.links.map((link) => (
+                                        {section.subColumns.flat().map((link) => (
                                           <li key={link.href + link.label}>
                                             <LocalizedClientLink
                                               href={link.href}
