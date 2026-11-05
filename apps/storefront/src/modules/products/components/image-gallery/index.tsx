@@ -106,7 +106,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
       <div className="flex flex-col small:flex-row gap-3 small:gap-4 w-full">
         {/* Thumbnails Strip - Desktop Left Sidebar */}
         {count > 1 && (
-          <div className="hidden small:flex flex-col w-18 shrink-0 gap-2.5 max-h-[580px] overflow-y-auto no-scrollbar py-0.5">
+          <div className="hidden small:flex flex-col w-20 shrink-0 gap-2.5 max-h-[580px] overflow-y-auto no-scrollbar py-0.5">
             {images.map((image, index) => {
               const isSelected = index === safeIndex
               return (
