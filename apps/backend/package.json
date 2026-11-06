@@ -33,6 +33,7 @@
     "@medusajs/event-bus-redis": "2.21.2",
     "@medusajs/file-s3": "2.21.2",
     "@medusajs/framework": "2.21.2",
+    "@medusajs/icons": "2.21.2",
     "@medusajs/medusa": "2.21.2",
     "@medusajs/payment-stripe": "2.21.2",
     "@medusajs/ui": "4.2.6",

@@ -112,6 +112,8 @@ services:
       KLAVIYO_NEWSLETTER_LIST_ID: ${KLAVIYO_NEWSLETTER_LIST_ID:-}
       KLAVIYO_CAFE_LIST_ID: ${KLAVIYO_CAFE_LIST_ID:-}
       STOREFRONT_URL: ${NEXT_PUBLIC_BASE_URL:-https://guiruimatcha.com}
+      ORDER_LINK_SECRET: ${ORDER_LINK_SECRET:-}
+      SHIPPING_CARRIER: ${SHIPPING_CARRIER:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -172,6 +174,8 @@ services:
       KLAVIYO_NEWSLETTER_LIST_ID: ${KLAVIYO_NEWSLETTER_LIST_ID:-}
       KLAVIYO_CAFE_LIST_ID: ${KLAVIYO_CAFE_LIST_ID:-}
       STOREFRONT_URL: ${NEXT_PUBLIC_BASE_URL:-https://guiruimatcha.com}
+      ORDER_LINK_SECRET: ${ORDER_LINK_SECRET:-}
+      SHIPPING_CARRIER: ${SHIPPING_CARRIER:-}
     depends_on:
       postgres:
         condition: service_healthy

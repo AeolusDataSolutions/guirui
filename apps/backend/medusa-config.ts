@@ -1,8 +1,11 @@
 import { loadEnv, defineConfig, Modules } from '@medusajs/framework/utils'
+import path from 'path'
 
 loadEnv(process.env.NODE_ENV || 'development', process.cwd())
 
-const modules: any[] = []
+const modules: any[] = [
+  { resolve: "./src/modules/product-review" },
+]
 
 if (process.env.REDIS_URL) {
   modules.push({
@@ -23,6 +26,10 @@ if (process.env.REDIS_URL) {
   })
 }
 
+// File module. Private uploads (order help photos) must never land in the
+// public static directory. With S3 configured they go to the bucket. Without
+// it, the local provider writes private files to a gitignored folder outside
+// /static, which Medusa serves publicly.
 if (process.env.S3_BUCKET && process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY) {
   modules.push({
     resolve: "@medusajs/medusa/file",
@@ -32,14 +39,30 @@ if (process.env.S3_BUCKET && process.env.S3_ACCESS_KEY_ID && process.env.S3_SECR
         {
           resolve: "@medusajs/file-s3",
           id: "s3",
+          // Option names are snake_case, as read by @medusajs/file-s3.
           options: {
-            fileUrl: process.env.S3_FILE_URL,
-            accessKeyId: process.env.S3_ACCESS_KEY_ID,
-            secretAccessKey: process.env.S3_SECRET_ACCESS_KEY,
+            file_url: process.env.S3_FILE_URL,
+            access_key_id: process.env.S3_ACCESS_KEY_ID,
+            secret_access_key: process.env.S3_SECRET_ACCESS_KEY,
             region: process.env.S3_REGION || "auto",
             bucket: process.env.S3_BUCKET,
             endpoint: process.env.S3_ENDPOINT,
-            additionalStudioHeaders: {},
+          },
+        },
+      ],
+    },
+  })
+} else {
+  modules.push({
+    resolve: "@medusajs/medusa/file",
+    key: Modules.FILE,
+    options: {
+      providers: [
+        {
+          resolve: "@medusajs/medusa/file-local",
+          id: "local",
+          options: {
+            private_upload_dir: path.join(process.cwd(), "private-uploads"),
           },
         },
       ],
