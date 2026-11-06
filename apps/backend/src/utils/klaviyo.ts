@@ -3,6 +3,8 @@
  * Connects to Klaviyo REST API (revision 2024-10-15)
  */
 
+import { redactPayloadForLog } from "./lifecycle-payloads"
+
 export interface KlaviyoProfile {
   email: string
   first_name?: string | null
@@ -18,6 +20,9 @@ export interface KlaviyoEventPayload {
   value?: number
   uniqueId?: string
 }
+
+/** The only logger method the dispatch helper needs. */
+export type KlaviyoDebugLogger = { debug(message: string): void }
 
 const KLAVIYO_API_URL = "https://a.klaviyo.com/api"
 const KLAVIYO_REVISION = "2024-10-15"
@@ -80,6 +85,28 @@ export async function sendKlaviyoEvent(
     console.error(`[Klaviyo] Error sending event ${payload.metricName}:`, err)
     return false
   }
+}
+
+export function isKlaviyoConfigured(): boolean {
+  return Boolean(process.env.KLAVIYO_API_KEY)
+}
+
+/**
+ * Sends a lifecycle event when KLAVIYO_API_KEY is set. Without a key it logs the
+ * would-be payload at debug level, redacted, so a local run shows exactly what
+ * would be sent. Resolves true only when Klaviyo accepted the event.
+ */
+export async function dispatchKlaviyoEvent(
+  payload: KlaviyoEventPayload,
+  logger: KlaviyoDebugLogger
+): Promise<boolean> {
+  if (!isKlaviyoConfigured()) {
+    logger.debug(
+      `[Klaviyo] KLAVIYO_API_KEY unset; would send ${payload.metricName}: ${JSON.stringify(redactPayloadForLog(payload))}`
+    )
+    return false
+  }
+  return sendKlaviyoEvent(payload)
 }
 
 function klaviyoHeaders(key: string) {

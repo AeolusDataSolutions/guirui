@@ -10,6 +10,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import ChevronDown from "@modules/common/icons/chevron-down"
 import MapPin from "@modules/common/icons/map-pin"
 import Package from "@modules/common/icons/package"
+import Refresh from "@modules/common/icons/refresh"
 import User from "@modules/common/icons/user"
 
 const AccountNav = ({
@@ -89,6 +90,19 @@ const AccountNav = ({
                   </LocalizedClientLink>
                 </li>
                 <li>
+                  <LocalizedClientLink
+                    href="/account/returns"
+                    className="flex items-center justify-between py-4 border-b border-gray-200 px-8"
+                    data-testid="returns-link"
+                  >
+                    <div className="flex items-center gap-x-2">
+                      <Refresh size={20} />
+                      <span>Returns & help</span>
+                    </div>
+                    <ChevronDown className="transform -rotate-90" />
+                  </LocalizedClientLink>
+                </li>
+                <li>
                   <button
                     type="button"
                     className="flex items-center justify-between py-4 border-b border-gray-200 px-8 w-full"
@@ -148,6 +162,15 @@ const AccountNav = ({
                   data-testid="orders-link"
                 >
                   Orders
+                </AccountNavLink>
+              </li>
+              <li>
+                <AccountNavLink
+                  href="/account/returns"
+                  route={route!}
+                  data-testid="returns-link-desktop"
+                >
+                  Returns & help
                 </AccountNavLink>
               </li>
               <li className="text-grey-700">

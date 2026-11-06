@@ -152,6 +152,8 @@ async function storefrontChecks() {
     ["/us", "GUIRUI"],
     ["/us/products/03-grove-matcha", "Grove"],
     ["/us/find-your-matcha", "Find your matcha"],
+    ["/us/policies/returns", "Guirui Promise"],
+    ["/us/faq", "Frequently asked questions"],
   ]
   for (const [path, text] of MODE === "readonly" ? pages.slice(0, 1) : pages) {
     try {

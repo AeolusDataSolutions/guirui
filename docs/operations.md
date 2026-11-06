@@ -61,6 +61,35 @@ pnpm backend:create-admin
 | `STORE_CORS` | Allowed browser origins for Store API | `https://store.yourbrand.com` |
 | `ADMIN_CORS` | Allowed browser origins for Admin Dashboard | `https://api.yourbrand.com,http://100.108.164.107:9000` |
 | `AUTH_CORS` | Allowed browser origins for Authentication | `https://store.yourbrand.com,https://api.yourbrand.com` |
+| `ORDER_LINK_SECRET` | Signs review and order-help links in post-purchase emails. Set separately for staging and production. Rotating it invalidates every link already emailed | `openssl rand -hex 32` (at least 32 characters) |
+| `SHIPPING_CARRIER` | Optional. Builds tracking links when a shipping label has no tracking URL. One of `usps`, `ups`, `canada_post` | `usps` |
+
+`ORDER_LINK_SECRET` must be set in each environment with its own value. If it
+is missing, the review and help links are left out of emails and a warning is
+logged. Links expire after 180 days.
+
+### 2.4 Private photo storage (order help)
+
+Customer photos from help requests are private. Where they are stored depends on
+the `S3_*` variables:
+
+- **With R2 (the `S3_*` variables set):** photos go to the bucket. Set
+  `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FILE_URL`,
+  `S3_ENDPOINT` and `S3_REGION` in staging and production.
+- **Without R2:** photos are written to `apps/backend/private-uploads/` on the
+  backend container's disk. They are lost on redeploy unless a volume is mounted
+  at `apps/backend/private-uploads`. Set the R2 variables instead of relying on
+  a volume.
+
+Staff view photos only through the admin order widget.
+
+### 2.5 Medusa config file
+
+The CLI used to load `medusa-config.js` instead of `medusa-config.ts`. The stale
+`medusa-config.js` has been removed, so the CLI now loads `medusa-config.ts`.
+As a result Stripe capture and automatic payment methods now take effect. If
+you see an old `medusa-config.js` in a container image or a local checkout,
+delete it.
 
 ---
 

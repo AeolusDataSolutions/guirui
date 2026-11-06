@@ -1,0 +1,84 @@
+import { Metadata } from "next"
+
+import { brand, fanjingshan } from "@lib/brand"
+import {
+  policyPaths,
+  supportEmail,
+  supportPromise,
+} from "@lib/policies"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import PageHeader, { ContentRow } from "@modules/content/components/page-header"
+
+export const metadata: Metadata = {
+  title: `Contact | ${brand.name}`,
+  description: `Write to ${brand.name} about your order, a grade you are unsure of, or wholesale for your café.`,
+}
+
+export default function ContactPage() {
+  return (
+    <>
+      <PageHeader
+        eyebrow="Contact"
+        title="Write to us"
+        intro={<p>Questions about an order, a grade or wholesale? Start here.</p>}
+      />
+
+      <ContentRow label="Email" title="The fastest way">
+        <p>
+          <a
+            href={`mailto:${supportEmail}`}
+            className="font-mono text-ink underline underline-offset-4"
+          >
+            {supportEmail}
+          </a>
+        </p>
+        <p>
+          {supportPromise.responseTime} {supportPromise.hours} Include your order
+          number if you have one.
+        </p>
+      </ContentRow>
+
+      <ContentRow label="Orders" title="Problem with an order?">
+        <p>
+          Sign in and open the order from{" "}
+          <LocalizedClientLink href="/account/orders" className="underline underline-offset-4">
+            your orders
+          </LocalizedClientLink>{" "}
+          to report a problem or start a return. Guests can use the link in their
+          order or shipping email instead, so you do not need an account.
+        </p>
+      </ContentRow>
+
+      <ContentRow label="Cafés" title="Wholesale">
+        <p>
+          Running a café or a tea bar and want to stock {fanjingshan.name} matcha?
+          Write to{" "}
+          <a
+            href={`mailto:${brand.wholesaleEmail}`}
+            className="font-mono text-ink underline underline-offset-4"
+          >
+            {brand.wholesaleEmail}
+          </a>{" "}
+          or read about <LocalizedClientLink href="/cafes" className="underline underline-offset-4">
+            working with us
+          </LocalizedClientLink>
+          .
+        </p>
+      </ContentRow>
+
+      <ContentRow label="Before you write" title="Answers you may already have">
+        <p>
+          Our{" "}
+          <LocalizedClientLink href={policyPaths.faq} className="underline underline-offset-4">
+            frequently asked questions
+          </LocalizedClientLink>{" "}
+          cover shipping, storage and reset passwords. Our{" "}
+          <LocalizedClientLink href={policyPaths.returns} className="underline underline-offset-4">
+            returns policy
+          </LocalizedClientLink>{" "}
+          explains what happens when something goes wrong.
+        </p>
+      </ContentRow>
+    </>
+  )
+}

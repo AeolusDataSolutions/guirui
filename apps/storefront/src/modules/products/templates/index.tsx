@@ -1,4 +1,4 @@
-import React, { Suspense } from "react"
+import { Suspense } from "react"
 
 import { getBaseURL } from "@lib/util/env"
 import { getGradeMeta } from "@lib/util/grade"
@@ -12,6 +12,8 @@ import ProductTabs from "@modules/products/components/product-tabs"
 import TrackViewedProduct from "@modules/products/components/track-viewed-product"
 import ProductInfo from "@modules/products/templates/product-info"
 import { SelectedVariantProvider } from "@modules/products/context/selected-variant"
+import { listProductReviews } from "@lib/data/reviews"
+import ProductReviews from "@modules/reviews/components/product-reviews"
 import { notFound } from "next/navigation"
 
 import CompleteTheRitual from "./complete-the-ritual"
@@ -28,23 +30,29 @@ type ProductTemplateProps = {
   catalog: HttpTypes.StoreProduct[]
 }
 
-const ProductTemplate: React.FC<ProductTemplateProps> = ({
+const ProductTemplate = async ({
   product,
   region,
   countryCode,
   selectedVariantId,
   catalog,
-}) => {
+}: ProductTemplateProps) => {
   if (!product || !product.id) {
     return notFound()
   }
 
   const url = `${getBaseURL()}/${countryCode}/products/${product.handle}`
   const isGrade = !!getGradeMeta(product)
+  const reviews = await listProductReviews(product.id)
 
   return (
     <>
-      <ProductJsonLd product={product} url={url} />
+      <ProductJsonLd
+        product={product}
+        url={url}
+        summary={reviews.summary}
+        reviews={reviews.reviews}
+      />
       <TrackViewedProduct product={product} url={url} />
       <SelectedVariantProvider initialVariantId={selectedVariantId}>
         <div className="content-container pt-6 pb-2">
@@ -90,7 +98,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
             <ImageGallery product={product} title={product.title} />
           </div>
           <div className="flex flex-col gap-8">
-            <ProductInfo product={product} />
+            <ProductInfo product={product} summary={reviews.summary} />
             <Suspense
               fallback={
                 <ProductActions disabled={true} product={product} region={region} />
@@ -103,6 +111,10 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
           </div>
         </div>
       </SelectedVariantProvider>
+
+      <div className="border-t-rule border-ink">
+        <ProductReviews productId={product.id} initial={reviews} />
+      </div>
 
       <CompleteTheRitual product={product} catalog={catalog} />
 

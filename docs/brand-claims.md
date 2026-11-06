@@ -51,6 +51,24 @@ same rule for packaging, Faire listings, ads and emails.
 | health, detox or cure claims | Taste, origin and process |
 | cold-chain shipping, specific mesh or shading numbers | Only once the farm or 3PL confirms them in writing |
 
+## Lifecycle emails and republished reviews
+
+These rules cover every customer-facing message, not only the site:
+
+- **Lifecycle and transactional emails** (order, shipping, arrived, review request,
+  replenishment, returns, password reset) use the same copy and
+  must pass this page. The policy lines in those emails come from
+  `apps/storefront/src/lib/policies.ts`. See
+  [post-purchase-lifecycle.md](./post-purchase-lifecycle.md).
+- **Brewing and storage advice in emails** must point to the brew page or the
+  FAQ. Do not add brewing amounts, storage periods or taste claims that are not
+  already on the site.
+- **Reviews we republish** are customer words, not ours. A review that makes a
+  health, disease or cure claim is **rejected, not edited**. Editing it would
+  make the claim ours. Other reviews are published as written, whatever their
+  rating. See [review-moderation.md](./review-moderation.md).
+- **Replies to reviews** are our words and follow this page in full.
+
 ## Facts we can state
 
 - Fanjing Mountain (Fanjingshan), Guizhou: UNESCO Biosphere Reserve since 1986,

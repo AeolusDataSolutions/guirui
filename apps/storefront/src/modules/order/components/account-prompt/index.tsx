@@ -1,0 +1,34 @@
+import { Eyebrow } from "@modules/common/components/label"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+
+/**
+ * Shown to guests only. The caller decides guest vs signed-in from the session
+ * (retrieveCustomer), not from order.customer_id, which Medusa sets on guest orders.
+ */
+const AccountPrompt = ({ guest }: { guest: boolean }) => {
+  if (!guest) {
+    return null
+  }
+
+  return (
+    <section
+      className="label-box p-5 flex flex-col gap-y-3"
+      data-testid="account-prompt"
+    >
+      <Eyebrow>Your order</Eyebrow>
+      <p className="text-base-regular">
+        Create an account to track this order, start returns and write reviews
+        in one place.
+      </p>
+      <LocalizedClientLink
+        href="/account"
+        className="btn-outline w-fit"
+        data-testid="account-prompt-link"
+      >
+        Create an account to track this order
+      </LocalizedClientLink>
+    </section>
+  )
+}
+
+export default AccountPrompt

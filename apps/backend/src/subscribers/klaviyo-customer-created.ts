@@ -1,15 +1,15 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { createOrUpdateKlaviyoProfile, sendKlaviyoEvent } from "../utils/klaviyo"
+import {
+  createOrUpdateKlaviyoProfile,
+  dispatchKlaviyoEvent,
+  isKlaviyoConfigured,
+} from "../utils/klaviyo"
 
 export default async function klaviyoCustomerCreatedHandler({
   event: { data },
   container,
 }: SubscriberArgs<{ id: string }>) {
-  if (!process.env.KLAVIYO_API_KEY) {
-    return
-  }
-
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
 
   try {
@@ -39,21 +39,28 @@ export default async function klaviyoCustomerCreatedHandler({
       },
     })
 
-    if (profileSynced) {
-      await sendKlaviyoEvent({
-        metricName: "Created Account",
-        profile: {
-          email: customer.email,
-          first_name: customer.first_name || undefined,
-          last_name: customer.last_name || undefined,
-          phone_number: customer.phone || undefined,
+    // The profile sync only runs with a key. Without one the event is logged
+    // instead of sent, so the local run still shows Created Account.
+    if (profileSynced || !isKlaviyoConfigured()) {
+      await dispatchKlaviyoEvent(
+        {
+          metricName: "Created Account",
+          profile: {
+            email: customer.email,
+            first_name: customer.first_name || undefined,
+            last_name: customer.last_name || undefined,
+            phone_number: customer.phone || undefined,
+          },
+          properties: {
+            CustomerId: customer.id,
+          },
+          uniqueId: customer.id,
         },
-        properties: {
-          CustomerId: customer.id,
-        },
-        uniqueId: customer.id,
-      })
-      logger.info(`[Klaviyo] Successfully synced new customer ${customer.email} to Klaviyo`)
+        logger
+      )
+      if (profileSynced) {
+        logger.info(`[Klaviyo] Successfully synced new customer ${customer.email} to Klaviyo`)
+      }
     }
   } catch (error) {
     logger.error(`[Klaviyo] Error processing customer.created for ${data.id}:`, error as any)

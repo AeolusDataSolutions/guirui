@@ -1,5 +1,5 @@
 import { brand, fanjingshan, organic } from "@lib/brand"
-import { learnNav, shopNav } from "@lib/navigation"
+import { helpNav, learnNav, shopNav } from "@lib/navigation"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Eyebrow } from "@modules/common/components/label"
 import NewsletterForm from "@modules/marketing/components/newsletter-form"
@@ -22,7 +22,7 @@ export default function Footer() {
         </div>
 
         <nav
-          className="small:col-span-7 grid grid-cols-2 gap-8 py-12 small:pl-12"
+          className="small:col-span-7 grid grid-cols-2 small:grid-cols-3 gap-8 py-12 small:pl-12"
           aria-label="Footer"
         >
           <div className="flex flex-col gap-3">
@@ -52,6 +52,18 @@ export default function Footer() {
                   {brand.email}
                 </a>
               </li>
+            </ul>
+          </div>
+          <div className="flex flex-col gap-3">
+            <Eyebrow className="text-paper/60">Help</Eyebrow>
+            <ul className="flex flex-col gap-2 text-sm">
+              {helpNav.map((item) => (
+                <li key={item.href}>
+                  <LocalizedClientLink href={item.href} className="hover:text-matcha-pale">
+                    {item.label}
+                  </LocalizedClientLink>
+                </li>
+              ))}
             </ul>
           </div>
         </nav>
