@@ -3,8 +3,10 @@
 import { Heading, Text, clx } from "@modules/common/components/ui"
 
 import PaymentButton from "../payment-button"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { useSearchParams } from "next/navigation"
 import { HttpTypes } from "@medusajs/types"
+import { policyPaths, returnsPolicy } from "@lib/policies"
 
 const Review = ({ cart }: { cart: HttpTypes.StoreCart }) => {
   const searchParams = useSearchParams()
@@ -41,9 +43,31 @@ const Review = ({ cart }: { cart: HttpTypes.StoreCart }) => {
             <div className="w-full">
               <Text className="txt-medium-plus text-ui-fg-base mb-1">
                 By clicking the Place Order button, you confirm that you have
-                read, understand and accept our Terms of Use, Terms of Sale and
-                Returns Policy and acknowledge that you have read Guirui
-                Matcha&apos;s Privacy Policy.
+                read, understand and accept our{" "}
+                <LocalizedClientLink
+                  href={policyPaths.terms}
+                  className="underline"
+                >
+                  Terms
+                </LocalizedClientLink>{" "}
+                and{" "}
+                <LocalizedClientLink
+                  href={policyPaths.returns}
+                  className="underline"
+                >
+                  {returnsPolicy.name}
+                </LocalizedClientLink>
+                , and acknowledge our{" "}
+                <LocalizedClientLink
+                  href={policyPaths.privacy}
+                  className="underline"
+                >
+                  Privacy
+                </LocalizedClientLink>{" "}
+                policy.
+              </Text>
+              <Text className="txt-medium text-ui-fg-subtle mb-6">
+                {returnsPolicy.openedNotReturnable}
               </Text>
             </div>
           </div>

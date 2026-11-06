@@ -5,6 +5,7 @@ import { listLocales } from "@lib/data/locales"
 import { getLocale } from "@lib/data/locale-actions"
 import { listRegions } from "@lib/data/regions"
 import { primaryNav } from "@lib/navigation"
+import { shippingPolicy } from "@lib/policies"
 import { StoreRegion } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import AutoHideHeader from "@modules/layout/components/auto-hide-header"
@@ -28,8 +29,8 @@ export default async function Nav() {
       )}
       <div className="bg-ink text-paper">
         <p className="content-container font-mono text-[11px] uppercase tracking-label py-2 text-center">
-          Free standard shipping over $60 USD / $80 CAD · Grown inside a UNESCO
-          World Heritage Site
+          {shippingPolicy.freeShippingLine.replace(/\.$/, "")} · Grown inside a
+          UNESCO World Heritage Site
         </p>
       </div>
       <header className="relative h-16 mx-auto border-b-rule border-ink bg-paper">

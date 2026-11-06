@@ -23,3 +23,13 @@ export const learnNav = [
   { label: "Journal", href: "/journal" },
   { label: "For cafés", href: "/cafes" },
 ]
+
+/** Help and policy links, shown in the footer's Help column. */
+export const helpNav = [
+  { label: "Contact", href: "/contact" },
+  { label: "FAQ", href: "/faq" },
+  { label: "Shipping", href: "/policies/shipping" },
+  { label: "Returns: The Guirui Promise", href: "/policies/returns" },
+  { label: "Privacy", href: "/policies/privacy" },
+  { label: "Terms", href: "/policies/terms" },
+]

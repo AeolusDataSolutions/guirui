@@ -1,8 +1,14 @@
 "use client"
 
 import { brand } from "@lib/brand"
+import {
+  policyPaths,
+  returnsPolicy,
+  shippingPolicy,
+} from "@lib/policies"
 import { getGradeMeta } from "@lib/util/grade"
 import { HttpTypes } from "@medusajs/types"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Accordion from "./accordion"
 
 type ProductTabsProps = {
@@ -42,11 +48,29 @@ const ProductTabs = ({ product }: ProductTabsProps) => {
     {
       label: "Shipping & returns",
       component: (
-        <TabText>
-          Standard shipping is free over $60 USD / $80 CAD and takes 3–5
-          business days; express takes 1–2. If anything arrives damaged, email{" "}
-          {brand.email} and we will make it right.
-        </TabText>
+        <>
+          <TabText>
+            {shippingPolicy.freeShippingLine} {transitSummary()}
+          </TabText>
+          <TabText>
+            {returnsPolicy.problemLine} {returnsPolicy.openedNotReturnable}
+          </TabText>
+          <p className="text-sm leading-relaxed text-ink-soft pb-4">
+            <LocalizedClientLink
+              href={policyPaths.returns}
+              className="underline underline-offset-4"
+            >
+              Read {returnsPolicy.name}
+            </LocalizedClientLink>
+            {" · "}
+            <LocalizedClientLink
+              href={policyPaths.shipping}
+              className="underline underline-offset-4"
+            >
+              Shipping details
+            </LocalizedClientLink>
+          </p>
+        </>
       ),
     },
     {
@@ -77,6 +101,15 @@ const ProductTabs = ({ product }: ProductTabsProps) => {
     </div>
   )
 }
+
+/** One line per region from the shipping transit table in policies.ts. */
+const transitSummary = () =>
+  shippingPolicy.transit
+    .map(
+      ({ region, standard, express }) =>
+        `${region}: standard ${standard}, express ${express}.`
+    )
+    .join(" ")
 
 const TabText = ({ children }: { children: React.ReactNode }) => (
   <p className="text-sm leading-relaxed text-ink-soft py-4">{children}</p>
