@@ -121,6 +121,17 @@ async function backendChecks() {
     `third tin half price applied (discount ${cart.discount_total})`
   )
 
+  ;({ cart } = await store(`/store/carts/${cart.id}`, {
+    promo_codes: ["WELCOME10"],
+  }))
+  ;({ cart } = await store(
+    `/store/carts/${cart.id}?fields=item_total,discount_total,*promotions`
+  ))
+  check(
+    cart.promotions?.some((p) => p.code === "WELCOME10"),
+    `coupon code WELCOME10 applied (discount ${cart.discount_total})`
+  )
+
   await store(`/store/carts/${cart.id}`, {
     shipping_address: { country_code: "us", postal_code: "97201" },
   })

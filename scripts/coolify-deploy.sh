@@ -49,7 +49,7 @@ POLL_DETAIL=""
 # Sets POLL_STATUS on success. Returns 1 (with POLL_DETAIL set) on any failed poll.
 poll_once() {
   local raw http_code body
-  raw=$(curl -s -S --max-time 30 -w "\n%{http_code}" \
+  raw=$(curl -s -S --max-time 45 --retry 3 --retry-delay 5 -w "\n%{http_code}" \
     "${API}/deployments/${DEPLOYMENT_UUID}" "${AUTH[@]}") || {
     POLL_DETAIL="request failed or timed out"
     return 1
