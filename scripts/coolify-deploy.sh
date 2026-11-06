@@ -38,10 +38,48 @@ if [ -z "$DEPLOYMENT_UUID" ]; then
   exit 0
 fi
 
+# A single status poll can fail on a timeout, a gateway error or a non-JSON body.
+# Those are retried; only a run of consecutive failures ends the script.
+MAX_POLL_FAILURES=3
+POLL_RETRY_DELAY=5
+POLL_FAILURES=0
+POLL_STATUS=""
+POLL_DETAIL=""
+
+# Sets POLL_STATUS on success. Returns 1 (with POLL_DETAIL set) on any failed poll.
+poll_once() {
+  local raw http_code body
+  raw=$(curl -s -S --max-time 30 -w "\n%{http_code}" \
+    "${API}/deployments/${DEPLOYMENT_UUID}" "${AUTH[@]}") || {
+    POLL_DETAIL="request failed or timed out"
+    return 1
+  }
+  http_code=$(printf '%s\n' "$raw" | tail -n1)
+  body=$(printf '%s\n' "$raw" | sed '$d')
+  if [ "$http_code" != "200" ]; then
+    POLL_DETAIL="HTTP ${http_code}"
+    return 1
+  fi
+  POLL_STATUS=$(printf '%s' "$body" | jq -r '.status // "unknown"') || {
+    POLL_DETAIL="HTTP 200 with an unreadable body"
+    return 1
+  }
+}
+
 # Poll for up to 30 minutes so a failed build or migration turns the job red.
 for i in $(seq 1 90); do
-  STATUS=$(curl -s -S --max-time 30 "${API}/deployments/${DEPLOYMENT_UUID}" "${AUTH[@]}" \
-    | jq -r '.status // "unknown"')
+  if ! poll_once; then
+    POLL_FAILURES=$((POLL_FAILURES + 1))
+    echo "[$i] ${LABEL} ${DEPLOYMENT_UUID}: status check failed (${POLL_DETAIL}), failure ${POLL_FAILURES} of ${MAX_POLL_FAILURES} in a row"
+    if [ "$POLL_FAILURES" -ge "$MAX_POLL_FAILURES" ]; then
+      echo "::error::Coolify ${LABEL} ${DEPLOYMENT_UUID}: ${MAX_POLL_FAILURES} status checks in a row failed; giving up."
+      exit 1
+    fi
+    sleep "$POLL_RETRY_DELAY"
+    continue
+  fi
+  POLL_FAILURES=0
+  STATUS="$POLL_STATUS"
   echo "[$i] ${LABEL} ${DEPLOYMENT_UUID}: ${STATUS}"
   case "$STATUS" in
     finished)
