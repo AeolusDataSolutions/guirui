@@ -52,11 +52,26 @@ Storefront (build arg): `NEXT_PUBLIC_KLAVIYO_COMPANY_ID`, the 6-character public
 | Added to Cart | storefront | Cart abandonment |
 | Started Checkout | storefront | Checkout abandonment (has `CheckoutURL`) |
 | Completed Matcha Quiz | storefront | Segment by recommended grade |
-| Placed Order | backend | Post-purchase, revenue |
-| Ordered Product | backend, one per line item | Replenishment by SKU (`T30` tin, `P100` pouch) |
+| Placed Order | backend, `order.placed` | Confirmation email, revenue, `IsFirstOrder` for new-customer segments |
+| Ordered Product | backend, `order.placed`, one per line item | Reporting by SKU only. Replenishment uses Shipped Order |
+| Canceled Order | backend, `order.canceled` | Cancellation email |
+| Shipped Order | backend, `shipment.created` | Shipping email, arrived email, review request, replenishment (`HasTin`, `HasPouch`), step up, win-back |
+| Delivered Order | backend, `delivery.created` | Reporting. Fires only when a fulfillment is marked delivered by hand |
+| Return Requested | backend, `order.return_requested` | Return instructions |
+| Return Received | backend, `order.return_received` | "We received your return" |
+| Refunded Order | backend, `payment.refunded` | Refund confirmation, one per refund |
+| Exchange Created | backend, `order.exchange_created` | Replacement email |
+| Claim Created | backend, `order.claim_created` | Reship or refund claim email (`ClaimType`) |
+| Requested Password Reset | backend, `auth.password_reset` | Reset link email (customers only) |
+| Requested Order Help | backend, on a help request | Help receipt. Staff alert via the order's feedback widget |
+| Submitted Review | backend, on a review submission | Low-rating alert (`IsLowRating`), review reporting |
+| Review Published | backend, on approval | Thank-you email with `ReviewURL` |
 | Earned Flight Credit | backend | Flight follow-up email with the `Code` property |
 | Submitted Cafe Inquiry | backend | Notify the wholesale team, café nurture |
 | Created Account | backend | Welcome for account holders |
+
+Every lifecycle event, its properties and its uniqueId are listed in
+[post-purchase-lifecycle.md](./post-purchase-lifecycle.md), section 3.
 
 Quiz answers are stored as profile properties `quiz_grade`, `quiz_drink`,
 `quiz_taste` and `quiz_budget`.
@@ -66,7 +81,8 @@ Quiz answers are stored as profile properties `quiz_grade`, `quiz_drink`,
 1. **Welcome** (list: newsletter): origin story, then Find your matcha, then a first-order offer.
 2. **Browse / cart / checkout abandonment** on the three storefront events.
 3. **Flight follow-up** (Earned Flight Credit): day 3 "Which was your favourite?", linking each grade, with `{{ event.Code }}`.
-4. **Replenishment** (Ordered Product): about 21 days after a `T30` SKU, about 50 days after a `P100` SKU, suggesting the pouch.
-5. **One step up** (Placed Order, 30+ days): suggest the next grade on the ladder.
+4. **Replenishment** (Shipped Order): 21 days after shipment for an order with a tin (`HasTin` is true), 50 days for a pouch (`HasPouch` is true), suggesting the pouch for the tin buyer. Anchored to shipment so the timing matches what the customer has in the cupboard. Full copy and filters are in [post-purchase-lifecycle.md](./post-purchase-lifecycle.md), sections 4.9 and 4.10.
+5. **One step up** (Shipped Order, 30 days): suggest the next grade on the ladder, for grades 01 to 04 only.
 6. **Café inquiry** (Submitted Cafe Inquiry): internal notification plus a reply with wholesale terms.
-7. **Win-back** after 90 days with no order.
+7. **Win-back** (Shipped Order, 90 days): no new order since shipment.
+8. **Post-purchase lifecycle**: confirmation, cancellation, shipped, arrived, review request and reminder, review thank-you, help receipt, returns, refunds, exchanges and password reset. See [post-purchase-lifecycle.md](./post-purchase-lifecycle.md). Transactional flows need Klaviyo approval; request it early.
