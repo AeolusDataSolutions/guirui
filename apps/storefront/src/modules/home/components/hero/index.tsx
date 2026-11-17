@@ -7,8 +7,8 @@ const Hero = () => {
   return (
     <section className="relative w-full min-h-[78vh] small:min-h-[86vh] flex items-end border-b-rule border-ink overflow-hidden">
       <Image
-        src={photos.caveOverlook}
-        alt="A temple-topped peak of Fanjing Mountain rising above the clouds, framed by a rock overhang"
+        src={photos.teaGarden}
+        alt="Aerial view of green tea gardens in the mountains"
         fill
         priority
         sizes="100vw"

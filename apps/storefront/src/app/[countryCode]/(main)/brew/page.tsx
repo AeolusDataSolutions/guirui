@@ -1,6 +1,7 @@
 import { Metadata } from "next"
+import Image from "next/image"
 
-import { brand } from "@lib/brand"
+import { brand, photos } from "@lib/brand"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
 
@@ -9,6 +10,24 @@ export const metadata: Metadata = {
   description:
     "How to whisk usucha and koicha, make a matcha latte and an evening hojicha latte, with the grade that suits each.",
 }
+
+const PREPARATION_PHOTOS = [
+  {
+    src: photos.sifting,
+    alt: "Fine matcha powder falling through a sieve into a white bowl",
+    caption: "Sift",
+  },
+  {
+    src: photos.whisking,
+    alt: "A bamboo whisk frothing bright green matcha in a dark bowl",
+    caption: "Whisk",
+  },
+  {
+    src: photos.icedLatte,
+    alt: "Whisked matcha being poured over iced milk in a glass",
+    caption: "Pour over ice",
+  },
+]
 
 const RECIPES = [
   {
@@ -66,6 +85,18 @@ export default function BrewPage() {
           </p>
         }
       />
+      <section aria-label="Making a matcha latte" className="grid grid-cols-3 border-b-rule border-ink">
+        {PREPARATION_PHOTOS.map(({ src, alt, caption }) => (
+          <figure key={src} className="border-r-rule border-ink last:border-r-0">
+            <div className="relative aspect-[4/5] small:aspect-[4/3]">
+              <Image src={src} alt={alt} fill sizes="33vw" className="object-cover" />
+            </div>
+            <figcaption className="label-eyebrow border-t-rule border-ink bg-paper px-2 py-3 text-center small:px-5">
+              {caption}
+            </figcaption>
+          </figure>
+        ))}
+      </section>
       {RECIPES.map((r) => (
         <ContentRow key={r.title} label={r.label} title={r.title}>
           <ol className="flex flex-col gap-3">

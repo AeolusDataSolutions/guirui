@@ -8,8 +8,8 @@ export default function OriginTeaser() {
     <section className="border-b-rule border-ink grid small:grid-cols-2">
       <div className="relative min-h-[420px] small:min-h-[560px] border-b-rule small:border-b-0 small:border-r-rule border-ink">
         <Image
-          src={photos.summitAerial}
-          alt="Temple buildings on a sheer summit of Fanjing Mountain, above the clouds"
+          src={photos.caveOverlook}
+          alt="A temple-topped peak of Fanjing Mountain rising above the clouds, framed by a rock overhang"
           fill
           sizes="(min-width: 1024px) 50vw, 100vw"
           className="object-cover"
