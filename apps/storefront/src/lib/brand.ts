@@ -54,6 +54,10 @@ export const fanjingshan = {
 export const GRAMS_PER_SERVING = 2
 
 export const photos = {
+  teaGarden: "/images/guirui/tea-garden.webp",
+  sifting: "/images/guirui/sifting.webp",
+  whisking: "/images/guirui/whisking.webp",
+  icedLatte: "/images/guirui/iced-latte.webp",
   caveOverlook: "/images/fanjingshan/cave-overlook.webp",
   summitTemple: "/images/fanjingshan/summit-temple.webp",
   cliffPavilion: "/images/fanjingshan/cliff-pavilion.webp",

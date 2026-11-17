@@ -1,10 +1,11 @@
 import { Metadata } from "next"
+import Image from "next/image"
 
 import { brand, fanjingshan, photos } from "@lib/brand"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { SpecTable } from "@modules/common/components/label"
+import { DisplayHeading, Eyebrow, SpecTable } from "@modules/common/components/label"
 import CafeInquiryForm from "@modules/content/components/cafe-inquiry-form"
-import PageHeader, { ContentRow } from "@modules/content/components/page-header"
+import { ContentRow } from "@modules/content/components/page-header"
 
 export const metadata: Metadata = {
   title: `Wholesale matcha for cafés | ${brand.name}`,
@@ -14,19 +15,37 @@ export const metadata: Metadata = {
 export default function CafesPage() {
   return (
     <>
-      <PageHeader
-        eyebrow="For cafés & tea bars"
-        title="A matcha with a story to pour"
-        image={photos.summitTemple}
-        imageAlt="Temple halls on the summit of Fanjing Mountain with clouds rolling through the valley"
-        intro={
-          <p>
+      <header className="grid border-b-rule border-ink small:grid-cols-2">
+        <div className="flex flex-col justify-center gap-4 p-6 xsmall:p-10 small:p-16">
+          <Eyebrow>For cafés &amp; tea bars</Eyebrow>
+          <DisplayHeading as="h1" className="text-5xl small:text-7xl">
+            A matcha with a story to pour
+          </DisplayHeading>
+          <p className="max-w-lg text-ink-soft">
             Matcha from a {brand.farmDescriptor} inside {fanjingshan.name}, a
             UNESCO World Heritage Site. A menu line your customers will ask
             about, and a supplier you can talk to directly.
           </p>
-        }
-      />
+          <div className="flex flex-wrap gap-3">
+            <LocalizedClientLink href="/products/fanjingshan-flight" className="btn-ink">
+              Order the Flight
+            </LocalizedClientLink>
+            <a href="#inquiry" className="btn-outline">
+              Request wholesale pricing
+            </a>
+          </div>
+        </div>
+        <div className="relative aspect-[16/9] border-t-rule border-ink small:aspect-auto small:min-h-[28rem] small:border-l-rule small:border-t-0">
+          <Image
+            src={photos.icedLatte}
+            alt="Whisked matcha being poured over iced milk in a glass"
+            fill
+            priority
+            sizes="(min-width: 1024px) 50vw, 100vw"
+            className="object-cover object-center"
+          />
+        </div>
+      </header>
 
       <ContentRow label="Why Guirui" title="What you get">
         <SpecTable
@@ -52,7 +71,7 @@ export default function CafesPage() {
         </LocalizedClientLink>
       </ContentRow>
 
-      <section className="border-b-rule border-ink" id="inquiry">
+      <section className="scroll-mt-32 border-b-rule border-ink" id="inquiry">
         <div className="content-container py-10 small:py-14 grid small:grid-cols-[1fr_2fr] gap-6">
           <div className="flex flex-col gap-2">
             <p className="label-eyebrow">Step 2</p>
