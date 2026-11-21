@@ -5,6 +5,7 @@ import { clx } from "@modules/common/components/ui"
 import { useParams, usePathname } from "next/navigation"
 
 import { signout } from "@lib/data/customer"
+import { isSubscriptionsEnabled } from "@lib/util/subscriptions"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import ChevronDown from "@modules/common/icons/chevron-down"
@@ -20,6 +21,8 @@ const AccountNav = ({
 }) => {
   const route = usePathname()
   const { countryCode } = useParams() as { countryCode: string }
+
+  const subscriptionsEnabled = isSubscriptionsEnabled()
 
   const handleLogout = async () => {
     await signout(countryCode)
@@ -89,6 +92,21 @@ const AccountNav = ({
                     <ChevronDown className="transform -rotate-90" />
                   </LocalizedClientLink>
                 </li>
+                {subscriptionsEnabled && (
+                  <li>
+                    <LocalizedClientLink
+                      href="/account/subscriptions"
+                      className="flex items-center justify-between py-4 border-b border-gray-200 px-8"
+                      data-testid="subscriptions-link"
+                    >
+                      <div className="flex items-center gap-x-2">
+                        <Refresh size={20} />
+                        <span>Subscriptions</span>
+                      </div>
+                      <ChevronDown className="transform -rotate-90" />
+                    </LocalizedClientLink>
+                  </li>
+                )}
                 <li>
                   <LocalizedClientLink
                     href="/account/returns"
@@ -164,6 +182,17 @@ const AccountNav = ({
                   Orders
                 </AccountNavLink>
               </li>
+              {subscriptionsEnabled && (
+                <li>
+                  <AccountNavLink
+                    href="/account/subscriptions"
+                    route={route!}
+                    data-testid="subscriptions-link-desktop"
+                  >
+                    Subscriptions
+                  </AccountNavLink>
+                </li>
+              )}
               <li>
                 <AccountNavLink
                   href="/account/returns"

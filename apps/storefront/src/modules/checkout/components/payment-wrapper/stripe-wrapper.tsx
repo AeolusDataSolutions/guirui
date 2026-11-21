@@ -64,7 +64,13 @@ const StripeWrapper: React.FC<StripeWrapperProps> = ({
 
   return (
     <StripeContext.Provider value={true}>
-      <Elements options={options} stripe={stripePromise}>
+      {/* Elements cannot change its client secret after mounting, so a new
+          payment session (a different secret) remounts it. */}
+      <Elements
+        key={options.clientSecret}
+        options={options}
+        stripe={stripePromise}
+      >
         {children}
       </Elements>
     </StripeContext.Provider>

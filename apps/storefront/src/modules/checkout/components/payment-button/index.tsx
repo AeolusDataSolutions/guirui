@@ -2,6 +2,8 @@
 
 import { isManual, isStripeLike } from "@lib/constants"
 import { placeOrder } from "@lib/data/cart"
+import { placeSubscriptionOrder } from "@lib/data/subscriptions"
+import { isSubscriptionCart } from "@lib/util/subscriptions"
 import { HttpTypes } from "@medusajs/types"
 import { Button } from "@modules/common/components/ui"
 import { useElements, useStripe } from "@stripe/react-stripe-js"
@@ -11,11 +13,36 @@ import ErrorMessage from "../error-message"
 
 type PaymentButtonProps = {
   cart: HttpTypes.StoreCart
+  /** Subscription carts need the auto-renewal checkbox ticked. */
+  subscriptionAcknowledged?: boolean
   "data-testid": string
+}
+
+/**
+ * Completes the cart. A subscription cart goes through the subscribe route,
+ * which places the order and creates the subscription; any other cart is
+ * completed as before. Returns an error message, or null when the call
+ * redirected to the confirmation page.
+ */
+async function completeCheckout(
+  cart: HttpTypes.StoreCart
+): Promise<string | null> {
+  if (isSubscriptionCart(cart)) {
+    const result = await placeSubscriptionOrder(cart.id)
+    return result.error
+  }
+
+  try {
+    await placeOrder()
+    return null
+  } catch (err) {
+    return err instanceof Error ? err.message : String(err)
+  }
 }
 
 const PaymentButton: React.FC<PaymentButtonProps> = ({
   cart,
+  subscriptionAcknowledged = false,
   "data-testid": dataTestId,
 }) => {
   const notReady =
@@ -23,7 +50,8 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
     !cart.shipping_address ||
     !cart.billing_address ||
     !cart.email ||
-    (cart.shipping_methods?.length ?? 0) < 1
+    (cart.shipping_methods?.length ?? 0) < 1 ||
+    (isSubscriptionCart(cart) && !subscriptionAcknowledged)
 
   const paymentSession = cart.payment_collection?.payment_sessions?.[0]
 
@@ -38,7 +66,11 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
       )
     case isManual(paymentSession?.provider_id):
       return (
-        <ManualTestPaymentButton notReady={notReady} data-testid={dataTestId} />
+        <ManualTestPaymentButton
+          cart={cart}
+          notReady={notReady}
+          data-testid={dataTestId}
+        />
       )
     default:
       return <Button disabled>Select a payment method</Button>
@@ -58,13 +90,11 @@ const StripePaymentButton = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   const onPaymentCompleted = async () => {
-    await placeOrder()
-      .catch((err) => {
-        setErrorMessage(err.message)
-      })
-      .finally(() => {
-        setSubmitting(false)
-      })
+    const error = await completeCheckout(cart)
+    if (error) {
+      setErrorMessage(error)
+    }
+    setSubmitting(false)
   }
 
   const stripe = useStripe()
@@ -156,18 +186,23 @@ const StripePaymentButton = ({
   )
 }
 
-const ManualTestPaymentButton = ({ notReady }: { notReady: boolean }) => {
+const ManualTestPaymentButton = ({
+  cart,
+  notReady,
+}: {
+  cart: HttpTypes.StoreCart
+  notReady: boolean
+  "data-testid"?: string
+}) => {
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   const onPaymentCompleted = async () => {
-    await placeOrder()
-      .catch((err) => {
-        setErrorMessage(err.message)
-      })
-      .finally(() => {
-        setSubmitting(false)
-      })
+    const error = await completeCheckout(cart)
+    if (error) {
+      setErrorMessage(error)
+    }
+    setSubmitting(false)
   }
 
   const handlePayment = () => {

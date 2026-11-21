@@ -13,9 +13,14 @@ type CartTotalsProps = {
     shipping_subtotal?: number | null
     discount_subtotal?: number | null
   }
+  /** Label for the discount row. Defaults to "Discount". */
+  discountLabel?: string
 }
 
-const CartTotals: React.FC<CartTotalsProps> = ({ totals }) => {
+const CartTotals: React.FC<CartTotalsProps> = ({
+  totals,
+  discountLabel = "Discount",
+}) => {
   const {
     currency_code,
     total,
@@ -42,7 +47,7 @@ const CartTotals: React.FC<CartTotalsProps> = ({ totals }) => {
         </div>
         {!!discount_subtotal && (
           <div className="flex items-center justify-between">
-            <span>Discount</span>
+            <span>{discountLabel}</span>
             <span
               className="text-ui-fg-interactive"
               data-testid="cart-discount"

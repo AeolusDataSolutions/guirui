@@ -7,6 +7,7 @@ import { notFound } from "next/navigation"
 
 type Props = {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ subscription?: string | string[] }>
 }
 export const metadata: Metadata = {
   title: "Order Confirmed",
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
 
 export default async function OrderConfirmedPage(props: Props) {
   const params = await props.params
+  const { subscription } = await props.searchParams
   const [order, customer, postPurchase] = await Promise.all([
     retrieveOrder(params.id).catch(() => null),
     retrieveCustomer().catch(() => null),
@@ -31,6 +33,7 @@ export default async function OrderConfirmedPage(props: Props) {
       guest={!customer}
       flightCreditCode={postPurchase?.flight_credit_code ?? null}
       fulfillments={postPurchase?.fulfillments ?? null}
+      subscriptionId={typeof subscription === "string" ? subscription : null}
     />
   )
 }

@@ -1,0 +1,553 @@
+"use server"
+
+import { sdk } from "@lib/config"
+import { isStripeLike } from "@lib/constants"
+import {
+  parseOrderList,
+  parsePaymentMethodList,
+  parseSubscribeResult,
+  parseSubscriptionDetail,
+  parseSubscriptionList,
+  parseSubscriptionOffer,
+} from "@lib/util/subscription-parsers"
+import type {
+  SubscriptionActionState,
+  SubscriptionCartResult,
+  SubscriptionDetail,
+  SubscriptionOffer,
+  SubscriptionOrderLike,
+  SubscriptionPaymentMethodList,
+  SubscriptionSummary,
+} from "@lib/util/subscription-types"
+import { isSubscriptionsEnabled } from "@lib/util/subscriptions"
+import { HttpTypes } from "@medusajs/types"
+import { revalidateTag } from "next/cache"
+import { redirect } from "next/navigation"
+import {
+  getAuthHeaders,
+  getCacheOptions,
+  getCacheTag,
+  getCartId,
+  removeCartId,
+} from "./cookies"
+
+const OFFER_REVALIDATE_SECONDS = 300
+const ID_PATTERN = /^[A-Za-z0-9_-]+$/
+
+function errorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) {
+    return error.message
+  }
+  return fallback
+}
+
+function isValidId(value: string): boolean {
+  return ID_PATTERN.test(value)
+}
+
+async function revalidateCartTags(): Promise<void> {
+  for (const tag of ["carts", "fulfillment"]) {
+    revalidateTag(await getCacheTag(tag))
+  }
+}
+
+// Offers ---------------------------------------------------------------------
+
+/**
+ * The subscription offer for a product, or null when the feature is off, the
+ * product has no plan, or the request fails for any reason. A missing offer
+ * must never break a product page, so failures degrade to "no offer" on
+ * purpose. The offer is product level and applies to every variant.
+ */
+export async function getSubscriptionOffer(
+  productId: string
+): Promise<SubscriptionOffer | null> {
+  if (!isSubscriptionsEnabled() || !isValidId(productId)) {
+    return null
+  }
+
+  try {
+    const raw = await sdk.client.fetch<unknown>(
+      `/store/products/${productId}/subscription-offer`,
+      {
+        method: "GET",
+        headers: { ...(await getAuthHeaders()) },
+        next: {
+          ...(await getCacheOptions("products")),
+          revalidate: OFFER_REVALIDATE_SECONDS,
+        },
+        cache: "force-cache",
+      }
+    )
+    return parseSubscriptionOffer(raw)
+  } catch {
+    return null
+  }
+}
+
+// Cart and checkout ----------------------------------------------------------
+
+/**
+ * Applies or refreshes the "Subscription discount" on the cart. Safe to call
+ * repeatedly. The backend repeats it inside the subscribe call, so a failure
+ * here is reported but never fatal on its own.
+ */
+export async function syncSubscriptionPricing(
+  cartId: string
+): Promise<SubscriptionCartResult> {
+  if (!isValidId(cartId)) {
+    return { ok: false, error: "Invalid cart." }
+  }
+
+  try {
+    await sdk.client.fetch(`/store/carts/${cartId}/sync-subscription-pricing`, {
+      method: "POST",
+      headers: { ...(await getAuthHeaders()) },
+      body: {},
+    })
+    await revalidateCartTags()
+    return { ok: true }
+  } catch (error) {
+    return {
+      ok: false,
+      error: errorMessage(error, "Could not update the subscription price."),
+    }
+  }
+}
+
+/**
+ * Starts a payment session for a subscription cart. The price is synced first,
+ * and Stripe sessions are created with setup_future_usage "off_session" so the
+ * card is saved and renewals can be charged without the customer present.
+ */
+export async function initiateSubscriptionPaymentSession(
+  cart: HttpTypes.StoreCart,
+  providerId: string
+): Promise<SubscriptionCartResult> {
+  const synced = await syncSubscriptionPricing(cart.id)
+  if (!synced.ok) {
+    return synced
+  }
+
+  try {
+    await sdk.store.payment.initiatePaymentSession(
+      cart,
+      {
+        provider_id: providerId,
+        ...(isStripeLike(providerId)
+          ? { data: { setup_future_usage: "off_session" } }
+          : {}),
+      },
+      {},
+      { ...(await getAuthHeaders()) }
+    )
+    revalidateTag(await getCacheTag("carts"))
+    return { ok: true }
+  } catch (error) {
+    return {
+      ok: false,
+      error: errorMessage(error, "Could not start the payment."),
+    }
+  }
+}
+
+/**
+ * Called when a subscription cart reaches the payment step. Syncs the price,
+ * and recreates a Stripe session that was started before the cart became a
+ * subscription (it would not save the card).
+ */
+export async function prepareSubscriptionPayment(
+  cart: HttpTypes.StoreCart
+): Promise<SubscriptionCartResult> {
+  const session = cart.payment_collection?.payment_sessions?.find(
+    (candidate) => candidate.status === "pending"
+  )
+  // A session saves the card for renewals when it was created with
+  // setup_future_usage and is attached to a customer. Non Stripe providers
+  // (the manual test provider) have nothing to save.
+  const savesCard =
+    !isStripeLike(session?.provider_id) ||
+    (session?.data?.setup_future_usage === "off_session" &&
+      !!session.data.customer)
+
+  if (session && !savesCard) {
+    return initiateSubscriptionPaymentSession(cart, session.provider_id)
+  }
+  return syncSubscriptionPricing(cart.id)
+}
+
+async function resolveOrderCountry(
+  cartId: string,
+  headers: Record<string, string>
+): Promise<string> {
+  const fallback = process.env.NEXT_PUBLIC_DEFAULT_REGION || "us"
+
+  try {
+    const { cart } = await sdk.client.fetch<HttpTypes.StoreCartResponse>(
+      `/store/carts/${cartId}`,
+      {
+        method: "GET",
+        query: { fields: "id,*shipping_address" },
+        headers,
+        cache: "no-store",
+      }
+    )
+    return cart.shipping_address?.country_code?.toLowerCase() || fallback
+  } catch {
+    return fallback
+  }
+}
+
+/**
+ * Completes a subscription cart through POST /store/carts/:id/subscribe, which
+ * replaces cart.complete: it places the order and creates the subscription.
+ * Redirects to the order confirmation on success. Only returns on failure, so
+ * the caller can show the message and the cart is kept for a retry.
+ */
+export async function placeSubscriptionOrder(
+  cartId?: string
+): Promise<Extract<SubscriptionCartResult, { ok: false }>> {
+  const id = cartId || (await getCartId())
+
+  if (!id || !isValidId(id)) {
+    return { ok: false, error: "No cart found. Add the subscription again." }
+  }
+
+  const headers = { ...(await getAuthHeaders()) }
+  const countryCode = await resolveOrderCountry(id, headers)
+
+  let result: ReturnType<typeof parseSubscribeResult>
+
+  try {
+    const raw = await sdk.client.fetch<unknown>(
+      `/store/carts/${id}/subscribe`,
+      {
+        method: "POST",
+        headers,
+        body: {},
+      }
+    )
+    result = parseSubscribeResult(raw)
+  } catch (error) {
+    return {
+      ok: false,
+      error: errorMessage(
+        error,
+        "We could not set up your subscription. You have not been charged twice; try again."
+      ),
+    }
+  }
+
+  if (!result) {
+    return {
+      ok: false,
+      error:
+        "We could not confirm your subscription. Check your orders before trying again.",
+    }
+  }
+
+  revalidateTag(await getCacheTag("carts"))
+  revalidateTag(await getCacheTag("orders"))
+  await removeCartId()
+
+  redirect(
+    `/${countryCode}/order/${result.order_id}/confirmed?subscription=${result.subscription_id}`
+  )
+}
+
+// Customer reads (never cached) ----------------------------------------------
+
+async function customerGet(
+  path: string,
+  query?: Record<string, string | number>
+): Promise<unknown> {
+  return sdk.client.fetch<unknown>(path, {
+    method: "GET",
+    query,
+    headers: { ...(await getAuthHeaders()) },
+    cache: "no-store",
+  })
+}
+
+export async function listSubscriptions(): Promise<
+  SubscriptionSummary[] | null
+> {
+  try {
+    return parseSubscriptionList(
+      await customerGet("/store/customers/me/subscriptions")
+    )
+  } catch {
+    return null
+  }
+}
+
+export async function retrieveSubscription(
+  id: string
+): Promise<SubscriptionDetail | null> {
+  if (!isValidId(id)) {
+    return null
+  }
+  try {
+    return parseSubscriptionDetail(
+      await customerGet(`/store/customers/me/subscriptions/${id}`)
+    )
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Subscriptions with their detail. The list endpoint carries no cadence, so
+ * each row is completed with a detail request; a failed detail leaves the
+ * summary alone.
+ */
+export async function listSubscriptionsWithDetail(): Promise<Array<{
+  summary: SubscriptionSummary
+  detail: SubscriptionDetail | null
+}> | null> {
+  const summaries = await listSubscriptions()
+  if (!summaries) {
+    return null
+  }
+  return Promise.all(
+    summaries.map(async (summary) => ({
+      summary,
+      detail: await retrieveSubscription(summary.id),
+    }))
+  )
+}
+
+export async function listSubscriptionPaymentMethods(
+  id: string
+): Promise<SubscriptionPaymentMethodList | null> {
+  if (!isValidId(id)) {
+    return null
+  }
+  try {
+    return parsePaymentMethodList(
+      await customerGet(
+        `/store/customers/me/subscriptions/${id}/payment-methods`
+      )
+    )
+  } catch {
+    return null
+  }
+}
+
+/** The customer's recent orders, reduced to what the subscription pages need. */
+export async function listSubscriptionOrders(): Promise<
+  SubscriptionOrderLike[]
+> {
+  try {
+    return parseOrderList(
+      await customerGet("/store/orders", {
+        limit: 100,
+        order: "-created_at",
+        fields: "id,display_id,created_at,total,currency_code,metadata",
+      })
+    )
+  } catch {
+    return []
+  }
+}
+
+/**
+ * The subscription created by an order, for the confirmation page. Uses the id
+ * from the redirect when present, otherwise the SUB-<display id> reference.
+ */
+export async function retrieveOrderSubscription(input: {
+  displayId: number | null
+  subscriptionId?: string | null
+}): Promise<SubscriptionDetail | null> {
+  if (input.subscriptionId) {
+    return retrieveSubscription(input.subscriptionId)
+  }
+  if (input.displayId === null) {
+    return null
+  }
+
+  const summaries = await listSubscriptions()
+  const match = summaries?.find(
+    (summary) => summary.reference === `SUB-${input.displayId}`
+  )
+  return match ? retrieveSubscription(match.id) : null
+}
+
+// Customer actions (form actions for useActionState) -------------------------
+
+const SUCCESS = (message: string): SubscriptionActionState => ({
+  status: "success",
+  message,
+  error: null,
+})
+
+const FAILURE = (error: string): SubscriptionActionState => ({
+  status: "error",
+  message: null,
+  error,
+})
+
+function readText(formData: FormData, key: string): string {
+  const value = formData.get(key)
+  return typeof value === "string" ? value.trim() : ""
+}
+
+async function postSubscriptionAction(
+  formData: FormData,
+  path: string,
+  body: Record<string, unknown>,
+  successMessage: string
+): Promise<SubscriptionActionState> {
+  const id = readText(formData, "subscription_id")
+  if (!isValidId(id)) {
+    return FAILURE("Subscription not found.")
+  }
+
+  try {
+    await sdk.client.fetch(`/store/customers/me/subscriptions/${id}/${path}`, {
+      method: "POST",
+      headers: { ...(await getAuthHeaders()) },
+      body,
+    })
+    return SUCCESS(successMessage)
+  } catch (error) {
+    return FAILURE(errorMessage(error, "Something went wrong. Try again."))
+  }
+}
+
+export async function skipNextDelivery(
+  _state: SubscriptionActionState,
+  formData: FormData
+): Promise<SubscriptionActionState> {
+  return postSubscriptionAction(
+    formData,
+    "skip-next-delivery",
+    {},
+    "Your next delivery is skipped."
+  )
+}
+
+export async function pauseSubscription(
+  _state: SubscriptionActionState,
+  formData: FormData
+): Promise<SubscriptionActionState> {
+  const reason = readText(formData, "reason")
+  return postSubscriptionAction(
+    formData,
+    "pause",
+    reason ? { reason: reason.slice(0, 500) } : {},
+    "Your subscription is paused. You will not be charged until you resume."
+  )
+}
+
+export async function resumeSubscription(
+  _state: SubscriptionActionState,
+  formData: FormData
+): Promise<SubscriptionActionState> {
+  return postSubscriptionAction(
+    formData,
+    "resume",
+    {},
+    "Your subscription is active again."
+  )
+}
+
+export async function requestCancellation(
+  _state: SubscriptionActionState,
+  formData: FormData
+): Promise<SubscriptionActionState> {
+  const category = readText(formData, "reason_category")
+  const notes = readText(formData, "notes")
+  const reason = notes || readText(formData, "reason") || "No reason given"
+
+  return postSubscriptionAction(
+    formData,
+    "cancellation",
+    {
+      reason,
+      ...(category ? { reason_category: category } : {}),
+      ...(notes ? { notes } : {}),
+    },
+    "We have your cancellation request. We will confirm it by email."
+  )
+}
+
+export async function changeSubscriptionAddress(
+  _state: SubscriptionActionState,
+  formData: FormData
+): Promise<SubscriptionActionState> {
+  const required = [
+    "first_name",
+    "last_name",
+    "address_1",
+    "city",
+    "postal_code",
+    "country_code",
+  ]
+  if (required.some((key) => !readText(formData, key))) {
+    return FAILURE("Fill in your name, address, city, postal code and country.")
+  }
+  const country = readText(formData, "country_code").toLowerCase()
+  if (country.length !== 2) {
+    return FAILURE("Choose a country.")
+  }
+
+  const optional = (key: string): string | null =>
+    readText(formData, key) || null
+
+  return postSubscriptionAction(
+    formData,
+    "change-address",
+    {
+      first_name: readText(formData, "first_name"),
+      last_name: readText(formData, "last_name"),
+      company: optional("company"),
+      address_1: readText(formData, "address_1"),
+      address_2: optional("address_2"),
+      city: readText(formData, "city"),
+      postal_code: readText(formData, "postal_code"),
+      province: optional("province"),
+      country_code: country,
+      phone: optional("phone"),
+    },
+    "Your delivery address is updated."
+  )
+}
+
+export async function selectPaymentMethod(
+  _state: SubscriptionActionState,
+  formData: FormData
+): Promise<SubscriptionActionState> {
+  const paymentMethodId = readText(formData, "payment_method_id")
+  const providerId = readText(formData, "provider_id")
+  if (!paymentMethodId) {
+    return FAILURE("Choose a card.")
+  }
+
+  return postSubscriptionAction(
+    formData,
+    "payment-method",
+    {
+      payment_method_id: paymentMethodId,
+      ...(providerId ? { provider_id: providerId } : {}),
+    },
+    "Your renewals will use this card."
+  )
+}
+
+export async function retryPayment(
+  _state: SubscriptionActionState,
+  formData: FormData
+): Promise<SubscriptionActionState> {
+  const result = await postSubscriptionAction(
+    formData,
+    "retry-payment",
+    {},
+    "We are retrying your payment. Check back in a moment."
+  )
+
+  if (result.status === "success") {
+    revalidateTag(await getCacheTag("orders"))
+  }
+  return result
+}

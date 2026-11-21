@@ -13,6 +13,7 @@ import TrackViewedProduct from "@modules/products/components/track-viewed-produc
 import ProductInfo from "@modules/products/templates/product-info"
 import { SelectedVariantProvider } from "@modules/products/context/selected-variant"
 import { listProductReviews } from "@lib/data/reviews"
+import { getSubscriptionOffer } from "@lib/data/subscriptions"
 import ProductReviews from "@modules/reviews/components/product-reviews"
 import { notFound } from "next/navigation"
 
@@ -43,7 +44,13 @@ const ProductTemplate = async ({
 
   const url = `${getBaseURL()}/${countryCode}/products/${product.handle}`
   const isGrade = !!getGradeMeta(product)
-  const reviews = await listProductReviews(product.id)
+  // Fetched here, on the server, so the purchase choice renders with the page
+  // instead of after a client request. Null when the feature is off or the
+  // product has no plan.
+  const [reviews, offer] = await Promise.all([
+    listProductReviews(product.id),
+    getSubscriptionOffer(product.id),
+  ])
 
   return (
     <>
@@ -100,10 +107,19 @@ const ProductTemplate = async ({
             <ProductInfo product={product} summary={reviews.summary} />
             <Suspense
               fallback={
-                <ProductActions disabled={true} product={product} region={region} />
+                <ProductActions
+                  disabled={true}
+                  product={product}
+                  region={region}
+                  offer={offer}
+                />
               }
             >
-              <ProductActionsWrapper id={product.id} region={region} />
+              <ProductActionsWrapper
+                id={product.id}
+                region={region}
+                offer={offer}
+              />
             </Suspense>
             <ProductSpecs product={product} />
             <ProductTabs product={product} />

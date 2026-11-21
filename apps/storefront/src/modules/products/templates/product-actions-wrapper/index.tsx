@@ -1,4 +1,5 @@
 import { listProducts } from "@lib/data/products"
+import type { SubscriptionOffer } from "@lib/util/subscription-types"
 import { HttpTypes } from "@medusajs/types"
 import ProductActions from "@modules/products/components/product-actions"
 
@@ -8,9 +9,11 @@ import ProductActions from "@modules/products/components/product-actions"
 export default async function ProductActionsWrapper({
   id,
   region,
+  offer = null,
 }: {
   id: string
   region: HttpTypes.StoreRegion
+  offer?: SubscriptionOffer | null
 }) {
   const product = await listProducts({
     queryParams: { id: [id] },
@@ -21,5 +24,5 @@ export default async function ProductActionsWrapper({
     return null
   }
 
-  return <ProductActions product={product} region={region} />
+  return <ProductActions product={product} region={region} offer={offer} />
 }

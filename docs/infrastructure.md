@@ -149,3 +149,10 @@ In accordance with strict operating rules:
 - **Private pages** (cart, checkout, account, order, verify-account) are `noindex` and disallowed in robots.txt.
 - **Structured data**: Organization and WebSite JSON-LD in the root layout; Product + Offer JSON-LD on product pages.
 - **Search Console**: either add the domain-level DNS TXT record Google gives you in Cloudflare, or set `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` to the HTML-tag token. Then submit `https://guiruimatcha.com/sitemap.xml`.
+
+### 5.7 Subscribe & save (storefront flag)
+- **Flag**: `NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED` (storefront). Only the exact value `true` turns it on; the default is off. It is read at build time, so set it as a Coolify build argument (the storefront `Dockerfile` has a matching `ARG`) and redeploy.
+- **When off**: no purchase choice on product pages, no Subscriptions link in the account, `/account/subscriptions` returns 404, and checkout is unchanged. The same applies per product when the backend reports no offer or the offer request fails.
+- **Backend**: the Reorder plugin routes are used as is (`/store/products/:id/subscription-offer`, `/store/carts/:id/sync-subscription-pricing`, `/store/carts/:id/subscribe`, `/store/customers/me/subscriptions/...`). Set the flag on a storefront only against a backend that has the plugin and migrations.
+- **Stripe**: subscription carts create the payment session with `setup_future_usage: "off_session"` so the card can be charged for renewals. One-time carts are untouched.
+- **Cancellation is a request**: the customer form opens a cancellation case. An admin has to finalise it, and the next renewal stays scheduled until then.
