@@ -63,10 +63,10 @@ index a62d9622adf42d613ef578e50fd49fad556799f7..298f97252fbefaca7280efe7397f21a2
          key: lockKey,
      });
 diff --git a/.medusa/server/src/workflows/steps/process-renewal-cycle.js b/.medusa/server/src/workflows/steps/process-renewal-cycle.js
-index 2c17021b3c7625fc37974d26b8dc183592a5aeba..571d2c6a5f6fa10b4d7ff0d88b5b1f93f10f2eed 100644
+index 2c17021b3c7625fc37974d26b8dc183592a5aeba..f489f0a9722b6c131dca697d04c9c55aaf7ab435 100644
 --- a/.medusa/server/src/workflows/steps/process-renewal-cycle.js
 +++ b/.medusa/server/src/workflows/steps/process-renewal-cycle.js
-@@ -76,6 +76,64 @@ async function loadCart(container, id) {
+@@ -76,6 +76,65 @@ async function loadCart(container, id) {
      }
      return cart;
  }
@@ -89,7 +89,7 @@ index 2c17021b3c7625fc37974d26b8dc183592a5aeba..571d2c6a5f6fa10b4d7ff0d88b5b1f93
 +        fields: [
 +            "id",
 +            "items.id",
-+            "items.quantity",
++            "items.detail.quantity",
 +            "items.unit_price",
 +            "items.adjustments.id",
 +            "items.adjustments.provider_id",
@@ -103,7 +103,8 @@ index 2c17021b3c7625fc37974d26b8dc183592a5aeba..571d2c6a5f6fa10b4d7ff0d88b5b1f93
 +        if (alreadyDiscounted) {
 +            return [];
 +        }
-+        const quantity = Math.max(1, Number(item.quantity ?? 1));
++        // A field-limited order query exposes quantity under `detail`.
++        const quantity = Math.max(1, Number(item.detail?.quantity ?? item.quantity ?? 1));
 +        const gross = roundCurrency(Number(item.unit_price ?? 0) * quantity);
 +        const amount = snapshot.discount_type === "percentage"
 +            ? roundCurrency((gross * discountValue) / 100)
@@ -131,7 +132,7 @@ index 2c17021b3c7625fc37974d26b8dc183592a5aeba..571d2c6a5f6fa10b4d7ff0d88b5b1f93
  async function loadOrderTotal(container, id) {
      const query = container.resolve(utils_1.ContainerRegistrationKeys.QUERY);
      const { data } = await query.graph({
-@@ -207,6 +265,7 @@ async function createRenewalOrder(container, cycle, subscription, cart, appliedP
+@@ -207,6 +266,7 @@ async function createRenewalOrder(container, cycle, subscription, cart, appliedP
          },
      });
      const order = orderResult.result;
