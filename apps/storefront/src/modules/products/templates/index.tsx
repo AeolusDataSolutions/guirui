@@ -43,7 +43,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
 
   return (
     <>
-      <ProductJsonLd product={product} url={url} />
+      <ProductJsonLd product={product} />
       <TrackViewedProduct product={product} url={url} />
       <SelectedVariantProvider initialVariantId={selectedVariantId}>
         <div

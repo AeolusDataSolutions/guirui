@@ -1,41 +1,60 @@
 import { Metadata } from "next"
 
-import { brand } from "@lib/brand"
+import { brand, fanjingshan, photos } from "@lib/brand"
+import { canonicalUrl } from "@lib/util/seo"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { SpecTable } from "@modules/common/components/label"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
 
 export const metadata: Metadata = {
-  title: `Quality & lab reports | ${brand.name}`,
-  description:
-    "How Guirui matcha is grown, milled and tested, with third-party lab reports published for every harvest lot.",
+  title: `Our family tea garden & how it's made | ${brand.name}`,
+  description: `Guirui matcha comes from a family-owned tea garden inside the ${fanjingshan.name} UNESCO World Heritage Site, shaded, hand-picked and slowly stone-milled in small batches.`,
+  alternates: { canonical: canonicalUrl("/quality") },
 }
-
-/**
- * Lab reports per lot. Add an entry when a report arrives; the product page
- * links to the same PDF through the product's coa_url metadata.
- */
-const LAB_REPORTS: { lot: string; grade: string; harvest: string; url: string }[] = []
 
 export default function QualityPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Quality"
-        title="Proof, not adjectives"
+        eyebrow="Our garden"
+        title="A family tea garden"
+        image={photos.teaGarden}
+        imageAlt="Terraced rows of tea bushes among forest and farm buildings on the slopes of Fanjing Mountain"
         intro={
           <p>
-            Every harvest lot is traced from the field to the tin and tested by
-            an independent laboratory before it ships. We publish the reports
-            here so you can read them yourself.
+            Guirui matcha starts in a family-owned tea garden inside the{" "}
+            {fanjingshan.name} UNESCO World Heritage Site. The same family
+            tends the bushes and makes the matcha, so what reaches your bowl is
+            the work of one garden, picked and milled in small batches.
           </p>
         }
       />
 
-      <ContentRow label="From leaf to tin" title="How it is made">
+      <ContentRow label="Where it grows" title="Inside a protected mountain">
+        <p>
+          The garden sits on {fanjingshan.name} in {fanjingshan.province}, a
+          UNESCO Biosphere Reserve since {fanjingshan.biosphereYear} and a
+          World Heritage Site since {fanjingshan.heritageYear}. The mountain is
+          wrapped in mist and forest for much of the year.
+        </p>
+        <p>
+          Because the site is protected, the garden cannot simply be expanded.
+          The size of each harvest is set by the mountain, which is why we make
+          matcha in small batches.
+        </p>
+        <LocalizedClientLink href="/origin" className="btn-outline self-start">
+          More about the mountain
+        </LocalizedClientLink>
+      </ContentRow>
+
+      <ContentRow label="From leaf to tin" title="How the matcha is made">
+        <p>
+          Every step is done with care, and at a pace that suits the leaf.
+        </p>
         <SpecTable
           rows={[
-            { label: "Grown", value: "Inside the Fanjing Mountain UNESCO World Heritage Site" },
-            { label: "Farm", value: brand.farmingShort },
+            { label: "Grown", value: `In a family-owned tea garden inside ${fanjingshan.name}, a UNESCO World Heritage Site` },
+            { label: "Farmed", value: brand.farmingShort },
             { label: "Shaded", value: "Before the spring harvest, to deepen colour and umami" },
             { label: "Picked", value: "By hand, youngest leaves for the higher grades" },
             { label: "Milled", value: "Slowly stone-milled into fine powder" },
@@ -44,30 +63,15 @@ export default function QualityPage() {
         />
       </ContentRow>
 
-      <ContentRow label="Lab reports" title="Every lot, tested">
+      <ContentRow label="Taste it" title="Find your grade">
         <p>
-          Each lot is tested for pesticide residues and heavy metals by an
-          independent laboratory. Reports are listed by lot code, which is
-          printed on every tin and pouch.
+          Five matcha grades and a roasted hojicha, named for the climb from the
+          mist at the foot of the mountain to its summit. Start with the one
+          that suits how you drink matcha.
         </p>
-        {LAB_REPORTS.length ? (
-          <ul className="label-box divide-y-[1.5px] divide-ink font-mono text-sm">
-            {LAB_REPORTS.map((r) => (
-              <li key={r.lot} className="grid grid-cols-3 gap-2 px-3 py-2.5">
-                <span>{r.lot}</span>
-                <span>{r.grade} · {r.harvest}</span>
-                <a href={r.url} className="underline underline-offset-4 justify-self-end" target="_blank" rel="noreferrer">
-                  PDF
-                </a>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="label-box px-4 py-3 font-mono text-sm" data-testid="lab-reports-pending">
-            Reports for the current lots are being prepared and will appear
-            here. Need one now? Email {brand.email} with your lot code.
-          </p>
-        )}
+        <LocalizedClientLink href="/find-your-matcha" className="btn-ink self-start">
+          Find your matcha
+        </LocalizedClientLink>
       </ContentRow>
     </>
   )

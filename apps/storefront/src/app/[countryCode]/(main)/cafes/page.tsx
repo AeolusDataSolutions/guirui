@@ -2,6 +2,7 @@ import { Metadata } from "next"
 import Image from "next/image"
 
 import { brand, fanjingshan, photos } from "@lib/brand"
+import { canonicalUrl } from "@lib/util/seo"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { DisplayHeading, Eyebrow, SpecTable } from "@modules/common/components/label"
 import CafeInquiryForm from "@modules/content/components/cafe-inquiry-form"
@@ -10,6 +11,7 @@ import { ContentRow } from "@modules/content/components/page-header"
 export const metadata: Metadata = {
   title: `Wholesale matcha for cafés | ${brand.name}`,
   description: `Wholesale matcha for cafés and tea bars from a ${brand.farmDescriptor} inside Fanjing Mountain, a UNESCO World Heritage Site. Start with the Flight sample box.`,
+  alternates: { canonical: canonicalUrl("/cafes") },
 }
 
 export default function CafesPage() {
@@ -54,7 +56,7 @@ export default function CafesPage() {
             { label: "Latte grades", value: "01 Mist and 02 Dew hold colour and flavour in milk and over ice" },
             { label: "Bowl grades", value: "03 Grove to 05 Summit for straight matcha and tasting menus" },
             { label: "Evening menu", value: "06 Ember, a roasted, naturally lower-caffeine hojicha" },
-            { label: "Traceability", value: "Lot codes and lab reports for every delivery" },
+            { label: "Garden to tin", value: "A family-owned garden, shaded, hand-picked and stone-milled in small batches" },
             { label: "Formats", value: "100g pouches by the case; ask us about larger bags" },
           ]}
         />

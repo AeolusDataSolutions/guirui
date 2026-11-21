@@ -4,6 +4,7 @@ import { brand } from "@lib/brand"
 import { listProducts } from "@lib/data/products"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { getGradeMeta, sortByGrade } from "@lib/util/grade"
+import { canonicalUrl } from "@lib/util/seo"
 import { DisplayHeading, Eyebrow } from "@modules/common/components/label"
 import MatchaQuiz, { QuizGrade } from "@modules/content/components/matcha-quiz"
 
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
   title: `Find your matcha | ${brand.name}`,
   description:
     "Three questions to find your grade on the Guirui ladder, from 01 Mist for lattes to 05 Summit for koicha.",
+  alternates: { canonical: canonicalUrl("/find-your-matcha") },
 }
 
 export default async function FindYourMatchaPage(props: {

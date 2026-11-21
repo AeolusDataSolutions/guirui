@@ -1,6 +1,7 @@
 import { Metadata } from "next"
 
 import { brand } from "@lib/brand"
+import { canonicalUrl } from "@lib/util/seo"
 import { Eyebrow } from "@modules/common/components/label"
 import PageHeader from "@modules/content/components/page-header"
 import NewsletterForm from "@modules/marketing/components/newsletter-form"
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
   title: `Journal | ${brand.name}`,
   description:
     "Notes from Fanjing Mountain: matcha grades, brewing, Guizhou tea history and the harvest calendar.",
+  alternates: { canonical: canonicalUrl("/journal") },
 }
 
 /** Planned articles. Each becomes a page under /journal/[slug] once written. */

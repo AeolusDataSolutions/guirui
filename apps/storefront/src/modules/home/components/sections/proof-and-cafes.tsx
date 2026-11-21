@@ -7,17 +7,17 @@ export default function ProofAndCafes() {
   return (
     <section className="border-b-rule border-ink grid small:grid-cols-2 gap-[1.5px] bg-ink">
       <div className="bg-paper p-8 small:p-12 flex flex-col gap-5">
-        <Eyebrow>Proof, not adjectives</Eyebrow>
+        <Eyebrow>Our garden</Eyebrow>
         <DisplayHeading className="text-4xl small:text-5xl">
-          Every lot, traced and tested
+          A family tea garden on a heritage mountain
         </DisplayHeading>
         <p className="text-ink-soft leading-relaxed">
-          Each harvest lot carries its harvest date and grade, and goes to an
-          independent lab for pesticide and heavy-metal testing before it ships.
-          We publish the reports so you can read them yourself.
+          Our tea grows in a family-owned garden inside the Fanjing Mountain
+          World Heritage Site. The leaves are shaded before the spring harvest,
+          picked by hand and slowly stone-milled in small batches.
         </p>
         <LocalizedClientLink href="/quality" className="btn-outline self-start">
-          See quality & lab reports
+          See how it&apos;s made
         </LocalizedClientLink>
       </div>
       <div className="bg-matcha-pale p-8 small:p-12 flex flex-col gap-5">

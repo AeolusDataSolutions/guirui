@@ -1,3 +1,5 @@
+import { family, isFamilyPageReady } from "@lib/family"
+
 /** Primary site navigation, shared by the desktop nav, mobile menu and footer. */
 export const primaryNav = [
   { label: "Shop", href: "/store" },
@@ -18,7 +20,11 @@ export const shopNav = [
 
 export const learnNav = [
   { label: "Origin: Fanjing Mountain", href: "/origin" },
-  { label: "Quality & lab reports", href: "/quality" },
+  { label: "Our garden & how it's made", href: "/quality" },
+  // The family page links appear only once the family's content is filled in.
+  ...(isFamilyPageReady(family)
+    ? [{ label: "Meet the family", href: "/family" }]
+    : []),
   { label: "How to brew", href: "/brew" },
   { label: "Journal", href: "/journal" },
   { label: "For cafés", href: "/cafes" },
