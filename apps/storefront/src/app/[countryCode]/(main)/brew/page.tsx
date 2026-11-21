@@ -2,6 +2,7 @@ import { Metadata } from "next"
 import Image from "next/image"
 
 import { brand, photos } from "@lib/brand"
+import { canonicalUrl } from "@lib/util/seo"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
 
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
   title: `How to brew matcha | ${brand.name}`,
   description:
     "How to whisk usucha and koicha, make a matcha latte and an evening hojicha latte, with the grade that suits each.",
+  alternates: { canonical: canonicalUrl("/brew") },
 }
 
 const PREPARATION_PHOTOS = [

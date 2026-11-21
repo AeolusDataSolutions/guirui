@@ -10,8 +10,8 @@ const ProofStrip = () => {
     },
     {
       label: "Who",
-      value: "Small independent farm",
-      detail: "One grower, one protected plot",
+      value: "Family-owned tea garden",
+      detail: "One family, one protected plot",
     },
     {
       label: "How",
@@ -19,9 +19,9 @@ const ProofStrip = () => {
       detail: "Shade-grown, hand-picked, stone-milled",
     },
     {
-      label: "Proof",
-      value: "Every lot lab-tested",
-      detail: "Reports published per lot",
+      label: "Habitat",
+      value: "UNESCO Biosphere Reserve",
+      detail: `Cloud forest, designated ${fanjingshan.biosphereYear}`,
     },
   ]
 
