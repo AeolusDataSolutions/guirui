@@ -1,5 +1,6 @@
 import { brand, fanjingshan, isStaging, organic } from "@lib/brand"
 import { getBaseURL } from "@lib/util/env"
+import { buildWebSiteJsonLd, serializeJsonLd } from "@lib/util/seo"
 import { Metadata } from "next"
 import Script from "next/script"
 import "@fontsource-variable/inter"
@@ -9,6 +10,8 @@ import "@fontsource/ibm-plex-mono/500.css"
 import "styles/globals.css"
 
 const KLAVIYO_COMPANY_ID = process.env.NEXT_PUBLIC_KLAVIYO_COMPANY_ID
+/** Google Search Console HTML-tag verification token; unset means no tag. */
+const GOOGLE_SITE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
 
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseURL()),
@@ -18,6 +21,9 @@ export const metadata: Metadata = {
   },
   description: `${brand.position} ${brand.farming}`,
   robots: isStaging ? { index: false, follow: false } : undefined,
+  ...(GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: GOOGLE_SITE_VERIFICATION } }
+    : {}),
   openGraph: {
     siteName: brand.name,
     type: "website",
@@ -60,6 +66,12 @@ export default function RootLayout(props: { children: React.ReactNode }) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify(organizationJsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: serializeJsonLd(buildWebSiteJsonLd()),
           }}
         />
         {KLAVIYO_COMPANY_ID && (

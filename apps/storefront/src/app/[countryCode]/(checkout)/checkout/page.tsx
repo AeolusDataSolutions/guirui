@@ -1,6 +1,16 @@
 import { retrieveCart } from "@lib/data/cart"
 import { retrieveCustomer } from "@lib/data/customer"
+import { getSubscriptionOffer } from "@lib/data/subscriptions"
+import {
+  describeCartIssue,
+  getSubscriptionItems,
+  isSubscriptionCart,
+  resolveSubscriptionLine,
+  validateSubscriptionCart,
+} from "@lib/util/subscriptions"
 import PaymentWrapper from "@modules/checkout/components/payment-wrapper"
+import SubscriptionBlocked from "@modules/checkout/components/subscription-blocked"
+import SubscriptionGate from "@modules/checkout/components/subscription-gate"
 import CheckoutForm from "@modules/checkout/templates/checkout-form"
 import CheckoutSummary from "@modules/checkout/templates/checkout-summary"
 import { getBaseURL } from "@lib/util/env"
@@ -24,15 +34,52 @@ export default async function Checkout(props: {
 
   const customer = await retrieveCustomer()
 
+  // A subscription cart is checked out on its own, by a signed in customer,
+  // under the offer it was bought with. Anything else gets a clear stop here
+  // rather than a failure at the final step.
+  let subscriptionNotice: string | null = null
+  let subscriptionOffer = null
+
+  if (isSubscriptionCart(cart)) {
+    const issue = validateSubscriptionCart(cart)
+
+    if (issue) {
+      subscriptionNotice = describeCartIssue(issue)
+    } else if (customer) {
+      const productId = getSubscriptionItems(cart.items)[0]?.product_id
+      const offer = productId ? await getSubscriptionOffer(productId) : null
+
+      if (resolveSubscriptionLine(cart, offer)) {
+        subscriptionOffer = offer
+      } else {
+        subscriptionNotice =
+          "This subscription is not available right now. Remove it from your cart or try again later."
+      }
+    }
+  }
+
+  const needsSignIn =
+    isSubscriptionCart(cart) && !customer && !subscriptionNotice
+
   return (
     <div className="grid grid-cols-1 small:grid-cols-[1fr_416px] content-container gap-x-40 py-12">
       <TrackStartedCheckout
         cart={cart}
         checkoutUrl={`${getBaseURL()}/${countryCode}/checkout`}
       />
-      <PaymentWrapper cart={cart}>
-        <CheckoutForm cart={cart} customer={customer} />
-      </PaymentWrapper>
+      {subscriptionNotice ? (
+        <SubscriptionBlocked message={subscriptionNotice} />
+      ) : needsSignIn ? (
+        <SubscriptionGate />
+      ) : (
+        <PaymentWrapper cart={cart}>
+          <CheckoutForm
+            cart={cart}
+            customer={customer}
+            subscriptionOffer={subscriptionOffer}
+          />
+        </PaymentWrapper>
+      )}
       <CheckoutSummary cart={cart} />
     </div>
   )

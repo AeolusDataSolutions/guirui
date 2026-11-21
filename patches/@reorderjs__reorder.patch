@@ -1,0 +1,224 @@
+diff --git a/.medusa/server/src/modules/renewal/utils/scheduler-query.js b/.medusa/server/src/modules/renewal/utils/scheduler-query.js
+index e4f3647ce15b4854cbd7d0fc37a10a619c055b08..bc9bbb700d17f53124ed512e9c65ab912d656e4f 100644
+--- a/.medusa/server/src/modules/renewal/utils/scheduler-query.js
++++ b/.medusa/server/src/modules/renewal/utils/scheduler-query.js
+@@ -37,7 +37,32 @@ async function listDueRenewalCyclesForProcessing(container, input) {
+             },
+         },
+     });
+-    const cycles = data.filter(isApprovalEligible);
++    const approvalEligible = data.filter(isApprovalEligible);
++    // Local patch: a failed cycle that has a dunning case is owned by dunning
++    // (retrying, or already recovered). Re-running it here created a new
++    // renewal order and a new charge every scheduler run.
++    const failedIds = approvalEligible
++        .filter((cycle) => cycle.status === types_1.RenewalCycleStatus.FAILED)
++        .map((cycle) => cycle.id);
++    let ownedByDunning = new Set();
++    if (failedIds.length) {
++        const { data: dunningCases } = await query.graph({
++            entity: "dunning_case",
++            fields: ["id", "renewal_cycle_id", "status"],
++            filters: {
++                renewal_cycle_id: failedIds,
++                status: [
++                    "open",
++                    "retry_scheduled",
++                    "retrying",
++                    "awaiting_manual_resolution",
++                    "recovered",
++                ],
++            },
++        });
++        ownedByDunning = new Set(dunningCases.map((dunningCase) => dunningCase.renewal_cycle_id));
++    }
++    const cycles = approvalEligible.filter((cycle) => !ownedByDunning.has(cycle.id));
+     return {
+         cycles,
+         count,
+diff --git a/.medusa/server/src/workflows/run-dunning-retry.js b/.medusa/server/src/workflows/run-dunning-retry.js
+index a62d9622adf42d613ef578e50fd49fad556799f7..298f97252fbefaca7280efe7397f21a2d992e789 100644
+--- a/.medusa/server/src/workflows/run-dunning-retry.js
++++ b/.medusa/server/src/workflows/run-dunning-retry.js
+@@ -4,6 +4,7 @@ exports.runDunningRetryWorkflow = void 0;
+ const workflows_sdk_1 = require("@medusajs/framework/workflows-sdk");
+ const core_flows_1 = require("@medusajs/medusa/core-flows");
+ const run_dunning_retry_1 = require("./steps/run-dunning-retry");
++const ensure_next_renewal_cycle_1 = require("./steps/ensure-next-renewal-cycle");
+ exports.runDunningRetryWorkflow = (0, workflows_sdk_1.createWorkflow)("run-dunning-retry", function (input) {
+     const lockKey = (0, workflows_sdk_1.transform)({ input }, function ({ input }) {
+         return `dunning:${input.dunning_case_id}`;
+@@ -14,6 +15,13 @@ exports.runDunningRetryWorkflow = (0, workflows_sdk_1.createWorkflow)("run-dunni
+         ttl: 120,
+     });
+     const result = (0, run_dunning_retry_1.runDunningRetryStep)(input);
++    // Local patch: schedule the next renewal once a retry has recovered the payment.
++    (0, workflows_sdk_1.when)("ensure-next-cycle-after-dunning-recovery", { result }, ({ result }) => result.outcome === "recovered" && Boolean(result.subscription_id)).then(() => {
++        const ensureInput = (0, workflows_sdk_1.transform)({ result }, ({ result }) => ({
++            subscription_id: result.subscription_id,
++        }));
++        (0, ensure_next_renewal_cycle_1.ensureNextRenewalCycleStep)(ensureInput);
++    });
+     (0, core_flows_1.releaseLockStep)({
+         key: lockKey,
+     });
+diff --git a/.medusa/server/src/workflows/steps/process-renewal-cycle.js b/.medusa/server/src/workflows/steps/process-renewal-cycle.js
+index 2c17021b3c7625fc37974d26b8dc183592a5aeba..f489f0a9722b6c131dca697d04c9c55aaf7ab435 100644
+--- a/.medusa/server/src/workflows/steps/process-renewal-cycle.js
++++ b/.medusa/server/src/workflows/steps/process-renewal-cycle.js
+@@ -76,6 +76,65 @@ async function loadCart(container, id) {
+     }
+     return cart;
+ }
++/**
++ * Local patch: renewal orders are rebuilt from the catalog price and never
++ * received the subscription discount that checkout applied, so subscribers were
++ * charged full price from the second order on. Re-apply the discount stored in
++ * subscription.pricing_snapshot, using the same maths and adjustment shape as
++ * sync-subscription-cart-pricing.
++ */
++async function applySubscriptionDiscountToRenewalOrder(container, orderId, subscription) {
++    const snapshot = subscription.pricing_snapshot;
++    const discountValue = Number(snapshot?.discount_value ?? 0);
++    if (!snapshot?.discount_type || !(discountValue > 0)) {
++        return;
++    }
++    const query = container.resolve(utils_1.ContainerRegistrationKeys.QUERY);
++    const { data } = await query.graph({
++        entity: "order",
++        fields: [
++            "id",
++            "items.id",
++            "items.detail.quantity",
++            "items.unit_price",
++            "items.adjustments.id",
++            "items.adjustments.provider_id",
++        ],
++        filters: { id: [orderId] },
++    });
++    const items = data[0]?.items ?? [];
++    const roundCurrency = (value) => Math.round(value * 100) / 100;
++    const adjustments = items.flatMap((item) => {
++        const alreadyDiscounted = (item.adjustments ?? []).some((adjustment) => adjustment?.provider_id === "subscription_discount");
++        if (alreadyDiscounted) {
++            return [];
++        }
++        // A field-limited order query exposes quantity under `detail`.
++        const quantity = Math.max(1, Number(item.detail?.quantity ?? item.quantity ?? 1));
++        const gross = roundCurrency(Number(item.unit_price ?? 0) * quantity);
++        const amount = snapshot.discount_type === "percentage"
++            ? roundCurrency((gross * discountValue) / 100)
++            : roundCurrency(Math.min(discountValue, gross));
++        if (!(amount > 0)) {
++            return [];
++        }
++        return [
++            {
++                item_id: item.id,
++                amount,
++                is_tax_inclusive: true,
++                description: "Subscription discount",
++                code: "subscription_discount",
++                provider_id: "subscription_discount",
++            },
++        ];
++    });
++    if (!adjustments.length) {
++        return;
++    }
++    const orderModule = container.resolve(utils_1.Modules.ORDER);
++    await orderModule.upsertOrderLineItemAdjustments(adjustments);
++}
+ async function loadOrderTotal(container, id) {
+     const query = container.resolve(utils_1.ContainerRegistrationKeys.QUERY);
+     const { data } = await query.graph({
+@@ -207,6 +266,7 @@ async function createRenewalOrder(container, cycle, subscription, cart, appliedP
+         },
+     });
+     const order = orderResult.result;
++    await applySubscriptionDiscountToRenewalOrder(container, order.id, subscription);
+     const total = await loadOrderTotal(container, order.id);
+     if (total > 0) {
+         const paymentContext = subscription.payment_context;
+diff --git a/.medusa/server/src/workflows/steps/run-dunning-retry.js b/.medusa/server/src/workflows/steps/run-dunning-retry.js
+index e0d4988f4f9398d30905f90bf196fd0af00d3ea8..1d22d9ebd8c4bcfec4630617d0f7c02b719b6892 100644
+--- a/.medusa/server/src/workflows/steps/run-dunning-retry.js
++++ b/.medusa/server/src/workflows/steps/run-dunning-retry.js
+@@ -12,6 +12,37 @@ const retry_schedule_1 = require("../../modules/dunning/utils/retry-schedule");
+ const subscription_1 = require("../../modules/subscription");
+ const types_2 = require("../../modules/subscription/types");
+ const errors_2 = require("../../modules/subscription/utils/errors");
++const renewal_1 = require("../../modules/renewal");
++const types_3 = require("../../modules/renewal/types");
++const effective_next_renewal_1 = require("../../modules/subscription/utils/effective-next-renewal");
++/**
++ * Local patch: when a dunning retry recovers the payment, the renewal cycle
++ * stayed "failed" and the subscription was never advanced. The scheduler then
++ * re-ran the cycle and charged the customer a second time for the same period.
++ * Close the cycle the way a first-attempt success does.
++ */
++async function closeRecoveredRenewalCycle(container, subscriptionModule, subscription, dunningCase, finishedAt) {
++    if (!dunningCase.renewal_cycle_id) {
++        return;
++    }
++    const renewalModule = container.resolve(renewal_1.RENEWAL_MODULE);
++    const cycle = await renewalModule.retrieveRenewalCycle(dunningCase.renewal_cycle_id);
++    if (!cycle || cycle.status === types_3.RenewalCycleStatus.SUCCEEDED) {
++        return;
++    }
++    await renewalModule.updateRenewalCycles({
++        id: cycle.id,
++        status: types_3.RenewalCycleStatus.SUCCEEDED,
++        processed_at: finishedAt,
++        generated_order_id: dunningCase.renewal_order_id ?? cycle.generated_order_id ?? null,
++        last_error: null,
++    });
++    await subscriptionModule.updateSubscriptions({
++        id: subscription.id,
++        next_renewal_at: (0, effective_next_renewal_1.addSubscriptionCadence)(new Date(cycle.scheduled_for), subscription.frequency_interval, subscription.frequency_value),
++        last_renewal_at: finishedAt,
++    });
++}
+ function appendRetryAuditMetadata(metadata, input, at) {
+     const nextMetadata = {
+         ...(metadata ?? {}),
+@@ -385,6 +416,7 @@ exports.runDunningRetryStep = (0, workflows_sdk_1.createStep)("run-dunning-retry
+                     status: types_2.SubscriptionStatus.ACTIVE,
+                 });
+             }
++            await closeRecoveredRenewalCycle(container, subscriptionModule, subscription, dunningCase, finishedAt);
+             const createdAt = updatedCase.created_at
+                 ? new Date(updatedCase.created_at)
+                 : dunningCase.created_at
+@@ -413,6 +445,7 @@ exports.runDunningRetryStep = (0, workflows_sdk_1.createStep)("run-dunning-retry
+             });
+             return new workflows_sdk_1.StepResponse({
+                 dunning_case_id: updatedCase.id,
++                subscription_id: subscription.id,
+                 dunning_attempt_id: attempt.id,
+                 outcome: "recovered",
+                 subscription_status: types_2.SubscriptionStatus.ACTIVE,
+@@ -467,6 +500,7 @@ exports.runDunningRetryStep = (0, workflows_sdk_1.createStep)("run-dunning-retry
+             });
+             return new workflows_sdk_1.StepResponse({
+                 dunning_case_id: updatedCase.id,
++                subscription_id: subscription.id,
+                 dunning_attempt_id: attempt.id,
+                 outcome: "unrecovered",
+                 subscription_status: subscription.status,
+@@ -509,6 +543,7 @@ exports.runDunningRetryStep = (0, workflows_sdk_1.createStep)("run-dunning-retry
+             });
+             return new workflows_sdk_1.StepResponse({
+                 dunning_case_id: updatedCase.id,
++                subscription_id: subscription.id,
+                 dunning_attempt_id: attempt.id,
+                 outcome: "unrecovered",
+                 subscription_status: subscription.status,
+@@ -551,6 +586,7 @@ exports.runDunningRetryStep = (0, workflows_sdk_1.createStep)("run-dunning-retry
+         });
+         return new workflows_sdk_1.StepResponse({
+             dunning_case_id: updatedCase.id,
++            subscription_id: subscription.id,
+             dunning_attempt_id: attempt.id,
+             outcome: "retry_scheduled",
+             subscription_status: subscription.status,

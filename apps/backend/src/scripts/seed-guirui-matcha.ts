@@ -1,4 +1,5 @@
 import {
+  batchVariantImagesWorkflow,
   createCollectionsWorkflow,
   createInventoryLevelsWorkflow,
   createProductCategoriesWorkflow,
@@ -28,11 +29,15 @@ import {
   FREE_SHIPPING_THRESHOLD,
   GRADES,
   GRAMS_PER_SERVING,
+  RITUAL_STARTER,
   WHISK_BOWL_SET,
   bundlePrice,
   gradeImages,
+  gradePouchImages,
+  gradeTinImages,
   sku,
 } from "./guirui-catalog"
+import { storePaymentProviders } from "./payment-providers"
 
 /** Standard shipping is free once the cart item total reaches the threshold. */
 export const standardShippingPrices = [
@@ -151,9 +156,9 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
     entity: "payment_provider",
     fields: ["id"],
   })
-  const regionPaymentProviders = paymentProviders.length
-    ? paymentProviders.map((p) => p.id)
-    : ["pp_system_default"]
+  const regionPaymentProviders = storePaymentProviders(
+    paymentProviders.map((p) => p.id)
+  )
 
   const hasCountry = (code: string) =>
     existingRegions.some(
@@ -454,6 +459,48 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
     }),
   )
 
+  // Associate variant images for the ladder grades
+  for (const grade of GRADES) {
+    const {
+      data: [product],
+    } = await query.graph({
+      entity: "product",
+      fields: [
+        "id",
+        "images.id",
+        "images.url",
+        "variants.id",
+        "variants.title",
+        "variants.images.id",
+      ],
+      filters: { handle: grade.handle },
+    })
+    if (!product) continue
+
+    const tinUrls = gradeTinImages(grade)
+    const pouchUrls = gradePouchImages(grade)
+    const tinVariant = product.variants?.find((v) => v.title === FORMAT_TIN)
+    const pouchVariant = product.variants?.find((v) => v.title === FORMAT_POUCH)
+
+    const tinImageIds = (product.images || [])
+      .filter((img) => tinUrls.includes(img.url))
+      .map((img) => img.id)
+    const pouchImageIds = (product.images || [])
+      .filter((img) => pouchUrls.includes(img.url))
+      .map((img) => img.id)
+
+    if (tinVariant && tinImageIds.length > 0) {
+      await batchVariantImagesWorkflow(container).run({
+        input: { variant_id: tinVariant.id, add: tinImageIds },
+      })
+    }
+    if (pouchVariant && pouchImageIds.length > 0) {
+      await batchVariantImagesWorkflow(container).run({
+        input: { variant_id: pouchVariant.id, add: pouchImageIds },
+      })
+    }
+  }
+
   // 9. The Flight sample box and the Whisk & Bowl Set
   await createMissingProducts([
     {
@@ -561,10 +608,8 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
       subtitle: "Any 30g tin + the Whisk & Bowl Set",
       description:
         "Everything you need to start a daily matcha ritual: a 30g tin of the grade you choose, plus our stoneware chawan and 100-prong bamboo whisk. Saves 10% against buying them separately.",
-      thumbnail: WHISK_BOWL_SET.images[0],
-      images: [...WHISK_BOWL_SET.images, gradeImages(GRADES[2])[0]].map(
-        (url) => ({ url }),
-      ),
+      thumbnail: RITUAL_STARTER.images[0],
+      images: RITUAL_STARTER.images.map((url) => ({ url })),
       collection_id: collectionId("sets"),
       category_ids: [categoryId("sets")],
       metadata: { kind: "bundle", bundle: "ritual-starter" },

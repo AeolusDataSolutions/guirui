@@ -6,19 +6,11 @@ import { ArrowRightMini, XMark } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Text, clx } from "@modules/common/components/ui"
-import { Fragment } from "react"
+import { Fragment, useState } from "react"
 import CountrySelect from "../country-select"
 import LanguageSelect from "../language-select"
 import { Locale } from "@lib/data/locales"
-import { primaryNav } from "@lib/navigation"
-
-
-const SideMenuItems: Record<string, string> = {
-  Home: "/",
-  ...Object.fromEntries(primaryNav.map((item) => [item.label, item.href])),
-  Account: "/account",
-  Cart: "/cart",
-}
+import { megaMenuItems } from "@lib/mega-menu-data"
 
 type SideMenuProps = {
   regions: HttpTypes.StoreRegion[] | null
@@ -29,6 +21,11 @@ type SideMenuProps = {
 const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
   const countryToggleState = useToggleState()
   const languageToggleState = useToggleState()
+  const [expandedSection, setExpandedSection] = useState<string | null>(null)
+
+  const toggleSection = (id: string) => {
+    setExpandedSection((prev) => (prev === id ? null : id))
+  }
 
   return (
     <div className="h-full">
@@ -63,33 +60,111 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
                 leaveFrom="opacity-100 backdrop-blur-2xl"
                 leaveTo="opacity-0"
               >
-                <PopoverPanel className="flex flex-col absolute w-full pr-4 sm:pr-0 sm:w-1/3 2xl:w-1/4 sm:min-w-min h-[calc(100vh-1rem)] z-[51] inset-x-0 text-sm text-ui-fg-on-color m-2 backdrop-blur-2xl">
+                <PopoverPanel className="flex flex-col absolute w-full pr-4 sm:pr-0 sm:w-1/2 2xl:w-1/3 sm:min-w-min h-[calc(100vh-1rem)] z-[51] inset-x-0 text-sm text-ui-fg-on-color m-2 backdrop-blur-2xl">
                   <div
                     data-testid="nav-menu-popup"
-                    className="flex flex-col h-full bg-ink text-paper justify-between p-6"
+                    className="flex flex-col h-full bg-ink text-paper justify-between p-6 overflow-y-auto"
                   >
-                    <div className="flex justify-end" id="xmark">
-                      <button data-testid="close-menu-button" onClick={close}>
-                        <XMark />
-                      </button>
+                    <div>
+                      <div className="flex justify-end pb-4" id="xmark">
+                        <button data-testid="close-menu-button" onClick={close}>
+                          <XMark />
+                        </button>
+                      </div>
+
+                      <ul className="flex flex-col gap-4 items-start justify-start">
+                        <li>
+                          <LocalizedClientLink
+                            href="/"
+                            className="display text-3xl sm:text-4xl hover:text-matcha-light"
+                            onClick={close}
+                            data-testid="home-link"
+                          >
+                            Home
+                          </LocalizedClientLink>
+                        </li>
+
+                        {megaMenuItems.map((item) => {
+                          const isExpanded = expandedSection === item.id
+                          return (
+                            <li key={item.id} className="w-full">
+                              <div className="flex items-center justify-between w-full group">
+                                <LocalizedClientLink
+                                  href={item.href}
+                                  className="display text-3xl sm:text-4xl hover:text-matcha-light flex-1"
+                                  onClick={close}
+                                  data-testid={`${item.id}-link`}
+                                >
+                                  {item.label}
+                                </LocalizedClientLink>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleSection(item.id)}
+                                  aria-label={`Toggle ${item.label} submenu`}
+                                  className="p-2 text-paper/70 hover:text-paper focus:outline-none"
+                                >
+                                  <ArrowRightMini
+                                    className={clx(
+                                      "transition-transform duration-200 w-5 h-5",
+                                      isExpanded ? "rotate-90" : ""
+                                    )}
+                                  />
+                                </button>
+                              </div>
+
+                              {/* Expanded Category Links */}
+                              {isExpanded && (
+                                <div className="pl-4 py-3 border-l border-paper/20 flex flex-col gap-4 mt-2">
+                                  {item.sections.map((section) => (
+                                    <div key={section.title} className="flex flex-col gap-2">
+                                      <span className="font-mono text-[10px] uppercase tracking-widest text-paper/50">
+                                        {section.title}
+                                      </span>
+                                      <ul className="flex flex-col gap-1.5 pl-1">
+                                        {section.subColumns.flat().map((link) => (
+                                          <li key={link.href + link.label}>
+                                            <LocalizedClientLink
+                                              href={link.href}
+                                              onClick={close}
+                                              className="font-sans text-xs tracking-wider uppercase text-paper/85 hover:text-matcha-light transition-colors block py-0.5"
+                                            >
+                                              {link.label}
+                                            </LocalizedClientLink>
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </li>
+                          )
+                        })}
+
+                        <li className="pt-2 border-t border-paper/10 w-full">
+                          <LocalizedClientLink
+                            href="/account"
+                            className="display text-2xl hover:text-matcha-light block"
+                            onClick={close}
+                            data-testid="account-link"
+                          >
+                            Account
+                          </LocalizedClientLink>
+                        </li>
+                        <li className="w-full">
+                          <LocalizedClientLink
+                            href="/cart"
+                            className="display text-2xl hover:text-matcha-light block"
+                            onClick={close}
+                            data-testid="cart-link"
+                          >
+                            Cart
+                          </LocalizedClientLink>
+                        </li>
+                      </ul>
                     </div>
-                    <ul className="flex flex-col gap-6 items-start justify-start">
-                      {Object.entries(SideMenuItems).map(([name, href]) => {
-                        return (
-                          <li key={name}>
-                            <LocalizedClientLink
-                              href={href}
-                              className="display text-4xl hover:text-matcha-light"
-                              onClick={close}
-                              data-testid={`${name.toLowerCase()}-link`}
-                            >
-                              {name}
-                            </LocalizedClientLink>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                    <div className="flex flex-col gap-y-6">
+
+                    <div className="flex flex-col gap-y-4 pt-6 border-t border-paper/10 mt-6">
                       {!!locales?.length && (
                         <div
                           className="flex justify-between"
@@ -127,7 +202,7 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
                           )}
                         />
                       </div>
-                      <Text className="flex justify-between txt-compact-small">
+                      <Text className="flex justify-between txt-compact-small text-paper/60">
                         © {new Date().getFullYear()} Guirui Agricultural Development Co., Ltd.
                       </Text>
                     </div>

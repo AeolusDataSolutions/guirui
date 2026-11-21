@@ -1,15 +1,20 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
-import { ContainerRegistrationKeys, MathBN } from "@medusajs/framework/utils"
-import { sendKlaviyoEvent } from "../utils/klaviyo"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { flightCreditCode, flightItems } from "../utils/flight-credit"
+import { dispatchKlaviyoEvent } from "../utils/klaviyo"
+import {
+  buildOrderedProducts,
+  buildPlacedOrder,
+  isFirstOrder,
+  orderQueryFields,
+  type OrderInput,
+  type SameEmailOrder,
+} from "../utils/lifecycle-payloads"
 
 export default async function klaviyoOrderPlacedHandler({
   event: { data },
   container,
 }: SubscriberArgs<{ id: string }>) {
-  if (!process.env.KLAVIYO_API_KEY) {
-    return
-  }
-
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
 
   try {
@@ -18,16 +23,7 @@ export default async function klaviyoOrderPlacedHandler({
       data: [order],
     } = await query.graph({
       entity: "order",
-      fields: [
-        "id",
-        "display_id",
-        "email",
-        "total",
-        "currency_code",
-        "items.*",
-        "shipping_address.*",
-        "billing_address.*",
-      ],
+      fields: orderQueryFields,
       filters: {
         id: data.id,
       },
@@ -38,57 +34,31 @@ export default async function klaviyoOrderPlacedHandler({
       return
     }
 
-    const storefrontUrl = process.env.STOREFRONT_URL || "https://guiruimatcha.com"
-
-    const items = (order.items || []).map((item: any) => ({
-      ProductID: item.product_id,
-      VariantID: item.variant_id,
-      SKU: item.variant_sku,
-      ItemName: item.product_title || item.title,
-      VariantName: item.variant_title,
-      Quantity: item.quantity,
-      ItemPrice: item.unit_price,
-      ProductURL: item.product_handle
-        ? `${storefrontUrl}/products/${item.product_handle}`
-        : undefined,
-      ImageURL: item.thumbnail,
-    }))
-
-    const success = await sendKlaviyoEvent({
-      metricName: "Placed Order",
-      profile: {
+    const orderInput = order as OrderInput
+    const { data: sameEmailOrders } = await query.graph({
+      entity: "order",
+      fields: ["id", "created_at", "is_draft_order"],
+      filters: {
         email: order.email,
-        first_name: order.shipping_address?.first_name || order.billing_address?.first_name,
-        last_name: order.shipping_address?.last_name || order.billing_address?.last_name,
-        phone_number: order.shipping_address?.phone || order.billing_address?.phone,
       },
-      properties: {
-        OrderId: order.id,
-        OrderNumber: order.display_id,
-        Items: items,
-        ItemNames: items.map((i) => i.ItemName),
-        SKUs: items.map((i) => i.SKU),
-        ItemCount: items.reduce((acc, i) => acc + (Number(i.Quantity) || 1), 0),
-        Currency: order.currency_code,
-        TotalValue: order.total,
-      },
-      value: typeof order.total === "number" ? order.total : undefined,
-      uniqueId: order.id,
     })
+    const firstOrder = isFirstOrder(
+      { id: order.id, created_at: orderInput.created_at },
+      sameEmailOrders as SameEmailOrder[]
+    )
+    const hasFlight = flightItems(orderInput.items ?? []).length > 0
+
+    const placed = buildPlacedOrder(orderInput, {
+      isFirstOrder: firstOrder,
+      flightCreditCode: hasFlight ? flightCreditCode(order.id) : null,
+    })
+    const orderedProducts = buildOrderedProducts(orderInput)
+
+    const success = await dispatchKlaviyoEvent(placed, logger)
 
     // One "Ordered Product" event per line item lets Klaviyo replenishment
     // flows filter on SKU (tin vs pouch) and product.
-    await Promise.all(
-      items.map((item, index) =>
-        sendKlaviyoEvent({
-          metricName: "Ordered Product",
-          profile: { email: order.email as string },
-          properties: { OrderId: order.id, ...item },
-          value: MathBN.convert(MathBN.mult(item.ItemPrice, item.Quantity)).toNumber(),
-          uniqueId: `${order.id}-${index}`,
-        })
-      )
-    )
+    await Promise.all(orderedProducts.map((product) => dispatchKlaviyoEvent(product, logger)))
 
     if (success) {
       logger.info(`[Klaviyo] Successfully synced order ${order.display_id || order.id} to Klaviyo`)

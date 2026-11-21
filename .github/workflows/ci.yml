@@ -54,6 +54,12 @@ jobs:
       - name: Run Typecheck
         run: pnpm typecheck
 
+      - name: Backend unit tests
+        run: pnpm --filter @dtc/backend test:unit
+
+      - name: Deploy script tests
+        run: bash scripts/tests/coolify-deploy.test.sh
+
       - name: Build Backend
         run: pnpm --filter @dtc/backend build
 
@@ -107,6 +113,8 @@ jobs:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/guirui_ci
       REDIS_URL: redis://localhost:6379
       JWT_SECRET: ci_jwt_secret
+      # Non-secret CI placeholder. Signs review and order-help links in e2e runs.
+      ORDER_LINK_SECRET: ci_order_link_secret_0000000000000000000000000000000000000000000
       COOKIE_SECRET: ci_cookie_secret
       STORE_CORS: http://localhost:8000
       ADMIN_CORS: http://localhost:9000

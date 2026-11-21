@@ -161,9 +161,25 @@ export const GRADES: GradeDefinition[] = [
 
 export const SHARED_BACK_IMAGE = image("matcha-shared-back.png")
 
+export const gradeTinImages = (grade: GradeDefinition) => [
+  image(`${grade.handle}-tin-1.webp`),
+  image(`${grade.handle}-tin-2.webp`),
+  image(`${grade.handle}-tin-3.webp`),
+  image(`${grade.handle}-tin-4.webp`),
+  image(`${grade.handle}-tin-5.webp`),
+]
+
+export const gradePouchImages = (grade: GradeDefinition) => [
+  image(`${grade.handle}-pouch-1.webp`),
+  image(`${grade.handle}-pouch-2.webp`),
+  image(`${grade.handle}-pouch-3.webp`),
+  image(`${grade.handle}-pouch-4.webp`),
+  image(`${grade.handle}-pouch-5.webp`),
+]
+
 export const gradeImages = (grade: GradeDefinition) => [
-  image(grade.front),
-  SHARED_BACK_IMAGE,
+  ...gradeTinImages(grade),
+  ...gradePouchImages(grade),
 ]
 
 export const FLIGHT = {
@@ -174,7 +190,13 @@ export const FLIGHT = {
   description:
     "Taste the whole mountain. One 20g pouch of every grade, from 01 Mist to 05 Summit plus 06 Ember hojicha, boxed together. The fastest way to find your grade, and the way cafés start working with us. The full price is credited back on your next order.",
   price: { usd: 42, cad: 58 },
-  images: [image("sample-flight-box.webp"), image("01-mist-front.png")],
+  images: [
+    image("flight-box-1.webp"),
+    image("flight-box-2.webp"),
+    image("flight-box-3.webp"),
+    image("flight-box-4.webp"),
+    image("flight-box-5.webp"),
+  ],
   weightGrams: 120,
 }
 
@@ -186,8 +208,28 @@ export const WHISK_BOWL_SET = {
   description:
     "Everything you need to whisk a proper bowl. A hand-thrown stoneware chawan with a wide, flat base, and a 100-prong bamboo chasen that turns matcha and water into a fine, even foam in about 20 seconds.",
   price: { usd: 58, cad: 80 },
-  images: [image("ceramic-chawan.webp"), image("bamboo-chasen.webp")],
+  images: [
+    image("whisk-and-bowl-1.webp"),
+    image("whisk-and-bowl-2.webp"),
+    image("whisk-and-bowl-3.webp"),
+    image("whisk-and-bowl-4.webp"),
+    image("whisk-and-bowl-5.webp"),
+  ],
   weightGrams: 450,
+}
+
+export const RITUAL_STARTER = {
+  handle: "ritual-starter",
+  sku: "GR-KIT-RS",
+  title: "The Ritual Starter",
+  subtitle: "30g ceremonial tin · Stoneware chawan · Bamboo chasen & scoop",
+  images: [
+    image("ritual-starter-1.webp"),
+    image("ritual-starter-2.webp"),
+    image("ritual-starter-3.webp"),
+    image("ritual-starter-4.webp"),
+    image("ritual-starter-5.webp"),
+  ],
 }
 
 /** Bundles are discounted ~10% against the sum of their components. */

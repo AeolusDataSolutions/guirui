@@ -2,12 +2,14 @@ import { Metadata } from "next"
 import Image from "next/image"
 
 import { brand, fanjingshan, photos } from "@lib/brand"
+import { canonicalUrl } from "@lib/util/seo"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
 
 export const metadata: Metadata = {
   title: `Origin: Fanjing Mountain | ${brand.name}`,
   description: `Guirui matcha is grown on a ${brand.farmDescriptor} entirely inside Fanjing Mountain, a UNESCO World Heritage Site in Guizhou, China.`,
+  alternates: { canonical: canonicalUrl("/origin") },
 }
 
 export default function OriginPage() {

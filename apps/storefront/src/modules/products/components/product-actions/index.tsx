@@ -6,6 +6,18 @@ import { useIntersection } from "@lib/hooks/use-in-view"
 import { HttpTypes } from "@medusajs/types"
 import { track } from "@lib/klaviyo"
 import { servingsFor, variantGrams } from "@lib/util/grade"
+import { convertToLocale } from "@lib/util/money"
+import type {
+  CartConflictReason,
+  PurchaseMode as PurchaseModeValue,
+  SubscriptionOffer,
+} from "@lib/util/subscription-types"
+import { cadenceKey } from "@lib/util/subscriptions"
+import PurchaseMode, {
+  ONE_TIME_KEY,
+  frequencyPrice,
+} from "@modules/products/components/purchase-mode"
+import CartConflict from "@modules/products/components/purchase-mode/cart-conflict"
 import OptionSelect from "@modules/products/components/product-actions/option-select"
 import { isEqual } from "lodash"
 import { useSelectedVariant } from "@modules/products/context/selected-variant"
@@ -18,6 +30,13 @@ type ProductActionsProps = {
   product: HttpTypes.StoreProduct
   region: HttpTypes.StoreRegion
   disabled?: boolean
+  /** Subscribe & save offer for this product, fetched on the server. */
+  offer?: SubscriptionOffer | null
+}
+
+type CartConflictState = {
+  adding: PurchaseModeValue
+  reason: CartConflictReason
 }
 
 const optionsAsKeymap = (
@@ -32,12 +51,15 @@ const optionsAsKeymap = (
 export default function ProductActions({
   product,
   disabled,
+  offer = null,
 }: ProductActionsProps) {
   const searchParams = useSearchParams()
   const { setVariantId } = useSelectedVariant()
 
   const [options, setOptions] = useState<Record<string, string | undefined>>({})
   const [isAdding, setIsAdding] = useState(false)
+  const [purchaseKey, setPurchaseKey] = useState<string>(ONE_TIME_KEY)
+  const [conflict, setConflict] = useState<CartConflictState | null>(null)
   const countryCode = useParams().countryCode as string
 
   // Preselect the variant from ?v_id=, otherwise the first one (the tin),
@@ -110,6 +132,19 @@ export default function ProductActions({
     })
   }, [product.variants, options])
 
+  // The offer is product level, so it applies to whichever variant is picked.
+  const selectedFrequency =
+    offer?.allowed_frequencies.find((f) => cadenceKey(f) === purchaseKey) ??
+    null
+  const grossAmount = selectedVariant?.calculated_price?.calculated_amount ?? null
+  const currencyCode = selectedVariant?.calculated_price?.currency_code ?? null
+  const subscribing = selectedFrequency !== null
+
+  // A conflict message belongs to the selection that caused it.
+  useEffect(() => {
+    setConflict(null)
+  }, [purchaseKey, selectedVariant?.id])
+
   // Publish the selection to the gallery (client side, no server round trip)
   // and mirror it into ?v_id= so a variant link can be shared. The URL is
   // written with history.replaceState, which Next.js syncs into
@@ -164,18 +199,33 @@ export default function ProductActions({
   const inView = useIntersection(actionsRef, "0px")
 
   // add the selected variant to the cart
-  const handleAddToCart = async () => {
+  const handleAddToCart = async (replaceCart = false) => {
     if (!selectedVariant?.id) return null
 
     setIsAdding(true)
 
     try {
-      const cart = await addToCart({
+      const result = await addToCart({
         variantId: selectedVariant.id,
         quantity: 1,
         countryCode,
+        replaceCart,
+        subscription: selectedFrequency
+          ? {
+              frequency_interval: selectedFrequency.frequency_interval,
+              frequency_value: selectedFrequency.frequency_value,
+            }
+          : undefined,
       })
-      publishCart(cart)
+
+      if (result.status === "conflict") {
+        setConflict({ adding: result.adding, reason: result.reason })
+        setIsAdding(false)
+        return
+      }
+
+      setConflict(null)
+      publishCart(result.cart)
     } catch (error) {
       setIsAdding(false)
       throw error
@@ -193,6 +243,26 @@ export default function ProductActions({
 
     setIsAdding(false)
   }
+
+  const subscriptionPrice = selectedFrequency
+    ? frequencyPrice(grossAmount, selectedFrequency)
+    : null
+  const mobileSubscription =
+    selectedFrequency && subscriptionPrice !== null && currencyCode
+      ? {
+          price: convertToLocale({
+            amount: subscriptionPrice,
+            currency_code: currencyCode,
+          }),
+          originalPrice:
+            grossAmount !== null && grossAmount !== subscriptionPrice
+              ? convertToLocale({
+                  amount: grossAmount,
+                  currency_code: currencyCode,
+                })
+              : null,
+        }
+      : null
 
   return (
     <>
@@ -221,9 +291,20 @@ export default function ProductActions({
 
         <ProductPrice product={product} variant={selectedVariant} />
 
+        {offer && (
+          <PurchaseMode
+            offer={offer}
+            grossAmount={grossAmount}
+            currencyCode={currencyCode}
+            selected={purchaseKey}
+            onSelect={setPurchaseKey}
+            disabled={!!disabled || isAdding}
+          />
+        )}
+
         <button
           type="button"
-          onClick={handleAddToCart}
+          onClick={() => handleAddToCart()}
           disabled={
             !inStock ||
             !selectedVariant ||
@@ -240,16 +321,28 @@ export default function ProductActions({
             ? "Select an option"
             : !inStock || !isValidVariant
             ? "Out of stock"
+            : subscribing
+            ? "Subscribe"
             : "Add to cart"}
         </button>
+        {conflict && (
+          <CartConflict
+            adding={conflict.adding}
+            reason={conflict.reason}
+            busy={isAdding}
+            onReplace={() => handleAddToCart(true)}
+            onKeep={() => setConflict(null)}
+          />
+        )}
         <MobileActions
           product={product}
           variant={selectedVariant}
           options={options}
           updateOptions={setOptionValue}
           inStock={inStock}
-          handleAddToCart={handleAddToCart}
+          handleAddToCart={() => handleAddToCart()}
           isAdding={isAdding}
+          subscription={mobileSubscription}
           show={!inView}
           optionsDisabled={!!disabled || isAdding}
         />

@@ -3,6 +3,7 @@ import { Metadata } from "next"
 import { brand } from "@lib/brand"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
+import { canonicalUrl } from "@lib/util/seo"
 import Hero from "@modules/home/components/hero"
 import Ladder from "@modules/home/components/ladder"
 import BrewSteps from "@modules/home/components/sections/brew-steps"
@@ -15,6 +16,7 @@ import StartHere from "@modules/home/components/start-here"
 export const metadata: Metadata = {
   title: `${brand.name} | Matcha from a UNESCO World Heritage mountain`,
   description: `${brand.position} ${brand.farming}`,
+  alternates: { canonical: canonicalUrl() },
 }
 
 export default async function Home(props: {

@@ -8,6 +8,7 @@ import {
 } from "@headlessui/react"
 import { useLatestCart } from "@lib/cart-store"
 import { convertToLocale } from "@lib/util/money"
+import SubscriptionLineLabel from "@modules/cart/components/subscription-line-label"
 import { HttpTypes } from "@medusajs/types"
 import { Button } from "@modules/common/components/ui"
 import DeleteButton from "@modules/common/components/delete-button"
@@ -15,6 +16,7 @@ import LineItemOptions from "@modules/common/components/line-item-options"
 import LineItemPrice from "@modules/common/components/line-item-price"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Thumbnail from "@modules/products/components/thumbnail"
+import { SHOW_HEADER_EVENT } from "@modules/layout/components/auto-hide-header"
 import { usePathname } from "next/navigation"
 import { Fragment, useEffect, useRef, useState } from "react"
 
@@ -41,6 +43,7 @@ const CartDropdown = ({
   const itemRef = useRef<number>(totalItems || 0)
 
   const timedOpen = () => {
+    window.dispatchEvent(new Event(SHOW_HEADER_EVENT))
     open()
 
     const timer = setTimeout(close, 5000)
@@ -101,10 +104,10 @@ const CartDropdown = ({
         >
           <PopoverPanel
             static
-            className="hidden small:block absolute top-[calc(100%+1px)] right-0 bg-ui-bg-base border-x border-b border-gray-200 w-[420px] text-ui-fg-base"
+            className="hidden small:block absolute top-[calc(100%+1px)] right-0 bg-paper-light border-rule border-ink shadow-[0_18px_40px_-12px_rgba(17,17,17,0.35)] w-[420px] text-ui-fg-base"
             data-testid="nav-cart-dropdown"
           >
-            <div className="p-4 flex items-center justify-center">
+            <div className="p-4 mb-4 flex items-center justify-center border-b border-ink/15">
               <h3 className="text-large-semi">Cart</h3>
             </div>
             {cartState && cartState.items?.length ? (
@@ -149,6 +152,10 @@ const CartDropdown = ({
                                   data-testid="cart-item-variant"
                                   data-value={item.variant}
                                 />
+                                <SubscriptionLineLabel
+                                  item={item}
+                                  className="block"
+                                />
                                 <span
                                   data-testid="cart-item-quantity"
                                   data-value={item.quantity}
@@ -176,7 +183,7 @@ const CartDropdown = ({
                       </div>
                     ))}
                 </div>
-                <div className="p-4 flex flex-col gap-y-4 text-small-regular">
+                <div className="p-4 mt-4 flex flex-col gap-y-4 text-small-regular border-t border-ink/15">
                   <div className="flex items-center justify-between">
                     <span className="text-ui-fg-base font-semibold">
                       Subtotal{" "}

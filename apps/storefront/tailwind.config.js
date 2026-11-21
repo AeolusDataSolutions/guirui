@@ -24,6 +24,8 @@ module.exports = {
         paper: {
           DEFAULT: "#F2EEE3",
           deep: "#E8E2D3",
+          // Fields and floating cards (cart popup) sit one step lighter.
+          light: "#FBF9F4",
         },
         ink: {
           DEFAULT: "#111111",

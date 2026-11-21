@@ -1,5 +1,7 @@
 import { sdk } from "@lib/config"
 import { placeOrder } from "@lib/data/cart"
+import { placeSubscriptionOrder } from "@lib/data/subscriptions"
+import { isSubscriptionCart } from "@lib/util/subscriptions"
 import { getAuthHeaders, setCartId } from "@lib/data/cookies"
 import { HttpTypes } from "@medusajs/types"
 import { unstable_rethrow } from "next/navigation"
@@ -29,7 +31,10 @@ export async function GET(req: NextRequest) {
   const cart = await sdk.client
     .fetch<HttpTypes.StoreCartResponse>(`/store/carts/${cartId}`, {
       method: "GET",
-      query: { fields: "payment_collection.payment_sessions.data" },
+      query: {
+        fields:
+          "payment_collection.payment_sessions.data,*items,*items.metadata",
+      },
       headers: { ...(await getAuthHeaders()) },
       cache: "no-store",
     })
@@ -73,7 +78,14 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    await placeOrder(cartId)
+    // A subscription cart is completed through the subscribe route, which
+    // places the order and creates the subscription. On success it redirects
+    // (and so never returns); a returned result is a failure.
+    if (isSubscriptionCart(cart)) {
+      await placeSubscriptionOrder(cartId)
+    } else {
+      await placeOrder(cartId)
+    }
   } catch (error) {
     unstable_rethrow(error)
 

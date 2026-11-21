@@ -4,10 +4,12 @@ import { brand, isStaging } from "@lib/brand"
 import { listLocales } from "@lib/data/locales"
 import { getLocale } from "@lib/data/locale-actions"
 import { listRegions } from "@lib/data/regions"
-import { primaryNav } from "@lib/navigation"
+import { shippingPolicy } from "@lib/policies"
 import { StoreRegion } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import AutoHideHeader from "@modules/layout/components/auto-hide-header"
 import CartButton from "@modules/layout/components/cart-button"
+import MegaMenu from "@modules/layout/components/mega-menu"
 import Search from "@modules/layout/components/search"
 import SideMenu from "@modules/layout/components/side-menu"
 
@@ -19,7 +21,7 @@ export default async function Nav() {
   ])
 
   return (
-    <div className="sticky top-0 inset-x-0 z-50 group">
+    <AutoHideHeader>
       {isStaging && (
         <p className="bg-ember text-paper font-mono text-[11px] uppercase tracking-label text-center py-1">
           Staging · test payments only · not the live store
@@ -27,8 +29,8 @@ export default async function Nav() {
       )}
       <div className="bg-ink text-paper">
         <p className="content-container font-mono text-[11px] uppercase tracking-label py-2 text-center">
-          Free standard shipping over $60 USD / $80 CAD · Grown inside a UNESCO
-          World Heritage Site
+          {shippingPolicy.freeShippingLine.replace(/\.$/, "")} · Grown inside a
+          UNESCO World Heritage Site
         </p>
       </div>
       <header className="relative h-16 mx-auto border-b-rule border-ink bg-paper">
@@ -54,18 +56,7 @@ export default async function Nav() {
             </LocalizedClientLink>
           </div>
 
-          <ul className="hidden small:flex items-center gap-x-6 h-full">
-            {primaryNav.map((item) => (
-              <li key={item.href}>
-                <LocalizedClientLink
-                  href={item.href}
-                  className="hover:text-matcha-dark"
-                >
-                  {item.label}
-                </LocalizedClientLink>
-              </li>
-            ))}
-          </ul>
+          <MegaMenu />
 
           <div className="flex items-center gap-x-5 h-full flex-1 basis-0 justify-end">
             <Search />
@@ -94,6 +85,6 @@ export default async function Nav() {
           </div>
         </nav>
       </header>
-    </div>
+    </AutoHideHeader>
   )
 }

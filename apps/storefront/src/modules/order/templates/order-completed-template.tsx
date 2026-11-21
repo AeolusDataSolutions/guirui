@@ -8,14 +8,34 @@ import OnboardingCta from "@modules/order/components/onboarding-cta"
 import OrderDetails from "@modules/order/components/order-details"
 import ShippingDetails from "@modules/order/components/shipping-details"
 import PaymentDetails from "@modules/order/components/payment-details"
+import NextSteps from "@modules/order/components/next-steps"
+import FlightCredit from "@modules/order/components/flight-credit"
+import SubscriptionConfirmation from "@modules/order/components/subscription-confirmation"
+import AccountPrompt from "@modules/order/components/account-prompt"
+import FulfillmentTracking, {
+  type TrackingFulfillment,
+} from "@modules/order/components/fulfillment-tracking"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { returnsPolicy } from "@lib/policies"
 import { HttpTypes } from "@medusajs/types"
 
 type OrderCompletedTemplateProps = {
   order: HttpTypes.StoreOrder
+  /** True when no customer session is signed in. */
+  guest: boolean
+  /** Tracking and the Flight code from the post-purchase endpoint. */
+  flightCreditCode: string | null
+  fulfillments: TrackingFulfillment[] | null
+  /** Subscription id from the redirect after subscribing, if any. */
+  subscriptionId?: string | null
 }
 
 export default async function OrderCompletedTemplate({
   order,
+  guest,
+  flightCreditCode,
+  fulfillments,
+  subscriptionId = null,
 }: OrderCompletedTemplateProps) {
   const cookies = await nextCookies()
 
@@ -36,6 +56,14 @@ export default async function OrderCompletedTemplate({
             <span>Thank you!</span>
             <span>Your order was placed successfully.</span>
           </Heading>
+          <SubscriptionConfirmation
+            order={order}
+            subscriptionId={subscriptionId}
+          />
+          <AccountPrompt guest={guest} />
+          <NextSteps />
+          <FlightCredit items={order.items} code={flightCreditCode} />
+          <FulfillmentTracking fulfillments={fulfillments} />
           <OrderDetails order={order} />
           <Heading level="h2" className="flex flex-row text-3xl-regular">
             Summary
@@ -44,6 +72,21 @@ export default async function OrderCompletedTemplate({
           <CartTotals totals={order} />
           <ShippingDetails order={order} />
           <PaymentDetails order={order} />
+          <section
+            className="flex flex-col gap-y-2 text-base-regular"
+            data-testid="returns-summary"
+          >
+            <Heading level="h2" className="text-base-semi">
+              Returns
+            </Heading>
+            <p>{returnsPolicy.summary}</p>
+            <LocalizedClientLink
+              href={returnsPolicy.path}
+              className="underline w-fit"
+            >
+              Read the Guirui Promise
+            </LocalizedClientLink>
+          </section>
           <Help />
         </div>
       </div>

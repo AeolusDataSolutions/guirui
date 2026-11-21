@@ -9,6 +9,8 @@ WORKDIR /app
 FROM base AS dependencies
 ENV NODE_ENV=development
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# pnpm needs the patch files (patchedDependencies) to resolve the lockfile.
+COPY patches ./patches
 COPY apps/backend/package.json ./apps/backend/package.json
 COPY apps/storefront/package.json ./apps/storefront/package.json
 RUN pnpm install --frozen-lockfile --prod=false

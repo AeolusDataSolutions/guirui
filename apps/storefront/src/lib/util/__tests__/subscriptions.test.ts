@@ -1,0 +1,434 @@
+import assert from "node:assert/strict"
+import { describe, it } from "node:test"
+
+import type { SubscriptionOffer } from "../subscription-types.ts"
+
+import {
+  addCadence,
+  buildAutoRenewalDisclosure,
+  buildCancellationReason,
+  cadenceKey,
+  canChangeQuantity,
+  checkAddToCart,
+  deriveFirstRenewalDate,
+  describeCartConflict,
+  formatCadence,
+  formatDiscount,
+  formatRenewalDate,
+  getCartDiscountLabel,
+  getAvailableActions,
+  getItemCadence,
+  getSubscriptionDisplayState,
+  isSubscriptionCart,
+  resolveSubscriptionLine,
+  matchSubscriptionOrders,
+  subscriptionDiscountAmount,
+  subscriptionPrice,
+  validateSubscriptionCart,
+} from "../subscriptions.ts"
+
+const sub = (quantity = 1, extra: Record<string, unknown> = {}) => ({
+  id: "li_sub",
+  quantity,
+  metadata: {
+    is_subscription: true,
+    frequency_interval: "week",
+    frequency_value: 8,
+    ...extra,
+  },
+})
+const plain = { id: "li_plain", quantity: 2, metadata: null }
+
+describe("cadence", () => {
+  it("labels the cadence like the backend", () => {
+    assert.equal(
+      formatCadence({ frequency_interval: "week", frequency_value: 8 }),
+      "Every 8 weeks"
+    )
+    assert.equal(
+      formatCadence({ frequency_interval: "month", frequency_value: 1 }),
+      "Every month"
+    )
+    assert.equal(
+      cadenceKey({ frequency_interval: "week", frequency_value: 8 }),
+      "week:8"
+    )
+  })
+
+  it("reads the cadence from line item metadata", () => {
+    assert.deepEqual(getItemCadence(sub()), {
+      frequency_interval: "week",
+      frequency_value: 8,
+    })
+    assert.equal(
+      getItemCadence(sub(1, { frequency_value: "8" }))?.frequency_value,
+      8
+    )
+    assert.equal(getItemCadence(sub(1, { frequency_value: 0 })), null)
+    assert.equal(getItemCadence(sub(1, { frequency_interval: "day" })), null)
+    assert.equal(getItemCadence(plain), null)
+  })
+})
+
+describe("discount math", () => {
+  it("applies a percentage and rounds to cents", () => {
+    assert.equal(
+      subscriptionDiscountAmount(25, { type: "percentage", value: 10 }),
+      2.5
+    )
+    assert.equal(subscriptionPrice(25, { type: "percentage", value: 10 }), 22.5)
+    assert.equal(
+      subscriptionPrice(19.99, { type: "percentage", value: 10 }),
+      17.99
+    )
+  })
+
+  it("applies a fixed amount and never goes below zero", () => {
+    assert.equal(subscriptionPrice(25, { type: "fixed", value: 5 }), 20)
+    assert.equal(subscriptionPrice(3, { type: "fixed", value: 5 }), 0)
+    assert.equal(subscriptionPrice(25, { type: "percentage", value: 150 }), 0)
+  })
+
+  it("leaves the price alone without a usable discount", () => {
+    assert.equal(subscriptionPrice(25, null), 25)
+    assert.equal(subscriptionPrice(25, { type: "percentage", value: 0 }), 25)
+    assert.equal(subscriptionPrice(0, { type: "percentage", value: 10 }), 0)
+  })
+
+  it("formats the discount", () => {
+    assert.equal(
+      formatDiscount({ type: "percentage", value: 10 }, (n) => `$${n}`),
+      "10%"
+    )
+    assert.equal(
+      formatDiscount({ type: "fixed", value: 5 }, (n) => `$${n}`),
+      "$5"
+    )
+  })
+})
+
+describe("cart rules", () => {
+  it("detects a subscription cart", () => {
+    assert.equal(isSubscriptionCart({ items: [sub()] }), true)
+    assert.equal(isSubscriptionCart({ items: [plain] }), false)
+    assert.equal(isSubscriptionCart(null), false)
+    assert.equal(
+      isSubscriptionCart({
+        items: [{ metadata: { is_subscription: "true" } }],
+      }),
+      true
+    )
+  })
+
+  it("accepts a lone subscription of quantity one", () => {
+    assert.equal(validateSubscriptionCart({ items: [sub()] }), null)
+    assert.equal(validateSubscriptionCart({ items: [plain] }), null)
+  })
+
+  it("rejects mixed carts, several subscriptions and bad quantities", () => {
+    assert.equal(
+      validateSubscriptionCart({ items: [sub(), plain] }),
+      "mixed_cart"
+    )
+    assert.equal(
+      validateSubscriptionCart({ items: [sub(), { ...sub(), id: "li_2" }] }),
+      "multiple_subscriptions"
+    )
+    assert.equal(validateSubscriptionCart({ items: [sub(2)] }), "quantity")
+    assert.equal(
+      validateSubscriptionCart({ items: [sub(1, { frequency_value: null })] }),
+      "invalid_cadence"
+    )
+  })
+
+  it("blocks adding across the subscription boundary", () => {
+    assert.equal(checkAddToCart([], "subscription"), null)
+    assert.equal(checkAddToCart([], "one_time"), null)
+    assert.equal(checkAddToCart([plain], "one_time"), null)
+    assert.equal(checkAddToCart([plain], "subscription"), "cart_has_items")
+    assert.equal(checkAddToCart([sub()], "one_time"), "cart_has_subscription")
+    assert.equal(
+      checkAddToCart([sub()], "subscription"),
+      "cart_has_subscription"
+    )
+    assert.equal(checkAddToCart(null, "subscription"), null)
+  })
+
+  it("words the conflict for each direction", () => {
+    assert.equal(
+      describeCartConflict("subscription", "cart_has_items").replaceLabel,
+      "Replace my cart with this subscription"
+    )
+    assert.equal(
+      describeCartConflict("subscription", "cart_has_items").keepLabel,
+      "Keep my cart"
+    )
+    assert.equal(
+      describeCartConflict("one_time", "cart_has_subscription").keepLabel,
+      "Keep my subscription"
+    )
+  })
+
+  it("fixes subscription lines at quantity one", () => {
+    assert.equal(canChangeQuantity(sub()), false)
+    assert.equal(canChangeQuantity(plain), true)
+  })
+
+  it("labels the discount row", () => {
+    assert.equal(
+      getCartDiscountLabel({ items: [sub()], promotions: [] }),
+      "Subscription discount"
+    )
+    assert.equal(
+      getCartDiscountLabel({ items: [sub()], promotions: [{}] }),
+      "Discount"
+    )
+    assert.equal(getCartDiscountLabel({ items: [plain] }), "Discount")
+  })
+})
+
+describe("renewal dates", () => {
+  const start = new Date("2026-11-21T10:00:00.000Z")
+  const weekly8 = { frequency_interval: "week", frequency_value: 8 } as const
+
+  it("adds weeks, months and years in UTC", () => {
+    assert.equal(
+      addCadence(start, weekly8).toISOString(),
+      "2027-01-16T10:00:00.000Z"
+    )
+    assert.equal(
+      addCadence(start, {
+        frequency_interval: "month",
+        frequency_value: 2,
+      }).toISOString(),
+      "2027-01-21T10:00:00.000Z"
+    )
+    assert.equal(
+      addCadence(start, {
+        frequency_interval: "year",
+        frequency_value: 1,
+      }).toISOString(),
+      "2027-11-21T10:00:00.000Z"
+    )
+  })
+
+  it("does not change the start date", () => {
+    addCadence(start, weekly8)
+    assert.equal(start.toISOString(), "2026-11-21T10:00:00.000Z")
+  })
+
+  it("starts renewals after the trial when there is one", () => {
+    assert.equal(
+      deriveFirstRenewalDate(start, weekly8, 14).toISOString(),
+      "2026-12-05T10:00:00.000Z"
+    )
+    assert.equal(
+      deriveFirstRenewalDate(start, weekly8, null).toISOString(),
+      "2027-01-16T10:00:00.000Z"
+    )
+    assert.equal(
+      deriveFirstRenewalDate(start, weekly8, 0).toISOString(),
+      "2027-01-16T10:00:00.000Z"
+    )
+  })
+
+  it("formats dates in UTC and tolerates bad input", () => {
+    assert.equal(formatRenewalDate("2027-01-16T23:30:00.000Z"), "Jan 16, 2027")
+    assert.equal(formatRenewalDate(null), null)
+    assert.equal(formatRenewalDate("not a date"), null)
+  })
+})
+
+describe("auto-renewal disclosure", () => {
+  const base = {
+    productTitle: "Tin + Refill",
+    cadence: { frequency_interval: "week", frequency_value: 8 },
+    totalLabel: "$45.00",
+    discountLabel: "10%",
+    firstRenewalDate: new Date("2027-01-16T10:00:00.000Z"),
+    trialDays: null,
+    minimumCycles: 1,
+  } as const
+
+  it("states the price, schedule, cancellation and minimum", () => {
+    const text = buildAutoRenewalDisclosure(base)
+    assert.match(text, /You are subscribing to Tin \+ Refill\./)
+    assert.match(
+      text,
+      /charged \$45\.00 \(price after 10% off, plus shipping and tax\) today/
+    )
+    assert.match(
+      text,
+      /then \$45\.00 every 8 weeks, starting Jan 16, 2027, until you cancel/
+    )
+    assert.match(text, /Cancel any time in your account; no minimum\./)
+  })
+
+  it("describes a trial and a minimum term", () => {
+    const text = buildAutoRenewalDisclosure({
+      ...base,
+      trialDays: 14,
+      minimumCycles: 3,
+    })
+    assert.match(text, /on Jan 16, 2027 and every 8 weeks after that/)
+    assert.match(text, /minimum of 3 deliveries/)
+    assert.doesNotMatch(text, /no minimum/)
+  })
+
+  it("omits the discount wording when there is none", () => {
+    const text = buildAutoRenewalDisclosure({ ...base, discountLabel: null })
+    assert.match(text, /\(including shipping and tax\)/)
+  })
+})
+
+describe("account helpers", () => {
+  it("resolves the display state", () => {
+    assert.equal(
+      getSubscriptionDisplayState({
+        status: "active",
+        active_cancellation_case: null,
+      }),
+      "active"
+    )
+    assert.equal(
+      getSubscriptionDisplayState({
+        status: "paused",
+        active_cancellation_case: null,
+      }),
+      "paused"
+    )
+    assert.equal(
+      getSubscriptionDisplayState({
+        status: "past_due",
+        active_cancellation_case: null,
+      }),
+      "past_due"
+    )
+    assert.equal(
+      getSubscriptionDisplayState({
+        status: "active",
+        active_cancellation_case: { id: "c", status: "requested" },
+      }),
+      "cancellation_requested"
+    )
+    assert.equal(
+      getSubscriptionDisplayState({
+        status: "cancelled",
+        active_cancellation_case: null,
+      }),
+      "cancelled"
+    )
+  })
+
+  it("offers actions that fit the status", () => {
+    assert.deepEqual(
+      getAvailableActions({ status: "active", skip_next_cycle: false }),
+      {
+        skip: true,
+        pause: true,
+        resume: false,
+        cancel: true,
+        editAddress: true,
+        editPayment: true,
+      }
+    )
+    assert.equal(
+      getAvailableActions({ status: "active", skip_next_cycle: true }).skip,
+      false
+    )
+    assert.equal(
+      getAvailableActions({ status: "paused", skip_next_cycle: false }).resume,
+      true
+    )
+    assert.equal(
+      getAvailableActions({ status: "cancelled", skip_next_cycle: false })
+        .cancel,
+      false
+    )
+  })
+
+  it("matches renewal orders by metadata and the first order by reference", () => {
+    const orders = [
+      {
+        id: "o1",
+        display_id: 41,
+        created_at: "2026-11-01T00:00:00Z",
+        total: 45,
+        currency_code: "usd",
+        metadata: null,
+      },
+      {
+        id: "o2",
+        display_id: 60,
+        created_at: "2027-01-16T00:00:00Z",
+        total: 45,
+        currency_code: "usd",
+        metadata: { subscription_id: "sub_1" },
+      },
+      {
+        id: "o3",
+        display_id: 61,
+        created_at: "2027-01-17T00:00:00Z",
+        total: 45,
+        currency_code: "usd",
+        metadata: { subscription_id: "sub_2" },
+      },
+    ]
+    const matched = matchSubscriptionOrders(orders, {
+      id: "sub_1",
+      reference: "SUB-41",
+    })
+    assert.deepEqual(
+      matched.map((m) => [m.order.id, m.kind]),
+      [
+        ["o2", "renewal"],
+        ["o1", "first"],
+      ]
+    )
+  })
+
+  it("builds a non empty cancellation reason", () => {
+    assert.equal(buildCancellationReason("price", "  Too much  "), "Too much")
+    assert.equal(buildCancellationReason("price", ""), "Too expensive")
+    assert.equal(buildCancellationReason("", ""), "No reason given")
+  })
+})
+
+describe("resolveSubscriptionLine", () => {
+  const offer: SubscriptionOffer = {
+    product_id: "prod_1",
+    variant_id: null,
+    allowed_frequencies: [
+      {
+        frequency_interval: "week",
+        frequency_value: 8,
+        label: "Every 8 weeks",
+        discount: { type: "percentage", value: 10 },
+      },
+    ],
+    minimum_cycles: 1,
+    trial_days: null,
+  }
+
+  it("returns the line, its cadence and the matching offer frequency", () => {
+    const resolved = resolveSubscriptionLine({ items: [sub()] }, offer)
+    assert.equal(resolved?.item.id, "li_sub")
+    assert.equal(resolved?.frequency.discount?.value, 10)
+  })
+
+  it("returns null without an offer, for a mixed cart or an unknown cadence", () => {
+    assert.equal(resolveSubscriptionLine({ items: [sub()] }, null), null)
+    assert.equal(
+      resolveSubscriptionLine({ items: [sub(), plain] }, offer),
+      null
+    )
+    assert.equal(
+      resolveSubscriptionLine(
+        { items: [sub(1, { frequency_value: 4 })] },
+        offer
+      ),
+      null
+    )
+    assert.equal(resolveSubscriptionLine({ items: [plain] }, offer), null)
+  })
+})

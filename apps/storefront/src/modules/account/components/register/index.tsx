@@ -7,6 +7,7 @@ import ErrorMessage from "@modules/checkout/components/error-message"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { signup } from "@lib/data/customer"
+import { policyPaths } from "@lib/policies"
 
 type Props = {
   setCurrentView: (view: LOGIN_VIEW) => void
@@ -82,17 +83,17 @@ const Register = ({ setCurrentView }: Props) => {
         <span className="text-center text-ui-fg-base text-small-regular mt-6">
           By creating an account, you agree to Guirui Matcha&apos;s{" "}
           <LocalizedClientLink
-            href="/content/privacy-policy"
+            href={policyPaths.privacy}
             className="underline"
           >
-            Privacy Policy
+            Privacy
           </LocalizedClientLink>{" "}
           and{" "}
           <LocalizedClientLink
-            href="/content/terms-of-use"
+            href={policyPaths.terms}
             className="underline"
           >
-            Terms of Use
+            Terms
           </LocalizedClientLink>
           .
         </span>

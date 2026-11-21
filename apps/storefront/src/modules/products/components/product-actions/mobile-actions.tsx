@@ -21,6 +21,8 @@ type MobileActionsProps = {
   isAdding?: boolean
   show: boolean
   optionsDisabled: boolean
+  /** Set when "Subscribe & save" is chosen: the discounted price to show. */
+  subscription?: { price: string; originalPrice: string | null } | null
 }
 
 const MobileActions: React.FC<MobileActionsProps> = ({
@@ -33,6 +35,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
   isAdding,
   show,
   optionsDisabled,
+  subscription = null,
 }) => {
   const { state, open, close } = useToggleState()
 
@@ -76,7 +79,16 @@ const MobileActions: React.FC<MobileActionsProps> = ({
             <div className="flex items-center gap-x-2">
               <span data-testid="mobile-title">{product.title}</span>
               <span>—</span>
-              {selectedPrice ? (
+              {subscription ? (
+                <div className="flex items-end gap-x-2 text-ui-fg-base">
+                  {subscription.originalPrice && (
+                    <span className="line-through text-small-regular">
+                      {subscription.originalPrice}
+                    </span>
+                  )}
+                  <span>{subscription.price}</span>
+                </div>
+              ) : selectedPrice ? (
                 <div className="flex items-end gap-x-2 text-ui-fg-base">
                   {selectedPrice.price_type === "sale" && (
                     <p>
@@ -127,6 +139,8 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                   ? "Select variant"
                   : !inStock
                   ? "Out of stock"
+                  : subscription
+                  ? "Subscribe"
                   : "Add to cart"}
               </Button>
             </div>

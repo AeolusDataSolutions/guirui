@@ -22,6 +22,26 @@ const StripeWrapper: React.FC<StripeWrapperProps> = ({
 }) => {
   const options: StripeElementsOptions = {
     clientSecret: paymentSession!.data?.client_secret as string | undefined,
+    // Match the label system: paper fields, ink text, square corners.
+    appearance: {
+      theme: "flat",
+      variables: {
+        colorPrimary: "#111111",
+        colorBackground: "#fbf9f4",
+        colorText: "#111111",
+        colorTextSecondary: "#3a3a36",
+        colorDanger: "#b42318",
+        fontFamily:
+          '"Inter Variable", Inter, -apple-system, BlinkMacSystemFont, sans-serif',
+        borderRadius: "0px",
+        spacingUnit: "4px",
+      },
+      rules: {
+        ".Input": { border: "1px solid rgba(17, 17, 17, 0.4)" },
+        ".Input:focus": { border: "1px solid #111111", boxShadow: "none" },
+        ".AccordionItem": { border: "1px solid rgba(17, 17, 17, 0.16)" },
+      },
+    },
   }
 
   if (!stripeKey) {
@@ -44,7 +64,13 @@ const StripeWrapper: React.FC<StripeWrapperProps> = ({
 
   return (
     <StripeContext.Provider value={true}>
-      <Elements options={options} stripe={stripePromise}>
+      {/* Elements cannot change its client secret after mounting, so a new
+          payment session (a different secret) remounts it. */}
+      <Elements
+        key={options.clientSecret}
+        options={options}
+        stripe={stripePromise}
+      >
         {children}
       </Elements>
     </StripeContext.Provider>

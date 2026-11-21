@@ -9,16 +9,17 @@ import {
   StorePrice,
 } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { Button, clx } from "@modules/common/components/ui"
+import { clx } from "@modules/common/components/ui"
+import { usePathname } from "next/navigation"
 import { useState } from "react"
 import { StoreFreeShippingPrice } from "types/global"
 
 const computeTarget = (
   cart: HttpTypes.StoreCart,
-  price: HttpTypes.StorePrice
+  price: HttpTypes.StorePrice,
 ) => {
   const priceRule = (price.price_rules || []).find(
-    (pr) => pr.attribute === "item_total"
+    (pr) => pr.attribute === "item_total",
   )!
 
   const currentAmount = cart.item_total
@@ -101,8 +102,8 @@ export default function ShippingPriceNudge({
         (price) =>
           price.currency_code === cart.currency_code &&
           (price.price_rules || []).some(
-            (priceRule) => priceRule.attribute === "item_total"
-          )
+            (priceRule) => priceRule.attribute === "item_total",
+          ),
       )
 
       return validCurrencyPrices.map((price) => {
@@ -178,7 +179,7 @@ function FreeShippingInline({
               "bg-gradient-to-r from-zinc-400 to-zinc-500 h-1 rounded-full max-w-full duration-500 ease-in-out",
               {
                 "from-green-400 to-green-500": price.target_reached,
-              }
+              },
             )}
             style={{ width: `${price.remaining_percentage}%` }}
           ></div>
@@ -197,85 +198,91 @@ function FreeShippingPopup({
   price: StoreFreeShippingPrice
 }) {
   const [isClosed, setIsClosed] = useState(false)
+  const pathname = usePathname()
+
+  // The cart page shows its own totals; a floating card there only covers
+  // the line items.
+  if (pathname?.includes("/cart")) {
+    return null
+  }
+
+  const onProductPage = pathname?.includes("/products/")
 
   return (
     <div
       className={clx(
-        "fixed bottom-5 right-5 flex flex-col items-end gap-2 transition-all duration-500 ease-in-out z-10",
+        "fixed inset-x-4 small:inset-x-auto small:right-5 small:bottom-5 flex flex-col items-end gap-2 transition-all duration-500 ease-in-out z-40",
         {
+          // Product pages have a sticky add-to-cart bar on mobile: sit above it.
+          "bottom-32": onProductPage,
+          "bottom-4": !onProductPage,
           "opacity-0 invisible delay-1000": price.target_reached,
           "opacity-0 invisible": isClosed,
           "opacity-100 visible": !price.target_reached && !isClosed,
-        }
+        },
       )}
     >
-      <div>
-        <Button
-          className="rounded-full bg-neutral-900 shadow-none outline-none border-none text-[15px] p-2"
-          onClick={() => setIsClosed(true)}
-        >
-          <XMark />
-        </Button>
-      </div>
+      <button
+        type="button"
+        aria-label="Close free shipping notice"
+        className="bg-ink text-paper p-2 border-rule border-paper/30 hover:bg-matcha-dark"
+        onClick={() => setIsClosed(true)}
+      >
+        <XMark />
+      </button>
 
-      <div className="w-[400px] bg-black text-white p-6 rounded-lg ">
-        <div className="pb-4">
-          <div className="space-y-3">
-            <div className="flex justify-between text-[15px] text-neutral-400">
-              <div>
-                {price.target_reached ? (
-                  <div className="flex items-center gap-1.5">
-                    <CheckCircleSolid className="text-green-500 inline-block" />{" "}
-                    Free Shipping unlocked!
-                  </div>
-                ) : (
-                  `Unlock Free Shipping`
-                )}
-              </div>
+      <div className="w-full small:w-[400px] bg-ink text-paper p-5 border-rule border-paper/30 shadow-[0_18px_40px_-12px_rgba(17,17,17,0.45)]">
+        <div className="pb-4 space-y-3">
+          <div className="flex justify-between gap-4 font-mono text-[11px] uppercase tracking-label text-paper/70">
+            <div>
+              {price.target_reached ? (
+                <div className="flex items-center gap-1.5">
+                  <CheckCircleSolid className="text-matcha-pale inline-block" />{" "}
+                  Free shipping unlocked
+                </div>
+              ) : (
+                "Free standard shipping"
+              )}
+            </div>
 
-              <div
-                className={clx("visible", {
-                  "opacity-0 invisible": price.target_reached,
+            <div
+              className={clx("visible text-right", {
+                "opacity-0 invisible": price.target_reached,
+              })}
+            >
+              <span className="text-paper">
+                {convertToLocale({
+                  amount: price.target_remaining,
+                  currency_code: cart.currency_code,
                 })}
-              >
-                Only{" "}
-                <span className="text-white">
-                  {convertToLocale({
-                    amount: price.target_remaining,
-                    currency_code: cart.currency_code,
-                  })}
-                </span>{" "}
-                away
-              </div>
+              </span>{" "}
+              away
             </div>
-            <div className="flex justify-between gap-1">
-              <div
-                className={clx(
-                  "bg-gradient-to-r from-zinc-400 to-zinc-500 h-1.5 rounded-full max-w-full duration-500 ease-in-out",
-                  {
-                    "from-green-400 to-green-500": price.target_reached,
-                  }
-                )}
-                style={{ width: `${price.remaining_percentage}%` }}
-              ></div>
-              <div className="bg-zinc-600 h-1.5 rounded-full w-fit flex-grow"></div>
-            </div>
+          </div>
+          <div className="flex h-1.5 bg-paper/20">
+            <div
+              className={clx(
+                "h-full max-w-full bg-matcha-light duration-500 ease-in-out",
+                { "bg-matcha-pale": price.target_reached },
+              )}
+              style={{ width: `${price.remaining_percentage}%` }}
+            ></div>
           </div>
         </div>
 
-        <div className="flex gap-3">
+        <div className="flex gap-3 font-mono text-xs uppercase tracking-label">
           <LocalizedClientLink
-            className="rounded-2xl bg-transparent shadow-none outline-none border-[1px] border-white text-[15px] py-2.5 px-4"
+            className="border-rule border-paper px-4 py-3 hover:bg-paper hover:text-ink transition-colors"
             href="/cart"
           >
             View cart
           </LocalizedClientLink>
 
           <LocalizedClientLink
-            className="flex-grow rounded-2xl bg-ui-bg-base text-neutral-950 shadow-none outline-none border-[1px] border-white text-[15px] py-2.5 px-4 text-center"
+            className="flex-grow bg-paper text-ink border-rule border-paper px-4 py-3 text-center hover:bg-matcha-pale transition-colors"
             href="/store"
           >
-            View products
+            Keep shopping
           </LocalizedClientLink>
         </div>
       </div>

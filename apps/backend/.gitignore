@@ -24,3 +24,6 @@ build
 !.yarn/versions
 
 .medusa
+# Local file storage (no S3). Written by the file module; never commit.
+/static
+/private-uploads
