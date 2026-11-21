@@ -97,6 +97,8 @@ if (process.env.STRIPE_API_KEY) {
 }
 
 module.exports = defineConfig({
+  // Subscriptions (recurring refills). Open source, see docs.reorderjs.com.
+  plugins: [{ resolve: "@reorderjs/reorder", options: {} }],
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
     databaseDriverOptions: process.env.DATABASE_URL?.includes("sslmode=require")
