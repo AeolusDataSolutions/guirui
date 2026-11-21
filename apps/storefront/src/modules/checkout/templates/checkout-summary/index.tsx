@@ -5,6 +5,7 @@ import DiscountCode from "@modules/checkout/components/discount-code"
 import CartTotals from "@modules/common/components/cart-totals"
 import Divider from "@modules/common/components/divider"
 import { HttpTypes } from "@medusajs/types"
+import { getCartDiscountLabel } from "@lib/util/subscriptions"
 
 const CheckoutSummary = ({ cart }: { cart: HttpTypes.StoreCart }) => {
   return (
@@ -23,7 +24,7 @@ const CheckoutSummary = ({ cart }: { cart: HttpTypes.StoreCart }) => {
           <DiscountCode cart={cart} />
         </div>
         <Divider className="my-4" />
-        <CartTotals totals={cart} />
+        <CartTotals totals={cart} discountLabel={getCartDiscountLabel(cart)} />
       </div>
     </div>
   )

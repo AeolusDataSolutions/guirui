@@ -1,0 +1,469 @@
+/**
+ * Pure helpers for "Subscribe & save": cadence labels, discount math, cart
+ * rules and renewal dates. No framework imports, so the node test runner can
+ * load this file directly (see __tests__/subscriptions.test.ts).
+ *
+ * The backend is authoritative for every number here. The client mirrors its
+ * rules so the page can show prices and block invalid carts early.
+ */
+import type {
+  CartConflictCopy,
+  CartConflictReason,
+  PurchaseMode,
+  SubscriptionCadence,
+  SubscriptionCartIssue,
+  SubscriptionDetail,
+  SubscriptionDiscount,
+  SubscriptionFrequency,
+  SubscriptionInterval,
+  SubscriptionOffer,
+  SubscriptionOrderKind,
+  SubscriptionOrderLike,
+  SubscriptionSummary,
+} from "./subscription-types"
+
+type LineLike = {
+  id?: string
+  quantity?: number | null
+  metadata?: Record<string, unknown> | null
+}
+
+type CartLike = {
+  items?: readonly LineLike[] | null
+}
+
+const INTERVALS: readonly SubscriptionInterval[] = ["week", "month", "year"]
+
+export function isSubscriptionsEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED === "true"
+}
+
+export function isSubscriptionInterval(
+  value: unknown
+): value is SubscriptionInterval {
+  return INTERVALS.some((interval) => interval === value)
+}
+
+/** "Every week", "Every 8 weeks". Matches the labels the backend returns. */
+export function formatCadence(cadence: SubscriptionCadence): string {
+  const unit = cadence.frequency_interval
+  return cadence.frequency_value === 1
+    ? `Every ${unit}`
+    : `Every ${cadence.frequency_value} ${unit}s`
+}
+
+export function cadenceKey(cadence: SubscriptionCadence): string {
+  return `${cadence.frequency_interval}:${cadence.frequency_value}`
+}
+
+function roundCurrency(amount: number): number {
+  return Math.round(amount * 100) / 100
+}
+
+/** Amount taken off a line total. Mirrors the backend's pricing sync. */
+export function subscriptionDiscountAmount(
+  gross: number,
+  discount: SubscriptionDiscount | null
+): number {
+  if (!discount || !(gross > 0) || !(discount.value > 0)) {
+    return 0
+  }
+
+  const amount =
+    discount.type === "percentage"
+      ? roundCurrency((gross * discount.value) / 100)
+      : roundCurrency(discount.value)
+
+  return Math.min(amount, gross)
+}
+
+export function subscriptionPrice(
+  gross: number,
+  discount: SubscriptionDiscount | null
+): number {
+  return roundCurrency(gross - subscriptionDiscountAmount(gross, discount))
+}
+
+/** "10%" or a formatted amount for a fixed discount. */
+export function formatDiscount(
+  discount: SubscriptionDiscount,
+  formatMoney: (amount: number) => string
+): string {
+  return discount.type === "percentage"
+    ? `${discount.value}%`
+    : formatMoney(discount.value)
+}
+
+// Cart rules ----------------------------------------------------------------
+
+export function isSubscriptionItem(item: LineLike): boolean {
+  const flag = item.metadata?.is_subscription
+  return flag === true || flag === "true"
+}
+
+export function getItemCadence(item: LineLike): SubscriptionCadence | null {
+  const interval = item.metadata?.frequency_interval
+  const raw = item.metadata?.frequency_value
+  const value = typeof raw === "string" ? Number(raw) : raw
+
+  if (
+    !isSubscriptionInterval(interval) ||
+    typeof value !== "number" ||
+    !Number.isInteger(value) ||
+    value < 1
+  ) {
+    return null
+  }
+
+  return { frequency_interval: interval, frequency_value: value }
+}
+
+export function getSubscriptionItems<T extends LineLike>(
+  items: readonly T[] | null | undefined
+): T[] {
+  return (items ?? []).filter(isSubscriptionItem)
+}
+
+export function isSubscriptionCart(cart: CartLike | null | undefined): boolean {
+  return getSubscriptionItems(cart?.items).length > 0
+}
+
+/** Null when the cart can be checked out as a subscription. */
+export function validateSubscriptionCart(
+  cart: CartLike | null | undefined
+): SubscriptionCartIssue | null {
+  const items = cart?.items ?? []
+  const subscriptions = getSubscriptionItems(items)
+
+  if (subscriptions.length === 0) {
+    return null
+  }
+  if (items.length > subscriptions.length) {
+    return "mixed_cart"
+  }
+  if (subscriptions.length > 1) {
+    return "multiple_subscriptions"
+  }
+  if (subscriptions[0].quantity !== 1) {
+    return "quantity"
+  }
+  if (!getItemCadence(subscriptions[0])) {
+    return "invalid_cadence"
+  }
+  return null
+}
+
+/**
+ * The subscription line of a valid subscription cart together with the offer
+ * frequency it was bought under. Null when the cart is not a valid
+ * subscription cart or the offer no longer includes that cadence.
+ */
+export function resolveSubscriptionLine<T extends LineLike>(
+  cart: { items?: readonly T[] | null } | null | undefined,
+  offer: SubscriptionOffer | null
+): {
+  item: T
+  cadence: SubscriptionCadence
+  frequency: SubscriptionFrequency
+} | null {
+  if (!offer || validateSubscriptionCart(cart) !== null) {
+    return null
+  }
+
+  const item = getSubscriptionItems(cart?.items)[0]
+  const cadence = item ? getItemCadence(item) : null
+  const frequency = cadence
+    ? offer.allowed_frequencies.find(
+        (candidate) => cadenceKey(candidate) === cadenceKey(cadence)
+      )
+    : undefined
+
+  return item && cadence && frequency ? { item, cadence, frequency } : null
+}
+
+export function describeCartIssue(issue: SubscriptionCartIssue): string {
+  switch (issue) {
+    case "mixed_cart":
+      return "A subscription is checked out on its own. Remove the other items from your cart, or remove the subscription, to continue."
+    case "multiple_subscriptions":
+      return "You can subscribe to one product at a time. Remove one of the subscriptions to continue."
+    case "quantity":
+      return "A subscription is one item per delivery. Set the quantity to 1 to continue."
+    case "invalid_cadence":
+      return "We could not read the delivery schedule for this subscription. Remove it and add it again."
+  }
+}
+
+/** Why `adding` cannot go into a cart holding `items`, or null when it can. */
+export function checkAddToCart(
+  items: readonly LineLike[] | null | undefined,
+  adding: PurchaseMode
+): CartConflictReason | null {
+  const current = items ?? []
+  const hasSubscription = current.some(isSubscriptionItem)
+
+  if (hasSubscription) {
+    return "cart_has_subscription"
+  }
+  if (adding === "subscription" && current.length > 0) {
+    return "cart_has_items"
+  }
+  return null
+}
+
+export function describeCartConflict(
+  adding: PurchaseMode,
+  reason: CartConflictReason
+): CartConflictCopy {
+  if (adding === "one_time") {
+    return {
+      message:
+        "Your cart has a subscription, and a subscription is checked out on its own.",
+      replaceLabel: "Replace my subscription with this item",
+      keepLabel: "Keep my subscription",
+    }
+  }
+
+  return {
+    message:
+      reason === "cart_has_subscription"
+        ? "Your cart already has a subscription. A subscription is checked out on its own."
+        : "A subscription is checked out on its own, and your cart already has other items.",
+    replaceLabel: "Replace my cart with this subscription",
+    keepLabel: "Keep my cart",
+  }
+}
+
+/** A subscription line is always one item per delivery. */
+export function canChangeQuantity(item: LineLike): boolean {
+  return !isSubscriptionItem(item)
+}
+
+type DiscountLabelCart = CartLike & {
+  promotions?: readonly unknown[] | null
+}
+
+/** Label for the discount row in cart totals. */
+export function getCartDiscountLabel(
+  cart: DiscountLabelCart | null | undefined
+): string {
+  return isSubscriptionCart(cart) && !(cart?.promotions?.length ?? 0)
+    ? "Subscription discount"
+    : "Discount"
+}
+
+// Dates ---------------------------------------------------------------------
+
+/** Adds a cadence in UTC, the way the backend schedules renewals. */
+export function addCadence(start: Date, cadence: SubscriptionCadence): Date {
+  const next = new Date(start.getTime())
+
+  switch (cadence.frequency_interval) {
+    case "week":
+      next.setUTCDate(next.getUTCDate() + cadence.frequency_value * 7)
+      return next
+    case "month":
+      next.setUTCMonth(next.getUTCMonth() + cadence.frequency_value)
+      return next
+    case "year":
+      next.setUTCFullYear(next.getUTCFullYear() + cadence.frequency_value)
+      return next
+  }
+}
+
+/** First renewal: the end of the trial if there is one, else one cadence on. */
+export function deriveFirstRenewalDate(
+  start: Date,
+  cadence: SubscriptionCadence,
+  trialDays?: number | null
+): Date {
+  if (trialDays && trialDays > 0) {
+    const end = new Date(start.getTime())
+    end.setUTCDate(end.getUTCDate() + trialDays)
+    return end
+  }
+  return addCadence(start, cadence)
+}
+
+/** "Jan 16, 2027". Always UTC so server and browser render the same text. */
+export function formatRenewalDate(
+  value: Date | string | null | undefined,
+  locale: string = "en-US"
+): string | null {
+  if (!value) {
+    return null
+  }
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) {
+    return null
+  }
+  return new Intl.DateTimeFormat(locale, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(date)
+}
+
+// Disclosure ----------------------------------------------------------------
+
+export type DisclosureInput = {
+  productTitle: string
+  cadence: SubscriptionCadence
+  /** Cart total, already formatted as money. */
+  totalLabel: string
+  /** "10%" or "$5.00", or null when the offer has no discount for this cadence. */
+  discountLabel: string | null
+  firstRenewalDate: Date
+  trialDays: number | null
+  minimumCycles: number | null
+}
+
+/** Auto-renewal disclosure shown next to the Place order button. */
+export function buildAutoRenewalDisclosure(input: DisclosureInput): string {
+  const cadence = formatCadence(input.cadence).toLowerCase()
+  const date = formatRenewalDate(input.firstRenewalDate) ?? "the renewal date"
+  const priceNote = input.discountLabel
+    ? `price after ${input.discountLabel} off, plus shipping and tax`
+    : "including shipping and tax"
+  const hasTrial = !!input.trialDays && input.trialDays > 0
+
+  const schedule = hasTrial
+    ? `then ${input.totalLabel} on ${date} and ${cadence} after that, until you cancel`
+    : `then ${input.totalLabel} ${cadence}, starting ${date}, until you cancel`
+
+  const minimum =
+    input.minimumCycles && input.minimumCycles > 1
+      ? `Cancel any time in your account. This plan has a minimum of ${input.minimumCycles} deliveries.`
+      : "Cancel any time in your account; no minimum."
+
+  return (
+    `You are subscribing to ${input.productTitle}. ` +
+    `Your card will be charged ${input.totalLabel} (${priceNote}) today, ${schedule}. ` +
+    `Shipping and tax at renewal may differ. ${minimum}`
+  )
+}
+
+// Account -------------------------------------------------------------------
+
+export type SubscriptionDisplayState =
+  | "past_due"
+  | "cancellation_requested"
+  | "paused"
+  | "cancelled"
+  | "active"
+
+export function getSubscriptionDisplayState(
+  subscription: Pick<SubscriptionSummary, "status" | "active_cancellation_case">
+): SubscriptionDisplayState {
+  if (subscription.status === "cancelled") {
+    return "cancelled"
+  }
+  if (subscription.status === "past_due") {
+    return "past_due"
+  }
+  if (subscription.active_cancellation_case) {
+    return "cancellation_requested"
+  }
+  return subscription.status === "paused" ? "paused" : "active"
+}
+
+export function subscriptionStateLabel(
+  state: SubscriptionDisplayState
+): string {
+  switch (state) {
+    case "past_due":
+      return "Payment failed"
+    case "cancellation_requested":
+      return "Cancellation requested"
+    case "paused":
+      return "Paused"
+    case "cancelled":
+      return "Cancelled"
+    case "active":
+      return "Active"
+  }
+}
+
+/** Which account actions apply to a subscription in this state. */
+export function getAvailableActions(
+  subscription: Pick<SubscriptionDetail, "status" | "skip_next_cycle">
+): {
+  skip: boolean
+  pause: boolean
+  resume: boolean
+  cancel: boolean
+  editAddress: boolean
+  editPayment: boolean
+} {
+  const open = subscription.status !== "cancelled"
+  return {
+    skip: subscription.status === "active" && !subscription.skip_next_cycle,
+    pause: subscription.status === "active",
+    resume: subscription.status === "paused",
+    cancel: open,
+    editAddress: open,
+    editPayment: open,
+  }
+}
+
+/** Reference used by the backend for a subscription's first order: SUB-<display id>. */
+function referenceDisplayId(reference: string): number | null {
+  const match = /^SUB-(\d+)$/.exec(reference)
+  return match ? Number(match[1]) : null
+}
+
+/** Orders that belong to a subscription, newest first, with their kind. */
+export function matchSubscriptionOrders(
+  orders: readonly SubscriptionOrderLike[],
+  subscription: Pick<SubscriptionSummary, "id" | "reference">
+): Array<{ order: SubscriptionOrderLike; kind: SubscriptionOrderKind }> {
+  const firstDisplayId = referenceDisplayId(subscription.reference)
+
+  const matched: Array<{
+    order: SubscriptionOrderLike
+    kind: SubscriptionOrderKind
+  }> = []
+
+  for (const order of orders) {
+    if (order.metadata?.subscription_id === subscription.id) {
+      matched.push({ order, kind: "renewal" })
+    } else if (firstDisplayId !== null && order.display_id === firstDisplayId) {
+      matched.push({ order, kind: "first" })
+    }
+  }
+
+  return matched.sort((a, b) =>
+    a.order.created_at < b.order.created_at ? 1 : -1
+  )
+}
+
+const REASON_CATEGORY_LABELS: Record<string, string> = {
+  price: "Too expensive",
+  product_fit: "Not the right product for me",
+  delivery: "Delivery problems",
+  billing: "Billing problems",
+  temporary_pause: "I need a break",
+  switched_competitor: "I switched to another brand",
+  other: "Something else",
+}
+
+export const CANCELLATION_REASON_CATEGORIES: ReadonlyArray<{
+  value: string
+  label: string
+}> = Object.entries(REASON_CATEGORY_LABELS).map(([value, label]) => ({
+  value,
+  label,
+}))
+
+/** The API requires a non empty reason; the customer's own words come first. */
+export function buildCancellationReason(
+  category: string,
+  notes: string
+): string {
+  const trimmed = notes.trim()
+  if (trimmed) {
+    return trimmed
+  }
+  return REASON_CATEGORY_LABELS[category] ?? "No reason given"
+}

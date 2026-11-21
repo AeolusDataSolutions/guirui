@@ -2,6 +2,11 @@
 import { RadioGroup } from "@headlessui/react"
 import { isStripeLike, paymentInfoMap } from "@lib/constants"
 import { initiatePaymentSession } from "@lib/data/cart"
+import {
+  initiateSubscriptionPaymentSession,
+  prepareSubscriptionPayment,
+} from "@lib/data/subscriptions"
+import { isSubscriptionCart } from "@lib/util/subscriptions"
 import { CheckCircleSolid, CreditCard } from "@medusajs/icons"
 import ErrorMessage from "@modules/checkout/components/error-message"
 import PaymentContainer, {
@@ -17,7 +22,7 @@ import {
 } from "@modules/common/components/ui"
 import { HttpTypes } from "@medusajs/types"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 const Payment = ({
   cart,
@@ -43,15 +48,53 @@ const Payment = ({
 
   const isOpen = searchParams.get("step") === "payment"
 
+  const subscribing = isSubscriptionCart(cart)
+  const step = searchParams.get("step")
+
+  // Subscription carts sync their price first and save the card for renewals
+  // (Stripe setup_future_usage); other carts start the session as before.
+  const startPaymentSession = async (providerId: string) => {
+    if (!subscribing) {
+      await initiatePaymentSession(cart, { provider_id: providerId })
+      return
+    }
+
+    const result = await initiateSubscriptionPaymentSession(cart, providerId)
+    if (!result.ok) {
+      throw new Error(result.error)
+    }
+  }
+
   const setPaymentMethod = async (method: string) => {
     setError(null)
     setSelectedPaymentMethod(method)
     if (isStripeLike(method)) {
-      await initiatePaymentSession(cart, {
-        provider_id: method,
-      })
+      try {
+        await startPaymentSession(method)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err))
+      }
     }
   }
+
+  // When a subscription cart reaches payment, refresh its price and replace a
+  // card session that was started before it became a subscription.
+  const prepared = useRef(false)
+  useEffect(() => {
+    if (!subscribing || prepared.current) {
+      return
+    }
+    if (step !== "payment" && step !== "review") {
+      return
+    }
+    prepared.current = true
+    prepareSubscriptionPayment(cart).then((result) => {
+      if (!result.ok) {
+        setError(result.error)
+      }
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subscribing, step])
 
   const paidByGiftcard = !!(
     (cart as unknown as Record<string, unknown>)?.gift_cards && ((cart as unknown as Record<string, unknown>)?.gift_cards as unknown[])?.length > 0 && cart?.total === 0
@@ -86,9 +129,7 @@ const Payment = ({
         activeSession?.provider_id === selectedPaymentMethod
 
       if (!checkActiveSession) {
-        await initiatePaymentSession(cart, {
-          provider_id: selectedPaymentMethod,
-        })
+        await startPaymentSession(selectedPaymentMethod)
       }
 
       if (!shouldInputPaymentDetails) {

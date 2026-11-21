@@ -8,6 +8,7 @@ import {
 } from "@headlessui/react"
 import { useLatestCart } from "@lib/cart-store"
 import { convertToLocale } from "@lib/util/money"
+import SubscriptionLineLabel from "@modules/cart/components/subscription-line-label"
 import { HttpTypes } from "@medusajs/types"
 import { Button } from "@modules/common/components/ui"
 import DeleteButton from "@modules/common/components/delete-button"
@@ -150,6 +151,10 @@ const CartDropdown = ({
                                   variant={item.variant}
                                   data-testid="cart-item-variant"
                                   data-value={item.variant}
+                                />
+                                <SubscriptionLineLabel
+                                  item={item}
+                                  className="block"
                                 />
                                 <span
                                   data-testid="cart-item-quantity"

@@ -10,6 +10,7 @@ import ShippingDetails from "@modules/order/components/shipping-details"
 import PaymentDetails from "@modules/order/components/payment-details"
 import NextSteps from "@modules/order/components/next-steps"
 import FlightCredit from "@modules/order/components/flight-credit"
+import SubscriptionConfirmation from "@modules/order/components/subscription-confirmation"
 import AccountPrompt from "@modules/order/components/account-prompt"
 import FulfillmentTracking, {
   type TrackingFulfillment,
@@ -25,6 +26,8 @@ type OrderCompletedTemplateProps = {
   /** Tracking and the Flight code from the post-purchase endpoint. */
   flightCreditCode: string | null
   fulfillments: TrackingFulfillment[] | null
+  /** Subscription id from the redirect after subscribing, if any. */
+  subscriptionId?: string | null
 }
 
 export default async function OrderCompletedTemplate({
@@ -32,6 +35,7 @@ export default async function OrderCompletedTemplate({
   guest,
   flightCreditCode,
   fulfillments,
+  subscriptionId = null,
 }: OrderCompletedTemplateProps) {
   const cookies = await nextCookies()
 
@@ -52,6 +56,10 @@ export default async function OrderCompletedTemplate({
             <span>Thank you!</span>
             <span>Your order was placed successfully.</span>
           </Heading>
+          <SubscriptionConfirmation
+            order={order}
+            subscriptionId={subscriptionId}
+          />
           <AccountPrompt guest={guest} />
           <NextSteps />
           <FlightCredit items={order.items} code={flightCreditCode} />

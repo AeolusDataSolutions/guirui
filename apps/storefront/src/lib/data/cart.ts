@@ -15,6 +15,13 @@ import {
 } from "./cookies"
 import { getRegion } from "./regions"
 import { getLocale } from "./locale-actions"
+import { syncSubscriptionPricing } from "./subscriptions"
+import type {
+  CartConflictReason,
+  PurchaseMode,
+  SubscriptionCadence,
+} from "@lib/util/subscription-types"
+import { checkAddToCart, isSubscriptionsEnabled } from "@lib/util/subscriptions"
 
 /**
  * Retrieves a cart by its ID. If no ID is provided, it will use the cart ID from the cookies.
@@ -114,17 +121,36 @@ export async function updateCart(data: HttpTypes.StoreUpdateCart) {
     .catch(medusaError)
 }
 
+export type AddToCartResult =
+  | { status: "added"; cart: HttpTypes.StoreCart | null }
+  | { status: "conflict"; adding: PurchaseMode; reason: CartConflictReason }
+
+/**
+ * Adds a variant to the cart. With `subscription` the line is a subscription:
+ * its metadata carries the cadence, which the backend treats as the source of
+ * truth. A subscription is only ever in a cart by itself, so when the cart
+ * already holds something incompatible the call returns a conflict instead of
+ * changing anything, unless `replaceCart` says to empty the cart first.
+ */
 export async function addToCart({
   variantId,
   quantity,
   countryCode,
+  subscription,
+  replaceCart = false,
 }: {
   variantId: string
   quantity: number
   countryCode: string
-}) {
+  subscription?: SubscriptionCadence
+  replaceCart?: boolean
+}): Promise<AddToCartResult> {
   if (!variantId) {
     throw new Error("Missing variant ID when adding to cart")
+  }
+
+  if (subscription && !isSubscriptionsEnabled()) {
+    throw new Error("Subscriptions are not available")
   }
 
   const cart = await getOrSetCart(countryCode)
@@ -137,12 +163,42 @@ export async function addToCart({
     ...(await getAuthHeaders()),
   }
 
+  const adding: PurchaseMode = subscription ? "subscription" : "one_time"
+
+  // The mixing rules only matter once the feature is on; with it off the
+  // flow below is the plain add-to-cart.
+  if (isSubscriptionsEnabled()) {
+    const current = await retrieveCart(cart.id, "*items,*items.metadata")
+    const reason = checkAddToCart(current?.items, adding)
+
+    if (reason && !replaceCart) {
+      return { status: "conflict", adding, reason }
+    }
+
+    if (reason) {
+      for (const item of current?.items ?? []) {
+        await sdk.store.cart
+          .deleteLineItem(cart.id, item.id, {}, headers)
+          .catch(medusaError)
+      }
+    }
+  }
+
   await sdk.store.cart
     .createLineItem(
       cart.id,
       {
         variant_id: variantId,
-        quantity,
+        quantity: subscription ? 1 : quantity,
+        ...(subscription
+          ? {
+              metadata: {
+                is_subscription: true,
+                frequency_interval: subscription.frequency_interval,
+                frequency_value: subscription.frequency_value,
+              },
+            }
+          : {}),
       },
       {},
       headers
@@ -156,6 +212,16 @@ export async function addToCart({
     })
     .catch(medusaError)
 
+  if (subscription) {
+    // purchase_mode is optional on the backend (the line item metadata is the
+    // source of truth), and the pricing sync is repeated at payment and again
+    // by the subscribe call, so neither step may fail the add.
+    await sdk.store.cart
+      .update(cart.id, { metadata: { purchase_mode: "subscription" } }, {}, headers)
+      .catch(() => undefined)
+    await syncSubscriptionPricing(cart.id)
+  }
+
   // Hand the fresh cart back to the caller. revalidateTag() makes Next.js send
   // a refreshed layout (and so the header cart) with this action's response,
   // but on the product page the client router was observed to often not
@@ -163,7 +229,7 @@ export async function addToCart({
   // publishes this return value as well (see lib/cart-store), so the header
   // does not depend on the router applying the payload.
   // Read after revalidateTag, so this is a fresh fetch, not the cached cart.
-  return retrieveCart(cart.id)
+  return { status: "added", cart: await retrieveCart(cart.id) }
 }
 
 export async function updateLineItem({
