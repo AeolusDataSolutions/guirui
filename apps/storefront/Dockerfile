@@ -11,6 +11,7 @@ ENV NODE_ENV=development
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/storefront/package.json ./apps/storefront/package.json
 COPY apps/backend/package.json ./apps/backend/package.json
+COPY patches ./patches
 RUN pnpm install --frozen-lockfile --prod=false
 
 # Builder stage
