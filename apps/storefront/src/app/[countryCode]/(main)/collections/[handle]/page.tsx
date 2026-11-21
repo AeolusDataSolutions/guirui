@@ -2,6 +2,7 @@ import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { getCollectionByHandle } from "@lib/data/collections"
+import { canonicalUrl } from "@lib/util/seo"
 import CollectionTemplate from "@modules/collections/templates"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 import { parseOptionValueIds } from "@lib/util/product-option-filters"
@@ -28,6 +29,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const metadata = {
     title: `${collection.title} | Guirui Matcha`,
     description: `Explore the ${collection.title} from Guirui Agricultural Estate in Mount Fanjingshan.`,
+    alternates: {
+      canonical: canonicalUrl(`/collections/${encodeURIComponent(params.handle)}`),
+    },
   } as Metadata
 
   return metadata

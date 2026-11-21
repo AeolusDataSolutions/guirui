@@ -5,6 +5,7 @@ import { brand } from "@lib/brand"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { getGradeMeta } from "@lib/util/grade"
+import { canonicalUrl } from "@lib/util/seo"
 import { DisplayHeading, Eyebrow } from "@modules/common/components/label"
 import Ladder from "@modules/home/components/ladder"
 import ProductPreview from "@modules/products/components/product-preview"
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
   title: `Shop | ${brand.name}`,
   description:
     "Five matcha grades and a roasted hojicha from Fanjing Mountain, in 30g tins and 100g refill pouches, plus the Flight sample box and teaware.",
+  alternates: { canonical: canonicalUrl("/store") },
 }
 
 /** Curated shop: the grade ladder first, then sets and teaware. */

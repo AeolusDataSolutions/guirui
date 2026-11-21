@@ -9,6 +9,45 @@ const S3_HOSTNAME = process.env.MEDUSA_CLOUD_S3_HOSTNAME
 const S3_PATHNAME = process.env.MEDUSA_CLOUD_S3_PATHNAME
 
 /**
+ * Host canonicalisation. In production, www.<apex> and store.<apex> are
+ * CNAMEs to the apex, so they permanently redirect to it (301; path and query are
+ * preserved by Next). Skipped on staging, for non-https or localhost base URLs,
+ * and when the configured base URL host is itself a www. host.
+ */
+const APEX_ALIAS_SUBDOMAINS = ["www", "store"]
+
+function getApexRedirects() {
+  if (process.env.NEXT_PUBLIC_DEPLOY_ENV === "staging") {
+    return []
+  }
+
+  let baseUrl
+  try {
+    baseUrl = new URL(process.env.NEXT_PUBLIC_BASE_URL || "")
+  } catch {
+    return []
+  }
+
+  const apexHost = baseUrl.hostname
+  if (
+    baseUrl.protocol !== "https:" ||
+    apexHost === "localhost" ||
+    apexHost.startsWith("www.")
+  ) {
+    return []
+  }
+
+  const escapedApex = apexHost.replace(/\./g, "\\.")
+
+  return APEX_ALIAS_SUBDOMAINS.map((subdomain) => ({
+    source: "/:path*",
+    has: [{ type: "host", value: `${subdomain}\\.${escapedApex}` }],
+    destination: `https://${baseUrl.host}/:path*`,
+    statusCode: 301,
+  }))
+}
+
+/**
  * @type {import('next').NextConfig}
  */
 const nextConfig = {
@@ -24,6 +63,9 @@ const nextConfig = {
   },
   typescript: {
     ignoreBuildErrors: true,
+  },
+  async redirects() {
+    return getApexRedirects()
   },
   images: {
     unoptimized: true,

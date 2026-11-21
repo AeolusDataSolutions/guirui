@@ -49,7 +49,6 @@ const ProductTemplate = async ({
     <>
       <ProductJsonLd
         product={product}
-        url={url}
         summary={reviews.summary}
         reviews={reviews.reviews}
       />
