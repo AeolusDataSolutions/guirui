@@ -45,9 +45,9 @@ same rule for packaging, Faire listings, ads and emails.
 | Don't say | Say instead |
 | --- | --- |
 | organic, certified organic (before the switch is on) | small independent farm, sustainably farmed, hand-picked in small batches |
-| "zero radiation", "heavy-metal free", "pesticide free" | "Every lot third-party lab tested. Results published." Link the lot's report. |
+| "zero radiation", "heavy-metal free", "pesticide free", or any "lab tested" / "third-party tested" / "reports published" line | The family-owned garden, the growing environment and the making process. We make no testing claims in copy; add one only when real reports exist to link. |
 | "the only UNESCO matcha" | "grown entirely within the Fanjing Mountain World Heritage Site" |
-| UNESCO emblem or logo | The name only, stated as fact, with no implied endorsement |
+| UNESCO emblem or logo, or the World Heritage Emblem | The name only, stated as fact, with no implied endorsement. UNESCO treats selling goods with its name or logo plus the World Heritage Emblem, chiefly for profit, as commercial use that needs authorisation, and the Emblem may not be altered or used on commercial products without approval. A tea company has no such approval, and the logo would suggest UNESCO endorses the product. |
 | health, detox or cure claims | Taste, origin and process |
 | cold-chain shipping, specific mesh or shading numbers | Only once the farm or 3PL confirms them in writing |
 
@@ -57,6 +57,9 @@ same rule for packaging, Faire listings, ads and emails.
   UNESCO World Heritage Site since 2018.
 - Whisked powdered tea was central to Song-dynasty Chinese tea culture; the
   monk Eisai brought tea seeds and the practice to Japan in 1191.
+- The tea garden is family-owned, and the family also makes the matcha (shade,
+  hand-pick, steam, dry, stone-mill). Per the owner; keep copy to that, with no
+  numbers for shading or mesh.
 - Manufacturer: Guizhou Gui Rui Agricultural Development Co., Ltd., Tongren.
   Importer: Easterlies Trading Co, San Francisco (from the packaging label).
 
@@ -64,4 +67,4 @@ same rule for packaging, Faire listings, ads and emails.
 
 These are written as placeholders in the catalog seed and should be replaced
 with the farm's own data before launch: per-grade harvest window, cultivar,
-shading days, tasting notes, taste-profile scores, lot codes and lab reports.
+shading days, tasting notes, taste-profile scores and lot codes.
