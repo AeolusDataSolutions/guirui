@@ -9,7 +9,8 @@
  *   SMOKE_MODE       "full" (default) also builds a cart and checks the
  *                    catalog, promotion and free shipping. "readonly" only
  *                    reads, for production.
- *   WAIT_SECONDS     How long to wait for /health (default 180)
+ *   WAIT_SECONDS     How long to wait for /health, and for each storefront
+ *                    page to render after a fresh deploy (default 180)
  */
 
 const BACKEND_URL = (process.env.BACKEND_URL || "").replace(/\/$/, "")
@@ -17,6 +18,7 @@ const STOREFRONT_URL = (process.env.STOREFRONT_URL || "").replace(/\/$/, "")
 const PUBLISHABLE_KEY = process.env.PUBLISHABLE_KEY || ""
 const MODE = process.env.SMOKE_MODE || "full"
 const WAIT_SECONDS = Number(process.env.WAIT_SECONDS || 180)
+const STOREFRONT_RETRY_MS = Number(process.env.STOREFRONT_RETRY_MS || 5000)
 
 const CATALOG_HANDLES = [
   "01-mist-matcha",
@@ -156,13 +158,31 @@ async function storefrontChecks() {
     ["/us/faq", "Frequently asked questions"],
   ]
   for (const [path, text] of MODE === "readonly" ? pages.slice(0, 1) : pages) {
+    const { ok, detail } = await waitForPage(path, text)
+    check(ok, `${path} renders (${detail})`)
+  }
+}
+
+/**
+ * Coolify reports a deploy finished while the storefront container is still
+ * warming up behind the proxy, so a first request can return 502/503. Retry
+ * until the page renders or the wait runs out; a real outage still fails.
+ */
+async function waitForPage(path, text) {
+  const deadline = Date.now() + WAIT_SECONDS * 1000
+  let detail = "no response"
+  while (true) {
     try {
       const res = await fetch(`${STOREFRONT_URL}${path}`, { redirect: "follow" })
       const html = await res.text()
-      check(res.ok && html.includes(text), `${path} renders (${res.status})`)
+      detail = String(res.status)
+      if (res.ok && html.includes(text)) return { ok: true, detail }
+      if (res.ok) detail = `${res.status}, missing "${text}"`
     } catch (error) {
-      fail(`${path} unreachable: ${error.message}`)
+      detail = `unreachable: ${error.message}`
     }
+    if (Date.now() + STOREFRONT_RETRY_MS > deadline) return { ok: false, detail }
+    await sleep(STOREFRONT_RETRY_MS)
   }
 }
 

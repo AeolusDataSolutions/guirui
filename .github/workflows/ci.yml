@@ -60,6 +60,9 @@ jobs:
       - name: Deploy script tests
         run: bash scripts/tests/coolify-deploy.test.sh
 
+      - name: Smoke test script tests
+        run: node --test scripts/tests/smoke-test.test.mjs
+
       - name: Build Backend
         run: pnpm --filter @dtc/backend build
 
