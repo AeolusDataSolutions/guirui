@@ -97,9 +97,9 @@ export const megaMenuItems: MegaMenuItem[] = [
             { label: "Taste Profile Matrix", href: "/store" },
           ],
           [
-            { label: "The First Bowl Guide", href: "/brew" },
+            { label: "The First Bowl Guide", href: "/brew#first-bowl" },
             { label: "Ceremonial Teaware Set", href: "/products/whisk-and-bowl-set" },
-            { label: "Chawan & Chasen Care", href: "/brew" },
+            { label: "Chawan & Chasen Care", href: "/brew#tools" },
           ],
         ],
       },

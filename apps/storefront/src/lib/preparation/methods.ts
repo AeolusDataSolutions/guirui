@@ -1,0 +1,335 @@
+export type PrepMethodId =
+  | "usucha"
+  | "koicha"
+  | "iced-matcha"
+  | "matcha-latte"
+  | "hojicha-latte"
+
+export type PrepTemperature = "hot" | "iced" | "latte" | "evening"
+
+export type Range = number | [number, number]
+
+export type Illustration = { src: string; alt: string }
+
+export type PrepStep = {
+  title: string
+  grams?: Range
+  scoop?: string
+  waterMl?: Range
+  tempC?: number
+  seconds?: Range
+  milkMl?: number
+  body: string
+  illustration?: Illustration
+}
+
+export type PrepMethod = {
+  id: PrepMethodId
+  name: string
+  gloss: string
+  summary: string
+  whenToDrink: string
+  temperature: PrepTemperature
+  kind: "matcha" | "hojicha"
+  bestWith: string
+  illustration: Illustration
+  steps: PrepStep[]
+  tips: string[]
+}
+
+export const PREP_ILLUSTRATIONS = {
+  hero: {
+    src: "/images/brew/hero-brew.webp",
+    alt: "A Song-style painting of Fanjing Mountain's split summit above shaded tea terraces, with a scholar whisking matcha in a pavilion",
+  },
+  sift: {
+    src: "/images/brew/step-1-sift.webp",
+    alt: "Hands sifting bright green matcha through a fine sieve into a dark tea bowl",
+  },
+  pour: {
+    src: "/images/brew/step-2-pour.webp",
+    alt: "Hot water poured from a slender porcelain ewer into a tea bowl of matcha powder",
+  },
+  whisk: {
+    src: "/images/brew/step-3-whisk.webp",
+    alt: "A bamboo whisk frothing jade-green matcha in a dark tea bowl",
+  },
+  usucha: {
+    src: "/images/brew/method-usucha.webp",
+    alt: "A bowl of frothy usucha beside a bamboo whisk, osmanthus cakes and a plum blossom branch",
+  },
+  koicha: {
+    src: "/images/brew/method-koicha.webp",
+    alt: "An elderly tea master holding a bowl of thick koicha in both hands",
+  },
+  iced: {
+    src: "/images/brew/method-iced.webp",
+    alt: "A glass of iced matcha on a terrace beside a lotus pond",
+  },
+  latte: {
+    src: "/images/brew/method-latte.webp",
+    alt: "A matcha latte with a leaf pattern, a whisked matcha shot and a small milk pitcher",
+  },
+  hojicha: {
+    src: "/images/brew/method-hojicha-latte.webp",
+    alt: "A russet hojicha latte by a moon-gate window on an autumn evening",
+  },
+  tools: {
+    src: "/images/brew/tools.webp",
+    alt: "Matcha tools laid out on a low table: bamboo whisk, bamboo scoop, sieve, tea bowl, whisk rest, ewer and tea caddy",
+  },
+} as const satisfies Record<string, Illustration>
+
+const I = PREP_ILLUSTRATIONS
+
+export const PREP_METHOD_ORDER: PrepMethodId[] = [
+  "usucha",
+  "koicha",
+  "iced-matcha",
+  "matcha-latte",
+  "hojicha-latte",
+]
+
+export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
+  usucha: {
+    id: "usucha",
+    name: "Usucha",
+    gloss: "thin tea",
+    summary: "The everyday bowl: bright, smooth and topped with a fine foam.",
+    whenToDrink: "Any time you want a clean lift. Lovely with something sweet.",
+    temperature: "hot",
+    kind: "matcha",
+    bestWith: "03 Grove, 04 Ridge",
+    illustration: I.usucha,
+    steps: [
+      {
+        title: "Sift",
+        grams: 2,
+        scoop: "1 heaped bamboo scoop",
+        body: "Sift into a warm bowl so the powder has no lumps.",
+        illustration: I.sift,
+      },
+      {
+        title: "Pour",
+        waterMl: 70,
+        tempC: 75,
+        body: "Add hot water, never boiling. Let boiled water rest a few minutes first.",
+        illustration: I.pour,
+      },
+      {
+        title: "Whisk",
+        seconds: [15, 20],
+        body: "Whisk quickly in a W-shape until a fine foam forms.",
+        illustration: I.whisk,
+      },
+    ],
+    tips: [
+      "Warm the bowl with hot water first, then pour it out.",
+      "Lift the whisk slowly through the foam at the end to break up large bubbles.",
+      "Drink it soon after whisking, while the foam is fresh.",
+    ],
+  },
+  koicha: {
+    id: "koicha",
+    name: "Koicha",
+    gloss: "thick tea",
+    summary: "Twice the matcha, half the water: slow, glossy and concentrated.",
+    whenToDrink: "A quiet moment, when you want to taste the leaf in full.",
+    temperature: "hot",
+    kind: "matcha",
+    bestWith: "05 Summit",
+    illustration: I.koicha,
+    steps: [
+      {
+        title: "Sift",
+        grams: 4,
+        scoop: "2 heaped bamboo scoops",
+        body: "Sift into a warm bowl.",
+        illustration: I.sift,
+      },
+      {
+        title: "Pour",
+        waterMl: [30, 40],
+        tempC: 70,
+        body: "Add just enough water to cover the powder.",
+        illustration: I.pour,
+      },
+      {
+        title: "Knead",
+        body: "Knead slowly with the whisk, without foaming, into a glossy, thick tea.",
+      },
+    ],
+    tips: [
+      "Use your highest grade. Koicha shows every detail of the leaf.",
+      "Move the whisk slowly back and forth instead of whisking fast.",
+    ],
+  },
+  "iced-matcha": {
+    id: "iced-matcha",
+    name: "Iced matcha",
+    gloss: "whisked, over ice",
+    summary:
+      "Whisk a bowl of usucha, then pour it over ice for a crisp, refreshing glass.",
+    whenToDrink: "Warm afternoons.",
+    temperature: "iced",
+    kind: "matcha",
+    bestWith: "02 Dew, 03 Grove",
+    illustration: I.iced,
+    steps: [
+      {
+        title: "Sift",
+        grams: 2,
+        scoop: "1 heaped bamboo scoop",
+        body: "Sift into a warm bowl.",
+        illustration: I.sift,
+      },
+      {
+        title: "Pour",
+        waterMl: 70,
+        tempC: 75,
+        body: "Add hot water, never boiling.",
+        illustration: I.pour,
+      },
+      {
+        title: "Whisk",
+        seconds: [15, 20],
+        body: "Whisk quickly in a W-shape until smooth and foamy.",
+        illustration: I.whisk,
+      },
+      {
+        title: "Pour over ice",
+        body: "Pour straight over a glass full of ice and stir once.",
+        illustration: I.iced,
+      },
+    ],
+    tips: [
+      "Whisk with hot water first. Powder whisked straight into cold water clumps more easily.",
+    ],
+  },
+  "matcha-latte": {
+    id: "matcha-latte",
+    name: "Matcha latte",
+    gloss: "hot or iced",
+    summary:
+      "A smooth matcha shot topped with milk: creamy, gentle and easy to love.",
+    whenToDrink: "Mornings, or whenever you want something comforting.",
+    temperature: "latte",
+    kind: "matcha",
+    bestWith: "01 Mist, 02 Dew",
+    illustration: I.latte,
+    steps: [
+      {
+        title: "Sift",
+        grams: [2, 3],
+        body: "Sift into a bowl or cup.",
+        illustration: I.sift,
+      },
+      {
+        title: "Whisk a shot",
+        waterMl: 40,
+        tempC: 75,
+        body: "Whisk with a little hot water into a smooth shot.",
+        illustration: I.whisk,
+      },
+      {
+        title: "Add milk",
+        milkMl: 180,
+        body: "Pour over steamed milk, or over ice and cold milk.",
+        illustration: I.latte,
+      },
+    ],
+    tips: ["Sweeten lightly if you like.", "Oat milk is a favourite."],
+  },
+  "hojicha-latte": {
+    id: "hojicha-latte",
+    name: "Hojicha latte",
+    gloss: "evening, low caffeine",
+    summary:
+      "Roasted hojicha with steamed milk: warm, toasty and low in caffeine.",
+    whenToDrink: "After dinner, or late in the day.",
+    temperature: "evening",
+    kind: "hojicha",
+    bestWith: "06 Ember",
+    illustration: I.hojicha,
+    steps: [
+      {
+        title: "Sift",
+        grams: [2, 3],
+        body: "Sift the hojicha into a cup or bowl.",
+      },
+      {
+        title: "Make a paste",
+        waterMl: 30,
+        tempC: 80,
+        body: "Whisk with hot water into a smooth paste.",
+      },
+      {
+        title: "Add milk",
+        milkMl: 150,
+        body: "Top with steamed milk.",
+        illustration: I.hojicha,
+      },
+    ],
+    tips: [
+      "A little honey brings out the caramel notes.",
+      "To drink it straight, top the paste with 120ml of hot water instead of milk.",
+    ],
+  },
+}
+
+export type MethodSelection = { method: PrepMethod; recommended: boolean }
+
+const USE_TO_METHOD: Record<string, PrepMethodId> = {
+  usucha: "usucha",
+  koicha: "koicha",
+  latte: "matcha-latte",
+}
+
+const MATCHA_DEFAULTS: PrepMethodId[] = ["usucha", "iced-matcha", "matcha-latte"]
+
+export function selectMethods(input: {
+  kind?: string
+  use?: string[]
+}): MethodSelection[] {
+  const use = input.use ?? []
+  const pick = (id: PrepMethodId, recommended: boolean): MethodSelection => ({
+    method: PREP_METHODS[id],
+    recommended,
+  })
+
+  switch (input.kind) {
+    case "hojicha":
+      return [pick("hojicha-latte", use.includes("latte"))]
+    case "matcha": {
+      const recommended: PrepMethodId[] = []
+      for (const u of use) {
+        const id = USE_TO_METHOD[u]
+        if (id && !recommended.includes(id)) recommended.push(id)
+      }
+      const rest = MATCHA_DEFAULTS.filter((id) => !recommended.includes(id))
+      return [
+        ...recommended.map((id) => pick(id, true)),
+        ...rest.map((id) => pick(id, false)),
+      ]
+    }
+    case "flight":
+    case "bundle":
+      return MATCHA_DEFAULTS.map((id) => pick(id, false))
+    default:
+      return []
+  }
+}
+
+export function formatRange(r: Range, unit: string): string {
+  return typeof r === "number"
+    ? `${r} ${unit}`
+    : `${r[0]}–${r[1]} ${unit}`
+}
+
+export function cToF(c: number): number {
+  return Math.round((c * 9) / 5 + 32)
+}
+
+export function formatTemp(c: number): string {
+  return `${c}°C / ${cToF(c)}°F`
+}

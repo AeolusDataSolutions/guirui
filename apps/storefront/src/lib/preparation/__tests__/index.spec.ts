@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest"
+
+import { methodsForProduct } from "../index"
+
+const ids = (p: Parameters<typeof methodsForProduct>[0]) =>
+  methodsForProduct(p).map((s) => s.method.id)
+
+describe("methodsForProduct", () => {
+  it("recommends methods matching a matcha grade's uses", () => {
+    const product = {
+      metadata: { grade_level: 4, grade_name: "Ridge", kind: "matcha", use: ["usucha", "latte"] },
+    }
+    const result = methodsForProduct(product)
+    expect(result.filter((s) => s.recommended).map((s) => s.method.id)).toEqual([
+      "usucha",
+      "matcha-latte",
+    ])
+  })
+
+  it("returns the hojicha latte for a hojicha grade", () => {
+    const product = {
+      metadata: { grade_level: 1, grade_name: "Roast", kind: "hojicha", use: ["latte"] },
+    }
+    expect(ids(product)).toEqual(["hojicha-latte"])
+  })
+
+  it("gives flights and bundles the default methods", () => {
+    expect(ids({ metadata: { kind: "flight" } })).toEqual(["usucha", "iced-matcha", "matcha-latte"])
+    expect(ids({ metadata: { kind: "bundle" } })).toHaveLength(3)
+  })
+
+  it("returns nothing for teaware, unknown, or missing products", () => {
+    expect(ids({ metadata: { kind: "teaware" } })).toEqual([])
+    expect(ids({ metadata: {} })).toEqual([])
+    expect(ids({ metadata: null })).toEqual([])
+    expect(ids(null)).toEqual([])
+    expect(ids(undefined)).toEqual([])
+  })
+
+  it("re-exports the method data and helpers", async () => {
+    const mod = await import("../index")
+    expect(mod.PREP_METHODS.usucha.name).toBe("Usucha")
+    expect(mod.formatTemp(75)).toBe("75°C / 167°F")
+  })
+})
