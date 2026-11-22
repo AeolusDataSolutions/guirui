@@ -13,7 +13,7 @@
     "start": "next start -p 8000",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/lib/util/__tests__/ src/lib/preparation/__tests__/ && vitest run",
+    "test": "node --test \"src/lib/util/__tests__/*.test.ts\" \"src/lib/preparation/__tests__/*.test.ts\" && vitest run",
     "test:ui": "vitest",
     "analyze": "ANALYZE=true next build"
   },
