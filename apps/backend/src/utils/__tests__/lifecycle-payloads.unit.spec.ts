@@ -418,6 +418,71 @@ describe("buildShippedOrder", () => {
     })
   })
 
+  describe("BrewGuideURL", () => {
+    const summitLine: LineItem = {
+      ...tinLine,
+      product: { metadata: { kind: "matcha", use: ["koicha", "usucha"] } },
+    }
+    const mistLine: LineItem = {
+      ...pouchLine,
+      product: { metadata: { kind: "matcha", use: ["latte", "baking"] } },
+    }
+    const teawareLine: LineItem = {
+      id: "item_ware",
+      product_id: "prod_ware",
+      variant_sku: "GR-WARE",
+      product_title: "Whisk and Bowl Set",
+      product: { metadata: { kind: "teaware" } },
+      quantity: 1,
+      unit_price: 30,
+    }
+    const all = { id: "ful_bg", shipped_at: shippedAt }
+
+    it("gives each item the guide for its own grade", () => {
+      const event = buildShippedOrder(
+        makeOrder({ items: [summitLine, mistLine, teawareLine] }),
+        all
+      )
+      const items = event.properties.Items as { BrewGuideURL?: string }[]
+      expect(items.map((item) => item.BrewGuideURL)).toEqual([
+        `${STOREFRONT}/us/brew/koicha`,
+        `${STOREFRONT}/us/brew/matcha-latte`,
+        `${STOREFRONT}/us/brew`,
+      ])
+    })
+
+    it("uses the first mappable item for the top-level URL", () => {
+      const event = buildShippedOrder(
+        makeOrder({ items: [teawareLine, mistLine, summitLine] }),
+        all
+      )
+      expect(event.properties.BrewGuideURL).toBe(`${STOREFRONT}/us/brew/matcha-latte`)
+    })
+
+    it("falls back to the hub when nothing maps or metadata is missing", () => {
+      const ware = buildShippedOrder(makeOrder({ items: [teawareLine] }), all)
+      expect(ware.properties.BrewGuideURL).toBe(`${STOREFRONT}/us/brew`)
+      const bare = buildShippedOrder(makeOrder(), all)
+      expect(bare.properties.BrewGuideURL).toBe(`${STOREFRONT}/us/brew`)
+    })
+
+    it("uses the order country code", () => {
+      const event = buildShippedOrder(
+        makeOrder({ items: [summitLine], shipping_address: { country_code: "CA" } }),
+        all
+      )
+      expect(event.properties.BrewGuideURL).toBe(`${STOREFRONT}/ca/brew/koicha`)
+    })
+
+    it("omits the URLs without throwing when STOREFRONT_URL is missing", () => {
+      delete process.env.STOREFRONT_URL
+      const event = buildShippedOrder(makeOrder({ items: [summitLine] }), all)
+      expect(event.properties).not.toHaveProperty("BrewGuideURL")
+      const items = event.properties.Items as Record<string, unknown>[]
+      expect(items[0]).not.toHaveProperty("BrewGuideURL")
+    })
+  })
+
   it("estimates US delivery as 3 to 5 business days after shipping", () => {
     // 2026-11-05 is a Thursday. +3 business days is Tuesday 2026-11-10, +5 is Thursday 2026-11-12.
     const event = buildShippedOrder(makeOrder(), tinFulfillment)
@@ -477,6 +542,7 @@ describe("buildShippedOrder", () => {
       ImageURL: "https://img.example.com/tin.webp",
       ProductURL: `${STOREFRONT}/us/products/summit`,
       ReviewURL: expect.stringMatching(/\/us\/review\/.+/),
+      BrewGuideURL: `${STOREFRONT}/us/brew`,
     })
   })
 
@@ -572,6 +638,28 @@ describe("buildDeliveredOrder", () => {
       IsFlight: false,
     })
     expect(event.properties.Items).toHaveLength(1)
+  })
+
+  it("carries per-item and top-level BrewGuideURL", () => {
+    const hojicha: LineItem = {
+      ...pouchLine,
+      product: { metadata: { kind: "hojicha", use: ["latte"] } },
+    }
+    const ware: LineItem = { ...tinLine, product: { metadata: { kind: "teaware" } } }
+    const event = buildDeliveredOrder(makeOrder({ items: [ware, hojicha] }), {
+      id: "ful_11",
+    })
+    expect(event.properties.BrewGuideURL).toBe(`${STOREFRONT}/us/brew/hojicha-latte`)
+    const items = event.properties.Items as { BrewGuideURL?: string }[]
+    expect(items.map((item) => item.BrewGuideURL)).toEqual([
+      `${STOREFRONT}/us/brew`,
+      `${STOREFRONT}/us/brew/hojicha-latte`,
+    ])
+  })
+
+  it("falls back to the brew hub when nothing maps", () => {
+    const event = buildDeliveredOrder(makeOrder(), { id: "ful_12" })
+    expect(event.properties.BrewGuideURL).toBe(`${STOREFRONT}/us/brew`)
   })
 
   it("uses the current time when delivered_at is missing", () => {

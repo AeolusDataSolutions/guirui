@@ -1,8 +1,10 @@
 import { Suspense } from "react"
 
 import { getBaseURL } from "@lib/util/env"
+import { methodsForProduct } from "@lib/preparation"
 import { getGradeMeta } from "@lib/util/grade"
 import { HttpTypes } from "@medusajs/types"
+import WaysToPrepare from "@modules/brew/components/ways-to-prepare"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Ladder from "@modules/home/components/ladder"
 import ImageGallery from "@modules/products/components/image-gallery"
@@ -122,6 +124,7 @@ const ProductTemplate = async ({
               />
             </Suspense>
             <ProductSpecs product={product} />
+            <WaysToPrepare selections={methodsForProduct(product)} />
             <ProductTabs product={product} />
           </div>
         </div>

@@ -97,9 +97,9 @@ export const megaMenuItems: MegaMenuItem[] = [
             { label: "Taste Profile Matrix", href: "/store" },
           ],
           [
-            { label: "The First Bowl Guide", href: "/brew" },
+            { label: "The First Bowl Guide", href: "/brew#first-bowl" },
             { label: "Ceremonial Teaware Set", href: "/products/whisk-and-bowl-set" },
-            { label: "Chawan & Chasen Care", href: "/brew" },
+            { label: "Chawan & Chasen Care", href: "/brew/tools#care" },
           ],
         ],
       },
@@ -159,13 +159,13 @@ export const megaMenuItems: MegaMenuItem[] = [
         title: "Preparation Methods",
         subColumns: [
           [
-            { label: "Usucha (Thin Matcha)", href: "/brew" },
-            { label: "Koicha (Thick Matcha)", href: "/brew" },
-            { label: "Matcha Latte (Hot & Iced)", href: "/brew" },
+            { label: "Usucha (Thin Matcha)", href: "/brew/usucha" },
+            { label: "Koicha (Thick Matcha)", href: "/brew/koicha" },
+            { label: "Matcha Latte (Hot & Iced)", href: "/brew/matcha-latte" },
           ],
           [
             { label: "Cold Brew Matcha", href: "/brew" },
-            { label: "Hojicha Latte", href: "/brew" },
+            { label: "Hojicha Latte", href: "/brew/hojicha-latte" },
             { label: "Sweetened Matcha", href: "/brew" },
           ],
         ],
@@ -174,14 +174,14 @@ export const megaMenuItems: MegaMenuItem[] = [
         title: "Tools & Teaware",
         subColumns: [
           [
-            { label: "The Chasen (Bamboo Whisk)", href: "/brew" },
+            { label: "The Chasen (Bamboo Whisk)", href: "/brew/tools#chasen" },
             { label: "The Chawan (Matcha Bowl)", href: "/products/whisk-and-bowl-set" },
-            { label: "Sifting Technique", href: "/brew" },
+            { label: "Sifting Technique", href: "/brew/tools#sieve" },
           ],
           [
             { label: "Whisk & Bowl Set", href: "/products/whisk-and-bowl-set" },
             { label: "The Ritual Starter Kit", href: "/products/ritual-starter" },
-            { label: "Bamboo Scoop (Chashaku)", href: "/brew" },
+            { label: "Bamboo Scoop (Chashaku)", href: "/brew/tools#chashaku" },
           ],
         ],
       },

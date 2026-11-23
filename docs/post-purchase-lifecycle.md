@@ -104,7 +104,9 @@ Line item shapes:
   `ImageURL` `https://media.guiruimatcha.com/...webp`.
 - **Shipment item** (Shipped Order, Delivered Order): `ProductID`, `ItemName`,
   `VariantName`, `SKU`, `Quantity`, `ImageURL`, `ProductURL`, and `ReviewURL`
-  (a signed review link, one per distinct product). Shipment items do not carry
+  (a signed review link, one per distinct product), and `BrewGuideURL` (the
+  brewing guide for that item's grade, such as `.../us/brew/usucha`, or the
+  `/brew` hub for items with no single guide, like teaware or the Flight). Shipment items do not carry
   `VariantID` or `ItemPrice`.
 
 | Klaviyo metric | Medusa event | `uniqueId` | Properties (type, example) |
@@ -112,8 +114,8 @@ Line item shapes:
 | Placed Order | `order.placed` | `<order id>` | Common order properties; `Items` (array of order lines); `ItemNames` (array of strings, `["03 Grove"]`); `SKUs` (array of strings, `["GR-M03-T30"]`); `ItemCount` (number, `2`); `TotalValue` (number, `58`); `Subtotal` (number, `54`); `ShippingTotal` (number, `4`); `TaxTotal` (number, `0`); `DiscountTotal` (number, `0`); `ShippingAddress` (object: `FirstName`, `LastName`, `Address1`, `Address2`, `City`, `Province`, `PostalCode`, `CountryCode`, strings); `IsFirstOrder` (boolean, `true`); `FlightCreditCode` (string, `FLIGHT-3F9A0C1B`, only when a Flight was bought); `ReturnsPolicyURL` (string, `.../us/policies/returns`); `BrewGuideURL` (string, `.../us/brew`). Event `value` is the order total. |
 | Ordered Product | `order.placed` | `<order id>-<line index>` | `OrderId` (string) plus the order line fields above. One event per line. Event `value` is unit price times quantity. Reporting only; no flow uses it after this change. |
 | Canceled Order | `order.canceled` | `canceled-<order id>` | Common order properties; `Items`; `ItemNames`; `ItemCount` (number); `CanceledAt` (ISO time string, `2026-11-08T15:02:11.000Z`). |
-| Shipped Order | `shipment.created` | `shipped-<fulfillment id>` | Common order properties; `FulfillmentId` (string, `ful_01JD...`); `ShippedAt` (ISO time); `Tracking` (array of `{ Number, URL }`, `Number` string, `URL` string or absent); `TrackingNumber` (string, first label); `TrackingURL` (string, first label); `EstimatedDeliveryFrom` (`YYYY-MM-DD`, `2026-11-12`); `EstimatedDeliveryTo` (`YYYY-MM-DD`, `2026-11-16`); `Items` (array of shipment items); `IsFlight` (boolean); `HasTin` (boolean, any SKU ending `-T30`); `HasPouch` (boolean, any SKU ending `-P100`); `ReviewDelayDays` (number, `14`, or `7` when `IsFlight`). |
-| Delivered Order | `delivery.created` | `delivered-<fulfillment id>` | Common order properties; `FulfillmentId`; `DeliveredAt` (ISO time); `Items`; `IsFlight`; `HasTin`; `HasPouch`. Sent when a fulfillment is marked delivered in Medusa. No carrier feed marks deliveries yet. |
+| Shipped Order | `shipment.created` | `shipped-<fulfillment id>` | Common order properties; `FulfillmentId` (string, `ful_01JD...`); `ShippedAt` (ISO time); `Tracking` (array of `{ Number, URL }`, `Number` string, `URL` string or absent); `TrackingNumber` (string, first label); `TrackingURL` (string, first label); `EstimatedDeliveryFrom` (`YYYY-MM-DD`, `2026-11-12`); `EstimatedDeliveryTo` (`YYYY-MM-DD`, `2026-11-16`); `Items` (array of shipment items); `BrewGuideURL` (string, `.../us/brew/usucha`, the guide for the first item that has one, else `.../us/brew`); `IsFlight` (boolean); `HasTin` (boolean, any SKU ending `-T30`); `HasPouch` (boolean, any SKU ending `-P100`); `ReviewDelayDays` (number, `14`, or `7` when `IsFlight`). |
+| Delivered Order | `delivery.created` | `delivered-<fulfillment id>` | Common order properties; `FulfillmentId`; `DeliveredAt` (ISO time); `Items`; `BrewGuideURL` (string, `.../us/brew/usucha`, same rule as Shipped Order); `IsFlight`; `HasTin`; `HasPouch`. Sent when a fulfillment is marked delivered in Medusa. No carrier feed marks deliveries yet. |
 | Return Requested | `order.return_requested` | `return-requested-<return id>` | Common order properties; `ReturnId` (string, `ret_01JD...`); `ReturnRequestedAt` (ISO time); `ReturnItems` (array of `{ ItemName, SKU, Quantity (number), Reason (string, reason label) }`). |
 | Return Received | `order.return_received` | `return-received-<return id>` | Common order properties; `ReturnId`; `ReceivedAt` (ISO time); `ReturnItems` (same shape). |
 | Refunded Order | `payment.refunded` | `refunded-<refund id>` | Common order properties; `RefundId` (string, `refund_01JD...`); `RefundAmount` (number, `24`); `RefundedAt` (ISO time). Event `value` is the refund amount. One event per refund. |
@@ -225,7 +227,7 @@ Smart Sending is on for every lifecycle and marketing flow; it does not apply to
 - **Filters:** `has not Requested Order Help since starting this flow` (a customer
   who already asked for help gets the help receipt, not a brewing email).
 - **Transactional:** no. **Lifecycle:** CASL implied consent, unsubscribe link required.
-- **Content outline:** brew guide for their grade (`Items`); storage; "something wrong?" link.
+- **Content outline:** brew guide for their grade (`event.BrewGuideURL`, and `item.BrewGuideURL` for each item in the `Items` loop); storage; "something wrong?" link.
 - **Subject:** `It's arrived: your first bowl`
 - **Preview:** `A simple way to brew {{ event.Items.0.ItemName }}, and what to do if it is not right.`
 - **Body:**
@@ -240,7 +242,7 @@ Smart Sending is on for every lifecycle and marketing flow; it does not apply to
   >
   > [Unsubscribe]
 
-- **CTA:** "Read the brewing guide" → `BrewGuideURL`. Secondary link: `HelpURL`.
+- **CTA:** "Read the brewing guide" → `{{ event.BrewGuideURL }}`, the guide for the grade they bought. Secondary link: `HelpURL`.
 - **Brand check:** no health or wellness claims. "It's arrived" and brewing steps only. Pass brand-claims.md.
 - **Brewing steps:** this email must only point to the brew page. Do not put brewing amounts in the email unless the brew page states them.
 

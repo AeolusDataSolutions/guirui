@@ -57,6 +57,9 @@ jobs:
       - name: Backend unit tests
         run: pnpm --filter @dtc/backend test:unit
 
+      - name: Storefront tests
+        run: pnpm --filter @dtc/storefront test
+
       - name: Deploy script tests
         run: bash scripts/tests/coolify-deploy.test.sh
 

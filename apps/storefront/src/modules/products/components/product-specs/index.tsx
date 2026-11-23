@@ -1,4 +1,5 @@
 import { brand, fanjingshan } from "@lib/brand"
+import { PREP_METHODS, formatRange } from "@lib/preparation"
 import {
   MATCHA_GRADE_COUNT,
   USE_LABELS,
@@ -44,6 +45,7 @@ export default function ProductSpecs({
               value: meta.use.map((u) => USE_LABELS[u] ?? u).join(", "),
             },
             { label: "Tasting notes", value: meta.tastingNotes },
+            { label: "Serving", value: servingLabel(meta.kind) },
             { label: "Origin", value: `${fanjingshan.name}, ${fanjingshan.province}` },
             { label: "Farm", value: brand.farmingShort },
             { label: "Harvest", value: m.harvest as string | undefined },
@@ -87,4 +89,14 @@ export default function ProductSpecs({
       )}
     </div>
   )
+}
+
+/** Per-serving doses, read from the preparation registry. */
+function servingLabel(kind: "matcha" | "hojicha"): string {
+  const dose = (id: "usucha" | "koicha" | "hojicha-latte") =>
+    formatRange(PREP_METHODS[id].steps[0].grams ?? 0, "g")
+
+  return kind === "matcha"
+    ? `Usucha ${dose("usucha")} · Koicha ${dose("koicha")}`
+    : `Latte ${dose("hojicha-latte")}`
 }
