@@ -120,7 +120,11 @@ export async function middleware(request: NextRequest) {
     if (!cacheIdCookie) {
       const response = NextResponse.next()
       response.cookies.set("_medusa_cache_id", cacheId, {
+        path: "/",
         maxAge: 60 * 60 * 24,
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
       })
       return response
     }
