@@ -1,6 +1,6 @@
 "use client"
 
-import { type MethodSelection } from "@lib/preparation"
+import { methodPath, type MethodSelection } from "@lib/preparation"
 import PrepSteps from "@modules/brew/components/prep-steps"
 import PrepToolsRow from "@modules/brew/components/prep-tools-row"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -43,7 +43,7 @@ export default function WaysToPrepare({
             <PrepSteps steps={method.steps} />
             <p className="pb-4 pt-2">
               <LocalizedClientLink
-                href={`/brew#${method.id}`}
+                href={methodPath(method.id)}
                 className="font-mono text-xs uppercase tracking-label text-ink underline underline-offset-4 hover:text-matcha-dark"
               >
                 Full guide

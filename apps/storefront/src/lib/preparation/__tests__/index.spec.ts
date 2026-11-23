@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { methodsForProduct } from "../index"
+import { PREP_METHODS, methodsForProduct, productsForMethod } from "../index"
 
 const ids = (p: Parameters<typeof methodsForProduct>[0]) =>
   methodsForProduct(p).map((s) => s.method.id)
@@ -41,5 +41,26 @@ describe("methodsForProduct", () => {
     const mod = await import("../index")
     expect(mod.PREP_METHODS.usucha.name).toBe("Usucha")
     expect(mod.formatTemp(75)).toBe("75°C / 167°F")
+  })
+})
+
+describe("productsForMethod", () => {
+  const p = (level?: number) => ({ metadata: level ? { grade_level: level, kind: "matcha" } : {} })
+
+  it("keeps products whose grade level suits the method, ordered by level", () => {
+    const products = [p(4), p(1), p(3), p(5), p()]
+    const result = productsForMethod(products, PREP_METHODS.usucha)
+    expect(result.map((x) => x.metadata.grade_level)).toEqual([3, 4])
+  })
+
+  it("returns nothing when no product matches", () => {
+    expect(productsForMethod([p(1), p()], PREP_METHODS.koicha)).toEqual([])
+    expect(productsForMethod([], PREP_METHODS.koicha)).toEqual([])
+  })
+
+  it("does not mutate the input", () => {
+    const products = [p(4), p(3)]
+    productsForMethod(products, PREP_METHODS.usucha)
+    expect(products.map((x) => x.metadata.grade_level)).toEqual([4, 3])
   })
 })

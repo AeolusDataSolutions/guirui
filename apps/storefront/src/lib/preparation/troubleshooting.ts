@@ -1,4 +1,6 @@
-export type TroubleshootingEntry = { q: string; a: string }
+import type { PrepQA } from "./methods.ts"
+
+export type TroubleshootingEntry = PrepQA
 
 export const TROUBLESHOOTING: TroubleshootingEntry[] = [
   {
@@ -11,7 +13,7 @@ export const TROUBLESHOOTING: TroubleshootingEntry[] = [
   },
   {
     q: "Why does it taste bitter?",
-    a: "The water is probably too hot. Use water around 75°C (165°F), never boiling, and whisk for no more than about 20 seconds.",
+    a: "The water is probably too hot. Use water around 75°C (167°F), never boiling, and whisk for no more than about 20 seconds.",
   },
   {
     q: "It tastes weak or watery.",

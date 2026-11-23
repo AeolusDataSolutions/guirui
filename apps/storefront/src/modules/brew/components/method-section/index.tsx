@@ -1,10 +1,11 @@
-import { type PrepMethod } from "@lib/preparation"
+import { methodPath, type PrepMethod } from "@lib/preparation"
 import { TEMPERATURE_LABELS } from "@modules/brew/components/method-card/labels"
 import PrepSteps from "@modules/brew/components/prep-steps"
 import { Eyebrow } from "@modules/common/components/label"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Image from "next/image"
 
-/** Full detail for one method; the id is a deep-link target (/brew#usucha). */
+/** Full detail for one method; the id is a deep-link target (/brew#usucha); the full guide lives at /brew/<id>. */
 export default function MethodSection({ method }: { method: PrepMethod }) {
   return (
     <section
@@ -39,6 +40,14 @@ export default function MethodSection({ method }: { method: PrepMethod }) {
           </ul>
           <p className="font-mono text-xs uppercase tracking-label text-ink">
             Best with: {method.bestWith}
+          </p>
+          <p>
+            <LocalizedClientLink
+              href={methodPath(method.id)}
+              className="font-mono text-xs uppercase tracking-label text-ink underline underline-offset-4 hover:text-matcha-dark"
+            >
+              Full guide →
+            </LocalizedClientLink>
           </p>
         </div>
       </div>

@@ -8,6 +8,8 @@ import {
   SitemapEntry,
 } from "@lib/data/sitemap-entries"
 import { family, isFamilyPageReady } from "@lib/family"
+import { JOURNAL_ARTICLES } from "@lib/journal/articles"
+import { methodPath, PREP_METHOD_ORDER } from "@lib/preparation"
 import { canonicalUrl } from "@lib/util/seo"
 
 export const revalidate = 3600
@@ -19,8 +21,11 @@ const STATIC_PATHS = [
   "/origin",
   "/quality",
   "/brew",
+  "/brew/tools",
+  ...PREP_METHOD_ORDER.map(methodPath),
   "/cafes",
   "/journal",
+  ...JOURNAL_ARTICLES.map((article) => `/journal/${article.slug}`),
   "/find-your-matcha",
   // Listed only once the family's content is filled in (src/lib/family.ts).
   ...(isFamilyPageReady(family) ? ["/family"] : []),

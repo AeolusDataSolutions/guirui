@@ -1,3 +1,5 @@
+import { TROUBLESHOOTING } from "./troubleshooting.ts"
+
 export type PrepMethodId =
   | "usucha"
   | "koicha"
@@ -6,6 +8,8 @@ export type PrepMethodId =
   | "hojicha-latte"
 
 export type PrepTemperature = "hot" | "iced" | "latte" | "evening"
+
+export type PrepQA = { q: string; a: string }
 
 export type Range = number | [number, number]
 
@@ -35,6 +39,12 @@ export type PrepMethod = {
   illustration: Illustration
   steps: PrepStep[]
   tips: string[]
+  faq: PrepQA[]
+  troubleshooting: PrepQA[]
+  totalTime: string
+  recipeYield: string
+  gradeLevels: number[]
+  related: PrepMethodId[]
 }
 
 export const PREP_ILLUSTRATIONS = {
@@ -73,6 +83,30 @@ export const PREP_ILLUSTRATIONS = {
   hojicha: {
     src: "/images/brew/method-hojicha-latte.webp",
     alt: "A russet hojicha latte by a moon-gate window on an autumn evening",
+  },
+  koichaKnead: {
+    src: "/images/brew/step-koicha-knead.webp",
+    alt: "Hands kneading thick, glossy koicha with a bamboo whisk in a dark tea bowl, with no foam",
+  },
+  icedPour: {
+    src: "/images/brew/step-iced-pour.webp",
+    alt: "Whisked matcha poured from a dark tea bowl over ice in a tall, pale porcelain cup",
+  },
+  latteMilk: {
+    src: "/images/brew/step-latte-milk.webp",
+    alt: "Warm milk poured from a white porcelain ewer into whisked matcha in a celadon cup",
+  },
+  hojichaWhisk: {
+    src: "/images/brew/step-hojicha-whisk.webp",
+    alt: "Whisking amber-brown roasted hojicha in a brown tea bowl at dusk",
+  },
+  toolsCare: {
+    src: "/images/brew/tools-care.webp",
+    alt: "A bamboo whisk drying upright on a porcelain whisk rest beside a bamboo scoop on linen",
+  },
+  diancha: {
+    src: "/images/brew/journal-diancha.webp",
+    alt: "Song dynasty scholars whisking and comparing powdered tea in dark bowls in a pine garden",
   },
   tools: {
     src: "/images/brew/tools.webp",
@@ -128,6 +162,16 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
       "Lift the whisk slowly through the foam at the end to break up large bubbles.",
       "Drink it soon after whisking, while the foam is fresh.",
     ],
+    faq: [
+      { q: "Do I need a bamboo whisk?", a: "A bamboo whisk gives the finest foam. A small handheld milk frother also works, though the foam is coarser." },
+      { q: "Why not boiling water?", a: "Boiling water can make matcha taste bitter. Let boiled water rest a few minutes first, then pour." },
+      { q: "How long should I whisk?", a: "Whisk quickly in a W-shape for 15–20 seconds, until a fine foam forms." },
+    ],
+    troubleshooting: TROUBLESHOOTING,
+    totalTime: "PT2M",
+    recipeYield: "1 bowl",
+    gradeLevels: [3, 4],
+    related: ["koicha", "iced-matcha"],
   },
   koicha: {
     id: "koicha",
@@ -157,12 +201,27 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
       {
         title: "Knead",
         body: "Knead slowly with the whisk, without foaming, into a glossy, thick tea.",
+        illustration: I.koichaKnead,
       },
     ],
     tips: [
       "Use your highest grade. Koicha shows every detail of the leaf.",
       "Move the whisk slowly back and forth instead of whisking fast.",
     ],
+    faq: [
+      { q: "Why no foam?", a: "Koicha is kneaded, not whisked. Moving the whisk slowly keeps it glossy and thick instead of foamy." },
+      { q: "Which grade for koicha?", a: "We suggest 05 Summit. Koicha shows every detail of the leaf, so use your highest grade." },
+      { q: "How is it different from usucha?", a: "It uses twice the matcha and half the water, so it is thicker and slower to drink." },
+    ],
+    troubleshooting: [
+      { q: "Why are there lumps?", a: "Sift the powder every time, straight into the bowl. Then add the water gradually and work it in." },
+      { q: "It is too thick to move the whisk.", a: "Add water a little at a time, staying within the 30–40 ml range." },
+      { q: "It foamed.", a: "You whisked too fast. Knead slowly back and forth instead." },
+    ],
+    totalTime: "PT3M",
+    recipeYield: "1 bowl",
+    gradeLevels: [5],
+    related: ["usucha", "matcha-latte"],
   },
   "iced-matcha": {
     id: "iced-matcha",
@@ -199,12 +258,22 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
       {
         title: "Pour over ice",
         body: "Pour straight over a glass full of ice and stir once.",
-        illustration: I.iced,
+        illustration: I.icedPour,
       },
     ],
     tips: [
       "Whisk with hot water first. Powder whisked straight into cold water clumps more easily.",
     ],
+    faq: [
+      { q: "Can I whisk with cold water?", a: "Whisk with hot water first. Powder whisked straight into cold water clumps more easily." },
+      { q: "Why not boiling water?", a: "Boiling water can make matcha taste bitter. Let boiled water rest a few minutes first, then pour." },
+      { q: "Do I need a bamboo whisk?", a: "A bamboo whisk gives the finest foam. A small handheld milk frother also works, though the foam is coarser." },
+    ],
+    troubleshooting: TROUBLESHOOTING,
+    totalTime: "PT3M",
+    recipeYield: "1 glass",
+    gradeLevels: [2, 3],
+    related: ["usucha", "matcha-latte"],
   },
   "matcha-latte": {
     id: "matcha-latte",
@@ -235,10 +304,20 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
         title: "Add milk",
         milkMl: 180,
         body: "Pour over steamed milk, or over ice and cold milk.",
-        illustration: I.latte,
+        illustration: I.latteMilk,
       },
     ],
     tips: ["Sweeten lightly if you like.", "Oat milk is a favourite."],
+    faq: [
+      { q: "Hot or iced?", a: "Either. Pour over steamed milk, or over ice and cold milk." },
+      { q: "Which milk?", a: "Oat milk is a favourite, but use whichever milk you like." },
+      { q: "Do I need a bamboo whisk?", a: "A bamboo whisk gives the finest foam. A small handheld milk frother also works, though the foam is coarser." },
+    ],
+    troubleshooting: TROUBLESHOOTING,
+    totalTime: "PT3M",
+    recipeYield: "1 cup",
+    gradeLevels: [1, 2],
+    related: ["iced-matcha", "hojicha-latte"],
   },
   "hojicha-latte": {
     id: "hojicha-latte",
@@ -262,6 +341,7 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
         waterMl: 30,
         tempC: 80,
         body: "Whisk with hot water into a smooth paste.",
+        illustration: I.hojichaWhisk,
       },
       {
         title: "Add milk",
@@ -274,7 +354,34 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
       "A little honey brings out the caramel notes.",
       "To drink it straight, top the paste with 120ml of hot water instead of milk.",
     ],
+    faq: [
+      { q: "Is hojicha matcha?", a: "No. Hojicha is roasted green tea, ground to a powder. It is low in caffeine." },
+      { q: "Can I drink it without milk?", a: "Yes. Top the paste with 120ml of hot water instead of milk." },
+      { q: "Why not boiling water?", a: "Hojicha is made with water around 80°C. Let boiled water rest a few minutes first." },
+    ],
+    troubleshooting: [
+      { q: "Why is it gritty?", a: "Sift the hojicha first, and whisk a smooth paste before adding the milk." },
+      { q: "It tastes weak.", a: "Use the full 3 g of hojicha." },
+    ],
+    totalTime: "PT3M",
+    recipeYield: "1 cup",
+    gradeLevels: [6],
+    related: ["matcha-latte", "usucha"],
   },
+}
+
+export function isPrepMethodId(value: string): value is PrepMethodId {
+  return Object.hasOwn(PREP_METHODS, value)
+}
+
+export function methodPath(id: PrepMethodId): string {
+  return `/brew/${id}`
+}
+
+export function methodsForGradeLevel(level: number): PrepMethod[] {
+  return PREP_METHOD_ORDER.map((id) => PREP_METHODS[id]).filter((m) =>
+    m.gradeLevels.includes(level),
+  )
 }
 
 export type MethodSelection = { method: PrepMethod; recommended: boolean }

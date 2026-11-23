@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
-import { PREP_METHODS } from "@lib/preparation"
+import { methodPath, PREP_METHODS } from "@lib/preparation"
 import MethodSection from "./index"
 
 describe("MethodSection", () => {
@@ -26,5 +26,13 @@ describe("MethodSection", () => {
     render(<MethodSection method={m} />)
     for (const s of m.steps) expect(screen.getByText(s.body)).toBeInTheDocument()
     for (const t of m.tips) expect(screen.getByText(t)).toBeInTheDocument()
+  })
+
+  it("links to the full guide page", () => {
+    render(<MethodSection method={m} />)
+    expect(screen.getByRole("link", { name: /full guide/i })).toHaveAttribute(
+      "href",
+      `/us${methodPath(m.id)}`
+    )
   })
 })

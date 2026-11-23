@@ -49,7 +49,7 @@ describe("WaysToPrepare", () => {
   it("links to the full guide and shows the tools row", () => {
     render(<WaysToPrepare selections={selections} />)
     const link = screen.getByRole("link", { name: /full guide/i })
-    expect(link.getAttribute("href")).toMatch(/\/brew#usucha$/)
+    expect(link.getAttribute("href")).toMatch(/\/brew\/usucha$/)
     expect(screen.getByText("What you need")).toBeInTheDocument()
   })
 })

@@ -32,6 +32,8 @@ export default async function FindYourMatchaPage(props: {
         handle: p.handle,
         subtitle: p.subtitle ?? "",
         description: p.description ?? "",
+        use: meta.use,
+        kind: meta.kind,
         price: getProductPrice({ product: p }).cheapestPrice?.calculated_price,
       }
     }

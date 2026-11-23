@@ -7,6 +7,7 @@ import {
   PREP_METHOD_ORDER,
   PREP_METHODS,
 } from "@lib/preparation"
+import { PREP_TOOLS } from "@lib/preparation/tools"
 import { TROUBLESHOOTING } from "@lib/preparation/troubleshooting"
 import { canonicalUrl } from "@lib/util/seo"
 import BrewHero from "@modules/brew/components/brew-hero"
@@ -31,14 +32,6 @@ export const metadata: Metadata = {
     ],
   },
 }
-
-const TOOLS = [
-  { name: "Bamboo whisk (chasen)", purpose: "Breaks up the powder and builds a fine foam." },
-  { name: "Bamboo scoop (chashaku)", purpose: "Measures a heaped scoop of powder." },
-  { name: "Fine sieve", purpose: "Removes lumps before the water goes in." },
-  { name: "Wide bowl (chawan)", purpose: "Gives the whisk room to move." },
-  { name: "Kettle or ewer", purpose: "Pours hot water gently and with control." },
-]
 
 const METHODS = PREP_METHOD_ORDER.map((id) => PREP_METHODS[id])
 
@@ -100,8 +93,8 @@ export default function BrewPage() {
               </h2>
             </div>
             <ul className="divide-y divide-ink/20 border-y-rule border-ink">
-              {TOOLS.map(({ name, purpose }) => (
-                <li key={name} className="flex flex-col gap-1 py-3 small:flex-row small:gap-4">
+              {PREP_TOOLS.map(({ id, name, purpose }) => (
+                <li key={id} className="flex flex-col gap-1 py-3 small:flex-row small:gap-4">
                   <span className="label-eyebrow shrink-0 text-ink small:w-52">{name}</span>
                   <span className="text-sm leading-relaxed text-ink-soft">{purpose}</span>
                 </li>
@@ -114,6 +107,12 @@ export default function BrewPage() {
                 on a whisk rest, so the prongs keep their shape.
               </p>
             </div>
+            <LocalizedClientLink
+              href="/brew/tools"
+              className="self-start font-mono text-xs uppercase tracking-label text-ink underline underline-offset-4 hover:text-matcha-dark"
+            >
+              All about the tools →
+            </LocalizedClientLink>
             <PrepToolsRow />
           </div>
         </div>

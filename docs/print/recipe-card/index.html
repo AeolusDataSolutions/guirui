@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Guirui recipe card</title>
+<style>
+  @font-face { font-family: "Oswald"; font-weight: 200 700;
+    src: url("../../../apps/storefront/node_modules/@fontsource-variable/oswald/files/oswald-latin-wght-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 100 900;
+    src: url("../../../apps/storefront/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2"); }
+  @font-face { font-family: "IBM Plex Mono"; font-weight: 400;
+    src: url("../../../apps/storefront/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "IBM Plex Mono"; font-weight: 500;
+    src: url("../../../apps/storefront/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); }
+
+  :root { --paper: #F2EEE3; --ink: #111111; --ink-soft: #3A3A36; --ink-muted: #6B675E; --matcha: #5E7F2A; --rule: 1.5px; }
+  @page { size: 105mm 148mm; margin: 0 }
+  * { box-sizing: border-box; margin: 0; padding: 0 }
+  html, body { background: var(--paper); color: var(--ink); font-family: "Inter", Arial, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact }
+  .page { width: 105mm; height: 148mm; padding: 5mm; position: relative; overflow: hidden; break-after: page; page-break-after: always; display: flex; flex-direction: column }
+  .page:last-child { break-after: auto; page-break-after: auto }
+  .eyebrow { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-weight: 500; font-size: 6.5pt; text-transform: uppercase; letter-spacing: 0.12em }
+  h1, h2 { font-family: "Oswald", "Arial Narrow", sans-serif; text-transform: uppercase; font-weight: 600; line-height: 1; letter-spacing: 0.01em }
+  h1 { font-size: 26pt }
+  h2 { font-size: 17pt }
+  p { font-size: 7pt; line-height: 1.4; color: var(--ink-soft) }
+  header.top { display: flex; justify-content: space-between; align-items: baseline; border-bottom: var(--rule) solid var(--ink); padding-bottom: 2mm }
+  .wordmark { font-family: "Oswald", sans-serif; font-weight: 600; font-size: 10pt; letter-spacing: 0.18em }
+  .titleblock { padding: 3.5mm 0 3mm; display: flex; flex-direction: column; gap: 1.5mm }
+  .titleblock .sub { color: var(--matcha); }
+
+  ol.steps { list-style: none; display: flex; flex-direction: column; flex: 1; border-top: var(--rule) solid var(--ink) }
+  ol.steps li { flex: 1; display: grid; grid-template-columns: 27mm 1fr; gap: 3.5mm; align-items: center; padding: 2.2mm 0; border-bottom: var(--rule) solid var(--ink) }
+  ol.steps img { width: 27mm; height: 27mm; object-fit: cover; border: var(--rule) solid var(--ink); display: block }
+  .step-head { display: flex; align-items: baseline; gap: 2mm; margin-bottom: 1.2mm }
+  .num { font-family: "IBM Plex Mono", monospace; font-size: 6.5pt; color: var(--ink-muted) }
+  .step-title { font-size: 12pt; font-family: "Oswald", sans-serif; text-transform: uppercase; font-weight: 600; letter-spacing: 0.04em }
+  .spec { font-family: "IBM Plex Mono", monospace; font-size: 6.5pt; color: var(--ink); margin-bottom: 1.2mm; line-height: 1.35 }
+  .spec span { display: block }
+  footer.front { padding-top: 2.2mm; display: flex; justify-content: space-between }
+  footer.front .eyebrow { color: var(--ink-muted) }
+
+  .methods { list-style: none; border-top: var(--rule) solid var(--ink); margin-top: 3mm }
+  .methods li { padding: 1.9mm 0; border-bottom: var(--rule) solid var(--ink) }
+  .m-name { display: flex; align-items: baseline; gap: 2mm; margin-bottom: 0.6mm }
+  .m-name b { font-family: "Oswald", sans-serif; text-transform: uppercase; font-weight: 600; font-size: 10pt; letter-spacing: 0.04em }
+  .m-name .eyebrow { color: var(--ink-muted) }
+  .methods p { font-size: 6.6pt; line-height: 1.35 }
+  .qr { display: grid; grid-template-columns: 24mm 1fr; gap: 3.5mm; align-items: center; margin-top: 3mm; padding: 2mm; border: var(--rule) solid var(--ink) }
+  .qr img { width: 24mm; height: 24mm; display: block }
+  .qr .cap { font-family: "Oswald", sans-serif; text-transform: uppercase; font-weight: 600; font-size: 11pt; letter-spacing: 0.04em; line-height: 1.1; margin: 1.5mm 0 1.2mm }
+  .qr .url { font-family: "IBM Plex Mono", monospace; font-size: 7pt }
+  .care { margin-top: auto; padding-top: 2mm; border-top: var(--rule) solid var(--ink); display: flex; flex-direction: column; gap: 1mm }
+  .care .eyebrow { color: var(--ink-muted) }
+  .care p { color: var(--ink); font-size: 7pt }
+</style>
+</head>
+<body>
+<section class="page" id="front">
+  <header class="top"><span class="wordmark">GUIRUI</span><span class="eyebrow">In the box</span></header>
+  <div class="titleblock">
+    <h1>Your first bowl</h1>
+    <span class="eyebrow sub">Usucha, the everyday bowl</span>
+  </div>
+  <ol class="steps">
+    <li>
+      <img src="img/step-1-sift.jpg" alt="">
+      <div>
+        <div class="step-head"><span class="num">01</span><span class="step-title">Sift</span></div>
+        <div class="spec"><span>2 g · 1 heaped bamboo scoop</span></div>
+        <p>Sift into a warm bowl so the powder has no lumps.</p>
+      </div>
+    </li>
+    <li>
+      <img src="img/step-2-pour.jpg" alt="">
+      <div>
+        <div class="step-head"><span class="num">02</span><span class="step-title">Pour</span></div>
+        <div class="spec"><span>70 ml water</span><span>75°C / 167°F</span></div>
+        <p>Add hot water, never boiling. Let boiled water rest a few minutes first.</p>
+      </div>
+    </li>
+    <li>
+      <img src="img/step-3-whisk.jpg" alt="">
+      <div>
+        <div class="step-head"><span class="num">03</span><span class="step-title">Whisk</span></div>
+        <div class="spec"><span>15–20 seconds</span></div>
+        <p>Whisk quickly in a W-shape until a fine foam forms.</p>
+      </div>
+    </li>
+  </ol>
+  <footer class="front"><span class="eyebrow">guiruimatcha.com</span><span class="eyebrow">Turn over for more</span></footer>
+</section>
+
+<section class="page" id="back">
+  <header class="top"><span class="wordmark">GUIRUI</span><span class="eyebrow">Overleaf</span></header>
+  <div class="titleblock"><h2>More ways to prepare</h2></div>
+  <ul class="methods" style="margin-top:0">
+    <li><div class="m-name"><b>Usucha</b><span class="eyebrow">thin tea</span></div><p>The everyday bowl: bright, smooth and topped with a fine foam.</p></li>
+    <li><div class="m-name"><b>Koicha</b><span class="eyebrow">thick tea</span></div><p>Twice the matcha, half the water: slow, glossy and concentrated.</p></li>
+    <li><div class="m-name"><b>Iced matcha</b><span class="eyebrow">whisked, over ice</span></div><p>Whisk a bowl of usucha, then pour it over ice for a crisp, refreshing glass.</p></li>
+    <li><div class="m-name"><b>Matcha latte</b><span class="eyebrow">hot or iced</span></div><p>A smooth matcha shot topped with milk: creamy, gentle and easy to love.</p></li>
+    <li><div class="m-name"><b>Hojicha latte</b><span class="eyebrow">evening, low caffeine</span></div><p>Roasted hojicha with steamed milk: warm, toasty and low in caffeine.</p></li>
+  </ul>
+  <div class="qr">
+    <img src="qr-brew.svg" alt="QR code linking to the Guirui brew guides">
+    <div>
+      <div class="cap">Full guides with pictures</div>
+      <div class="url">guiruimatcha.com/brew</div>
+    </div>
+  </div>
+  <div class="care">
+    <span class="eyebrow">Whisk care</span>
+    <p>Rinse the whisk in warm water only, no soap. Dry it upright.</p>
+  </div>
+</section>
+</body>
+</html>

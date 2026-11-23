@@ -10,15 +10,30 @@ const pad = (n: number) => String(n).padStart(2, "0")
 export default function PrepSteps({
   steps,
   variant = "compact",
+  idPrefix,
 }: {
   steps: PrepStep[]
   variant?: Variant
+  /** When set, each step gets id `${idPrefix}${n}` so it can be linked to. */
+  idPrefix?: string
 }) {
+  const anchor = (i: number) =>
+    idPrefix ? { id: `${idPrefix}${i + 1}` } : {}
+  const anchorClass = idPrefix ? " scroll-mt-24 small:scroll-mt-32" : ""
+
   if (variant === "illustrated") {
     return (
-      <ol className="grid grid-cols-1 gap-8 small:grid-cols-3">
+      <ol
+        className={`grid grid-cols-1 gap-8 ${
+          steps.length === 4 ? "small:grid-cols-4" : "small:grid-cols-3"
+        }`}
+      >
         {steps.map((step, i) => (
-          <li key={step.title} className="flex flex-col gap-3">
+          <li
+            key={step.title}
+            {...anchor(i)}
+            className={`flex flex-col gap-3${anchorClass}`}
+          >
             {step.illustration && (
               <div className="relative aspect-square w-full overflow-hidden border-rule border-ink">
                 <Image
@@ -49,7 +64,8 @@ export default function PrepSteps({
       {steps.map((step, i) => (
         <li
           key={step.title}
-          className="grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-x-3 py-4"
+          {...anchor(i)}
+          className={`grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-x-3 py-4${anchorClass}`}
         >
           <span className="font-mono text-xs text-ink-muted tabular-nums">
             {pad(i + 1)}

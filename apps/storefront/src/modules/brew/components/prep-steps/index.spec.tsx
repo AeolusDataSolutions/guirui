@@ -47,4 +47,24 @@ describe("PrepSteps", () => {
     expect(screen.queryByRole("img")).toBeNull()
     expect(screen.getByText("Plain")).toBeInTheDocument()
   })
+
+  it("adds opt-in ids and scroll margin with idPrefix", () => {
+    const { container } = render(
+      <PrepSteps steps={steps} variant="illustrated" idPrefix="step-" />
+    )
+    const items = container.querySelector("ol")!.children
+    expect(items[0]).toHaveAttribute("id", "step-1")
+    expect(items[1]).toHaveAttribute("id", "step-2")
+    expect(items[0].className).toContain("scroll-mt-24")
+  })
+
+  it("adds ids to the compact variant too", () => {
+    const { container } = render(<PrepSteps steps={steps} idPrefix="s-" />)
+    expect(container.querySelector("li")).toHaveAttribute("id", "s-1")
+  })
+
+  it("renders no ids without idPrefix", () => {
+    const { container } = render(<PrepSteps steps={steps} variant="illustrated" />)
+    expect(container.querySelector("li[id]")).toBeNull()
+  })
 })

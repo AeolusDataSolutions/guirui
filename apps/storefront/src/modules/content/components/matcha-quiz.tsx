@@ -1,6 +1,7 @@
 "use client"
 
 import { track } from "@lib/klaviyo"
+import { methodPath, selectMethods } from "@lib/preparation"
 import { gradeCode } from "@lib/util/grade"
 import {
   QUIZ_QUESTIONS,
@@ -20,6 +21,8 @@ export type QuizGrade = {
   subtitle: string
   description: string
   price?: string
+  use?: string[]
+  kind?: string
 }
 
 export default function MatchaQuiz({ grades }: { grades: QuizGrade[] }) {
@@ -28,6 +31,9 @@ export default function MatchaQuiz({ grades }: { grades: QuizGrade[] }) {
   const done = step === -1
   const level = done ? recommendGrade(answers as QuizAnswers) : null
   const result = grades.find((g) => g.level === level)
+  const guide = result
+    ? selectMethods({ kind: result.kind, use: result.use })[0]?.method
+    : undefined
 
   useEffect(() => {
     if (done && result) {
@@ -60,6 +66,17 @@ export default function MatchaQuiz({ grades }: { grades: QuizGrade[] }) {
               Or taste all six first
             </LocalizedClientLink>
           </div>
+          {guide && (
+            <p className="text-sm text-ink-soft">
+              How to prepare it:{" "}
+              <LocalizedClientLink
+                href={methodPath(guide.id)}
+                className="font-mono text-xs uppercase tracking-label text-ink underline underline-offset-4 hover:text-matcha-dark"
+              >
+                {guide.name} guide →
+              </LocalizedClientLink>
+            </p>
+          )}
           <div className="border-t-rule border-ink pt-5 flex flex-col gap-3">
             <Eyebrow>Get brewing notes for {result.name}</Eyebrow>
             <NewsletterForm

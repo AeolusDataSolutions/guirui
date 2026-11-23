@@ -252,6 +252,21 @@ clearly; keep that in mind if the farm wants the landmark more recognisable.
 5. Optional: short silent looping videos of each step for the "Play" slot
    Ippodo uses.
 
+**Status (2026-11-23).** Phase 1 is in PR #29. Phases 2 and 3 are built on
+`claude/matcha-prep-phase-2-3`, except phase 3 item 5 (step videos), which stays
+optional and is not started. Notes on what shipped:
+- The arrived email is a Klaviyo flow, so phase 3 item 2 adds a per-grade
+  `BrewGuideURL` to the Shipped Order and Delivered Order events
+  (`apps/backend/src/utils/brew-guide.ts`). The flow copy in Klaviyo still has
+  to switch to `{{ event.BrewGuideURL }}` (see post-purchase-lifecycle.md).
+- The printed card is in `docs/print/recipe-card/` (A6 PDF, regenerate with
+  `render.sh`).
+- New art: `step-koicha-knead`, `step-iced-pour`, `step-latte-milk`,
+  `step-hojicha-whisk`, `tools-care` and `journal-diancha` (briefs in
+  `brew-illustrations/`).
+- The Song-dynasty article mentions Jian ware bowls, which are not yet in
+  brand-claims.md "Facts we can state". Sign-off item 5 below applies.
+
 ## 8. Decisions needed
 
 1. **Iced-matcha recipe numbers.** These would be new claims, so the farm needs

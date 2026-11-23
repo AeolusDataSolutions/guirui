@@ -1,13 +1,14 @@
-import { type PrepMethod } from "@lib/preparation"
+import { methodPath, type PrepMethod } from "@lib/preparation"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Image from "next/image"
 
 import { TEMPERATURE_LABELS } from "./labels"
 
-/** Ruled card linking to a method's full section on the hub. */
+/** Ruled card linking to a method's guide page. */
 export default function MethodCard({ method }: { method: PrepMethod }) {
   return (
-    <a
-      href={`#${method.id}`}
+    <LocalizedClientLink
+      href={methodPath(method.id)}
       className="group flex h-full flex-col border-rule border-ink"
     >
       <div className="relative aspect-[4/5] w-full border-b-rule border-ink">
@@ -32,6 +33,6 @@ export default function MethodCard({ method }: { method: PrepMethod }) {
           Best with: {method.bestWith}
         </p>
       </div>
-    </a>
+    </LocalizedClientLink>
   )
 }

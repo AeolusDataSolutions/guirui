@@ -2,6 +2,7 @@ import { createHash } from "crypto"
 import { MathBN } from "@medusajs/framework/utils"
 import type { KlaviyoEventPayload, KlaviyoProfile } from "./klaviyo"
 import { flightItems } from "./flight-credit"
+import { brewGuidePath, brewMethodFor } from "./brew-guide"
 import { estimateDelivery } from "./delivery-estimate"
 import { trackingUrl } from "./tracking"
 import {
@@ -42,6 +43,7 @@ export type LineItem = {
   variant_title?: string | null
   product_handle?: string | null
   thumbnail?: string | null
+  product?: { metadata?: Record<string, unknown> | null } | null
   quantity: number | string
   unit_price: number | string | null
 }
@@ -121,6 +123,7 @@ export type StorefrontItem = {
   ImageURL?: string
   ProductURL?: string
   ReviewURL?: string
+  BrewGuideURL?: string
 }
 
 export const RESET_TOKEN_TTL_MINUTES = 15
@@ -428,8 +431,15 @@ function storefrontItems(order: OrderInput, lines: LineItem[]): StorefrontItem[]
       ImageURL: item.ImageURL as string | undefined,
       ProductURL: item.ProductURL as string | undefined,
       ReviewURL: reviewLink,
+      BrewGuideURL: pageUrl(brewGuidePath(line.product?.metadata), countryCode, "BrewGuideURL"),
     }) as StorefrontItem
   })
+}
+
+/** The first item whose product maps to a brewing method, else the /brew hub. */
+function orderBrewGuideUrl(order: OrderInput, lines: LineItem[]): string | undefined {
+  const match = lines.find((line) => brewMethodFor(line.product?.metadata) !== null)
+  return pageUrl(brewGuidePath(match?.product?.metadata), countryOf(order), "BrewGuideURL")
 }
 
 function productFlags(lines: LineItem[]): Record<string, unknown> {
@@ -470,6 +480,7 @@ export function buildShippedOrder(
       EstimatedDeliveryFrom: isoDay(window.from),
       EstimatedDeliveryTo: isoDay(window.to),
       Items: storefrontItems(order, lines),
+      BrewGuideURL: orderBrewGuideUrl(order, lines),
       ...flags,
       ReviewDelayDays: flags.IsFlight ? FLIGHT_REVIEW_DELAY_DAYS : DEFAULT_REVIEW_DELAY_DAYS,
     }),
@@ -492,6 +503,7 @@ export function buildDeliveredOrder(
       FulfillmentId: fulfillment.id,
       DeliveredAt: deliveredAt.toISOString(),
       Items: storefrontItems(order, lines),
+      BrewGuideURL: orderBrewGuideUrl(order, lines),
       ...productFlags(lines),
     }),
     uniqueId: `delivered-${fulfillment.id}`,
@@ -711,6 +723,7 @@ export const orderQueryFields = [
   "discount_total",
   "canceled_at",
   "items.*",
+  "items.product.metadata",
   "shipping_address.*",
   "billing_address.*",
   "fulfillments.*",

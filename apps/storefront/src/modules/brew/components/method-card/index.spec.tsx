@@ -7,9 +7,9 @@ import MethodCard from "./index"
 describe("MethodCard", () => {
   const m = PREP_METHODS["iced-matcha"]
 
-  it("links to the method anchor", () => {
+  it("links to the method guide page", () => {
     render(<MethodCard method={m} />)
-    expect(screen.getByRole("link")).toHaveAttribute("href", "#iced-matcha")
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/us/brew/iced-matcha")
   })
 
   it("shows eyebrow, name, gloss, summary and best with", () => {

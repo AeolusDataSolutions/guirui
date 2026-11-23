@@ -11,6 +11,9 @@ import {
   cToF,
   formatRange,
   formatTemp,
+  isPrepMethodId,
+  methodPath,
+  methodsForGradeLevel,
   selectMethods,
 } from "../methods.ts"
 
@@ -212,5 +215,100 @@ describe("formatting helpers", () => {
 
   it("formatTemp", () => {
     assert.equal(formatTemp(75), "75°C / 167°F")
+  })
+})
+
+describe("phase 2 method data", () => {
+  const all = PREP_METHOD_ORDER.map((id) => PREP_METHODS[id])
+
+  it("every method has 2-3 faq entries and at least 2 troubleshooting entries", () => {
+    for (const m of all) {
+      assert.ok(m.faq.length >= 2 && m.faq.length <= 3, `${m.id} faq`)
+      assert.ok(m.troubleshooting.length >= 2, `${m.id} troubleshooting`)
+      for (const { q, a } of [...m.faq, ...m.troubleshooting]) {
+        assert.ok(q.trim().length > 0 && a.trim().length > 0)
+      }
+    }
+  })
+
+  it("has ISO totalTime and a recipeYield", () => {
+    for (const m of all) {
+      assert.match(m.totalTime, /^PT\d+M$/)
+      assert.ok(m.recipeYield.length > 0)
+    }
+    assert.equal(PREP_METHODS.usucha.totalTime, "PT2M")
+    assert.equal(PREP_METHODS.koicha.recipeYield, "1 bowl")
+    assert.equal(PREP_METHODS["iced-matcha"].recipeYield, "1 glass")
+    assert.equal(PREP_METHODS["matcha-latte"].recipeYield, "1 cup")
+  })
+
+  it("related has two distinct existing ids excluding itself", () => {
+    for (const m of all) {
+      assert.equal(m.related.length, 2)
+      assert.notEqual(m.related[0], m.related[1])
+      for (const id of m.related) {
+        assert.ok(id in PREP_METHODS)
+        assert.notEqual(id, m.id)
+      }
+    }
+    assert.deepEqual(PREP_METHODS.usucha.related, ["koicha", "iced-matcha"])
+    assert.deepEqual(PREP_METHODS["hojicha-latte"].related, ["matcha-latte", "usucha"])
+  })
+
+  it("gradeLevels agree with bestWith", () => {
+    for (const m of all) {
+      assert.ok(m.gradeLevels.length > 0)
+      for (const level of m.gradeLevels) {
+        assert.ok(m.bestWith.includes(`0${level}`), `${m.id} ${level}`)
+      }
+      const codes = m.bestWith.match(/0\d/g) ?? []
+      assert.equal(codes.length, m.gradeLevels.length)
+    }
+  })
+
+  it("wires the new step illustrations", () => {
+    const step = (id: keyof typeof PREP_METHODS, title: string) =>
+      PREP_METHODS[id].steps.find((s) => s.title === title)!
+    assert.equal(step("koicha", "Knead").illustration, PREP_ILLUSTRATIONS.koichaKnead)
+    assert.equal(step("iced-matcha", "Pour over ice").illustration, PREP_ILLUSTRATIONS.icedPour)
+    assert.equal(step("matcha-latte", "Add milk").illustration, PREP_ILLUSTRATIONS.latteMilk)
+    assert.equal(step("hojicha-latte", "Make a paste").illustration, PREP_ILLUSTRATIONS.hojichaWhisk)
+    assert.equal(step("hojicha-latte", "Sift").illustration, undefined)
+  })
+
+  it("all illustrations are webp under /images/brew/ with alt text", () => {
+    for (const { src, alt } of Object.values(PREP_ILLUSTRATIONS)) {
+      assert.ok(src.startsWith("/images/brew/") && src.endsWith(".webp"), src)
+      assert.ok(alt.trim().length > 0)
+    }
+    for (const key of ["koichaKnead", "icedPour", "latteMilk", "hojichaWhisk", "toolsCare", "diancha"]) {
+      assert.ok(key in PREP_ILLUSTRATIONS, key)
+    }
+  })
+
+  it("isPrepMethodId and methodPath", () => {
+    assert.equal(isPrepMethodId("koicha"), true)
+    assert.equal(isPrepMethodId("hojicha-latte"), true)
+    assert.equal(isPrepMethodId("tools"), false)
+    assert.equal(isPrepMethodId(""), false)
+    assert.equal(isPrepMethodId("constructor"), false)
+    assert.equal(methodPath("iced-matcha"), "/brew/iced-matcha")
+  })
+
+  it("methodsForGradeLevel", () => {
+    const ids = (n: number) => methodsForGradeLevel(n).map((m) => m.id)
+    assert.deepEqual(ids(5), ["koicha"])
+    assert.deepEqual(ids(6), ["hojicha-latte"])
+    assert.deepEqual(ids(2), ["iced-matcha", "matcha-latte"])
+    assert.deepEqual(ids(99), [])
+  })
+
+  it("copy guard: no banned words in faq or troubleshooting", () => {
+    const banned = /organic|detox|health|antioxidant|energy|\bmg\b/i
+    for (const m of all) {
+      for (const { q, a } of [...m.faq, ...m.troubleshooting]) {
+        assert.doesNotMatch(`${q} ${a}`, banned, `${m.id}: ${q}`)
+      }
+    }
   })
 })
