@@ -117,7 +117,8 @@ const nextConfig = {
           },
           {
             key: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=(), payment=(self)",
+            value:
+              'camera=(), microphone=(), geolocation=(), payment=(self "https://js.stripe.com")',
           },
           {
             key: "Content-Security-Policy",
