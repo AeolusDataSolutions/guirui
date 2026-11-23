@@ -1,0 +1,288 @@
+# Traefik v3 file-provider configuration for guiruimatcha.com hostnames only.
+#
+# This file is installed atomically by apply-guirui-security.sh into
+# /data/coolify/proxy/dynamic/guirui-security.yaml on the Coolify host.
+# It does not modify other dynamic files or any Docker service.
+#
+# Rollback: remove this file (or run apply-guirui-security.sh --rollback).
+# The existing Docker routers (dtc-storefront, dtc-backend, dtc-staging-*)
+# remain registered and take over again immediately.
+#
+# Scope: only the six guirui hostnames below are matched. The existing
+# coolify-deploy router (Host(backend.guiruimatcha.com) &&
+# PathPrefix(/api/v1/deploy), priority 2000) remains the highest-priority
+# match for the deploy endpoint.
+
+http:
+  middlewares:
+    # Cloudflare edge ranges plus Tailscale and localhost. Direct-origin
+    # requests from any other source receive 403 from Traefik.
+    guirui-cloudflare-ipallow:
+      ipAllowList:
+        sourceRange:
+          # Cloudflare IPv4 (https://www.cloudflare.com/ips-v4)
+          - "173.245.48.0/20"
+          - "103.21.244.0/22"
+          - "103.22.200.0/22"
+          - "103.31.4.0/22"
+          - "141.101.64.0/18"
+          - "108.162.192.0/18"
+          - "190.93.240.0/20"
+          - "188.114.96.0/20"
+          - "197.234.240.0/22"
+          - "198.41.128.0/17"
+          - "162.158.0.0/15"
+          - "104.16.0.0/13"
+          - "104.24.0.0/14"
+          - "172.64.0.0/13"
+          - "131.0.72.0/22"
+          # Cloudflare IPv6 (https://www.cloudflare.com/ips-v6)
+          - "2400:cb00::/32"
+          - "2606:4700::/32"
+          - "2803:f800::/32"
+          - "2405:b500::/32"
+          - "2405:8100::/32"
+          - "2a06:98c0::/29"
+          - "2c0f:f248::/32"
+          # Tailscale IPv4 and IPv6 (admin fallback, not public)
+          - "100.64.0.0/10"
+          - "fd7a:115c:a1e0::/48"
+          # Localhost (on-host checks only)
+          - "127.0.0.1/32"
+          - "::1/128"
+
+    guirui-common-headers:
+      headers:
+        stsSeconds: 31536000
+        stsIncludeSubdomains: true
+        stsPreload: false
+        contentTypeNosniff: true
+        frameDeny: true
+        referrerPolicy: strict-origin-when-cross-origin
+        customResponseHeaders:
+          Permissions-Policy: 'camera=(), microphone=(), geolocation=(), payment=(self "https://js.stripe.com")'
+          # Medusa serves the /app admin HTML before the API middleware, so
+          # Express adds X-Powered-By there. An empty value removes the header
+          # at the edge for every guirui router using this middleware.
+          X-Powered-By: ""
+
+    # Must stay byte-identical to the admin CSP in
+    # apps/backend/src/api/middlewares.ts (Task 2).
+    guirui-admin-csp:
+      headers:
+        customResponseHeaders:
+          Content-Security-Policy: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+
+    guirui-auth-ratelimit:
+      rateLimit:
+        average: 20
+        burst: 40
+        period: 1m
+        sourceCriterion:
+          requestHeader:
+            name: CF-Connecting-IP
+
+    guirui-admin-ratelimit:
+      rateLimit:
+        average: 5
+        burst: 10
+        period: 1m
+        sourceCriterion:
+          requestHeader:
+            name: CF-Connecting-IP
+
+    guirui-admin-auth:
+      basicAuth:
+        usersFile: /traefik/dynamic/guirui-admin-users
+
+    guirui-https-redirect:
+      redirectScheme:
+        scheme: https
+        permanent: true
+
+  routers:
+    # Storefront: production apex, www, and store. Priority 1000 beats the
+    # Docker router of the same host set.
+    guirui-storefront-https:
+      entryPoints:
+        - https
+      rule: 'Host(`guiruimatcha.com`) || Host(`www.guiruimatcha.com`) || Host(`store.guiruimatcha.com`)'
+      service: dtc-storefront@docker
+      middlewares:
+        - guirui-cloudflare-ipallow
+        - guirui-common-headers
+      priority: 1000
+      tls:
+        certResolver: letsencrypt
+
+    # Production backend API: Cloudflare-only, headers, no basic auth.
+    guirui-backend-api-https:
+      entryPoints:
+        - https
+      rule: 'Host(`backend.guiruimatcha.com`)'
+      service: dtc-backend@docker
+      middlewares:
+        - guirui-cloudflare-ipallow
+        - guirui-common-headers
+      priority: 900
+      tls:
+        certResolver: letsencrypt
+
+    # Stripe/Faire webhooks call backend.guiruimatcha.com/hooks directly,
+    # not through Cloudflare. This router MUST NOT use the IP allowlist or
+    # basic auth; provider signatures authenticate these requests.
+    # Priority 1400 wins over the API router (900) and stays below the
+    # deploy router (2000). Do not add guirui-admin-auth here.
+    guirui-backend-webhooks:
+      entryPoints:
+        - https
+      rule: 'Host(`backend.guiruimatcha.com`) && PathPrefix(`/hooks`)'
+      service: dtc-backend@docker
+      middlewares:
+        - guirui-common-headers
+      priority: 1400
+      tls:
+        certResolver: letsencrypt
+
+    # Medusa admin dashboard. Basic auth plus admin CSP.
+    guirui-backend-admin:
+      entryPoints:
+        - https
+      rule: 'Host(`backend.guiruimatcha.com`) && (PathPrefix(`/app`) || PathPrefix(`/admin`))'
+      service: dtc-backend@docker
+      middlewares:
+        - guirui-cloudflare-ipallow
+        - guirui-common-headers
+        - guirui-admin-auth
+        - guirui-admin-csp
+      priority: 1100
+      tls:
+        certResolver: letsencrypt
+
+    # Admin login endpoints: basic auth plus the stricter rate limit.
+    # Priority 1300 wins over /app and /admin so /admin/auth is covered.
+    guirui-backend-admin-auth:
+      entryPoints:
+        - https
+      rule: 'Host(`backend.guiruimatcha.com`) && (PathPrefix(`/auth/user`) || PathPrefix(`/admin/auth`))'
+      service: dtc-backend@docker
+      middlewares:
+        - guirui-cloudflare-ipallow
+        - guirui-common-headers
+        - guirui-admin-auth
+        - guirui-admin-ratelimit
+      priority: 1300
+      tls:
+        certResolver: letsencrypt
+
+    # Customer auth: rate limited, no basic auth.
+    guirui-backend-customer-auth:
+      entryPoints:
+        - https
+      rule: 'Host(`backend.guiruimatcha.com`) && PathPrefix(`/auth/customer`)'
+      service: dtc-backend@docker
+      middlewares:
+        - guirui-cloudflare-ipallow
+        - guirui-common-headers
+        - guirui-auth-ratelimit
+      priority: 1300
+      tls:
+        certResolver: letsencrypt
+
+    # Staging storefront: basic auth keeps previews private.
+    guirui-staging-storefront:
+      entryPoints:
+        - https
+      rule: 'Host(`staging.guiruimatcha.com`)'
+      service: dtc-staging-storefront@docker
+      middlewares:
+        - guirui-cloudflare-ipallow
+        - guirui-common-headers
+        - guirui-admin-auth
+      priority: 1000
+      tls:
+        certResolver: letsencrypt
+
+    # Staging API: Cloudflare-only, headers, no basic auth.
+    guirui-staging-api:
+      entryPoints:
+        - https
+      rule: 'Host(`staging-api.guiruimatcha.com`)'
+      service: dtc-staging-backend@docker
+      middlewares:
+        - guirui-cloudflare-ipallow
+        - guirui-common-headers
+      priority: 900
+      tls:
+        certResolver: letsencrypt
+
+    # Stripe test webhooks call staging-api directly. Same exception as
+    # production: headers only, never IP allowlist or basic auth.
+    guirui-staging-api-webhooks:
+      entryPoints:
+        - https
+      rule: 'Host(`staging-api.guiruimatcha.com`) && PathPrefix(`/hooks`)'
+      service: dtc-staging-backend@docker
+      middlewares:
+        - guirui-common-headers
+      priority: 1400
+      tls:
+        certResolver: letsencrypt
+
+    guirui-staging-api-admin:
+      entryPoints:
+        - https
+      rule: 'Host(`staging-api.guiruimatcha.com`) && (PathPrefix(`/app`) || PathPrefix(`/admin`))'
+      service: dtc-staging-backend@docker
+      middlewares:
+        - guirui-cloudflare-ipallow
+        - guirui-common-headers
+        - guirui-admin-auth
+        - guirui-admin-csp
+      priority: 1100
+      tls:
+        certResolver: letsencrypt
+
+    guirui-staging-api-admin-auth:
+      entryPoints:
+        - https
+      rule: 'Host(`staging-api.guiruimatcha.com`) && (PathPrefix(`/auth/user`) || PathPrefix(`/admin/auth`))'
+      service: dtc-staging-backend@docker
+      middlewares:
+        - guirui-cloudflare-ipallow
+        - guirui-common-headers
+        - guirui-admin-auth
+        - guirui-admin-ratelimit
+      priority: 1300
+      tls:
+        certResolver: letsencrypt
+
+    guirui-staging-api-customer-auth:
+      entryPoints:
+        - https
+      rule: 'Host(`staging-api.guiruimatcha.com`) && PathPrefix(`/auth/customer`)'
+      service: dtc-staging-backend@docker
+      middlewares:
+        - guirui-cloudflare-ipallow
+        - guirui-common-headers
+        - guirui-auth-ratelimit
+      priority: 1300
+      tls:
+        certResolver: letsencrypt
+
+    # Plain HTTP for all six guirui hosts: permanent redirect to HTTPS.
+    # The noop service is never reached because the redirect middleware
+    # terminates the request first.
+    guirui-http-redirect:
+      entryPoints:
+        - http
+      rule: 'Host(`guiruimatcha.com`) || Host(`www.guiruimatcha.com`) || Host(`store.guiruimatcha.com`) || Host(`backend.guiruimatcha.com`) || Host(`staging.guiruimatcha.com`) || Host(`staging-api.guiruimatcha.com`)'
+      service: guirui-noop
+      middlewares:
+        - guirui-https-redirect
+      priority: 1000
+
+  services:
+    guirui-noop:
+      loadBalancer:
+        servers: []
