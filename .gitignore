@@ -63,3 +63,12 @@ backups/
 ehthumbs.db
 Thumbs.db
 **/.DS_Store
+
+# Security remediation generated files (never commit)
+# Cloudflare settings backups, basic-auth users, and local credentials.
+infra/cloudflare/backups/
+infra/traefik/guirui-admin-users
+guirui-admin-users
+.guirui-security-credentials
+*.credentials
+*.local
