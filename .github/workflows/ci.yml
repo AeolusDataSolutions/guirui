@@ -240,6 +240,8 @@ jobs:
           BACKEND_URL: ${{ vars.STAGING_BACKEND_URL || 'https://staging-api.guiruimatcha.com' }}
           STOREFRONT_URL: ${{ vars.STAGING_STOREFRONT_URL || 'https://staging.guiruimatcha.com' }}
           PUBLISHABLE_KEY: ${{ vars.STAGING_PUBLISHABLE_KEY }}
+          BASIC_AUTH_USER: ${{ secrets.STAGING_BASIC_AUTH_USER }}
+          BASIC_AUTH_PASSWORD: ${{ secrets.STAGING_BASIC_AUTH_PASSWORD }}
           SMOKE_MODE: full
         run: node scripts/smoke-test.mjs
 

@@ -5,6 +5,11 @@ import {
   validateAndTransformBody,
   validateAndTransformQuery,
 } from '@medusajs/framework/http'
+import type {
+  MedusaNextFunction,
+  MedusaRequest,
+  MedusaResponse,
+} from '@medusajs/framework/http'
 import { StoreCafeInquiry } from './store/cafe-inquiry/validators'
 import { StoreNewsletterSignup } from './store/newsletter/validators'
 import { StoreCreateReview } from './store/reviews/validators'
@@ -15,10 +20,199 @@ import { StoreOrderLinkReturn } from './store/order-links/[token]/returns/valida
 import { AdminListOrderHelpQuery } from './admin/order-help/validators'
 import { guardStaffOnlyReturnFields } from '../utils/return-guard'
 
+const ADMIN_CSP =
+  "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+
+const SECURITY_TXT = [
+  'Contact: mailto:hello@guiruimatcha.com',
+  'Expires: 2027-11-23T00:00:00.000Z',
+  'Preferred-Languages: en',
+  'Canonical: https://guiruimatcha.com/.well-known/security.txt',
+  '',
+].join('\n')
+
+const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000
+const RATE_LIMIT_MAX_BUCKETS = 10_000
+const AUTH_RATE_LIMIT_MAX = 20
+const SENSITIVE_AUTH_RATE_LIMIT_MAX = 5
+
+type AuthRateLimitTier = 'auth' | 'sensitive-auth'
+
+type RateLimitBucket = {
+  count: number
+  resetAt: number
+}
+
+const rateLimitBuckets = new Map<string, RateLimitBucket>()
+
+// The API loader mounts global middleware on "/*", which makes Express strip
+// the matched prefix from req.path (leaving it as "/"). originalUrl keeps the
+// full request path, so prefix checks below behave as intended.
+const getRequestPath = (req: MedusaRequest): string => {
+  const url = req.originalUrl || req.url || '/'
+  const queryIndex = url.indexOf('?')
+
+  return queryIndex === -1 ? url : url.slice(0, queryIndex)
+}
+
+const getAuthRateLimitTier = (pathname: string): AuthRateLimitTier | null => {
+  // Express matches routes case-insensitively by default, so normalize before
+  // comparing prefixes to avoid bypassing the limiter with e.g. /AUTH/user/login.
+  const normalized = pathname.toLowerCase()
+
+  if (normalized === '/auth/user' || normalized.startsWith('/auth/user/')) {
+    return 'sensitive-auth'
+  }
+
+  if (normalized === '/admin/auth' || normalized.startsWith('/admin/auth/')) {
+    return 'sensitive-auth'
+  }
+
+  if (normalized === '/auth' || normalized.startsWith('/auth/')) {
+    return 'auth'
+  }
+
+  return null
+}
+
+const getRateLimitMax = (tier: AuthRateLimitTier): number => {
+  return tier === 'sensitive-auth' ? SENSITIVE_AUTH_RATE_LIMIT_MAX : AUTH_RATE_LIMIT_MAX
+}
+
+const getClientKey = (req: MedusaRequest): string => {
+  const header = req.headers['cf-connecting-ip']
+  const headerValue = Array.isArray(header) ? header[0] : header
+  const cloudflareIp = headerValue?.split(',')[0]?.trim()
+
+  if (cloudflareIp) {
+    return cloudflareIp
+  }
+
+  return req.ip || 'unknown'
+}
+
+// Keeps the fixed-window bucket map bounded: first drop expired windows, then
+// evict the oldest entries if the map is still at the cap.
+const pruneRateLimitBuckets = (now: number): void => {
+  if (rateLimitBuckets.size < RATE_LIMIT_MAX_BUCKETS) {
+    return
+  }
+
+  for (const [key, bucket] of rateLimitBuckets.entries()) {
+    if (bucket.resetAt <= now) {
+      rateLimitBuckets.delete(key)
+    }
+  }
+
+  if (rateLimitBuckets.size < RATE_LIMIT_MAX_BUCKETS) {
+    return
+  }
+
+  for (const key of rateLimitBuckets.keys()) {
+    if (rateLimitBuckets.size < RATE_LIMIT_MAX_BUCKETS) {
+      break
+    }
+
+    rateLimitBuckets.delete(key)
+  }
+}
+
+const securityHeadersMiddleware = (
+  req: MedusaRequest,
+  res: MedusaResponse,
+  next: MedusaNextFunction
+) => {
+  res.removeHeader('X-Powered-By')
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('X-Frame-Options', 'DENY')
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+  res.setHeader(
+    'Permissions-Policy',
+    'camera=(), microphone=(), geolocation=(), payment=(self)'
+  )
+
+  const pathname = getRequestPath(req).toLowerCase()
+
+  if (pathname.startsWith('/app') || pathname.startsWith('/admin')) {
+    res.setHeader('Content-Security-Policy', ADMIN_CSP)
+  }
+
+  next()
+}
+
+const authRateLimitMiddleware = (
+  req: MedusaRequest,
+  res: MedusaResponse,
+  next: MedusaNextFunction
+) => {
+  if (req.method === 'OPTIONS') {
+    return next()
+  }
+
+  const tier = getAuthRateLimitTier(getRequestPath(req))
+
+  if (!tier) {
+    return next()
+  }
+
+  const now = Date.now()
+  pruneRateLimitBuckets(now)
+
+  const key = `${tier}:${getClientKey(req)}`
+  const stored = rateLimitBuckets.get(key)
+  const bucket =
+    !stored || stored.resetAt <= now
+      ? { count: 0, resetAt: now + RATE_LIMIT_WINDOW_MS }
+      : stored
+
+  bucket.count += 1
+  rateLimitBuckets.set(key, bucket)
+
+  if (bucket.count > getRateLimitMax(tier)) {
+    const retryAfter = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000))
+
+    res.setHeader('Retry-After', String(retryAfter))
+    res.status(429).json({
+      type: 'rate_limit',
+      message: 'Too many authentication attempts. Try again later.',
+    })
+
+    return
+  }
+
+  return next()
+}
+
+const securityTxtMiddleware = (
+  req: MedusaRequest,
+  res: MedusaResponse,
+  next: MedusaNextFunction
+) => {
+  // Express serves HEAD requests through GET handlers, so check explicitly to
+  // keep this endpoint GET-only and let other methods fall through.
+  if (req.method !== 'GET') {
+    return next()
+  }
+
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+  res.setHeader('Cache-Control', 'public, max-age=3600')
+  res.send(SECURITY_TXT)
+}
+
 // The product index declares filterable `status` and `sales_channel_ids`, so
 // the route narrows it to published products in the key's sales channels.
 export default defineMiddlewares({
   routes: [
+    {
+      matcher: '/*',
+      middlewares: [securityHeadersMiddleware, authRateLimitMiddleware],
+    },
+    {
+      method: ['GET'],
+      matcher: '/.well-known/security.txt',
+      middlewares: [securityTxtMiddleware],
+    },
     {
       method: ['POST'],
       matcher: '/store/search',
