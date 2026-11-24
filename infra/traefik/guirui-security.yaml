@@ -79,8 +79,7 @@ http:
         burst: 40
         period: 1m
         sourceCriterion:
-          requestHeader:
-            name: CF-Connecting-IP
+          requestHeaderName: CF-Connecting-IP
 
     guirui-admin-ratelimit:
       rateLimit:
@@ -88,8 +87,7 @@ http:
         burst: 10
         period: 1m
         sourceCriterion:
-          requestHeader:
-            name: CF-Connecting-IP
+          requestHeaderName: CF-Connecting-IP
 
     guirui-admin-auth:
       basicAuth:
