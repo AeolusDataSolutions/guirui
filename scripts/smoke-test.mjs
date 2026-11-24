@@ -6,6 +6,8 @@
  *   BACKEND_URL      Medusa URL, e.g. https://staging-api.guiruimatcha.com
  *   PUBLISHABLE_KEY  Store publishable API key
  *   STOREFRONT_URL   Optional storefront URL; its pages are checked when set
+ *   BASIC_AUTH_USER  Optional HTTP Basic username for private storefronts
+ *   BASIC_AUTH_PASSWORD  Optional HTTP Basic password for private storefronts
  *   SMOKE_MODE       "full" (default) also builds a cart and checks the
  *                    catalog, promotion and free shipping. "readonly" only
  *                    reads, for production.
@@ -19,6 +21,12 @@ const PUBLISHABLE_KEY = process.env.PUBLISHABLE_KEY || ""
 const MODE = process.env.SMOKE_MODE || "full"
 const WAIT_SECONDS = Number(process.env.WAIT_SECONDS || 180)
 const STOREFRONT_RETRY_MS = Number(process.env.STOREFRONT_RETRY_MS || 5000)
+const BASIC_AUTH_USER = process.env.BASIC_AUTH_USER || ""
+const BASIC_AUTH_PASSWORD = process.env.BASIC_AUTH_PASSWORD || ""
+const BASIC_AUTH_HEADER =
+  BASIC_AUTH_USER && BASIC_AUTH_PASSWORD
+    ? `Basic ${Buffer.from(`${BASIC_AUTH_USER}:${BASIC_AUTH_PASSWORD}`).toString("base64")}`
+    : ""
 
 const CATALOG_HANDLES = [
   "01-mist-matcha",
@@ -173,7 +181,12 @@ async function waitForPage(path, text) {
   let detail = "no response"
   while (true) {
     try {
-      const res = await fetch(`${STOREFRONT_URL}${path}`, { redirect: "follow" })
+      const res = await fetch(`${STOREFRONT_URL}${path}`, {
+        redirect: "follow",
+        headers: BASIC_AUTH_HEADER
+          ? { authorization: BASIC_AUTH_HEADER }
+          : undefined,
+      })
       const html = await res.text()
       detail = String(res.status)
       if (res.ok && html.includes(text)) return { ok: true, detail }
