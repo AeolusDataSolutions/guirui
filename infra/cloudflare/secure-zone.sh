@@ -38,7 +38,7 @@ TMP_DIR=""
 BACKUP_FILE=""
 
 usage() {
-  sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 die() {
@@ -344,7 +344,7 @@ main() {
   printf '  security_header:  %s\n' "$(show_setting security_header "$hsts_after")"
   printf '  always_use_https: %s\n\n' "$(show_setting always_use_https "$https_after")"
 
-  local min_value https_value
+  local min_value https_value verification_ran=false
   if min_value="$(json_setting_value "$min_after")" && https_value="$(json_setting_value "$https_after")"; then
     local failures=0
     check_result "min_tls_version" "$min_value" "1.2" || failures=$((failures + 1))
@@ -367,9 +367,18 @@ main() {
       printf '\nERROR: %s settings did not verify. Restore from %s if needed.\n' "$failures" "$BACKUP_FILE" >&2
       exit 1
     fi
-  else
-    printf 'WARNING: jq or python3 is required to compare values automatically.\n' >&2
-    printf 'Review the raw API responses above against the planned changes.\n' >&2
+    verification_ran=true
+  fi
+
+  if [ "$verification_ran" != "true" ]; then
+    if command -v jq >/dev/null 2>&1 || command -v python3 >/dev/null 2>&1; then
+      printf 'Cloudflare zone hardening applied; read-back comparison could not run (invalid API response).\n' >&2
+    else
+      printf 'Cloudflare zone hardening applied; verification skipped (no jq/python3).\n' >&2
+      printf 'Install jq or python3, then re-run the dry run to compare the values.\n' >&2
+    fi
+    printf 'Backup of previous settings: %s\n' "$BACKUP_FILE" >&2
+    exit 2
   fi
 
   printf '\nCloudflare zone hardening applied and verified.\n'
