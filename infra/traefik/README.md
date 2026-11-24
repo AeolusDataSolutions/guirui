@@ -109,12 +109,21 @@ The script:
    existing file to `guirui-security.yaml.bak.<UTC timestamp>.<pid>`, then
    atomically `mv`s the new file into place. Traefik never reads a partial
    file.
-4. Does not restart Coolify or the proxy. It waits 2 seconds for the file
-   watcher, then checks `docker logs --since 15s coolify-proxy`.
+4. Captures the remote install start epoch immediately before the atomic move,
+   then waits 2 seconds for the file watcher and reads
+   `docker logs --since <start_epoch> coolify-proxy`. Using the install epoch
+   prevents stale errors from an earlier run from triggering a false rollback.
 5. If a log line mentions `guirui-security.yaml` together with an error, it
    removes the new file, restores the backup if one exists, and exits non-zero.
    The existing Docker routers remain registered, so the site stays up during
    a rejected update.
+
+Apply exit codes:
+
+- `0`: YAML applied and the proxy-log check ran with no guirui parse error.
+- `1`: apply failed or a parse error triggered an automatic rollback.
+- `2`: YAML applied, but the proxy-log check could not run. Treat the change as
+  unverified and inspect `coolify-proxy` manually before relying on it.
 
 Backups use a non-`.yaml` suffix on purpose: Traefik only loads `.yaml`,
 `.yml`, and `.toml` files from the dynamic directory, so backups are not
@@ -178,9 +187,10 @@ intend to disable basic auth permanently.
 The default run checks storefront/backend headers, backend admin 401,
 authenticated `/app` headers (200, CSP, `X-Frame-Options: DENY`, HSTS, no
 `X-Powered-By`), staging 401, `security.txt`, HTTP-to-HTTPS redirect,
-direct-origin 403/blocked, the Stripe webhook path, edge TLS, and one unrelated
-service. The authenticated `/app` check needs the basic-auth credentials, so a
-default run without them reports that one check as failed.
+direct-origin 403/blocked, the Stripe webhook path both publicly and with a
+direct `--resolve` request to the origin, edge TLS, and one unrelated service.
+The authenticated `/app` check needs the basic-auth credentials, so a default
+run without them reports that one check as failed.
 
 `--rate-limit` sends six authenticated requests to
 `/auth/user/emailpass` and expects at least one 429. This intentionally consumes
@@ -213,6 +223,10 @@ It saves the previous settings to
 600) before any change, verifies by reading the settings back, and prints the
 resulting values. The zone ID is
 `28443bd9f7f30893136817ba3214bf30`; override with `CF_ZONE_ID` or `--zone`.
+
+Exit codes: `0` applied and read-back comparison passed, `1` a patch or
+comparison failed, `2` applied but comparison was skipped because neither
+`jq` nor `python3` is available. Exit 2 does not claim verification.
 
 Required token permission: **Zone -> Zone Settings -> Read and Edit** for the
 `guiruimatcha.com` zone. The current local `cf` OAuth token and the server

@@ -216,7 +216,7 @@ apply_config() {
   require_apply_tools
   ensure_auth_file
 
-  local ts has_backup logs
+  local ts has_backup logs start_epoch
   ts="$(date -u +%Y%m%dT%H%M%SZ)"
   REMOTE_TMP="$DYNAMIC_DIR/.guirui-security.yaml.tmp.${ts}.$$"
   local backup_remote="$DYNAMIC_DIR/guirui-security.yaml.bak.${ts}.$$"
@@ -227,6 +227,14 @@ apply_config() {
 
   has_backup="$(remote "if [ -f '$TARGET_REMOTE' ]; then cp -p '$TARGET_REMOTE' '$backup_remote' && printf yes; else printf no; fi")" \
     || die "failed to back up $TARGET_REMOTE; nothing was changed"
+
+  # Capture the remote install start time immediately before the atomic move.
+  # Log reads use this epoch so errors from an earlier run cannot trigger a
+  # false rollback.
+  start_epoch="$(remote 'date +%s')" || die "failed to capture the install start time on $REMOTE"
+  case "$start_epoch" in
+    ''|*[!0-9]*) die "invalid install start time from $REMOTE: $start_epoch" ;;
+  esac
 
   remote "chmod 0644 '$REMOTE_TMP' && mv -f '$REMOTE_TMP' '$TARGET_REMOTE'" \
     || die "failed to move the new config into $TARGET_REMOTE"
@@ -240,10 +248,10 @@ apply_config() {
   printf 'Applied %s. Waiting for the Traefik file watcher...\n' "$TARGET_REMOTE"
   sleep 2
 
-  if ! logs="$(remote "docker logs --since 15s coolify-proxy 2>&1")"; then
-    printf 'WARNING: could not read coolify-proxy logs. Verify manually:\n' >&2
-    printf '  ssh %s "docker logs --since 2m coolify-proxy 2>&1 | grep -i guirui-security"\n' "$REMOTE" >&2
-    return 0
+  if ! logs="$(remote "docker logs --since $start_epoch coolify-proxy 2>&1")"; then
+    printf 'Applied, but proxy-log verification could not run; verify manually.\n' >&2
+    printf '  ssh %s "docker logs --since %s coolify-proxy 2>&1 | grep -i guirui-security"\n' "$REMOTE" "$start_epoch" >&2
+    return 2
   fi
 
   if is_parse_error "$logs"; then
@@ -262,7 +270,7 @@ apply_config() {
     return 1
   fi
 
-  printf 'No guirui-security.yaml parse errors in the last 15 seconds of coolify-proxy logs.\n'
+  printf 'No guirui-security.yaml parse errors in coolify-proxy logs since install start (%s).\n' "$start_epoch"
   printf 'Run ./infra/verify-security.sh to validate the public surface.\n'
 }
 

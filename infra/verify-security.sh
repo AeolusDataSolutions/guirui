@@ -9,7 +9,8 @@
 #   - security.txt
 #   - HTTP -> HTTPS redirect
 #   - Direct-origin access is blocked
-#   - Stripe/Faire webhook path is not blocked by the IP allowlist
+#   - Stripe/Faire webhook path is not blocked by the IP allowlist, both
+#     publicly and when the origin is hit directly
 #   - Edge TLS (TLS 1.0/1.1, 3DES/SWEET32) with testssl.sh or openssl fallback
 #   - One unrelated Coolify-hosted service still responds below 500
 #
@@ -49,7 +50,7 @@ FAIL_COUNT=0
 BLOCK_COUNT=0
 
 usage() {
-  sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 pass() {
@@ -297,21 +298,52 @@ check_direct_origin() {
   fi
 }
 
-check_webhook_exception() {
-  local headers="$WORK_DIR/webhook.hdr" body="$WORK_DIR/webhook.body" code
+check_webhook_exception_public() {
+  local headers="$WORK_DIR/webhook-public.hdr" body="$WORK_DIR/webhook-public.body" code
   code="$(fetch_post "$BACKEND_BASE/hooks/payment/stripe_stripe" "$headers" "$body" '{}')"
   case "$code" in
     000)
-      fail_check "Stripe webhook endpoint could not be reached"
+      fail_check "public Stripe webhook endpoint could not be reached"
       ;;
     403)
-      fail_check "Stripe webhook endpoint returned 403; the IP allowlist is blocking /hooks"
+      fail_check "public Stripe webhook endpoint returned 403; the IP allowlist is blocking /hooks"
       ;;
     404)
-      fail_check "Stripe webhook endpoint returned 404; check the Medusa route path"
+      fail_check "public Stripe webhook endpoint returned 404; check the Medusa route path"
       ;;
     *)
-      pass "Stripe webhook path is not IP-blocked (HTTP $code; provider signature error expected)"
+      pass "public Stripe webhook path is not IP-blocked (HTTP $code; provider signature error expected)"
+      ;;
+  esac
+}
+
+# The webhook exception must also work when Stripe/Faire connect directly to
+# the origin instead of through Cloudflare. -k avoids treating a certificate
+# trust problem as an unreachable origin; the assertion is about the Traefik
+# IP allowlist, not certificate validation.
+check_webhook_exception_direct() {
+  local headers="$WORK_DIR/webhook-direct.hdr" body="$WORK_DIR/webhook-direct.body" code
+  local host="${BACKEND_BASE#https://}"
+  code="$(curl -k -sS --connect-timeout 8 --max-time 20 -X POST \
+    -H 'Content-Type: application/json' --data '{}' \
+    --resolve "${host}:443:${ORIGIN_IP}" \
+    -D "$headers" -o "$body" -w '%{http_code}' \
+    "$BACKEND_BASE/hooks/payment/stripe_stripe" 2>"$WORK_DIR/webhook-direct.err" || true)"
+  if [ -z "$code" ]; then
+    code="000"
+  fi
+  case "$code" in
+    000)
+      fail_check "direct-origin Stripe webhook could not be reached"
+      ;;
+    403)
+      fail_check "direct-origin Stripe webhook returned 403; the IP allowlist is blocking /hooks at the origin"
+      ;;
+    404)
+      fail_check "direct-origin Stripe webhook returned 404; check the Medusa route path"
+      ;;
+    *)
+      pass "direct-origin Stripe webhook path is not IP-blocked (HTTP $code; provider signature error expected)"
       ;;
   esac
 }
@@ -553,7 +585,9 @@ main() {
   printf '\n'
   check_direct_origin
   printf '\n'
-  check_webhook_exception
+  check_webhook_exception_public
+  printf '\n'
+  check_webhook_exception_direct
   printf '\n'
   check_tls
   printf '\n'
