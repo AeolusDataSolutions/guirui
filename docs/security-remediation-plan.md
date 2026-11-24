@@ -140,7 +140,7 @@ Requirements for `guirui-security.yaml`:
   - `guirui-cloudflare-ipallow`: `ipAllowList` with the current Cloudflare IPv4/IPv6 ranges, plus `100.64.0.0/10` (Tailscale), `fd7a:115c:a1e0::/48` (Tailscale IPv6), `127.0.0.1/32`, `::1/128`.
   - `guirui-common-headers`: `headers` with `stsSeconds: 31536000`, `stsIncludeSubdomains: true`, `stsPreload: false`, `contentTypeNosniff: true`, `frameDeny: true`, `referrerPolicy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(self "https://js.stripe.com")`, and `X-Powered-By: ""` as custom response headers. The empty `X-Powered-By` removes the Express header on `/app`, which Medusa serves before API middleware.
   - `guirui-admin-csp`: `headers` adding the admin CSP from Task 2.
-  - `guirui-auth-ratelimit`: `rateLimit` average 20, burst 40, period 1m, `sourceCriterion.requestHeader.name: CF-Connecting-IP`.
+  - `guirui-auth-ratelimit`: `rateLimit` average 20, burst 40, period 1m, `sourceCriterion.requestHeaderName: CF-Connecting-IP` (Traefik v3.7 schema).
   - `guirui-admin-ratelimit`: `rateLimit` average 5, burst 10, period 1m, same source criterion.
   - `guirui-admin-auth`: `basicAuth` with `usersFile: /traefik/dynamic/guirui-admin-users`.
   - `guirui-https-redirect`: `redirectScheme` to https, permanent.
