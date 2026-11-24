@@ -379,7 +379,7 @@ check_tls_with_testssl() {
   tls10="$(tls_line "$output" '^[[:space:]]*TLS 1[[:space:]]')"
   tls11="$(tls_line "$output" '^[[:space:]]*TLS 1\.1[[:space:]]')"
   des="$(tls_line "$output" '3DES|Triple DES|DES-CBC3')"
-  sweet32="$(tls_line "$output" 'SWEET32')"
+  sweet32="$(tls_line "$output" 'SWEET32 \(CVE')"
 
   if [ -z "$tls10" ] || [ -z "$tls11" ] || [ -z "$des" ] || [ -z "$sweet32" ]; then
     known_blocker "edge TLS: testssl output incomplete; cannot confirm all of TLS 1.0/1.1, 3DES, SWEET32"
