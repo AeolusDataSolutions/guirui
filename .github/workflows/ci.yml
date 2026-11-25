@@ -63,6 +63,9 @@ jobs:
       - name: Smoke test script tests
         run: node --test scripts/tests/smoke-test.test.mjs
 
+      - name: Cloudflare rate limit script tests
+        run: bash scripts/tests/cloudflare-rate-limit.test.sh
+
       - name: Build Backend
         run: pnpm --filter @dtc/backend build
 

@@ -67,9 +67,14 @@ Commerce websites require strict cache boundaries to avoid leaking customer cart
 
 ## 5. Security & WAF Protection
 
-1. **Card Testing Mitigation (Rate Limiting)**:
-   - Route: `POST /store/carts/*/payment-sessions` and `POST /store/carts/*/complete`
-   - Threshold: Limit to 10 requests per minute per IP.
+1. **Rate limiting the public cart and payment API** (one rule, managed by a script):
+   - Script: `infra/cloudflare/rate-limit-cart-api.sh`. It does a dry run by default and lists the rules currently on the zone, so the dry run also tells you whether the rule is in place. `--apply` changes the zone, `--remove --apply` rolls it back, `--print` shows the rule without credentials.
+   - Rule: requests whose path starts with `/store/carts` or `/store/payment-collections`, more than 20 per 10 seconds from one IP, are blocked for 10 seconds (HTTP 429). `/hooks`, `/admin`, `/app` and `/auth` are not matched; `/auth` has its own Traefik limit.
+   - Why only these paths: the storefront server calls the backend over the Docker network, not through Cloudflare, and browsers only call `GET /store/product-options` on the public host. So at the edge these paths are direct API callers, and a per-IP limit cannot hit a shopper. The CI smoke test is the one known client (about 8 matching requests per run). Each cart update with a US address can call Stripe Tax, and Stripe's API limit is shared with payments, so a flood here can slow checkout.
+   - Not covered: the storefront's own cart actions. Next.js sends them as POSTs to ordinary page paths such as `/us/checkout`, and this plan cannot tell those from page loads.
+   - Plan limits (the zone is on Free): one rule; path is the only field a rule can match on (no host, method or header); IP is the only counting key; the window and the block are both fixed at 10 seconds. This slows one noisy IP. It is not a card-testing defence: use Stripe Radar and Bot Fight Mode for that. Pro allows two rules and 1-minute windows, which would pay for a per-minute limit on the cart API and a rule on the storefront's checkout paths. Change the numbers with `RL_REQUESTS`, `RL_PERIOD` and `RL_TIMEOUT`.
+   - Token: needs the zone's WAF edit permission (shown as Zone WAF: Edit). The local `cf` login and the server's DNS token do not have it. The script refuses to overwrite a rule it did not create, because the Free plan has one slot and the update replaces the whole list.
+   - The old guidance here (10 requests a minute on `/store/carts/*/payment-sessions`) used Medusa v1 paths and a window the Free plan does not offer.
 2. **Bot Fight Mode**:
    - Enable Cloudflare Bot Management / Bot Fight Mode to filter out scrapers and credential-stuffing attacks.
 3. **Medusa Admin Isolation**:
