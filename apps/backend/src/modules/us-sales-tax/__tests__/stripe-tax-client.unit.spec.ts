@@ -107,7 +107,9 @@ describe("StripeTaxClient.calculate", () => {
     expect(form.get("line_items[0][reference]")).toBe("li_1")
     expect(form.get("line_items[1][amount]")).toBe("4000")
     expect(form.get("line_items[1][quantity]")).toBe("2")
-    expect(form.get("line_items[1][reference]")).toBeNull()
+    // Stripe rejects a calculation when any line has no reference, so a line
+    // without one gets a positional reference.
+    expect(form.get("line_items[1][reference]")).toBe("line_2")
     expect(form.get("shipping_cost[amount]")).toBe("300")
     expect(form.get("shipping_cost[tax_code]")).toBe("txcd_92010001")
     expect(form.get("expand[0]")).toBe("line_items")

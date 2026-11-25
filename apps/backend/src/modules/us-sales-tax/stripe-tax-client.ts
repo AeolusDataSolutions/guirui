@@ -83,11 +83,14 @@ export class StripeTaxClient implements TaxEngine {
         },
         address_source: "shipping",
       },
-      line_items: lines.map((line) => ({
+      // Stripe rejects the calculation unless every line has a reference. Cart
+      // lines carry none (the cache key must stay free of line ids), so a
+      // positional one is used. Results are matched back to lines by position.
+      line_items: lines.map((line, index) => ({
         amount: line.amount,
         quantity: line.quantity,
         tax_code: line.taxCode,
-        reference: line.reference,
+        reference: line.reference ?? `line_${index + 1}`,
       })),
       shipping_cost:
         shippingCents > 0 ? { amount: shippingCents, tax_code: SHIPPING } : undefined,
