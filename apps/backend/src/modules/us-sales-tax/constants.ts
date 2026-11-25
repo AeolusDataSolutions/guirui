@@ -13,8 +13,21 @@ export const SYSTEM_TAX_PROVIDER_ID = "tp_system"
 /** Key under which the setTaxLineContext hook passes item data to the provider. */
 export const US_SALES_TAX_CONTEXT_KEY = "us_sales_tax"
 
+/**
+ * Metadata keys with this prefix belong to this module. The store API strips
+ * them from cart metadata, because a customer could otherwise forge them and
+ * the cart's metadata is copied onto the order.
+ */
+export const US_SALES_TAX_METADATA_PREFIX = "us_sales_tax_"
+
 /** Order metadata key holding the Stripe tax transaction id once committed. */
 export const ORDER_TRANSACTION_METADATA_KEY = "us_sales_tax_transaction_id"
+
+/**
+ * Order metadata key holding a map of Medusa refund id to the Stripe tax
+ * reversal id created for it.
+ */
+export const ORDER_REVERSALS_METADATA_KEY = "us_sales_tax_reversals"
 
 /** Stripe product tax codes. See https://docs.stripe.com/tax/tax-codes. */
 export const TAX_CODES = {

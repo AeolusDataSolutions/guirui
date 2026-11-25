@@ -48,3 +48,31 @@ export function buildTaxContext(items: TaxContextItem[]): UsSalesTaxContext {
     },
   }
 }
+
+type ItemsHolder = { items?: TaxContextItem[] | null } | null | undefined
+
+/**
+ * Context for a cart. Always built from every item in the cart, not from the
+ * subset a workflow is recalculating: the provider looks a changed item's tax
+ * code up by id, and a shipping-only call needs all of the items.
+ */
+export function contextFromCart(cart: ItemsHolder): UsSalesTaxContext {
+  return buildTaxContext(cart?.items ?? [])
+}
+
+/**
+ * Context for an order. A full-order recalculation fetches the order's items,
+ * so those are used. A partial one (specific items or shipping methods) does
+ * not, so the items the workflow was given are the best that exist, and a
+ * shipping-only partial call has none: the provider then taxes no shipping.
+ */
+export function contextFromOrder({
+  order,
+  items,
+}: {
+  order: ItemsHolder
+  items?: TaxContextItem[] | null
+}): UsSalesTaxContext {
+  const orderItems = order?.items ?? []
+  return buildTaxContext(orderItems.length > 0 ? orderItems : items ?? [])
+}

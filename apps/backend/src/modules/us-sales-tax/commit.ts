@@ -6,8 +6,14 @@ import { toCents, toQuantity } from "./money"
 import { taxCodeForProduct } from "./tax-codes"
 import type { CalcInput, CalcLineInput, TaxEngine } from "./types"
 
-/** More than this many cents between Stripe and Medusa is worth a warning. */
-const MISMATCH_TOLERANCE_CENTS = 1
+/**
+ * Medusa rounds tax per line and Stripe per calculation, so with discounts the
+ * two can drift by about a cent per line. Allow one cent for each line Stripe
+ * taxed (shipping included), and never less than one cent.
+ */
+export function mismatchToleranceCents(input: CalcInput): number {
+  return Math.max(1, input.lines.length + (input.shippingCents > 0 ? 1 : 0))
+}
 
 export type CommitOrderItem = {
   id: string
@@ -89,7 +95,7 @@ export function buildOrderCalcInput(order: CommitOrder): CalcInput {
   if (!address) {
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,
-      `Order ${order.id} has no US shipping address with a postal code and state`
+      `Order ${order.id} has no US shipping address with a postal code`
     )
   }
 
@@ -135,7 +141,7 @@ export async function commitOrderTax({
   const calculation = await engine.calculate(input)
   const stripeTaxCents = calculation.totalTax
   const medusaTaxCents = toCents(order.tax_total)
-  if (Math.abs(stripeTaxCents - medusaTaxCents) > MISMATCH_TOLERANCE_CENTS) {
+  if (Math.abs(stripeTaxCents - medusaTaxCents) > mismatchToleranceCents(input)) {
     logger.warn(
       `[us-sales-tax] order ${order.id}: Stripe calculated ${stripeTaxCents} cents of tax but the order collected ${medusaTaxCents} cents`
     )
