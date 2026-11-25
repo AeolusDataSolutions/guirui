@@ -81,12 +81,17 @@ function makeEngine(rate = 0.1) {
     return { id: "taxcalc_1", lines, shipping, totalTax }
   })
   const createTransaction = jest.fn(async () => ({ id: "tax_1" }))
-  const engine: TaxEngine = { calculate, createTransaction }
+  const createReversal = jest.fn(async () => ({ id: "taxrev_1" }))
+  const engine: TaxEngine = { calculate, createTransaction, createReversal }
   return { engine, calculate, createTransaction }
 }
 
-function makeProvider(engine: TaxEngine): UsSalesTaxProvider {
-  return new UsSalesTaxProvider({}, { apiKey: "sk_test_123" }, engine)
+function makeLogger() {
+  return { warn: jest.fn(), error: jest.fn() }
+}
+
+function makeProvider(engine: TaxEngine, logger?: ReturnType<typeof makeLogger>): UsSalesTaxProvider {
+  return new UsSalesTaxProvider(logger ? { logger } : {}, { apiKey: "sk_test_123" }, engine)
 }
 
 function itemLine(lines: unknown[], id: string): ItemTaxLineDTO | undefined {
@@ -150,23 +155,28 @@ describe("UsSalesTaxProvider.getTaxLines address gating", () => {
     expect(calculate).not.toHaveBeenCalled()
   })
 
-  it("returns no lines when no state can be determined", async () => {
-    const { engine, calculate } = makeEngine()
-    const context = makeContext()
-    for (const province_code of [undefined, null, "", "  "]) {
+  it("calculates tax for a ZIP-only address and leaves the state out", async () => {
+    for (const province_code of [undefined, null, "", "  ", "Narnia"]) {
+      const { engine, calculate } = makeEngine()
+      const context = makeContext()
       const lines = await makeProvider(engine).getTaxLines(
         [item("a", 14.99)],
         [],
         { ...context, address: { ...context.address, province_code } }
       )
-      expect(lines).toEqual([])
+
+      expect(calculate).toHaveBeenCalledTimes(1)
+      const { address } = calculate.mock.calls[0][0]
+      expect(address.state).toBeUndefined()
+      expect(address.postalCode).toBe("98104")
+      expect(lines).toHaveLength(1)
     }
-    expect(calculate).not.toHaveBeenCalled()
   })
 
-  it("returns no lines when there are no item lines at all", async () => {
+  it("warns and returns no lines for a shipping-only call that has no context", async () => {
     const { engine, calculate } = makeEngine()
-    const lines = await makeProvider(engine).getTaxLines(
+    const logger = makeLogger()
+    const lines = await makeProvider(engine, logger).getTaxLines(
       [],
       [ship("ship_1", 3)],
       makeContext({ additional_context: undefined })
@@ -174,6 +184,58 @@ describe("UsSalesTaxProvider.getTaxLines address gating", () => {
 
     expect(lines).toEqual([])
     expect(calculate).not.toHaveBeenCalled()
+    expect(logger.warn).toHaveBeenCalledTimes(1)
+    expect(logger.warn).toHaveBeenCalledWith(
+      "[us-sales-tax] no tax context for a shipping-only call; shipping left untaxed"
+    )
+  })
+
+  it("still returns no lines for a shipping-only call without context when there is no logger", async () => {
+    const { engine } = makeEngine()
+    await expect(
+      makeProvider(engine).getTaxLines(
+        [],
+        [ship("ship_1", 3)],
+        makeContext({ additional_context: undefined })
+      )
+    ).resolves.toEqual([])
+  })
+
+  it("does not warn when the shipping-only call has context lines that are all free", async () => {
+    const { engine } = makeEngine()
+    const logger = makeLogger()
+    const free = { [US_SALES_TAX_CONTEXT_KEY]: { lines: [{ id: "a", quantity: 1, unit_price: 0, tax_code: TEA }] } }
+    await makeProvider(engine, logger).getTaxLines(
+      [],
+      [ship("ship_1", 3)],
+      makeContext({ additional_context: free })
+    )
+    expect(logger.warn).not.toHaveBeenCalled()
+  })
+
+  it("does not warn about missing context for a non-US or ZIP-less address", async () => {
+    const { engine } = makeEngine()
+    const logger = makeLogger()
+    const context = makeContext({ additional_context: undefined })
+    const provider = makeProvider(engine, logger)
+
+    await provider.getTaxLines([], [ship("ship_1", 3)], {
+      ...context,
+      address: { ...context.address, country_code: "ca" },
+    })
+    await provider.getTaxLines([], [ship("ship_1", 3)], {
+      ...context,
+      address: { ...context.address, postal_code: " " },
+    })
+
+    expect(logger.warn).not.toHaveBeenCalled()
+  })
+
+  it("does not warn for an items call that finds nothing taxable", async () => {
+    const { engine } = makeEngine()
+    const logger = makeLogger()
+    await makeProvider(engine, logger).getTaxLines([item("a", 0)], [], makeContext())
+    expect(logger.warn).not.toHaveBeenCalled()
   })
 })
 
@@ -367,7 +429,7 @@ describe("UsSalesTaxProvider.getTaxLines tax line shape", () => {
   })
 
   it("normalizes province codes into the state", async () => {
-    for (const province_code of ["us-ca", "CA", "ca", " US-ca "]) {
+    for (const province_code of ["us-ca", "CA", "ca", " US-ca ", "California", "  california "]) {
       const { engine, calculate } = makeEngine()
       const context = makeContext()
       const [line] = await makeProvider(engine).getTaxLines(
@@ -380,6 +442,53 @@ describe("UsSalesTaxProvider.getTaxLines tax line shape", () => {
       expect(line.name).toBe("Sales tax (CA)")
       expect(line.code).toBe("us-ca-sales-tax")
     }
+  })
+
+  it("names the tax line without a state when only the ZIP is known", async () => {
+    const { engine } = makeEngine()
+    const context = makeContext()
+    const lines = await makeProvider(engine).getTaxLines(
+      [item("a", 14.99)],
+      [],
+      { ...context, address: { ...context.address, province_code: "" } }
+    )
+
+    expect(lines[0]).toMatchObject({
+      name: "Sales tax",
+      code: "us-sales-tax",
+      provider_id: "us-sales-tax",
+      line_item_id: "a",
+    })
+  })
+
+  it("shares one Stripe request across the items and shipping calls for a ZIP-only cart", async () => {
+    const { engine, calculate } = makeEngine()
+    const provider = makeProvider(engine)
+    const context = makeContext()
+    const zipOnly = { ...context, address: { ...context.address, province_code: undefined } }
+
+    const items = await provider.getTaxLines([item("a", 14.99), item("b", 40, 2)], [], zipOnly)
+    const shipping = await provider.getTaxLines([], [ship("ship_1", 3)], zipOnly)
+
+    expect(calculate).toHaveBeenCalledTimes(1)
+    expect(items).toHaveLength(2)
+    expect(shipping).toHaveLength(1)
+    expect(shipping[0]).toMatchObject({ name: "Sales tax", code: "us-sales-tax" })
+  })
+
+  it("does not share a cached result between a ZIP-only cart and the same cart with a state", async () => {
+    const { engine, calculate } = makeEngine()
+    const provider = makeProvider(engine)
+    const context = makeContext()
+
+    await provider.getTaxLines([item("a", 14.99)], [], context)
+    await provider.getTaxLines(
+      [item("a", 14.99)],
+      [],
+      { ...context, address: { ...context.address, province_code: undefined } }
+    )
+
+    expect(calculate).toHaveBeenCalledTimes(2)
   })
 
   it("takes the tax code per item from additional_context and falls back to the default", async () => {
@@ -509,17 +618,33 @@ describe("UsSalesTaxProvider.getTaxLines failures", () => {
     )
   })
 
-  it("maps any other failure to UNEXPECTED_STATE and never returns an empty result", async () => {
+  it("maps any other failure to a fixed UNEXPECTED_STATE message and logs the detail", async () => {
     const { engine, calculate } = makeEngine()
     calculate.mockRejectedValueOnce(new Error("boom"))
+    const logger = makeLogger()
 
-    const error = await makeProvider(engine)
+    const error = await makeProvider(engine, logger)
       .getTaxLines([item("a", 14.99)], [], makeContext())
       .catch((e: unknown) => e)
 
     expect(error).toBeInstanceOf(MedusaError)
     expect((error as MedusaError).type).toBe(MedusaError.Types.UNEXPECTED_STATE)
-    expect((error as MedusaError).message).toBe("Sales tax calculation failed: boom")
+    expect((error as MedusaError).message).toBe(
+      "We couldn't calculate sales tax right now. Please try again in a moment."
+    )
+    expect((error as MedusaError).message).not.toContain("boom")
+    expect(logger.error).toHaveBeenCalledWith("[us-sales-tax] tax calculation failed: message=boom")
+  })
+
+  it("still throws the fixed message when there is no logger", async () => {
+    const { engine, calculate } = makeEngine()
+    calculate.mockRejectedValueOnce(new Error("boom"))
+    await expect(
+      makeProvider(engine).getTaxLines([item("a", 14.99)], [], makeContext())
+    ).rejects.toMatchObject({
+      type: MedusaError.Types.UNEXPECTED_STATE,
+      message: "We couldn't calculate sales tax right now. Please try again in a moment.",
+    })
   })
 
   it("maps Stripe API errors with other codes to UNEXPECTED_STATE", async () => {
@@ -532,12 +657,50 @@ describe("UsSalesTaxProvider.getTaxLines failures", () => {
       })
     )
 
+    const logger = makeLogger()
+
     await expect(
-      makeProvider(engine).getTaxLines([item("a", 14.99)], [], makeContext())
+      makeProvider(engine, logger).getTaxLines([item("a", 14.99)], [], makeContext())
     ).rejects.toMatchObject({
       type: MedusaError.Types.UNEXPECTED_STATE,
-      message: "Sales tax calculation failed: Invalid API Key provided",
+      message: "We couldn't calculate sales tax right now. Please try again in a moment.",
     })
+    expect(logger.error).toHaveBeenCalledWith(
+      "[us-sales-tax] tax calculation failed: status=401 code=api_key_invalid type=invalid_request_error message=Invalid API Key provided"
+    )
+  })
+
+  it("keeps a key-shaped fragment of a Stripe message out of the log", async () => {
+    const { engine, calculate } = makeEngine()
+    calculate.mockRejectedValueOnce(
+      new StripeTaxError("Invalid API Key provided: sk_live_****abcd", {
+        status: 401,
+        code: "api_key_invalid",
+      })
+    )
+    const logger = makeLogger()
+
+    await makeProvider(engine, logger)
+      .getTaxLines([item("a", 14.99)], [], makeContext())
+      .catch(() => undefined)
+
+    const logged = String(logger.error.mock.calls[0][0])
+    expect(logged).not.toContain("sk_live")
+    expect(logged).toContain("[redacted key]")
+  })
+
+  it("does not log a customer-fixable address problem as a failure", async () => {
+    const { engine, calculate } = makeEngine()
+    calculate.mockRejectedValueOnce(
+      new StripeTaxError("bad address", { status: 400, code: "customer_tax_location_invalid" })
+    )
+    const logger = makeLogger()
+
+    await makeProvider(engine, logger)
+      .getTaxLines([item("a", 14.99)], [], makeContext())
+      .catch(() => undefined)
+
+    expect(logger.error).not.toHaveBeenCalled()
   })
 
   it("retries after a failure instead of caching it", async () => {
@@ -564,12 +727,43 @@ describe("UsSalesTaxProvider.getTaxLines failures", () => {
       totalTax: 154,
     })
 
+    const logger = makeLogger()
+
     await expect(
-      makeProvider(engine).getTaxLines(
+      makeProvider(engine, logger).getTaxLines(
         [item("a", 14.99), item("b", 5)],
         [],
         makeContext({ shipping_methods: undefined })
       )
-    ).rejects.toMatchObject({ type: MedusaError.Types.UNEXPECTED_STATE })
+    ).rejects.toMatchObject({
+      type: MedusaError.Types.UNEXPECTED_STATE,
+      message: "We couldn't calculate sales tax right now. Please try again in a moment.",
+    })
+    expect(logger.error).toHaveBeenCalledWith(
+      "[us-sales-tax] tax calculation failed: message=Stripe returned 1 lines for 2 requested"
+    )
+  })
+})
+
+describe("UsSalesTaxProvider.getTaxLines shipping consistency", () => {
+  it("fails with the fixed message and logs when Stripe returns no shipping tax", async () => {
+    const { engine, calculate } = makeEngine()
+    calculate.mockResolvedValueOnce({
+      id: "taxcalc_1",
+      lines: [{ amount: 1499, amountTax: 154 }],
+      shipping: null,
+      totalTax: 154,
+    })
+    const logger = makeLogger()
+
+    await expect(
+      makeProvider(engine, logger).getTaxLines([item("a", 14.99)], [], makeContext())
+    ).rejects.toMatchObject({
+      type: MedusaError.Types.UNEXPECTED_STATE,
+      message: "We couldn't calculate sales tax right now. Please try again in a moment.",
+    })
+    expect(logger.error).toHaveBeenCalledWith(
+      "[us-sales-tax] tax calculation failed: message=Stripe did not return shipping tax"
+    )
   })
 })

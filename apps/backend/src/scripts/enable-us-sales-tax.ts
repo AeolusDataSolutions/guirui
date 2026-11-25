@@ -15,8 +15,9 @@ import {
  *   US_SALES_TAX_REVERT=true pnpm exec medusa exec ./src/scripts/enable-us-sales-tax.ts
  *
  * Enabling needs STRIPE_TAX_ENABLED=true, so the provider is registered. Reverting
- * does not, because the usual rollback is to turn the flag off first and then
- * restore the region.
+ * works with the flag on or off, and it must run BEFORE the flag is removed:
+ * without the flag the provider is not registered, and a US region still
+ * pointing at it fails every cart update.
  */
 export default async function enableUsSalesTax({ container }: ExecArgs): Promise<void> {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)

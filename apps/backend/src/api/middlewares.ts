@@ -18,6 +18,7 @@ import { AdminListReviewsQuery, AdminReviewAction } from './admin/reviews/valida
 import { StoreOrderHelp } from './store/order-help/validators'
 import { StoreOrderLinkReturn } from './store/order-links/[token]/returns/validators'
 import { AdminListOrderHelpQuery } from './admin/order-help/validators'
+import { stripReservedCartMetadata } from '../utils/cart-metadata-guard'
 import { guardStaffOnlyReturnFields } from '../utils/return-guard'
 
 const ADMIN_CSP =
@@ -255,6 +256,16 @@ export default defineMiddlewares({
         authenticate('customer', ['session', 'bearer'], { allowUnauthenticated: true }),
         validateAndTransformBody(StoreOrderHelp),
       ],
+    },
+    {
+      method: ['POST'],
+      matcher: '/store/carts',
+      middlewares: [stripReservedCartMetadata],
+    },
+    {
+      method: ['POST'],
+      matcher: '/store/carts/:id',
+      middlewares: [stripReservedCartMetadata],
     },
     {
       method: ['POST'],

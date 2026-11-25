@@ -113,6 +113,19 @@ describe("StripeTaxClient.calculate", () => {
     expect(form.get("expand[0]")).toBe("line_items")
   })
 
+  it("omits the state from the request when the address has none", async () => {
+    const { fetchFn, calls } = fakeFetch(200, calcResponse)
+    await makeClient(fetchFn).calculate({
+      ...input,
+      address: { ...input.address, state: undefined },
+    })
+    const form = formOf(calls[0])
+
+    expect(form.has("customer_details[address][state]")).toBe(false)
+    expect(form.get("customer_details[address][postal_code]")).toBe("98104")
+    expect(form.get("customer_details[address][country]")).toBe("US")
+  })
+
   it("omits shipping_cost when there is no shipping", async () => {
     const { fetchFn, calls } = fakeFetch(200, { ...calcResponse, shipping_cost: null })
     const result = await makeClient(fetchFn).calculate({ ...input, shippingCents: 0 })
@@ -286,5 +299,70 @@ describe("StripeTaxClient.createTransaction", () => {
     await expect(makeClient(fetchFn).createTransaction(args)).rejects.toBeInstanceOf(
       StripeTaxError
     )
+  })
+})
+
+describe("StripeTaxClient.createReversal", () => {
+  const args = {
+    originalTransactionId: "tax_orig_1",
+    reference: "refund:re_1",
+    idempotencyKey: "us-sales-tax-refund-re_1",
+    flatAmountCents: -1234,
+  }
+
+  it("posts a partial reversal with a negative flat amount and an idempotency key", async () => {
+    const { fetchFn, calls } = fakeFetch(200, { id: "taxrev_1", object: "tax.transaction" })
+    const result = await makeClient(fetchFn).createReversal(args)
+
+    expect(result).toEqual({ id: "taxrev_1" })
+    expect(calls[0].url).toBe("https://api.stripe.com/v1/tax/transactions/create_reversal")
+    expect(calls[0].init.method).toBe("POST")
+    expect(headersOf(calls[0])["Idempotency-Key"]).toBe("us-sales-tax-refund-re_1")
+    expect(headersOf(calls[0]).Authorization).toMatch(/^Basic /)
+    expect(headersOf(calls[0])["Stripe-Version"]).toBe("2026-11-18.endive")
+
+    const form = formOf(calls[0])
+    expect(form.get("mode")).toBe("partial")
+    expect(form.get("original_transaction")).toBe("tax_orig_1")
+    expect(form.get("reference")).toBe("refund:re_1")
+    expect(form.get("flat_amount")).toBe("-1234")
+  })
+
+  it.each([0, -0, 1234, -12.5, Number.NaN, Number.NEGATIVE_INFINITY])(
+    "rejects a flat amount that is not a negative integer: %p",
+    async (flatAmountCents) => {
+      const { fetchFn } = fakeFetch(200, { id: "taxrev_1" })
+
+      await expect(
+        makeClient(fetchFn).createReversal({ ...args, flatAmountCents })
+      ).rejects.toMatchObject({ type: MedusaError.Types.INVALID_DATA })
+      expect(fetchFn).not.toHaveBeenCalled()
+    }
+  )
+
+  it("maps Stripe errors to StripeTaxError", async () => {
+    const { fetchFn } = fakeFetch(400, {
+      error: {
+        type: "invalid_request_error",
+        code: "tax_transaction_reversal_amount_too_large",
+        message: "Reversal exceeds the original transaction",
+      },
+    })
+
+    await expect(makeClient(fetchFn).createReversal(args)).rejects.toMatchObject({
+      name: "StripeTaxError",
+      status: 400,
+      code: "tax_transaction_reversal_amount_too_large",
+    })
+  })
+
+  it("rejects a response without an id", async () => {
+    const { fetchFn } = fakeFetch(200, { object: "tax.transaction" })
+    await expect(makeClient(fetchFn).createReversal(args)).rejects.toBeInstanceOf(StripeTaxError)
+  })
+
+  it("rejects a response that is not valid JSON", async () => {
+    const { fetchFn } = fakeFetch(200, undefined, "nope")
+    await expect(makeClient(fetchFn).createReversal(args)).rejects.toBeInstanceOf(StripeTaxError)
   })
 })

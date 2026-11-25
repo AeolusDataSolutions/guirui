@@ -1,5 +1,10 @@
 import { BigNumber } from "@medusajs/framework/utils"
-import { buildOrderCalcInput, commitOrderTax, type CommitOrder } from "../commit"
+import {
+  buildOrderCalcInput,
+  commitOrderTax,
+  mismatchToleranceCents,
+  type CommitOrder,
+} from "../commit"
 import { ORDER_TRANSACTION_METADATA_KEY } from "../constants"
 import type { CalcInput, CalcResult, TaxEngine } from "../types"
 
@@ -42,7 +47,8 @@ function makeEngine(result?: Partial<CalcResult>) {
     ...result,
   }))
   const createTransaction = jest.fn(async () => ({ id: "tax_1" }))
-  const engine: TaxEngine = { calculate, createTransaction }
+  const createReversal = jest.fn(async () => ({ id: "taxrev_1" }))
+  const engine: TaxEngine = { calculate, createTransaction, createReversal }
   return { engine, calculate, createTransaction }
 }
 
@@ -206,25 +212,52 @@ describe("commitOrderTax", () => {
     expect(calculate).not.toHaveBeenCalled()
   })
 
-  it("fails loudly for a US order missing its postal code or state", async () => {
-    const { engine } = makeEngine()
+  it("fails loudly for a US order missing its postal code", async () => {
+    const { engine, calculate } = makeEngine()
     const order = makeOrder()
 
-    await expect(
-      commitOrderTax({
-        order: { ...order, shipping_address: { ...order.shipping_address, postal_code: null } },
-        engine,
-        logger: { warn: jest.fn() },
-      })
-    ).rejects.toThrow(/postal code|state/i)
+    for (const postal_code of [null, undefined, "", "  "]) {
+      await expect(
+        commitOrderTax({
+          order: { ...order, shipping_address: { ...order.shipping_address, postal_code } },
+          engine,
+          logger: { warn: jest.fn() },
+        })
+      ).rejects.toThrow(/postal code/i)
+    }
+    expect(calculate).not.toHaveBeenCalled()
+  })
 
-    await expect(
-      commitOrderTax({
-        order: { ...order, shipping_address: { ...order.shipping_address, province: "" } },
+  it("commits a ZIP-only US order and sends no state", async () => {
+    const { engine, calculate, createTransaction } = makeEngine()
+    const order = makeOrder()
+
+    for (const province of [null, undefined, "", "  ", "Narnia"]) {
+      calculate.mockClear()
+      const result = await commitOrderTax({
+        order: { ...order, shipping_address: { ...order.shipping_address, province } },
         engine,
         logger: { warn: jest.fn() },
       })
-    ).rejects.toThrow(/postal code|state/i)
+
+      expect(result).toMatchObject({ status: "committed" })
+      expect(calculate.mock.calls[0][0].address.state).toBeUndefined()
+      expect(calculate.mock.calls[0][0].address.postalCode).toBe("98104")
+    }
+    expect(createTransaction).toHaveBeenCalledTimes(5)
+  })
+
+  it("resolves a full state name on the order address", async () => {
+    const { engine, calculate } = makeEngine()
+    const order = makeOrder()
+
+    await commitOrderTax({
+      order: { ...order, shipping_address: { ...order.shipping_address, province: "Washington" } },
+      engine,
+      logger: { warn: jest.fn() },
+    })
+
+    expect(calculate.mock.calls[0][0].address.state).toBe("WA")
   })
 
   it("calculates, creates the transaction with a stable reference and idempotency key", async () => {
@@ -287,6 +320,75 @@ describe("commitOrderTax", () => {
       status: "committed",
       stripeTaxCents: 157,
       medusaTaxCents: 154,
+    })
+  })
+
+  describe("mismatch tolerance", () => {
+    const line = (id: string, total = 10) => ({
+      id,
+      quantity: 1,
+      product_handle: "x",
+      total,
+      tax_total: 0,
+    })
+    const threeLinesAndShipping = () =>
+      makeOrder({
+        tax_total: 3,
+        items: [line("a"), line("b"), line("c")],
+        shipping_methods: [{ id: "s", total: 5, tax_total: 0 }],
+      })
+
+    it("allows one cent per taxed line, shipping included", async () => {
+      const logger = { warn: jest.fn() }
+
+      // Medusa collected 300 cents; four taxed lines allow up to 4 cents of drift.
+      await commitOrderTax({
+        order: threeLinesAndShipping(),
+        engine: makeEngine({ totalTax: 304 }).engine,
+        logger,
+      })
+      expect(logger.warn).not.toHaveBeenCalled()
+
+      await commitOrderTax({
+        order: threeLinesAndShipping(),
+        engine: makeEngine({ totalTax: 305 }).engine,
+        logger,
+      })
+      expect(logger.warn).toHaveBeenCalledTimes(1)
+    })
+
+    it("keeps one cent for a single line with no shipping", async () => {
+      const logger = { warn: jest.fn() }
+      const order = makeOrder({ shipping_methods: [] })
+
+      await commitOrderTax({ order, engine: makeEngine({ totalTax: 155 }).engine, logger })
+      expect(logger.warn).not.toHaveBeenCalled()
+
+      await commitOrderTax({ order, engine: makeEngine({ totalTax: 156 }).engine, logger })
+      expect(logger.warn).toHaveBeenCalledTimes(1)
+    })
+
+    it("counts only lines Stripe was asked to tax", () => {
+      const input = buildOrderCalcInput(
+        makeOrder({
+          items: [line("paid"), line("free", 0), { ...line("gift", 50), is_giftcard: true }],
+          shipping_methods: [{ id: "s", total: 0, tax_total: 0 }],
+        })
+      )
+      expect(input.lines).toHaveLength(1)
+      expect(mismatchToleranceCents(input)).toBe(1)
+    })
+
+    it("is never below one cent", () => {
+      const empty = { currency: "usd", address: { postalCode: "98104", country: "US" as const }, lines: [], shippingCents: 0 }
+      expect(mismatchToleranceCents(empty)).toBe(1)
+    })
+
+    it("grows with lines and shipping", () => {
+      const lines = [1, 2, 3].map(() => ({ amount: 100, quantity: 1, taxCode: "txcd_99999999" }))
+      const base = { currency: "usd", address: { postalCode: "98104", country: "US" as const }, lines, shippingCents: 0 }
+      expect(mismatchToleranceCents(base)).toBe(3)
+      expect(mismatchToleranceCents({ ...base, shippingCents: 500 })).toBe(4)
     })
   })
 

@@ -8,10 +8,16 @@ import type {
   TaxCalculationContext,
 } from "@medusajs/framework/types"
 import { MedusaError } from "@medusajs/framework/utils"
+import { toUsAddress } from "./address"
 import { US_SALES_TAX_IDENTIFIER } from "./constants"
 import { ratePercent } from "./money"
-import { buildTaxPlan, type TaxPlan } from "./plan"
-import { StripeTaxClient, StripeTaxError } from "./stripe-tax-client"
+import { buildTaxPlan, readContextLines, type TaxPlan } from "./plan"
+import {
+  toCustomerError,
+  toInconsistencyError,
+  type ProviderLogger,
+} from "./provider-errors"
+import { StripeTaxClient } from "./stripe-tax-client"
 import { TtlCache } from "./ttl-cache"
 import type { CalcInput, CalcLineResult, CalcResult, TaxEngine } from "./types"
 
@@ -22,9 +28,6 @@ export type UsSalesTaxOptions = {
 
 const CACHE_TTL_MS = 10 * 60 * 1000
 const CACHE_MAX_ENTRIES = 500
-const INVALID_LOCATION_CODE = "customer_tax_location_invalid"
-const INVALID_LOCATION_MESSAGE =
-  "We could not calculate sales tax for that address. Check the ZIP code and state."
 
 type TaxLine = ItemTaxLineDTO | ShippingTaxLineDTO
 
@@ -55,21 +58,6 @@ function cacheKey(input: CalcInput): string {
   return createHash("sha256").update(JSON.stringify(payload)).digest("hex")
 }
 
-function toMedusaError(error: unknown): MedusaError {
-  if (error instanceof StripeTaxError && error.code === INVALID_LOCATION_CODE) {
-    return new MedusaError(MedusaError.Types.INVALID_DATA, INVALID_LOCATION_MESSAGE)
-  }
-  const message = error instanceof Error ? error.message : "unknown error"
-  return new MedusaError(
-    MedusaError.Types.UNEXPECTED_STATE,
-    `Sales tax calculation failed: ${message}`
-  )
-}
-
-function unexpected(message: string): MedusaError {
-  return new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `Sales tax calculation failed: ${message}`)
-}
-
 /**
  * Tax provider backed by Stripe Tax for US destinations. It fails closed: a
  * Stripe failure throws instead of returning no tax lines, which would silently
@@ -79,6 +67,7 @@ export class UsSalesTaxProvider implements ITaxProvider {
   static identifier = US_SALES_TAX_IDENTIFIER
 
   private readonly engine: TaxEngine
+  private readonly logger?: ProviderLogger
   private readonly cache = new TtlCache<CalcResult>({
     ttlMs: CACHE_TTL_MS,
     maxEntries: CACHE_MAX_ENTRIES,
@@ -96,11 +85,12 @@ export class UsSalesTaxProvider implements ITaxProvider {
   }
 
   constructor(
-    _container: Record<string, unknown>,
+    cradle: { logger?: ProviderLogger },
     options: UsSalesTaxOptions,
     engine?: TaxEngine
   ) {
     UsSalesTaxProvider.validateOptions(options)
+    this.logger = cradle?.logger
     this.engine =
       engine ?? new StripeTaxClient({ apiKey: options.apiKey, apiVersion: options.apiVersion })
   }
@@ -116,16 +106,20 @@ export class UsSalesTaxProvider implements ITaxProvider {
   ): Promise<TaxLine[]> {
     const plan = buildTaxPlan(itemLines, shippingLines, context)
     if (!plan) {
+      this.warnIfShippingHasNoContext(itemLines, shippingLines, context)
       return []
     }
 
     const input = toCalcInput(plan)
     const result = await this.calculate(input)
     if (result.lines.length !== input.lines.length) {
-      throw unexpected("Stripe returned a different number of lines than requested")
+      throw toInconsistencyError(
+        `Stripe returned ${result.lines.length} lines for ${input.lines.length} requested`,
+        this.logger
+      )
     }
     if (input.shippingCents > 0 && !result.shipping) {
-      throw unexpected("Stripe did not return shipping tax")
+      throw toInconsistencyError("Stripe did not return shipping tax", this.logger)
     }
 
     return [
@@ -138,7 +132,29 @@ export class UsSalesTaxProvider implements ITaxProvider {
     try {
       return await this.cache.getOrCompute(cacheKey(input), () => this.engine.calculate(input))
     } catch (error: unknown) {
-      throw toMedusaError(error)
+      throw toCustomerError(error, this.logger)
+    }
+  }
+
+  /**
+   * A shipping-only call with no items to price means the setTaxLineContext
+   * hook did not run (or the cart is empty). Shipping is then left untaxed,
+   * which is silent unless it is logged.
+   */
+  private warnIfShippingHasNoContext(
+    itemLines: ItemTaxCalculationLine[],
+    shippingLines: ShippingTaxCalculationLine[],
+    context: TaxCalculationContext
+  ): void {
+    if (
+      itemLines.length === 0 &&
+      shippingLines.length > 0 &&
+      toUsAddress(context.address) &&
+      readContextLines(context.additional_context).length === 0
+    ) {
+      this.logger?.warn(
+        "[us-sales-tax] no tax context for a shipping-only call; shipping left untaxed"
+      )
     }
   }
 
@@ -170,15 +186,15 @@ export class UsSalesTaxProvider implements ITaxProvider {
   }
 
   /** The rate comes from Stripe's own tax over amount, so Medusa discounts scale tax. */
-  private buildLine(state: string, result: CalcLineResult | null | undefined) {
+  private buildLine(state: string | undefined, result: CalcLineResult | null | undefined) {
     const rate = result ? ratePercent(result.amountTax, result.amount) : 0
     if (rate <= 0) {
       return null
     }
     return {
       rate,
-      name: `Sales tax (${state})`,
-      code: `us-${state.toLowerCase()}-sales-tax`,
+      name: state ? `Sales tax (${state})` : "Sales tax",
+      code: state ? `us-${state.toLowerCase()}-sales-tax` : "us-sales-tax",
       provider_id: this.getIdentifier(),
     }
   }

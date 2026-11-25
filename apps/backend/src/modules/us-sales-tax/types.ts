@@ -3,7 +3,8 @@ export type Address = {
   line1?: string
   line2?: string
   city?: string
-  state: string
+  /** Two-letter code. Left out when unknown, so Stripe derives it from the ZIP. */
+  state?: string
   postalCode: string
   country: "US"
 }
@@ -49,8 +50,19 @@ export type CreateTransactionInput = {
   idempotencyKey: string
 }
 
+export type CreateReversalInput = {
+  /** The Stripe tax transaction being reversed, for example tax_123. */
+  originalTransactionId: string
+  /** Must be unique across all Stripe tax transactions, reversals included. */
+  reference: string
+  idempotencyKey: string
+  /** Negative whole cents: the total refunded including tax. */
+  flatAmountCents: number
+}
+
 /** The calls this module needs from Stripe Tax. Faked in tests. */
 export interface TaxEngine {
   calculate(input: CalcInput): Promise<CalcResult>
   createTransaction(input: CreateTransactionInput): Promise<{ id: string }>
+  createReversal(input: CreateReversalInput): Promise<{ id: string }>
 }

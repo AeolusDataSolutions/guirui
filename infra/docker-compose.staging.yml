@@ -113,6 +113,8 @@ services:
       # Stripe Payment Provider (test mode initially)
       STRIPE_API_KEY: ${STRIPE_API_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      # US sales tax from Stripe Tax. Empty means off. See apps/backend/src/modules/us-sales-tax/README.md.
+      STRIPE_TAX_ENABLED: ${STRIPE_TAX_ENABLED:-}
       # Klaviyo Marketing / Email
       KLAVIYO_API_KEY: ""
       KLAVIYO_NEWSLETTER_LIST_ID: ""
@@ -176,6 +178,8 @@ services:
       S3_ENDPOINT: ${S3_ENDPOINT:-https://61ecdebdf79feeed43b7e74f65bf1ae8.r2.cloudflarestorage.com}
       STRIPE_API_KEY: ${STRIPE_API_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      # US sales tax from Stripe Tax. Empty means off. See apps/backend/src/modules/us-sales-tax/README.md.
+      STRIPE_TAX_ENABLED: ${STRIPE_TAX_ENABLED:-}
       KLAVIYO_API_KEY: ""
       KLAVIYO_NEWSLETTER_LIST_ID: ""
       KLAVIYO_CAFE_LIST_ID: ""
