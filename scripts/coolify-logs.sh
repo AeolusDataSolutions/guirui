@@ -18,10 +18,20 @@ if [ -n "$RESOURCE_UUID" ]; then
   echo "::endgroup::"
 fi
 
+DEPLOYMENT_JSON=$(curl -s -S --max-time 30 "${API}/deployments/${DEPLOYMENT_UUID}" "${AUTH[@]}")
+
 echo "::group::Coolify deployment log (${DEPLOYMENT_UUID}, last 150 visible lines)"
-curl -s -S --max-time 30 "${API}/deployments/${DEPLOYMENT_UUID}" "${AUTH[@]}" \
+printf '%s' "$DEPLOYMENT_JSON" \
   | jq -r '(.logs // "[]") | fromjson? // [] | map(select(.hidden != true)) | .[-150:][] | "[\(.type // "")] \(.output // "")"'
 echo "::endgroup::"
+
+# A full build log can push the disk error far above the last 150 lines, so
+# search every visible line. Only a yes/no is printed, never the log text.
+VISIBLE_OUTPUT=$(printf '%s' "$DEPLOYMENT_JSON" \
+  | jq -r '(.logs // "[]") | fromjson? // [] | map(select(.hidden != true)) | .[] | .output // ""')
+if grep -qF "no space left on device" <<< "$VISIBLE_OUTPUT"; then
+  echo "::error::The Coolify host's disk is full (no space left on device). This is not a code problem. Free space on the host (for example, run \`docker builder prune -af\` on the host to remove inactive build cache), then re-run only the failed job."
+fi
 
 if [ -n "$RESOURCE_UUID" ]; then
   echo "::group::Recent container logs"
