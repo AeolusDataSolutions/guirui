@@ -47,7 +47,7 @@ dtc-store/
 
 ## 2. Prerequisites
 
-- **Node.js**: `>= 22.22.0` (Recommended: Node 22 or 24 LTS)
+- **Node.js**: 22.x, at least `22.22.0`. `.nvmrc` pins it (`nvm use`, or `brew install node@22`). CI and the Docker images run Node 22 too, so test on it: a newer Node can pass locally and still fail there.
 - **pnpm**: `>= 9.0.0`
 - **Docker & Docker Compose**: Installed and running locally
 - **Tailscale**: Connected to tailnet for administrative access to `zhenghe`

@@ -39,10 +39,10 @@ jobs:
         with:
           version: 9.15.2
 
-      - name: Setup Node.js LTS
+      - name: Setup Node.js (version pinned in .nvmrc)
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: "pnpm"
 
       - name: Install Dependencies
@@ -142,10 +142,10 @@ jobs:
         with:
           version: 9.15.2
 
-      - name: Setup Node.js LTS
+      - name: Setup Node.js (version pinned in .nvmrc)
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: "pnpm"
 
       - name: Install Dependencies
