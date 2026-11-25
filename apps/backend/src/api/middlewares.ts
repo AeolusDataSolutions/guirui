@@ -35,8 +35,10 @@ const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000
 const RATE_LIMIT_MAX_BUCKETS = 10_000
 const AUTH_RATE_LIMIT_MAX = 20
 const SENSITIVE_AUTH_RATE_LIMIT_MAX = 5
+const NEWSLETTER_RATE_LIMIT_MAX = 5
 
 type AuthRateLimitTier = 'auth' | 'sensitive-auth'
+type RateLimitTier = AuthRateLimitTier | 'newsletter'
 
 type RateLimitBucket = {
   count: number
@@ -75,8 +77,27 @@ const getAuthRateLimitTier = (pathname: string): AuthRateLimitTier | null => {
   return null
 }
 
-const getRateLimitMax = (tier: AuthRateLimitTier): number => {
+const getRateLimitTier = (req: MedusaRequest): RateLimitTier | null => {
+  // The newsletter endpoint is public, so it gets its own per-IP window.
+  if (req.method === 'POST' && getRequestPath(req).toLowerCase() === '/store/newsletter') {
+    return 'newsletter'
+  }
+
+  return getAuthRateLimitTier(getRequestPath(req))
+}
+
+const getRateLimitMax = (tier: RateLimitTier): number => {
+  if (tier === 'newsletter') {
+    return NEWSLETTER_RATE_LIMIT_MAX
+  }
+
   return tier === 'sensitive-auth' ? SENSITIVE_AUTH_RATE_LIMIT_MAX : AUTH_RATE_LIMIT_MAX
+}
+
+const getRateLimitMessage = (tier: RateLimitTier): string => {
+  return tier === 'newsletter'
+    ? 'Too many newsletter signups. Try again later.'
+    : 'Too many authentication attempts. Try again later.'
 }
 
 const getClientKey = (req: MedusaRequest): string => {
@@ -141,7 +162,7 @@ const securityHeadersMiddleware = (
   next()
 }
 
-const authRateLimitMiddleware = (
+export const rateLimitMiddleware = (
   req: MedusaRequest,
   res: MedusaResponse,
   next: MedusaNextFunction
@@ -150,7 +171,7 @@ const authRateLimitMiddleware = (
     return next()
   }
 
-  const tier = getAuthRateLimitTier(getRequestPath(req))
+  const tier = getRateLimitTier(req)
 
   if (!tier) {
     return next()
@@ -175,7 +196,7 @@ const authRateLimitMiddleware = (
     res.setHeader('Retry-After', String(retryAfter))
     res.status(429).json({
       type: 'rate_limit',
-      message: 'Too many authentication attempts. Try again later.',
+      message: getRateLimitMessage(tier),
     })
 
     return
@@ -206,7 +227,7 @@ export default defineMiddlewares({
   routes: [
     {
       matcher: '/*',
-      middlewares: [securityHeadersMiddleware, authRateLimitMiddleware],
+      middlewares: [securityHeadersMiddleware, rateLimitMiddleware],
     },
     {
       method: ['GET'],
