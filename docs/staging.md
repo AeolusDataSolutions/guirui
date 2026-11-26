@@ -116,3 +116,31 @@ what it does not cover yet is in `apps/backend/src/modules/us-sales-tax/README.m
 Staging roughly doubles the stack's memory reservations (about 3.3 GB of
 limits). The server has about 5 GB of headroom, so both fit; if memory gets
 tight, stop the staging resource in Coolify when it is not in use.
+
+### Host disk guard
+
+Production, staging and other apps share one 96 GB disk, and every staging
+deploy leaves a few GB of old image tags and about 10 GB of BuildKit cache.
+`infra/host/docker-disk-guard.sh` cleans up after staging. A systemd timer runs
+it every 30 minutes, and it does nothing while disk usage is below 80%.
+
+Above that it prunes unused BuildKit cache, removes old tags of the four staging
+image repositories (`pt16wtgonercv2xsocq4hbz0_staging-*`) except the newest 2
+per repository and any tag a container uses, and prunes dangling (untagged,
+unused) images, which is host-wide. It never touches volumes, networks,
+containers, or the tagged images of production or other apps, and it refuses to
+start if its prefix list could match production.
+Override the defaults with `THRESHOLD_PCT`, `KEEP_TAGS` and `IMAGE_PREFIXES`.
+
+Install it once on the host (deploys do not do this), as root:
+
+```bash
+install -m 755 infra/host/docker-disk-guard.sh /usr/local/sbin/docker-disk-guard.sh
+cp infra/host/docker-disk-guard.service infra/host/docker-disk-guard.timer /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now docker-disk-guard.timer
+```
+
+By default the script is a dry run that prints what it would do. Run
+`docker-disk-guard.sh` to preview and `docker-disk-guard.sh --apply --force` to
+clean up now, whatever the usage. The timer runs it with `--apply`. Read its log
+with `journalctl -u docker-disk-guard.service`.

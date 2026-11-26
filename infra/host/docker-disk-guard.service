@@ -1,0 +1,11 @@
+[Unit]
+Description=Remove old staging Docker images and build cache when the disk is filling up
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/docker-disk-guard.sh --apply
+Nice=10
+IOSchedulingClass=idle
+# No sandboxing: the script needs the Docker socket and /var/lib/docker.
+ProtectSystem=no
