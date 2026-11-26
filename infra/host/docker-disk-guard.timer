@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the Docker disk guard every 30 minutes
+
+[Timer]
+# The script only acts above its usage threshold, so frequent runs are cheap.
+OnCalendar=*:0/30
+Persistent=true
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target

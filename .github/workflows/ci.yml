@@ -72,6 +72,9 @@ jobs:
       - name: Cloudflare rate limit script tests
         run: bash scripts/tests/cloudflare-rate-limit.test.sh
 
+      - name: Docker disk guard script tests
+        run: bash scripts/tests/docker-disk-guard.test.sh
+
       - name: Build Backend
         run: pnpm --filter @dtc/backend build
 
