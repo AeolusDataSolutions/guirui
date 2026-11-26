@@ -32,13 +32,13 @@
     }
   },
   "devDependencies": {
-    "@medusajs/eslint-plugin": "2.21.2",
+    "@medusajs/eslint-plugin": "2.23.1",
     "@swc/core": "^1.7.28",
     "eslint": "^9.39.4",
     "jiti": "^2.7.0",
     "prettier": "^3.2.5",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
     "turbo": "^2.0.14",
