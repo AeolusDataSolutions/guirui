@@ -1,4 +1,4 @@
-import { loadEnv, defineConfig, Modules } from '@medusajs/framework/utils'
+import { loadEnv, defineConfig, MedusaError, Modules } from '@medusajs/framework/utils'
 import path from 'path'
 
 loadEnv(process.env.NODE_ENV || 'development', process.cwd())
@@ -89,6 +89,34 @@ if (process.env.STRIPE_API_KEY) {
             // authorized and must be captured in Medusa Admin before the
             // authorization expires (7 days for cards).
             capture: true,
+          },
+        },
+      ],
+    },
+  })
+}
+
+// US sales tax from Stripe Tax. Opt-in: Stripe Tax must be activated in the
+// Stripe Dashboard first. The built-in "system" provider stays registered, so
+// regions keep working until the US region is switched over (see
+// src/modules/us-sales-tax/README.md).
+if (process.env.STRIPE_TAX_ENABLED === "true") {
+  if (!process.env.STRIPE_API_KEY) {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "STRIPE_TAX_ENABLED=true requires STRIPE_API_KEY (a secret key, or a restricted key with Tax read and write access)."
+    )
+  }
+  modules.push({
+    resolve: "@medusajs/medusa/tax",
+    key: Modules.TAX,
+    options: {
+      providers: [
+        {
+          resolve: "./src/modules/us-sales-tax",
+          id: "main",
+          options: {
+            apiKey: process.env.STRIPE_API_KEY,
           },
         },
       ],

@@ -62,7 +62,7 @@
     "yalc": "^1.0.0-pre.53"
   },
   "engines": {
-    "node": ">=22.22.0"
+    "node": ">=22.22.0 <23"
   },
   "packageManager": "pnpm@9.15.2"
 }

@@ -11,7 +11,7 @@ This document records the empirical environment discovery and infrastructure bas
 | Component | Measured Version / Path | Status & Notes |
 | :--- | :--- | :--- |
 | **Operating System** | macOS (Darwin 24.6.0, Apple Silicon) | Verified |
-| **Node.js** | v26.5.0 (system) / v24.18.0 (Homebrew `node@24`) | Engine requirements `>=22.22.0` satisfied |
+| **Node.js** | Project pin: 22.x (`.nvmrc`; CI and Docker run Node 22). Machine, last checked 2026-11-25: v26.13.0 (Homebrew default), v24 (Homebrew `node@24`), v22.19.0 (`/usr/local/bin`, below the `>=22.22.0 <23` engines range) | Run the tests on Node 22: `brew install node@22` and put `/opt/homebrew/opt/node@22/bin` first on `PATH`. Node 22 reaches end of life on 2027-04-30; move `.nvmrc`, both Dockerfiles and `engines` to the next LTS together before then |
 | **pnpm** | 9.15.2 | Monorepo package manager active |
 | **Git** | 2.54.0 (Apple Git-157) | Initialized on `main` branch |
 | **Docker** | 29.6.1 (build 8900f1d330) | Running locally |

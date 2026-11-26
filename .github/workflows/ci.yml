@@ -39,10 +39,10 @@ jobs:
         with:
           version: 9.15.2
 
-      - name: Setup Node.js LTS
+      - name: Setup Node.js (version pinned in .nvmrc)
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: "pnpm"
 
       - name: Install Dependencies
@@ -62,6 +62,12 @@ jobs:
 
       - name: Smoke test script tests
         run: node --test scripts/tests/smoke-test.test.mjs
+
+      - name: Cloudflare rate limit script tests
+        run: bash scripts/tests/cloudflare-rate-limit.test.sh
+
+      - name: Docker disk guard script tests
+        run: bash scripts/tests/docker-disk-guard.test.sh
 
       - name: Build Backend
         run: pnpm --filter @dtc/backend build
@@ -139,10 +145,10 @@ jobs:
         with:
           version: 9.15.2
 
-      - name: Setup Node.js LTS
+      - name: Setup Node.js (version pinned in .nvmrc)
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: "pnpm"
 
       - name: Install Dependencies

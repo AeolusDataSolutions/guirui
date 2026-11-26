@@ -71,8 +71,76 @@ and smoke-tests it.
   order) to check the catalog, the third-tin promotion and free shipping.
   Production only gets read-only checks.
 
+## Stripe Tax in staging
+
+US sales tax from Stripe Tax is off by default. To try it on staging:
+
+1. In the Stripe Dashboard, switch to **test mode** and activate Stripe Tax.
+2. Set the head office address to the shipping origin (the LA warehouse).
+3. Add a California registration, still in test mode.
+4. In the Coolify resource, set `STRIPE_TAX_ENABLED=true` and redeploy. It needs
+   the Stripe test key that is already there.
+5. Once, in the backend container terminal, point the US tax region at Stripe:
+   `cd /app/apps/backend && ./node_modules/.bin/medusa exec ./src/scripts/enable-us-sales-tax.ts`
+6. Add something to a staging cart with a California address and check the tax line.
+
+Steps 1 to 3 were done for the staging test account on 2026-11-25 with a
+placeholder head office (123 Test St, Los Angeles, CA 90012), tax behaviour
+"exclusive" and a California state sales tax registration. Replace the
+placeholder with the real warehouse address once it exists. The production
+Stripe account needs its own head office and registrations.
+
+Do steps 4 and 5 back to back. Between them, a US order placed on staging is
+recorded in Stripe with tax that Medusa did not collect (only a mismatch
+warning is logged).
+
+To roll back, run the revert **first**, then remove the flag:
+
+1. In the terminal, run the same command with `US_SALES_TAX_REVERT=true` in
+   front. It works whether the flag is on or off, and it restores the built-in
+   provider on the US tax region.
+2. Remove `STRIPE_TAX_ENABLED` and redeploy.
+
+Do not remove the flag first. Without it the Stripe provider is no longer
+registered, and a US region still pointing at it fails every cart update.
+Once the flag is gone, refunds of orders already recorded in Stripe are no
+longer reversed automatically: reverse them in the Stripe Dashboard, or keep
+the flag on until refunds stop.
+
+Paid orders are recorded in Stripe as tax transactions, and refunds reverse
+them, including the refunds a cancel of a paid order creates. How it works and
+what it does not cover yet is in `apps/backend/src/modules/us-sales-tax/README.md`.
+
 ## Resource use
 
 Staging roughly doubles the stack's memory reservations (about 3.3 GB of
 limits). The server has about 5 GB of headroom, so both fit; if memory gets
 tight, stop the staging resource in Coolify when it is not in use.
+
+### Host disk guard
+
+Production, staging and other apps share one 96 GB disk, and every staging
+deploy leaves a few GB of old image tags and about 10 GB of BuildKit cache.
+`infra/host/docker-disk-guard.sh` cleans up after staging. A systemd timer runs
+it every 30 minutes, and it does nothing while disk usage is below 80%.
+
+Above that it prunes unused BuildKit cache, removes old tags of the four staging
+image repositories (`pt16wtgonercv2xsocq4hbz0_staging-*`) except the newest 2
+per repository and any tag a container uses, and prunes dangling (untagged,
+unused) images, which is host-wide. It never touches volumes, networks,
+containers, or the tagged images of production or other apps, and it refuses to
+start if its prefix list could match production.
+Override the defaults with `THRESHOLD_PCT`, `KEEP_TAGS` and `IMAGE_PREFIXES`.
+
+Install it once on the host (deploys do not do this), as root:
+
+```bash
+install -m 755 infra/host/docker-disk-guard.sh /usr/local/sbin/docker-disk-guard.sh
+cp infra/host/docker-disk-guard.service infra/host/docker-disk-guard.timer /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now docker-disk-guard.timer
+```
+
+By default the script is a dry run that prints what it would do. Run
+`docker-disk-guard.sh` to preview and `docker-disk-guard.sh --apply --force` to
+clean up now, whatever the usage. The timer runs it with `--apply`. Read its log
+with `journalctl -u docker-disk-guard.service`.
