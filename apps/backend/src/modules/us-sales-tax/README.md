@@ -124,10 +124,15 @@ Stripe Dashboard, or keep the flag on until refunds stop.
   commit and partial reversal work, and replaying either with the same
   idempotency key returns the same id. A reversal's `flat_amount` includes tax
   and is spread pro rata over the original lines and shipping (-1000 became
-  -658, -260 and -55 plus -27 tax). Not checked live: other states, live mode,
-  and orders going through the deployed staging backend (this code is not
-  deployed there yet). A live Stripe account needs its own head office and
-  registrations before production.
+  -658, -260 and -55 plus -27 tax). On 2026-11-26 the deployed staging backend
+  was checked too, with real orders paid by Stripe test cards: a California
+  cart with a whisk set was taxed $5.95 and tea alone got no tax lines; each
+  paid order was recorded as a Stripe tax transaction and its id saved in the
+  order metadata; cancelling a paid order refunded it and reversed the
+  transaction (-58.00 line, -5.95 tax). Not checked live: other states, live
+  mode, tax on shipping (California does not tax it), refunds from the admin
+  screen and the storefront checkout page. A live Stripe account needs its own
+  head office and registrations before production.
 - Refunds are reversed by amount, not by line. Stripe spreads the reversal
   across the original transaction.
 - One warehouse is covered by the head-office address in the Stripe Dashboard.
