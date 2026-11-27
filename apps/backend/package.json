@@ -24,6 +24,7 @@
     "seed": "medusa exec ./src/scripts/seed-guirui-matcha.ts"
   },
   "dependencies": {
+    "@hookform/resolvers": "5.5.7",
     "@medusajs/admin-sdk": "2.23.1",
     "@medusajs/admin-shared": "2.23.1",
     "@medusajs/caching": "2.23.1",
@@ -34,12 +35,14 @@
     "@medusajs/file-s3": "2.23.1",
     "@medusajs/framework": "2.23.1",
     "@medusajs/icons": "2.23.1",
+    "@medusajs/js-sdk": "2.23.1",
     "@medusajs/medusa": "2.23.1",
     "@medusajs/payment-stripe": "2.23.1",
     "@medusajs/ui": "4.3.0",
     "@medusajs/workflow-engine-redis": "2.23.1",
     "@reorderjs/reorder": "^1.1.1",
     "@tanstack/react-query": "5.107.1",
+    "react-hook-form": "7.92.0",
     "react-i18next": "18.0.1",
     "react-router-dom": "7.18.5",
     "zod": "4.6.7"
