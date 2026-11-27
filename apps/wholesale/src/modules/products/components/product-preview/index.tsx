@@ -1,10 +1,11 @@
-import { getProductPrice } from "@/lib/util/get-product-price"
-import { HttpTypes } from "@medusajs/types"
-import { Text, clx } from "@medusajs/ui"
+import { retrieveCustomer } from "@/lib/data/customer"
+import { companyAccess } from "@/lib/util/company-status"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
+import type { HttpTypes } from "@medusajs/types"
+import { getTranslations } from "next-intl/server"
+import ProductPrice from "../product-price"
 import Thumbnail from "../thumbnail"
 import PreviewAddToCart from "./preview-add-to-cart"
-import PreviewPrice from "./price"
 
 export default async function ProductPreview({
   product,
@@ -15,63 +16,53 @@ export default async function ProductPreview({
   isFeatured?: boolean
   region: HttpTypes.StoreRegion
 }) {
-  if (!product) {
-    return null
-  }
-
-  const { cheapestPrice } = getProductPrice({
-    product,
-  })
-
-  const inventoryQuantity = product.variants?.reduce((acc, variant) => {
-    return acc + (variant?.inventory_quantity || 0)
-  }, 0)
+  const [customer, t] = await Promise.all([
+    retrieveCustomer(),
+    getTranslations("Product"),
+  ])
+  const access = companyAccess(customer)
+  const inventoryQuantity =
+    product.variants?.reduce(
+      (total, variant) => total + (variant.inventory_quantity ?? 0),
+      0
+    ) ?? 0
 
   return (
-    <LocalizedClientLink href={`/products/${product.handle}`} className="group">
-      <div
-        data-testid="product-wrapper"
-        className="flex flex-col gap-4 relative aspect-[3/5] w-full overflow-hidden p-4 bg-white shadow-borders-base rounded-lg group-hover:shadow-[0_0_0_4px_rgba(0,0,0,0.1)] transition-shadow ease-in-out duration-150"
+    <article
+      data-testid="product-wrapper"
+      className="flex h-full flex-col gap-4 border border-mist bg-paper-light p-4"
+    >
+      <LocalizedClientLink
+        href={`/products/${product.handle}`}
+        className="group space-y-4"
       >
-        <div className="w-full h-full p-10">
-          <Thumbnail
-            thumbnail={product.thumbnail}
-            images={product.images}
-            alt={product.title}
-            size="square"
-            isFeatured={isFeatured}
-          />
-        </div>
-        <div className="flex flex-col txt-compact-medium">
-          <Text className="text-ui-fg-base" data-testid="product-title">
-            {product.title}
-          </Text>
-        </div>
-        <div className="flex flex-col gap-0">
-          {cheapestPrice && <PreviewPrice price={cheapestPrice} />}
-          <Text className="text-neutral-600 text-[0.6rem]">Excl. VAT</Text>
-        </div>
-        <div className="flex justify-between">
-          <div className="flex flex-row gap-1 items-center">
-            <span
-              className={clx({
-                "text-green-500": inventoryQuantity && inventoryQuantity > 50,
-                "text-orange-500":
-                  inventoryQuantity &&
-                  inventoryQuantity <= 50 &&
-                  inventoryQuantity > 0,
-                "text-red-500": inventoryQuantity === 0,
-              })}
-            >
-              •
-            </span>
-            <Text className="text-neutral-600 text-xs">
-              {inventoryQuantity} left
-            </Text>
-          </div>
+        <Thumbnail
+          thumbnail={product.thumbnail}
+          images={product.images}
+          alt={product.title}
+          size="square"
+          isFeatured={isFeatured}
+        />
+        <h2
+          className="text-base font-medium group-hover:underline"
+          data-testid="product-title"
+        >
+          {product.title}
+        </h2>
+      </LocalizedClientLink>
+      <ProductPrice
+        product={product}
+        access={access}
+        currencyCode={region.currency_code}
+      />
+      <div className="mt-auto flex items-center justify-between gap-2">
+        <span className="text-xs text-ink-muted">
+          {t("inventory", { count: inventoryQuantity })}
+        </span>
+        {access === "approved" && (
           <PreviewAddToCart product={product} region={region} />
-        </div>
+        )}
       </div>
-    </LocalizedClientLink>
+    </article>
   )
 }

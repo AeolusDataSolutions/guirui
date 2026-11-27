@@ -4,7 +4,7 @@ import ProductPreview from "@/modules/products/components/product-preview"
 import { Pagination } from "@/modules/store/components/pagination"
 import { SortOptions } from "@/modules/store/components/refinement-list/sort-products"
 import { B2BCustomer } from "@/types"
-import { Container } from "@medusajs/ui"
+import { getTranslations } from "next-intl/server"
 
 const PRODUCT_LIMIT = 12
 
@@ -60,7 +60,7 @@ export default async function PaginatedProducts({
     return null
   }
 
-  let {
+  const {
     response: { products, count },
   } = await listProductsWithSort({
     page,
@@ -70,6 +70,24 @@ export default async function PaginatedProducts({
     optionValueIds,
   })
 
+  if (products.length === 0) {
+    const t = await getTranslations("Store")
+    const emptyCatalog =
+      count === 0 &&
+      !categoryId &&
+      !collectionId &&
+      !productsIds?.length &&
+      !optionValueIds?.length
+
+    return (
+      <section className="border-rule border-ink px-6 py-12">
+        <h1 className="display text-3xl">
+          {t(emptyCatalog ? "comingSoon" : "noResults")}
+        </h1>
+      </section>
+    )
+  }
+
   const totalPages = Math.ceil(count / PRODUCT_LIMIT)
 
   return (
@@ -78,19 +96,11 @@ export default async function PaginatedProducts({
         className="grid grid-cols-1 w-full small:grid-cols-3 medium:grid-cols-4 gap-3"
         data-testid="products-list"
       >
-        {products.length > 0 ? (
-          products.map((p) => {
-            return (
-              <li key={p.id}>
-                <ProductPreview product={p} region={region} />
-              </li>
-            )
-          })
-        ) : (
-          <Container className="text-center text-sm text-neutral-500">
-            No products found for this category.
-          </Container>
-        )}
+        {products.map((product) => (
+          <li key={product.id}>
+            <ProductPreview product={product} region={region} />
+          </li>
+        ))}
       </ul>
       {totalPages > 1 && (
         <Pagination

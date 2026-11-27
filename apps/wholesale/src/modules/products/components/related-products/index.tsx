@@ -1,6 +1,7 @@
 import { listProducts } from "@/lib/data/products"
 import { getRegion } from "@/lib/data/regions"
 import { HttpTypes } from "@medusajs/types"
+import { getTranslations } from "next-intl/server"
 import { Heading } from "@medusajs/ui"
 import Product from "../product-preview"
 
@@ -19,7 +20,6 @@ export default async function RelatedProducts({
     return null
   }
 
-  // edit this function to define your related products logic
   const queryParams: HttpTypes.StoreProductParams & {
     tag_id?: string[]
     collection_id?: string[]
@@ -51,10 +51,12 @@ export default async function RelatedProducts({
     return null
   }
 
+  const t = await getTranslations("Product")
+
   return (
-    <div className="flex flex-col gap-y-6 small:py-16 py-6 small:px-24 px-6 bg-neutral-100">
+    <div className="flex flex-col gap-y-6 small:py-16 py-6 small:px-24 px-6 bg-paper-deep">
       <Heading level="h2" className="text-xl text-neutral-950 font-normal">
-        Other customers also viewed
+        {t("related")}
       </Heading>
       <ul className="grid grid-cols-1 small:grid-cols-3 medium:grid-cols-4 gap-x-2 gap-y-8">
         {products.map((product) => (

@@ -1,22 +1,39 @@
-import { Metadata } from "next"
-
 import { retrieveCustomer } from "@/lib/data/customer"
 import { listOrders } from "@/lib/data/orders"
+import { companyAccess } from "@/lib/util/company-status"
+import ApplicationStatus from "@/modules/account/components/application-status"
 import Overview from "@/modules/account/components/overview"
-import { notFound } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 
-export const metadata: Metadata = {
-  title: "Account",
-  description: "Overview of your account activity.",
+export async function generateMetadata() {
+  const t = await getTranslations("AccountNav")
+  return { title: t("account") }
 }
 
-export default async function OverviewTemplate() {
-  const customer = await retrieveCustomer().catch(() => null)
-  const orders = await listOrders().catch(() => null)
+export default async function OverviewTemplate({
+  searchParams,
+}: {
+  searchParams: Promise<{ application?: string }>
+}) {
+  const [customer, { application }] = await Promise.all([
+    retrieveCustomer(),
+    searchParams,
+  ])
+  if (!customer) return null
 
-  if (!customer) {
-    notFound()
-  }
+  const access = companyAccess(customer)
+  const orders =
+    access === "approved" ? await listOrders().catch(() => null) : null
 
-  return <Overview customer={customer} orders={orders} />
+  return (
+    <>
+      <ApplicationStatus
+        access={access}
+        received={application === "received"}
+      />
+      {access === "approved" && (
+        <Overview customer={customer} orders={orders} />
+      )}
+    </>
+  )
 }

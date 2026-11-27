@@ -7,17 +7,19 @@ const SCHEMA_OUT_OF_STOCK = "https://schema.org/OutOfStock"
 
 export const getPricedVariants = (product: HttpTypes.StoreProduct) =>
   (product.variants ?? []).filter(
-    (variant) => variant.calculated_price?.calculated_amount != null
+    (variant) => variant.calculated_price?.original_amount != null
   )
 
 export const buildProductStructuredData = ({
   product,
   region,
   productUrl,
+  includeOffers,
 }: {
   product: HttpTypes.StoreProduct
   region: HttpTypes.StoreRegion
   productUrl: string
+  includeOffers: boolean
 }) => {
   const currency = region.currency_code.toUpperCase()
   const images = (product.images ?? [])
@@ -33,7 +35,7 @@ export const buildProductStructuredData = ({
   )
 
   const buildOffer = (variant: HttpTypes.StoreProductVariant, url: string) => {
-    const price = variant.calculated_price!.calculated_amount!.toFixed(2)
+    const price = variant.calculated_price!.original_amount!.toFixed(2)
     return {
       "@type": "Offer",
       url,
@@ -45,7 +47,7 @@ export const buildProductStructuredData = ({
         price,
         priceCurrency: currency,
         valueAddedTaxIncluded:
-          !!variant.calculated_price?.is_calculated_price_tax_inclusive,
+          !!variant.calculated_price?.is_original_price_tax_inclusive,
       },
       availability: isVariantInStock(variant)
         ? SCHEMA_IN_STOCK
@@ -66,7 +68,10 @@ export const buildProductStructuredData = ({
       brand,
       sku: variants[0]?.sku || undefined,
       url: productUrl,
-      offers: variants[0] ? buildOffer(variants[0], productUrl) : undefined,
+      offers:
+        includeOffers && variants[0]
+          ? buildOffer(variants[0], productUrl)
+          : undefined,
     }
   }
 
@@ -92,7 +97,7 @@ export const buildProductStructuredData = ({
           name: optionTitles.get(value.option_id ?? ""),
           value: value.value,
         })),
-        offers: buildOffer(variant, variantUrl),
+        offers: includeOffers ? buildOffer(variant, variantUrl) : undefined,
       }
     }),
   }

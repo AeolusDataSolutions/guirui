@@ -2,11 +2,6 @@
   "name": "@dtc/wholesale",
   "version": "1.0.3",
   "description": "Guirui Matcha wholesale storefront",
-  "author": "Medusa (https://medusajs.com)",
-  "keywords": [
-    "medusa-storefront",
-    "medusa-b2b-storefront"
-  ],
   "scripts": {
     "dev": "next dev -p 8001",
     "build": "next build",
@@ -14,7 +9,7 @@
     "lint": "eslint .",
     "clean": "rm -rf .next node_modules",
     "analyze": "ANALYZE=true next build",
-    "test": "node --test src/i18n/__tests__/*.test.ts src/lib/__tests__/*.test.ts src/lib/util/__tests__/*.test.ts",
+    "test": "node --test src/i18n/__tests__/*.test.ts src/lib/__tests__/*.test.ts src/lib/util/__tests__/*.test.ts src/lib/data/__tests__/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

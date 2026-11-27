@@ -27,7 +27,7 @@ const AccountNav = ({
   const { countryCode } = useParams<{ countryCode: string }>()
 
   const handleLogout = async () => {
-    await signout(countryCode, customer.id)
+    await signout(countryCode)
   }
 
   return (

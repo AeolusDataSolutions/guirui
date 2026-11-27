@@ -13,12 +13,12 @@ export default async function FeaturedProducts({
   })
   const region = await getRegion(countryCode)
 
-  if (!collections || !region) {
+  if (!collections.length || !region) {
     return null
   }
 
   return (
-    <ul className="flex flex-col gap-x-6 bg-neutral-100">
+    <ul className="flex flex-col gap-x-6 bg-paper">
       {collections.map((collection) => (
         <li key={collection.id}>
           <ProductRail collection={collection} region={region} />

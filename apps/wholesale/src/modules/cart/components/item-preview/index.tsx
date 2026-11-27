@@ -1,21 +1,28 @@
 "use client"
 
+import type { CompanyAccess } from "@/lib/util/company-status"
 import LineItemPrice from "@/modules/common/components/line-item-price"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
 import Thumbnail from "@/modules/products/components/thumbnail"
 import { HttpTypes } from "@medusajs/types"
+import { useTranslations } from "next-intl"
 import { clx, Container } from "@medusajs/ui"
 
 type ItemProps = {
   item: HttpTypes.StoreCartLineItem
   showBorders?: boolean
   currencyCode: string
+  access: CompanyAccess
 }
 
-const ItemPreview = ({ item, showBorders = true, currencyCode }: ItemProps) => {
+const ItemPreview = ({
+  item,
+  showBorders = true,
+  currencyCode,
+  access,
+}: ItemProps) => {
+  const t = useTranslations("Cart")
   const { handle } = item.product ?? {}
-
-  const maxQuantity = item.variant?.inventory_quantity ?? 100
 
   return (
     <Container
@@ -46,7 +53,7 @@ const ItemPreview = ({ item, showBorders = true, currencyCode }: ItemProps) => {
           <div className="flex small:flex-row flex-col gap-2">
             {(item.metadata?.note as string) && (
               <div className="flex gap-x-1">
-                <span className="text-neutral-950 text-xs">Note:</span>
+                <span className="text-neutral-950 text-xs">{t("note")}</span>
                 <span className="text-xs text-neutral-600 italic truncate max-w-44 pr-px">
                   {item.metadata?.note as string}
                 </span>
@@ -59,8 +66,8 @@ const ItemPreview = ({ item, showBorders = true, currencyCode }: ItemProps) => {
         <LineItemPrice
           className="hidden small:flex"
           item={item}
-          style="tight"
           currencyCode={currencyCode}
+          access={access}
         />
         <span className="self-end text-xs text-neutral-600 italic">
           {item.quantity}x

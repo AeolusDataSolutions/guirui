@@ -1,0 +1,103 @@
+import assert from "node:assert/strict"
+import { it } from "node:test"
+
+import { validateApplication } from "../application-input.ts"
+
+const fields = {
+  first_name: "Sam",
+  last_name: "Lee",
+  email: "sam@example.com",
+  phone: "555-0100",
+  name: "Tea Shop",
+  country: "us",
+  business_type: "shop",
+  address: "15 Main Street",
+  city: "Seattle",
+  state: "WA",
+  zip: "98101",
+  website_or_social: "https://example.com",
+  expected_monthly_volume: "2 kg",
+}
+const fourMb = 4 * 1024 * 1024
+const certificate = (size: number, type: string) =>
+  new File([new Uint8Array(size)], "certificate", { type })
+
+function errors(overrides: Record<string, FormDataEntryValue | null>) {
+  const result = validateApplication({ ...fields, ...overrides })
+  assert.equal(result.ok, false)
+  return result.errors
+}
+
+it("requires an RT program account for Canadian GST/HST", () => {
+  assert.ok(
+    errors({ country: "ca", ca_gst_hst_number: "123456789" }).ca_gst_hst_number
+  )
+  assert.equal(
+    validateApplication({
+      ...fields,
+      country: "ca",
+      ca_gst_hst_number: "123456789 RT 0001",
+    }).ok,
+    true
+  )
+})
+
+it("accepts a hyphenated US EIN and a shop application without a certificate", () => {
+  assert.equal(
+    validateApplication({ ...fields, us_ein: "12-3456789" }).ok,
+    true
+  )
+  assert.ok(errors({ us_ein: "12-3456" }).us_ein)
+})
+
+it("rejects unsupported countries and business types", () => {
+  assert.ok(errors({ country: "fr" }).country)
+  assert.ok(errors({ business_type: "restaurant" }).business_type)
+})
+
+it("requires the contact and business information", () => {
+  for (const field of Object.keys(fields)) {
+    assert.ok(errors({ [field]: " " })[field], field)
+  }
+})
+
+it("accepts a 4 MB PDF and rejects a PDF one byte larger", () => {
+  assert.equal(
+    validateApplication({
+      ...fields,
+      resale_certificate: certificate(fourMb, "application/pdf"),
+    }).ok,
+    true
+  )
+  assert.ok(
+    errors({
+      resale_certificate: certificate(fourMb + 1, "application/pdf"),
+    }).resale_certificate
+  )
+})
+
+it("rejects GIF certificates and accepts PNG and JPEG", () => {
+  assert.ok(
+    errors({ resale_certificate: certificate(100, "image/gif") })
+      .resale_certificate
+  )
+  for (const type of ["image/png", "image/jpeg"]) {
+    assert.equal(
+      validateApplication({
+        ...fields,
+        resale_certificate: certificate(100, type),
+      }).ok,
+      true
+    )
+  }
+})
+
+it("omits a certificate for an ineligible business", () => {
+  const result = validateApplication({
+    ...fields,
+    business_type: "cafe",
+    resale_certificate: certificate(100, "application/pdf"),
+  })
+  assert.equal(result.ok, true)
+  assert.equal(result.value.resale_certificate, undefined)
+})

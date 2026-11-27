@@ -2,15 +2,15 @@
 
 import { sdk } from "@/lib/config"
 import medusaError from "@/lib/util/medusa-error"
-import { B2BCustomer } from "@/types/global"
+import { companyAccess } from "@/lib/util/company-status"
+import type { StoreCompanyResponse } from "@/types"
+import type { B2BCustomer } from "@/types/global"
 import { HttpTypes } from "@medusajs/types"
 import { revalidateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import { retrieveCart, updateCart } from "./cart"
-import { createCompany, createEmployee } from "./companies"
 import {
   getAuthHeaders,
-  getCacheOptions,
   getCacheTag,
   getCartId,
   removeAuthToken,
@@ -23,25 +23,32 @@ export const retrieveCustomer = async (): Promise<B2BCustomer | null> => {
 
   if (!("authorization" in authHeaders)) return null
 
-  const headers = {
-    ...authHeaders,
-  }
-
-  const next = {
-    ...(await getCacheOptions("customers")),
-  }
-
-  return await sdk.client
-    .fetch<{ customer: B2BCustomer }>(`/store/customers/me`, {
+  const result = await sdk.client
+    .fetch<{ customer: B2BCustomer }>("/store/customers/me", {
       method: "GET",
-      query: {
-        fields: "*employee, *orders",
-      },
-      headers,
-      next,
+      query: { fields: "*employee,*orders" },
+      headers: authHeaders,
+      cache: "no-store",
     })
-    .then(({ customer }) => customer as B2BCustomer)
     .catch(() => null)
+
+  const customer = result?.customer
+  if (!customer) return null
+
+  const employee = customer.employee
+  if (!employee?.company_id || employee.company?.status) return customer
+
+  // Some backend versions only expand the immediate employee link on /me.
+  const company = await sdk.client
+    .fetch<StoreCompanyResponse>(`/store/companies/${employee.company_id}`, {
+      query: { fields: "id,name,country,currency_code,status,tax_exempt" },
+      headers: authHeaders,
+      cache: "no-store",
+    })
+    .then((response) => response.company)
+    .catch(() => employee.company)
+
+  return { ...customer, employee: { ...employee, company } }
 }
 
 export const updateCustomer = async (body: HttpTypes.StoreUpdateCustomer) => {
@@ -60,141 +67,70 @@ export const updateCustomer = async (body: HttpTypes.StoreUpdateCustomer) => {
   return updateRes
 }
 
-export async function signup(_currentState: unknown, formData: FormData) {
-  const password = formData.get("password") as string
-  const customerForm = {
-    email: formData.get("email") as string,
-    first_name: formData.get("first_name") as string,
-    last_name: formData.get("last_name") as string,
-    phone: formData.get("phone") as string,
-    company_name: formData.get("company_name") as string,
+export async function login(
+  countryCode: string,
+  _currentState: "failed" | null,
+  formData: FormData
+): Promise<"failed" | null> {
+  const email = String(formData.get("email") ?? "").trim()
+  const password = String(formData.get("password") ?? "")
+  const token = await sdk.auth
+    .login("customer", "emailpass", { email, password })
+    .catch(() => null)
+
+  if (typeof token !== "string") return "failed"
+
+  await setAuthToken(token)
+  await revalidateAccountSession()
+
+  const customer = await retrieveCustomer()
+  if (!customer) {
+    await removeAuthToken()
+    return "failed"
   }
 
-  try {
-    const token = await sdk.auth.register("customer", "emailpass", {
-      email: customerForm.email,
-      password: password,
-    })
+  const country = customer.employee?.company?.country ?? countryCode
+  const destination = country === "ca" ? "/ca" : "/us"
+  const access = companyAccess(customer)
 
-    const customHeaders = { authorization: `Bearer ${token}` }
+  if (access === "no_company") redirect(`${destination}/apply`)
 
-    const { customer: createdCustomer } = await sdk.store.customer.create(
-      customerForm,
-      {},
-      customHeaders
-    )
-
-    const loginToken = await sdk.auth.login("customer", "emailpass", {
-      email: customerForm.email,
-      password,
-    })
-
-    setAuthToken(loginToken as string)
-
-    const companyForm = {
-      name: formData.get("company_name") as string,
-      email: formData.get("email") as string,
-      phone: formData.get("company_phone") as string,
-      address: formData.get("company_address") as string,
-      city: formData.get("company_city") as string,
-      state: formData.get("company_state") as string,
-      zip: formData.get("company_zip") as string,
-      country: formData.get("company_country") as string,
-      currency_code: formData.get("currency_code") as string,
+  if (access === "approved" && (await getCartId())) {
+    try {
+      await transferCart()
+      const cart = await retrieveCart()
+      if (cart && customer.employee?.company_id) {
+        await updateCart({
+          metadata: {
+            ...cart.metadata,
+            company_id: customer.employee.company_id,
+          },
+        })
+      }
+    } catch {
+      // A cart transfer failure does not undo a successful login.
     }
-
-    const createdCompany = await createCompany(companyForm)
-
-    const createdEmployee = await createEmployee({
-      company_id: createdCompany?.id as string,
-      customer_id: createdCustomer.id,
-      is_admin: true,
-      spending_limit: 0,
-    }).catch((err) => {
-      console.log("error creating employee", err)
-    })
-
-    const cacheTag = await getCacheTag("customers")
-    revalidateTag(cacheTag, { expire: 0 })
-
-    await transferCart()
-
-    return {
-      customer: createdCustomer,
-      company: createdCompany,
-      employee: createdEmployee,
-    }
-  } catch (error: any) {
-    console.log("error", error)
-    return error.toString()
   }
+
+  redirect(`${destination}/account`)
 }
 
-export async function login(_currentState: unknown, formData: FormData) {
-  const email = formData.get("email") as string
-  const password = formData.get("password") as string
-
-  try {
-    await sdk.auth
-      .login("customer", "emailpass", { email, password })
-      .then(async (token) => {
-        setAuthToken(token as string)
-
-        const [customerCacheTag, productsCacheTag, cartsCacheTag] =
-          await Promise.all([
-            getCacheTag("customers"),
-            getCacheTag("products"),
-            getCacheTag("carts"),
-          ])
-
-        revalidateTag(customerCacheTag, { expire: 0 })
-
-        const customer = await retrieveCustomer()
-        const cart = await retrieveCart()
-
-        if (customer?.employee?.company_id) {
-          await updateCart({
-            metadata: {
-              ...cart?.metadata,
-              company_id: customer.employee.company_id,
-            },
-          })
-        }
-
-        revalidateTag(productsCacheTag, { expire: 0 })
-        revalidateTag(cartsCacheTag, { expire: 0 })
-      })
-  } catch (error: any) {
-    return error.toString()
-  }
-
-  try {
-    await transferCart()
-  } catch (error: any) {
-    return error.toString()
-  }
-}
-
-export async function signout(countryCode: string, customerId: string) {
+export async function signout(countryCode: string) {
   await sdk.auth.logout()
-  removeAuthToken()
-  // remove next line if want the cart to persist after logout
+  await removeAuthToken()
   await removeCartId()
+  await revalidateAccountSession()
+  redirect(countryCode === "ca" ? "/ca/account" : "/us/account")
+}
 
-  const [authCacheTag, customerCacheTag, productsCacheTag, cartsCacheTag] =
-    await Promise.all([
-      getCacheTag("auth"),
-      getCacheTag("customers"),
-      getCacheTag("products"),
-      getCacheTag("carts"),
-    ])
-
-  revalidateTag(authCacheTag, { expire: 0 })
-  revalidateTag(customerCacheTag, { expire: 0 })
-  revalidateTag(productsCacheTag, { expire: 0 })
-  revalidateTag(cartsCacheTag, { expire: 0 })
-
-  redirect(`/${countryCode}/account`)
+export async function revalidateAccountSession() {
+  const tags = await Promise.all([
+    getCacheTag("customers"),
+    getCacheTag("carts"),
+  ])
+  for (const tag of tags) {
+    if (tag) revalidateTag(tag, { expire: 0 })
+  }
 }
 
 export async function transferCart() {

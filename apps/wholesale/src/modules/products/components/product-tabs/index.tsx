@@ -2,21 +2,26 @@
 
 import { HttpTypes } from "@medusajs/types"
 import { Table, Text } from "@medusajs/ui"
+import { useTranslations } from "next-intl"
 import Markdown from "react-markdown"
 import Accordion from "./accordion"
 
 type ProductTabsProps = {
-  product: HttpTypes.StoreProduct
+  product: Pick<
+    HttpTypes.StoreProduct,
+    "description" | "weight" | "height" | "width" | "length" | "metadata"
+  >
 }
 
 const ProductTabs = ({ product }: ProductTabsProps) => {
+  const t = useTranslations("Product")
   const tabs = [
     {
-      label: "Description",
+      label: t("description"),
       component: <ProductSpecsTab product={product} />,
     },
     {
-      label: "Specifications",
+      label: t("specifications"),
       component: <ProductSpecificationsTab product={product} />,
     },
   ]
@@ -26,7 +31,7 @@ const ProductTabs = ({ product }: ProductTabsProps) => {
       <div className="flex flex-col gap-y-2">
         {tabs.map((tab, i) => (
           <Accordion
-            className="bg-neutral-100 small:px-24 px-6"
+            className="bg-paper-deep small:px-24 px-6"
             key={i}
             title={tab.label}
           >
@@ -63,6 +68,7 @@ const ProductSpecsTab = ({ product }: ProductTabsProps) => {
 }
 
 const ProductSpecificationsTab = ({ product }: ProductTabsProps) => {
+  const t = useTranslations("Product")
   return (
     <div className="text-small-regular py-8">
       <Table className="rounded-lg shadow-borders-base overflow-hidden border-none">
@@ -70,18 +76,24 @@ const ProductSpecificationsTab = ({ product }: ProductTabsProps) => {
           {product.weight && (
             <Table.Row>
               <Table.Cell className="border-r">
-                <span className="font-semibold">Weight</span>
+                <span className="font-semibold">{t("weight")}</span>
               </Table.Cell>
-              <Table.Cell className="px-4">{product.weight} grams</Table.Cell>
+              <Table.Cell className="px-4">
+                {t("grams", { weight: product.weight })}
+              </Table.Cell>
             </Table.Row>
           )}
           {(product.height || product.width || product.length) && (
             <Table.Row>
               <Table.Cell className="border-r">
-                <span className="font-semibold">Dimensions (HxWxL)</span>
+                <span className="font-semibold">{t("dimensions")}</span>
               </Table.Cell>
               <Table.Cell className="px-4">
-                {product.height}mm x {product.width}mm x {product.length}mm
+                {t("measurements", {
+                  height: product.height ?? "–",
+                  width: product.width ?? "–",
+                  length: product.length ?? "–",
+                })}
               </Table.Cell>
             </Table.Row>
           )}

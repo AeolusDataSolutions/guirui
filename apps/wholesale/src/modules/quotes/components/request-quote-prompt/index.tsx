@@ -42,7 +42,7 @@ export function RequestQuotePrompt({
                   <Dialog.Close asChild>
                     <LocalizedClientLink
                       className="text-blue-500"
-                      href="/account?view=register"
+                      href="/apply"
                     >
                       {text}
                     </LocalizedClientLink>

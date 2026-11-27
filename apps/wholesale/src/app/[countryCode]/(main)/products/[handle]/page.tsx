@@ -1,3 +1,5 @@
+import { retrieveCustomer } from "@/lib/data/customer"
+import { companyAccess } from "@/lib/util/company-status"
 import { getProductByHandle } from "@/lib/data/products"
 import { getRegion, listRegions } from "@/lib/data/regions"
 import { isVariantInStock } from "@/lib/util/inventory"
@@ -13,7 +15,6 @@ import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 export const dynamicParams = true
-export const revalidate = 60
 
 type Props = {
   params: Promise<{ countryCode: string; handle: string }>
@@ -71,14 +72,14 @@ const ProductMetaTags = ({
   const cheapest = variants.reduce<HttpTypes.StoreProductVariant | undefined>(
     (min, v) =>
       !min ||
-      v.calculated_price!.calculated_amount! <
-        min.calculated_price!.calculated_amount!
+      v.calculated_price!.original_amount! <
+        min.calculated_price!.original_amount!
         ? v
         : min,
     undefined
   )
   const currency = region.currency_code.toUpperCase()
-  const amount = cheapest?.calculated_price?.calculated_amount?.toFixed(2)
+  const amount = cheapest?.calculated_price?.original_amount?.toFixed(2)
 
   return (
     <>
@@ -107,21 +108,30 @@ export default async function ProductPage(props: Props) {
     notFound()
   }
 
-  const pricedProduct = await getProductByHandle(params.handle, region.id)
+  const [pricedProduct, customer] = await Promise.all([
+    getProductByHandle(params.handle, region.id),
+    retrieveCustomer(),
+  ])
   if (!pricedProduct) {
     notFound()
   }
 
+  const access = companyAccess(customer)
+  const showPublicPrice =
+    access === "anonymous" || access === "no_company" || access === "approved"
   const origin = await getSiteOrigin()
   const structuredData = buildProductStructuredData({
     product: pricedProduct,
+    includeOffers: showPublicPrice,
     region,
     productUrl: `${origin}/${params.countryCode}/products/${pricedProduct.handle}`,
   })
 
   return (
     <>
-      <ProductMetaTags product={pricedProduct} region={region} />
+      {showPublicPrice && (
+        <ProductMetaTags product={pricedProduct} region={region} />
+      )}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: toJsonLd(structuredData) }}
@@ -130,6 +140,7 @@ export default async function ProductPage(props: Props) {
         product={pricedProduct}
         region={region}
         countryCode={params.countryCode}
+        access={access}
       />
     </>
   )

@@ -1,129 +1,92 @@
-import { listCategories } from "@/lib/data/categories"
-import { listCollections } from "@/lib/data/collections"
-import { Text, clx } from "@medusajs/ui"
-
+import { retailLinks } from "@/lib/util/retail-links"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
 import { getTranslations } from "next-intl/server"
 
+const wholesaleLinks = [
+  { key: "store", href: "/store" },
+  { key: "apply", href: "/apply" },
+  { key: "account", href: "/account" },
+] as const
+const policyLinks = ["shipping", "returns", "privacy", "terms"] as const
+
 export default async function Footer() {
-  const [t, { collections }, product_categories] = await Promise.all([
-    getTranslations("Layout"),
-    listCollections({
-      offset: "0",
-      limit: "6",
-      fields: "id,handle,title",
-    }),
-    listCategories({
-      offset: 0,
-      limit: 6,
-      fields:
-        "id,name,handle,parent_category_id,category_children.id,category_children.name,category_children.handle",
-    }),
-  ])
+  const t = await getTranslations("Layout")
 
   return (
-    <footer className="border-t border-ui-border-base w-full">
-      <div className="content-container flex flex-col w-full">
-        <div className="flex flex-col gap-y-6 xsmall:flex-row items-start justify-between py-40">
-          <div>
-            <LocalizedClientLink
-              href="/"
-              className="txt-compact-xlarge-plus text-ui-fg-subtle hover:text-ui-fg-base uppercase"
-            >
-              {t("brand")}
-            </LocalizedClientLink>
-          </div>
-          <div className="text-small-regular gap-10 md:gap-x-16 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4">
-            {product_categories && product_categories?.length > 0 && (
-              <div className="flex flex-col gap-y-2">
-                <span className="txt-small-plus txt-ui-fg-base">
-                  {t("categories")}
-                </span>
-                <ul
-                  className="grid grid-cols-1 gap-2"
-                  data-testid="footer-categories"
-                >
-                  {product_categories?.slice(0, 6).map((c) => {
-                    if (c.parent_category_id) {
-                      return
-                    }
-
-                    const children =
-                      c.category_children?.map((child) => ({
-                        name: child.name,
-                        handle: child.handle,
-                        id: child.id,
-                      })) || null
-
-                    return (
-                      <li
-                        className="flex flex-col gap-2 text-ui-fg-subtle txt-small"
-                        key={c.id}
-                      >
-                        <LocalizedClientLink
-                          className={clx(
-                            "hover:text-ui-fg-base",
-                            children && "txt-small-plus"
-                          )}
-                          href={`/categories/${c.handle}`}
-                          data-testid="category-link"
-                        >
-                          {c.name}
-                        </LocalizedClientLink>
-                        {children && (
-                          <ul className="grid grid-cols-1 ml-3 gap-2">
-                            {children &&
-                              children.map((child) => (
-                                <li key={child.id}>
-                                  <LocalizedClientLink
-                                    className="hover:text-ui-fg-base"
-                                    href={`/categories/${child.handle}`}
-                                    data-testid="category-link"
-                                  >
-                                    {child.name}
-                                  </LocalizedClientLink>
-                                </li>
-                              ))}
-                          </ul>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
-            )}
-            {collections && collections.length > 0 && (
-              <div className="flex flex-col gap-y-2">
-                <span className="txt-small-plus txt-ui-fg-base">
-                  {t("collections")}
-                </span>
-                <ul
-                  className={clx(
-                    "grid grid-cols-1 gap-2 text-ui-fg-subtle txt-small",
-                    {
-                      "grid-cols-2": (collections?.length || 0) > 3,
-                    }
-                  )}
-                >
-                  {collections?.slice(0, 6).map((c) => (
-                    <li key={c.id}>
-                      <LocalizedClientLink
-                        className="hover:text-ui-fg-base"
-                        href={`/collections/${c.handle}`}
-                      >
-                        {c.title}
-                      </LocalizedClientLink>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
+    <footer className="bg-ink text-paper">
+      <div className="content-container grid grid-cols-1 border-x-rule border-paper/20 small:grid-cols-12">
+        <div className="flex flex-col gap-6 py-12 small:col-span-5 small:border-r-rule small:border-paper/20 small:pr-12">
+          <LocalizedClientLink
+            href="/"
+            aria-label={t("brand")}
+            className="display text-6xl"
+          >
+            {t("wordmark")}
+          </LocalizedClientLink>
+          <p className="max-w-md text-sm leading-relaxed text-paper/80">
+            {t("footerDescription")}
+          </p>
         </div>
-        <div className="flex w-full mb-16 justify-between text-ui-fg-muted">
-          <Text className="txt-compact-small">
-            {t("copyright", { year: String(new Date().getFullYear()) })}
-          </Text>
+        <nav
+          aria-label={t("footerNavigation")}
+          className="grid grid-cols-2 gap-8 pb-12 small:col-span-7 small:grid-cols-3 small:py-12 small:pl-12"
+        >
+          <div className="space-y-3">
+            <h2 className="label-eyebrow text-paper/70">{t("wholesale")}</h2>
+            <ul className="space-y-2 text-sm">
+              {wholesaleLinks.map(({ key, href }) => (
+                <li key={key}>
+                  <LocalizedClientLink
+                    href={href}
+                    className="hover:text-matcha-pale"
+                  >
+                    {t(key)}
+                  </LocalizedClientLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="space-y-3">
+            <h2 className="label-eyebrow text-paper/70">{t("help")}</h2>
+            <ul className="space-y-2 text-sm">
+              <li>
+                <a href={retailLinks.home} className="hover:text-matcha-pale">
+                  {t("retailSite")}
+                </a>
+              </li>
+              <li>
+                <a
+                  href={retailLinks.contact}
+                  className="hover:text-matcha-pale"
+                >
+                  {t("contact")}
+                </a>
+              </li>
+              <li>
+                <a href={retailLinks.faq} className="hover:text-matcha-pale">
+                  {t("faq")}
+                </a>
+              </li>
+            </ul>
+          </div>
+          <div className="space-y-3">
+            <h2 className="label-eyebrow text-paper/70">{t("policies")}</h2>
+            <ul className="space-y-2 text-sm">
+              {policyLinks.map((key) => (
+                <li key={key}>
+                  <a href={retailLinks[key]} className="hover:text-matcha-pale">
+                    {t(key)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </nav>
+      </div>
+      <div className="border-t-rule border-paper/20">
+        <div className="content-container flex flex-wrap justify-between gap-3 py-6 font-mono text-[11px] uppercase tracking-label text-paper/70">
+          <span>{t("origin")}</span>
+          <span>{t("copyright", { year: new Date().getFullYear() })}</span>
         </div>
       </div>
     </footer>

@@ -1,45 +1,42 @@
-import { clx, Text } from "@medusajs/ui"
-import { getProductPrice } from "@/lib/util/get-product-price"
-import { HttpTypes } from "@medusajs/types"
+import type { CompanyAccess } from "@/lib/util/company-status"
+import { priceView } from "@/lib/util/price-visibility"
+import type { HttpTypes } from "@medusajs/types"
+import WholesalePrice from "../wholesale-price"
 
 export default function ProductPrice({
   product,
+  access,
+  currencyCode,
 }: {
   product: HttpTypes.StoreProduct
+  access: CompanyAccess
+  currencyCode: string
 }) {
-  const { cheapestPrice } = getProductPrice({
-    product,
-  })
+  const pricedVariants = (product.variants ?? []).filter(
+    (variant) => variant.calculated_price?.original_amount != null
+  )
 
-  if (!cheapestPrice) {
-    return <div className="block w-32 h-9 bg-gray-100 animate-pulse" />
-  }
+  const cheapest = pricedVariants.reduce<
+    HttpTypes.StoreProductVariant | undefined
+  >((best, variant) => {
+    if (!best) return variant
+
+    const price = (item: HttpTypes.StoreProductVariant) => {
+      const view = priceView(access, item)
+      return view.kind === "wholesale"
+        ? view.price
+        : item.calculated_price!.original_amount!
+    }
+
+    return price(variant) < price(best) ? variant : best
+  }, undefined)
 
   return (
-    <div className="flex flex-col text-neutral-950">
-      <span
-        className={clx({
-          "text-ui-fg-interactive": cheapestPrice.price_type === "sale",
-        })}
-      >
-        <Text
-          className="font-medium text-xl"
-          data-testid="product-price"
-          data-value={cheapestPrice.calculated_price_number}
-        >
-          From {cheapestPrice.calculated_price}
-        </Text>
-        <Text className="text-neutral-600 text-[0.6rem]">Excl. VAT</Text>
-      </span>
-      {cheapestPrice.price_type === "sale" && (
-        <p
-          className="line-through text-neutral-500"
-          data-testid="original-product-price"
-          data-value={cheapestPrice.original_price_number}
-        >
-          {cheapestPrice.original_price}
-        </p>
-      )}
-    </div>
+    <WholesalePrice
+      access={access}
+      view={priceView(access, cheapest ?? {})}
+      currencyCode={currencyCode}
+      showAmount={Boolean(cheapest)}
+    />
   )
 }

@@ -2,6 +2,7 @@ import "server-only"
 import { sdk } from "@/lib/config"
 import { getCacheTag, setCartId } from "@/lib/data/cookies"
 import { listRegions } from "@/lib/data/regions"
+import { pricedFetchOptions } from "@/lib/data/fetch-options"
 import { HttpTypes } from "@medusajs/types"
 import { revalidateTag } from "next/cache"
 import { getDefaultCountryCode } from "./site"
@@ -35,6 +36,7 @@ export const addLineItemsBulk = (
 ) =>
   sdk.client.fetch(`/store/carts/${cartId}/line-items/bulk`, {
     method: "POST",
+    ...pricedFetchOptions,
     headers: { "Content-Type": "application/json", ...headers },
     body: { line_items: items },
   })

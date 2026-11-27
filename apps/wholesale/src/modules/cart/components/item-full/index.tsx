@@ -1,5 +1,6 @@
 "use client"
 
+import type { CompanyAccess } from "@/lib/util/company-status"
 import { useCart } from "@/lib/context/cart-context"
 import AddNoteButton from "@/modules/cart/components/add-note-button"
 import DeleteButton from "@/modules/common/components/delete-button"
@@ -15,6 +16,7 @@ type ItemProps = {
   item: HttpTypes.StoreCartLineItem
   showBorders?: boolean
   currencyCode: string
+  access: CompanyAccess
   disabled?: boolean
 }
 
@@ -22,6 +24,7 @@ const ItemFull = ({
   item,
   showBorders = true,
   currencyCode,
+  access,
   disabled,
 }: ItemProps) => {
   const [updating, setUpdating] = useState(false)
@@ -117,6 +120,7 @@ const ItemFull = ({
               className="flex small:hidden self-start"
               item={item}
               currencyCode={currencyCode}
+              access={access}
             />
             <div className="flex gap-x-2">
               <div className="flex gap-x-3 shadow-[0_0_0_1px_rgba(0,0,0,0.1)] rounded-full w-fit p-px items-center">
@@ -180,7 +184,7 @@ const ItemFull = ({
           className="hidden small:flex"
           item={item}
           currencyCode={currencyCode}
-          style="default"
+          access={access}
         />
       </div>
     </Container>

@@ -2,6 +2,43 @@
 @import "tailwindcss/components";
 @import "tailwindcss/utilities";
 
+/* Guirui label system: retune the Medusa UI tokens to paper and ink so
+   checkout, account and cart pick up the brand without per-component edits. */
+:root,
+.light,
+[data-mode="light"] {
+  /* Panels sit flush on the paper page; only fields and floating cards are
+     lighter. Derived from the Tailwind palette so the page background and
+     the Medusa panels can never drift apart again. */
+  --bg-base: theme("colors.paper.DEFAULT");
+  --bg-base-hover: theme("colors.paper.deep");
+  --bg-subtle: theme("colors.paper.DEFAULT");
+  --bg-subtle-hover: theme("colors.paper.deep");
+  --bg-component: #efeadd;
+  --bg-field: theme("colors.paper.light");
+  --bg-field-hover: #f7f4ec;
+  --bg-interactive: #5e7f2a;
+  --fg-base: #111111;
+  --fg-subtle: #3a3a36;
+  --fg-muted: #6b675e;
+  --fg-interactive: #3f5a17;
+  --fg-interactive-hover: #111111;
+  --border-base: rgba(17, 17, 17, 0.16);
+  --border-strong: rgba(17, 17, 17, 0.4);
+  --border-interactive: #5e7f2a;
+  --button-inverted: #111111;
+  --button-inverted-hover: #2a2a27;
+  --button-inverted-pressed: #3a3a36;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  @apply bg-paper text-ink font-sans;
+}
+
 @layer utilities {
   /* Chrome, Safari and Opera */
   .no-scrollbar::-webkit-scrollbar {
@@ -50,6 +87,27 @@
 }
 
 @layer components {
+  /* Ruled label cell, the building block of the packaging and the site. */
+  .label-box {
+    @apply border-rule border-ink;
+  }
+
+  .label-eyebrow {
+    @apply font-mono text-[11px] uppercase tracking-label text-ink-muted;
+  }
+
+  .display {
+    @apply font-display uppercase leading-[0.9] tracking-tight;
+  }
+
+  .btn-ink {
+    @apply inline-flex items-center justify-center gap-2 bg-ink text-paper font-mono text-xs uppercase tracking-label px-6 py-4 border-rule border-ink transition-colors hover:bg-matcha-dark hover:border-matcha-dark disabled:opacity-50;
+  }
+
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2 bg-transparent text-ink font-mono text-xs uppercase tracking-label px-6 py-4 border-rule border-ink transition-colors hover:bg-ink hover:text-paper;
+  }
+
   .content-container {
     @apply max-w-[1440px] w-full mx-auto px-6;
   }

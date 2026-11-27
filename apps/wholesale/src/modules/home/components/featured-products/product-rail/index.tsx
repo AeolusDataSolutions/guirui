@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server"
 import { getProductsById } from "@/lib/data/products"
 import { HttpTypes } from "@medusajs/types"
 import { Text } from "@medusajs/ui"
@@ -14,7 +15,7 @@ export default async function ProductRail({
 }) {
   const { products } = collection
 
-  if (!products) {
+  if (!products?.length) {
     return null
   }
 
@@ -23,12 +24,15 @@ export default async function ProductRail({
     regionId: region.id,
   })
 
+  const t = await getTranslations("Home")
+  if (!productsWithPrices.length) return null
+
   return (
-    <div className="content-container py-12 small:py-24 bg-neutral-100">
+    <div className="content-container py-12 small:py-24 bg-paper">
       <div className="flex justify-between mb-8">
         <Text className="text-base">{collection.title}</Text>
         <InteractiveLink href={`/collections/${collection.handle}`}>
-          View all
+          {t("viewCollection")}
         </InteractiveLink>
       </div>
       <ul className="grid grid-cols-1 small:grid-cols-4 gap-x-3 gap-y-3 small:gap-y-36">

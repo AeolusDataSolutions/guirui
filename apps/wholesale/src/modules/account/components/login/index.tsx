@@ -1,73 +1,63 @@
+"use client"
+
 import { login } from "@/lib/data/customer"
-import { LOGIN_VIEW } from "@/modules/account/templates/login-template"
-import ErrorMessage from "@/modules/checkout/components/error-message"
-import { SubmitButton } from "@/modules/checkout/components/submit-button"
-import Button from "@/modules/common/components/button"
 import Input from "@/modules/common/components/input"
-import { Checkbox, Text } from "@medusajs/ui"
+import LocalizedClientLink from "@/modules/common/components/localized-client-link"
+import { useTranslations } from "next-intl"
 import { useActionState } from "react"
 
-type Props = {
-  setCurrentView: (view: LOGIN_VIEW) => void
-}
-
-const Login = ({ setCurrentView }: Props) => {
-  const [message, formAction] = useActionState(login, null)
+export default function Login({ countryCode }: { countryCode: string }) {
+  const t = useTranslations("Login")
+  const [error, formAction, pending] = useActionState(
+    login.bind(null, countryCode),
+    null
+  )
 
   return (
-    <div
-      className="max-w-sm w-full h-full flex flex-col justify-center gap-6 my-auto"
-      data-testid="login-page"
-    >
-      <Text className="text-4xl text-neutral-950 text-left">
-        Log in for faster
-        <br />
-        checkout.
-      </Text>
-      <form className="w-full" action={formAction}>
-        <div className="flex flex-col w-full gap-y-2">
-          <Input
-            label="Email"
-            name="email"
-            type="email"
-            title="Enter a valid email address."
-            autoComplete="email"
-            required
-            data-testid="email-input"
-          />
-          <Input
-            label="Password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            data-testid="password-input"
-          />
-          <div className="flex flex-col gap-2 w-full border-b border-neutral-200 my-6" />
-          <div className="flex items-center gap-2">
-            <Checkbox name="remember_me" data-testid="remember-me-checkbox" />
-            <Text className="text-neutral-950 text-base-regular">
-              Remember me
-            </Text>
-          </div>
-        </div>
-        <ErrorMessage error={message} data-testid="login-error-message" />
-        <div className="flex flex-col gap-2">
-          <SubmitButton data-testid="sign-in-button" className="w-full mt-6">
-            Log in
-          </SubmitButton>
-          <Button
-            variant="secondary"
-            onClick={() => setCurrentView(LOGIN_VIEW.REGISTER)}
-            className="w-full h-10"
-            data-testid="register-button"
-          >
-            Register
-          </Button>
-        </div>
+    <div className="w-full max-w-sm space-y-6" data-testid="login-page">
+      <h1 className="display text-4xl">{t("title")}</h1>
+      <form action={formAction} className="space-y-4">
+        <Input
+          label={t("email")}
+          name="email"
+          type="email"
+          autoComplete="email"
+          required
+          data-testid="email-input"
+        />
+        <Input
+          label={t("password")}
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+          data-testid="password-input"
+        />
+        <LocalizedClientLink
+          href="/reset-password"
+          className="inline-block text-sm underline"
+        >
+          {t("forgotPassword")}
+        </LocalizedClientLink>
+        {error && (
+          <p role="alert" className="text-sm text-ember">
+            {t(error)}
+          </p>
+        )}
+        <button
+          type="submit"
+          className="btn-ink w-full"
+          disabled={pending}
+          data-testid="sign-in-button"
+        >
+          {t(pending ? "signingIn" : "title")}
+        </button>
       </form>
+      <div className="border-t border-mist pt-6 text-sm">
+        <LocalizedClientLink href="/apply" className="underline">
+          {t("apply")}
+        </LocalizedClientLink>
+      </div>
     </div>
   )
 }
-
-export default Login

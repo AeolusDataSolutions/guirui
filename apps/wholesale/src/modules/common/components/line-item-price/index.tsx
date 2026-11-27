@@ -1,71 +1,37 @@
-import { convertToLocale } from "@/lib/util/money"
-import { HttpTypes } from "@medusajs/types"
-import { clx, Text } from "@medusajs/ui"
+import type { CompanyAccess } from "@/lib/util/company-status"
+import { priceView } from "@/lib/util/price-visibility"
+import WholesalePrice from "@/modules/products/components/wholesale-price"
+import type { HttpTypes } from "@medusajs/types"
 
-type LineItemPriceProps = {
-  item: HttpTypes.StoreCartLineItem | HttpTypes.StoreOrderLineItem
-  style?: "default" | "tight"
-  className?: string
-  currencyCode: string
-}
-
-const LineItemPrice = ({
+export default function LineItemPrice({
   item,
-  style = "default",
+  access,
   className,
   currencyCode,
-}: LineItemPriceProps) => {
-  const adjustmentsSum = (item.adjustments || []).reduce(
-    (acc, adjustment) => adjustment.amount + acc,
-    0
-  )
-
-  const originalPrice = item.original_total ?? 0 / item.quantity
-
-  const currentPrice = item.total ?? 0 / item.quantity - adjustmentsSum
-
-  const hasReducedPrice = currentPrice < originalPrice
+}: {
+  item: HttpTypes.StoreCartLineItem
+  access: CompanyAccess
+  className?: string
+  currencyCode: string
+}) {
+  const msrp =
+    item.variant?.calculated_price?.original_amount ??
+    (access === "approved" ? item.compare_at_unit_price : undefined)
+  const view = priceView(access, {
+    calculated_price: {
+      calculated_amount: item.unit_price,
+      original_amount: msrp,
+    },
+  })
 
   return (
-    <Text
-      className={clx(
-        "flex flex-col gap-x-2 text-ui-fg-subtle items-end",
-        className
-      )}
-    >
-      <span className="flex flex-col text-left">
-        {hasReducedPrice && (
-          <>
-            <span
-              className="line-through text-ui-fg-muted"
-              data-testid="product-original-price"
-            >
-              {convertToLocale({
-                amount: originalPrice,
-                currency_code: currencyCode ?? "eur",
-              })}
-            </span>
-
-            {style === "default" && (
-              <span className="text-base-regular text-ui-fg-interactive">
-                -
-                {convertToLocale({
-                  amount: adjustmentsSum,
-                  currency_code: currencyCode ?? "eur",
-                })}
-              </span>
-            )}
-          </>
-        )}
-        <span className="text-base-regular" data-testid="product-price">
-          {convertToLocale({
-            amount: currentPrice,
-            currency_code: currencyCode ?? "eur",
-          })}
-        </span>
-      </span>
-    </Text>
+    <div className={className}>
+      <WholesalePrice
+        access={access}
+        view={view}
+        currencyCode={currencyCode}
+        showAmount={msrp != null}
+      />
+    </div>
   )
 }
-
-export default LineItemPrice

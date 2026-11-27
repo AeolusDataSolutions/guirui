@@ -1,14 +1,16 @@
-import { listRegions } from "@/lib/data/regions"
 import LoginTemplate from "@/modules/account/templates/login-template"
-import { Metadata } from "next"
+import { getTranslations } from "next-intl/server"
 
-export const metadata: Metadata = {
-  title: "Log in",
-  description: "Log in to your Guirui Matcha Wholesale account.",
+export async function generateMetadata() {
+  const t = await getTranslations("Login")
+  return { title: t("title") }
 }
 
-export default async function Login() {
-  const regions = await listRegions()
-
-  return <LoginTemplate regions={regions} />
+export default async function Login({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}) {
+  const { countryCode } = await params
+  return <LoginTemplate countryCode={countryCode} />
 }

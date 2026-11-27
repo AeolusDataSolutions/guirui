@@ -1,5 +1,6 @@
 import { MinusMini, PlusMini } from "@medusajs/icons"
 import { IconButton, Input } from "@medusajs/ui"
+import { useTranslations } from "next-intl"
 import { useEffect, useState } from "react"
 
 type BulkTableQuantityProps = {
@@ -13,6 +14,7 @@ const BulkTableQuantity = ({
   label,
   onChange,
 }: BulkTableQuantityProps) => {
+  const t = useTranslations("Product")
   const [quantity, setQuantity] = useState("0")
   const [shiftPressed, setShiftPressed] = useState(false)
 
@@ -71,7 +73,7 @@ const BulkTableQuantity = ({
     <div className="flex flex-row justify-between gap-2 w-full">
       <IconButton
         type="button"
-        aria-label={`Decrease ${label.toLowerCase()}`}
+        aria-label={t("decreaseQuantity", { label })}
         onClick={() => handleSubtract()}
         className="rounded-full hover:bg-neutral-200"
         variant="transparent"
@@ -90,7 +92,7 @@ const BulkTableQuantity = ({
       />
       <IconButton
         type="button"
-        aria-label={`Increase ${label.toLowerCase()}`}
+        aria-label={t("increaseQuantity", { label })}
         onClick={() => handleAdd()}
         className="rounded-full hover:bg-neutral-200"
         variant="transparent"

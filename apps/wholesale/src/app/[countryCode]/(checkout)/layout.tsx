@@ -9,18 +9,18 @@ export default async function CheckoutLayout({
   const t = await getTranslations("Layout")
 
   return (
-    <div className="mb-2 w-full bg-white relative small:min-h-screen">
-      <div className="h-16 bg-white">
+    <div className="mb-2 w-full bg-paper relative small:min-h-screen">
+      <div className="h-16 bg-paper">
         <nav className="flex h-full items-center content-container justify-between">
           <LocalizedClientLink
-            className="text-base font-medium hover:text-ui-fg-base"
+            className="display text-3xl hover:text-matcha-dark"
             href="/"
           >
-            {t("brand")}
+            {t("wordmark")}
           </LocalizedClientLink>
         </nav>
       </div>
-      <div className="relative bg-neutral-100" data-testid="checkout-container">
+      <div className="relative bg-paper" data-testid="checkout-container">
         {children}
       </div>
     </div>

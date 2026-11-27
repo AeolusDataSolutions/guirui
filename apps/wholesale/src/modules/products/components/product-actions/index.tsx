@@ -1,64 +1,27 @@
-"use client"
-
-import { useSession } from "@/lib/context/session-context"
-import { getProductsById } from "@/lib/data/products"
-import { HttpTypes } from "@medusajs/types"
-import { useEffect, useState } from "react"
+import type { CompanyAccess } from "@/lib/util/company-status"
+import type { HttpTypes } from "@medusajs/types"
 import ProductPrice from "../product-price"
 import ProductVariantsTable from "../product-variants-table"
-
-type ProductActionsProps = {
-  product: HttpTypes.StoreProduct
-  region: HttpTypes.StoreRegion
-}
 
 export default function ProductActions({
   product,
   region,
-}: ProductActionsProps) {
-  const { customer } = useSession()
-  const customerId = customer?.id
-  const [customerPrices, setCustomerPrices] = useState<{
-    customerId: string
-    variants: HttpTypes.StoreProductVariant[]
-  } | null>(null)
-
-  // The page is statically rendered with anonymous prices, so signed-in
-  // company buyers get their customer group prices after hydration.
-  useEffect(() => {
-    if (!customerId) {
-      return
-    }
-
-    getProductsById({ ids: [product.id], regionId: region.id })
-      .then(([priced]) =>
-        setCustomerPrices({
-          customerId,
-          variants: priced?.variants ?? [],
-        })
-      )
-      .catch(() => {})
-  }, [customerId, product.id, region.id])
-
-  const pricedProduct: HttpTypes.StoreProduct =
-    customerId && customerPrices?.customerId === customerId
-      ? {
-          ...product,
-          variants: (product.variants ?? []).map((variant) => ({
-            ...variant,
-            calculated_price:
-              customerPrices.variants.find((v) => v.id === variant.id)
-                ?.calculated_price ?? variant.calculated_price,
-          })),
-        }
-      : product
-
+  access,
+}: {
+  product: HttpTypes.StoreProduct
+  region: HttpTypes.StoreRegion
+  access: CompanyAccess
+}) {
   return (
-    <>
-      <div className="flex flex-col gap-y-2 w-full">
-        <ProductPrice product={pricedProduct} />
-        <ProductVariantsTable product={pricedProduct} region={region} />
-      </div>
-    </>
+    <div className="flex w-full flex-col gap-y-4">
+      <ProductPrice
+        product={product}
+        access={access}
+        currencyCode={region.currency_code}
+      />
+      {access === "approved" && (
+        <ProductVariantsTable product={product} region={region} />
+      )}
+    </div>
   )
 }

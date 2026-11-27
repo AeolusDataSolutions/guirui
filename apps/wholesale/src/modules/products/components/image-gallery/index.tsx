@@ -4,13 +4,15 @@ import { ArrowLeftMini, ArrowRightMini } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
 import { clx, IconButton } from "@medusajs/ui"
 import Image from "next/image"
+import { useTranslations } from "next-intl"
 import { useCallback, useEffect, useMemo, useState } from "react"
 
 type ImageGalleryProps = {
-  product: HttpTypes.StoreProduct
+  product: Pick<HttpTypes.StoreProduct, "title" | "thumbnail" | "images">
 }
 
 const ImageGallery = ({ product }: ImageGalleryProps) => {
+  const t = useTranslations("Product")
   const thumbnail = product?.thumbnail
   const images = useMemo(() => product?.images || [], [product])
 
@@ -72,7 +74,7 @@ const ImageGallery = ({ product }: ImageGalleryProps) => {
   }, [handleArrowClick])
 
   return (
-    <div className="flex flex-col justify-end items-center bg-neutral-100 p-8 pt-0 gap-6 w-full h-full">
+    <div className="flex flex-col justify-end items-center bg-paper-deep p-8 pt-0 gap-6 w-full h-full">
       <div
         className="relative aspect-[29/34] w-full overflow-hidden"
         id={selectedImage.id}
@@ -94,7 +96,7 @@ const ImageGallery = ({ product }: ImageGalleryProps) => {
         {images.length > 1 && (
           <div className="flex flex-row gap-x-2 self-end small:self-auto">
             <IconButton
-              aria-label="Previous image"
+              aria-label={t("previousImage")}
               disabled={selectedImageIndex === 0}
               className="rounded-full items-center justify-center"
               onClick={() => handleArrowClick("left")}
@@ -102,7 +104,7 @@ const ImageGallery = ({ product }: ImageGalleryProps) => {
               <ArrowLeftMini />
             </IconButton>
             <IconButton
-              aria-label="Next image"
+              aria-label={t("nextImage")}
               disabled={selectedImageIndex === images.length - 1}
               className="rounded-full items-center justify-center"
               onClick={() => handleArrowClick("right")}

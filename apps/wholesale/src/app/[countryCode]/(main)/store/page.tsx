@@ -2,12 +2,12 @@ import { listCategories } from "@/lib/data/categories"
 import { getRegion } from "@/lib/data/regions"
 import type { SortOptions } from "@/modules/store/components/refinement-list/sort-products"
 import StoreTemplate from "@/modules/store/templates"
-import type { Metadata } from "next"
+import { getTranslations } from "next-intl/server"
 import { notFound } from "next/navigation"
 
-export const metadata: Metadata = {
-  title: "Store",
-  description: "Explore all of our products.",
+export async function generateMetadata() {
+  const t = await getTranslations("Store")
+  return { title: t("title"), description: t("description") }
 }
 
 export default async function StorePage({

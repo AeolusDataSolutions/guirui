@@ -36,6 +36,7 @@ export const getCacheTag = async (tag: string): Promise<string> => {
   }
 }
 
+// Price data must never use getCacheOptions. Use pricedFetchOptions to scope prices to the current login.
 export const getCacheOptions = async (
   tag: string
 ): Promise<{ tags: string[] } | {}> => {

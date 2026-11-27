@@ -1,5 +1,9 @@
+"use client"
+
 import { addToCartEventBus } from "@/lib/data/cart-event-bus"
-import { getProductPrice } from "@/lib/util/get-product-price"
+import { priceView } from "@/lib/util/price-visibility"
+import { useTranslations } from "next-intl"
+import WholesalePrice from "../wholesale-price"
 import { isVariantInStock } from "@/lib/util/inventory"
 import { HttpTypes, StoreProduct, StoreProductVariant } from "@medusajs/types"
 import { clx, Table } from "@medusajs/ui"
@@ -16,6 +20,7 @@ const ProductVariantsTable = ({
   product: HttpTypes.StoreProduct
   region: HttpTypes.StoreRegion
 }) => {
+  const t = useTranslations("Product")
   const { countryCode } = useParams<{ countryCode: string }>()
   const [isAdding, setIsAdding] = useState(false)
   // Keeps the submit button enabled in server HTML so the form posts without JavaScript.
@@ -68,14 +73,14 @@ const ProductVariantsTable = ({
 
     setIsAdding(true)
 
-    const lineItems = Array.from(lineItemsMap.entries()).map(
-      ([variantId, { quantity, ...variant }]) => ({
+    const lineItems = Array.from(lineItemsMap.values())
+      .filter(({ quantity }) => quantity > 0)
+      .map(({ quantity, ...variant }) => ({
         productVariant: {
           ...variant,
         },
         quantity,
-      })
-    )
+      }))
 
     addToCartEventBus.emitCartAdd({
       lineItems,
@@ -91,17 +96,12 @@ const ProductVariantsTable = ({
       action={`/${countryCode}/cart/add`}
       onSubmit={handleAddToCart}
       className="flex flex-col gap-6"
-      {...{
-        toolname: "add_to_cart",
-        tooldescription:
-          "Add product variants to the shopping cart. Set a quantity for each variant to add.",
-      }}
     >
       <div className="overflow-x-auto p-px">
         <Table className="w-full rounded-xl overflow-hidden shadow-borders-base border-none ">
           <Table.Header className="border-t-0">
             <Table.Row className="bg-neutral-100 border-none hover:!bg-neutral-100">
-              <Table.HeaderCell className="px-4">SKU</Table.HeaderCell>
+              <Table.HeaderCell className="px-4">{t("sku")}</Table.HeaderCell>
               {product.options?.map((option) => {
                 if (option.title === "Default option") {
                   return null
@@ -113,21 +113,18 @@ const ProductVariantsTable = ({
                 )
               })}
               <Table.HeaderCell className="px-4 border-x">
-                Price
+                {t("price")}
               </Table.HeaderCell>
               <Table.HeaderCell className="px-4 border-x">
-                Availability
+                {t("availability")}
               </Table.HeaderCell>
-              <Table.HeaderCell className="px-4">Quantity</Table.HeaderCell>
+              <Table.HeaderCell className="px-4">
+                {t("quantity")}
+              </Table.HeaderCell>
             </Table.Row>
           </Table.Header>
           <Table.Body className="border-none">
             {product.variants?.map((variant, index) => {
-              const { variantPrice } = getProductPrice({
-                product,
-                variantId: variant.id,
-              })
-
               return (
                 <Table.Row
                   key={variant.id}
@@ -147,15 +144,24 @@ const ProductVariantsTable = ({
                     )
                   })}
                   <Table.Cell className="px-4 border-x">
-                    {variantPrice?.calculated_price}
+                    <WholesalePrice
+                      access="approved"
+                      currencyCode={region.currency_code}
+                      view={priceView("approved", variant)}
+                      showAmount={
+                        variant.calculated_price?.original_amount != null
+                      }
+                    />
                   </Table.Cell>
                   <Table.Cell className="px-4 border-x">
-                    {isVariantInStock(variant) ? "In stock" : "Out of stock"}
+                    {t(isVariantInStock(variant) ? "inStock" : "outOfStock")}
                   </Table.Cell>
                   <Table.Cell className="pl-1 !pr-1">
                     <BulkTableQuantity
                       variantId={variant.id}
-                      label={`Quantity for ${variant.title ?? variant.sku}`}
+                      label={t("variantQuantity", {
+                        variant: variant.title ?? variant.sku ?? "",
+                      })}
                       onChange={handleQuantityChange}
                     />
                   </Table.Cell>
@@ -178,8 +184,8 @@ const ProductVariantsTable = ({
           fill={totalQuantity === 0 ? "none" : "#fff"}
         />
         {isHydrated && totalQuantity === 0
-          ? "Choose product variant(s) above"
-          : "Add to cart"}
+          ? t("chooseVariants")
+          : t("addToCart")}
       </Button>
     </form>
   )

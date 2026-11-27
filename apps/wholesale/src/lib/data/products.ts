@@ -1,7 +1,8 @@
 "use server"
 
 import { sdk } from "@/lib/config"
-import { getAuthHeaders, getCacheOptions } from "@/lib/data/cookies"
+import { pricedFetchOptions } from "./fetch-options"
+import { getAuthHeaders } from "@/lib/data/cookies"
 import { getRegion } from "@/lib/data/regions"
 import { sortProducts } from "@/lib/util/sort-products"
 import { SortOptions } from "@/modules/store/components/refinement-list/sort-products"
@@ -18,22 +19,19 @@ export const getProductsById = async ({
     ...(await getAuthHeaders()),
   }
 
-  const next = {
-    ...(await getCacheOptions("products")),
-  }
-
   return sdk.client
     .fetch<{ products: HttpTypes.StoreProduct[] }>(`/store/products`, {
       credentials: "include",
       method: "GET",
       query: {
         id: ids,
+        limit: ids.length,
         region_id: regionId,
         fields:
           "*variants,*variants.calculated_price,*variants.inventory_quantity",
       },
       headers,
-      next,
+      ...pricedFetchOptions,
     })
     .then(({ products }) => products)
 }
@@ -41,10 +39,6 @@ export const getProductsById = async ({
 export const getProductByHandle = async (handle: string, regionId: string) => {
   const headers = {
     ...(await getAuthHeaders()),
-  }
-
-  const next = {
-    ...(await getCacheOptions("products")),
   }
 
   return sdk.client
@@ -58,7 +52,7 @@ export const getProductByHandle = async (handle: string, regionId: string) => {
           "*variants.calculated_price,+variants.inventory_quantity,+variants.manage_inventory,+variants.allow_backorder,+metadata,+tags",
       },
       headers,
-      next,
+      ...pricedFetchOptions,
     })
     .then(({ products }) => products[0])
 }
@@ -94,10 +88,6 @@ export const listProducts = async ({
     ...(await getAuthHeaders()),
   }
 
-  const next = {
-    ...(await getCacheOptions("products")),
-  }
-
   return sdk.client
     .fetch<{ products: HttpTypes.StoreProduct[]; count: number }>(
       `/store/products`,
@@ -108,11 +98,12 @@ export const listProducts = async ({
           limit,
           offset,
           region_id: region.id,
-          fields: "*variants.calculated_price,*variants.options",
+          fields:
+            "*variants.calculated_price,*variants.options,+variants.inventory_quantity",
           ...queryParams,
         },
         headers,
-        next,
+        ...pricedFetchOptions,
       }
     )
     .then(({ products, count }) => {
@@ -130,7 +121,7 @@ export const listProducts = async ({
 }
 
 /**
- * This will fetch 100 products to the Next.js cache and sort them based on the sortBy parameter.
+ * This will fetch up to 100 products and sort them based on the sortBy parameter.
  * It will then return the paginated products based on the page and limit parameters.
  */
 export const listProductsWithSort = async ({
@@ -180,8 +171,7 @@ export const listProductsWithSort = async ({
 
   const pageParam = (page - 1) * limit
 
-  const nextPage =
-    effectiveCount > pageParam + limit ? pageParam + limit : null
+  const nextPage = effectiveCount > pageParam + limit ? pageParam + limit : null
 
   const paginatedProducts = sortedProducts.slice(pageParam, pageParam + limit)
 

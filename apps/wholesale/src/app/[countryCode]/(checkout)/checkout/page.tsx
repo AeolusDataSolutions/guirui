@@ -1,28 +1,36 @@
 import { retrieveCart } from "@/lib/data/cart"
 import { retrieveCustomer } from "@/lib/data/customer"
+import { companyAccess } from "@/lib/util/company-status"
 import Wrapper from "@/modules/checkout/components/payment-wrapper"
 import CheckoutForm from "@/modules/checkout/templates/checkout-form"
 import CheckoutSummary from "@/modules/checkout/templates/checkout-summary"
 import { B2BCart } from "@/types/global"
-import { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { getTranslations } from "next-intl/server"
+import { notFound, redirect } from "next/navigation"
 
-export const metadata: Metadata = {
-  title: "Checkout",
+export async function generateMetadata() {
+  const t = await getTranslations("Layout")
+  return { title: t("checkout") }
 }
 
 export default async function Checkout(props: {
+  params: Promise<{ countryCode: string }>
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
-  const searchParams = await props.searchParams
+  const [{ countryCode }, searchParams, customer] = await Promise.all([
+    props.params,
+    props.searchParams,
+    retrieveCustomer(),
+  ])
+  const access = companyAccess(customer)
+  if (access === "no_company") redirect(`/${countryCode}/apply`)
+  if (access !== "approved") redirect(`/${countryCode}/account`)
   const cartId = searchParams.cartId as string
   const cart = (await retrieveCart(cartId)) as B2BCart
 
   if (!cart) {
     return notFound()
   }
-
-  const customer = await retrieveCustomer()
 
   return (
     <Wrapper cart={cart}>

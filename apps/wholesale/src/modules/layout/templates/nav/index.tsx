@@ -1,40 +1,33 @@
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
-import { MegaMenuWrapper } from "@/modules/layout/components/mega-menu"
 import NavSessionActions from "@/modules/layout/components/nav-session-actions"
-import SkeletonMegaMenu from "@/modules/skeletons/components/skeleton-mega-menu"
 import { getTranslations } from "next-intl/server"
-import { Suspense } from "react"
 
 export async function NavigationHeader() {
   const t = await getTranslations("Layout")
 
   return (
-    <div className="sticky top-0 inset-x-0 group bg-white text-zinc-900 small:p-4 p-2 text-sm border-b duration-200 border-ui-border-base z-50">
-      <header className="flex w-full content-container relative small:mx-auto justify-between">
-        <div className="small:mx-auto flex justify-between items-center min-w-full">
-          <div className="flex items-center small:space-x-4">
-            <LocalizedClientLink
-              className="hover:text-ui-fg-base flex items-center w-fit"
-              href="/"
-            >
-              <span className="small:text-base text-sm font-medium flex items-center">
-                {t("brand")}
-              </span>
-            </LocalizedClientLink>
-
-            <nav>
-              <ul className="space-x-4 hidden small:flex">
-                <li>
-                  <Suspense fallback={<SkeletonMegaMenu />}>
-                    <MegaMenuWrapper />
-                  </Suspense>
-                </li>
-              </ul>
-            </nav>
-          </div>
-          <div className="flex justify-end items-center gap-2">
-            <NavSessionActions />
-          </div>
+    <div className="sticky top-0 z-50 border-b-rule border-ink bg-paper">
+      <header className="content-container flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+        <LocalizedClientLink
+          href="/"
+          aria-label={t("brand")}
+          className="display text-3xl hover:text-matcha-dark"
+        >
+          {t("wordmark")}
+        </LocalizedClientLink>
+        <nav
+          aria-label={t("primaryNavigation")}
+          className="flex items-center gap-4 font-mono text-xs uppercase tracking-label sm:gap-6"
+        >
+          <LocalizedClientLink href="/store" className="hover:text-matcha-dark">
+            {t("store")}
+          </LocalizedClientLink>
+          <LocalizedClientLink href="/apply" className="hover:text-matcha-dark">
+            {t("apply")}
+          </LocalizedClientLink>
+        </nav>
+        <div className="flex items-center gap-1">
+          <NavSessionActions />
         </div>
       </header>
     </div>

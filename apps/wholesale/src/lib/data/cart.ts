@@ -1,7 +1,9 @@
 "use server"
 
 import { sdk } from "@/lib/config"
+import { pricedFetchOptions } from "./fetch-options"
 import medusaError from "@/lib/util/medusa-error"
+import { addLineItemsBulk } from "@/lib/util/server-cart"
 import { StoreApprovalResponse } from "@/types/approval"
 import { B2BCart } from "@/types/global"
 import { HttpTypes, StoreCart } from "@medusajs/types"
@@ -9,7 +11,6 @@ import { revalidateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import {
   getAuthHeaders,
-  getCacheOptions,
   getCacheTag,
   getCartId,
   removeCartId,
@@ -17,6 +18,7 @@ import {
 } from "./cookies"
 import { retrieveCustomer } from "./customer"
 import { getRegion } from "./regions"
+import { listPricedVariants } from "./variants"
 
 export async function retrieveCart(id?: string) {
   const cartId = id || (await getCartId())
@@ -29,10 +31,6 @@ export async function retrieveCart(id?: string) {
     ...(await getAuthHeaders()),
   }
 
-  const next = {
-    ...(await getCacheOptions("carts")),
-  }
-
   return await sdk.client
     .fetch<HttpTypes.StoreCartResponse>(`/store/carts/${cartId}`, {
       credentials: "include",
@@ -42,10 +40,35 @@ export async function retrieveCart(id?: string) {
           "*items, *region, *items.product, *items.variant, +items.thumbnail, +items.metadata, *promotions, *company, *company.approval_settings, *customer, *approvals, +completed_at, *approval_status",
       },
       headers,
-      next,
+      ...pricedFetchOptions,
     })
-    .then(({ cart }) => {
-      return cart as B2BCart
+    .then(async ({ cart }) => {
+      const productIds = (cart.items ?? []).flatMap((item) => {
+        const id = item.product_id ?? item.product?.id
+        return id ? [id] : []
+      })
+      const variants =
+        cart.region_id && productIds.length
+          ? await listPricedVariants(productIds, cart.region_id).catch(() => [])
+          : []
+      const prices = new Map(
+        variants.map((variant) => [variant.id, variant.calculated_price])
+      )
+
+      return {
+        ...cart,
+        items: cart.items?.map((item) =>
+          item.variant
+            ? {
+                ...item,
+                variant: {
+                  ...item.variant,
+                  calculated_price: prices.get(item.variant.id),
+                },
+              }
+            : item
+        ),
+      } as B2BCart
     })
     .catch(() => {
       return null
@@ -54,8 +77,10 @@ export async function retrieveCart(id?: string) {
 
 export async function getOrSetCart(countryCode: string) {
   let cart = await retrieveCart()
-  const region = await getRegion(countryCode)
   const customer = await retrieveCustomer()
+  const region = await getRegion(
+    customer?.employee?.company?.country ?? countryCode
+  )
 
   if (!region) {
     throw new Error(`Region not found for country code: ${countryCode}`)
@@ -75,7 +100,7 @@ export async function getOrSetCart(countryCode: string) {
 
     const cartResp = await sdk.store.cart.create(body, {}, headers)
 
-    setCartId(cartResp.cart.id)
+    await setCartId(cartResp.cart.id)
 
     const cartCacheTag = await getCacheTag("carts")
     revalidateTag(cartCacheTag, { expire: 0 })
@@ -169,31 +194,13 @@ export async function addToCartBulk({
     throw new Error("Error retrieving or creating cart")
   }
 
-  const headers = {
-    "Content-Type": "application/json",
-    ...(await getAuthHeaders()),
-  } as Record<string, any>
-
-  if (process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY) {
-    headers["x-publishable-api-key"] =
-      process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
-  }
-
-  await fetch(
-    `${process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL}/store/carts/${cart.id}/line-items/bulk`,
-    {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ line_items: lineItems }),
-    }
-  )
-    .then(async () => {
-      const fullfillmentCacheTag = await getCacheTag("fulfillment")
-      revalidateTag(fullfillmentCacheTag, { expire: 0 })
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag, { expire: 0 })
-    })
-    .catch(medusaError)
+  await addLineItemsBulk(cart.id, lineItems, await getAuthHeaders())
+  const [fulfillmentTag, cartTag] = await Promise.all([
+    getCacheTag("fulfillment"),
+    getCacheTag("carts"),
+  ])
+  if (fulfillmentTag) revalidateTag(fulfillmentTag, { expire: 0 })
+  if (cartTag) revalidateTag(cartTag, { expire: 0 })
 }
 
 export async function updateLineItem({
@@ -528,9 +535,6 @@ export async function updateRegion(countryCode: string, currentPath: string) {
   const regionCacheTag = await getCacheTag("regions")
   revalidateTag(regionCacheTag, { expire: 0 })
 
-  const productsCacheTag = await getCacheTag("products")
-  revalidateTag(productsCacheTag, { expire: 0 })
-
   redirect(`/${countryCode}${currentPath}`)
 }
 
@@ -543,6 +547,7 @@ export async function createCartApproval(cartId: string, createdBy: string) {
   const { approval } = await sdk.client
     .fetch<StoreApprovalResponse>(`/store/carts/${cartId}/approvals`, {
       method: "POST",
+      ...pricedFetchOptions,
       headers,
       credentials: "include",
     })

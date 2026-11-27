@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl"
 import {
   CheckCircleSolid,
   ExclamationCircleSolid,
@@ -6,6 +7,7 @@ import {
 import { HttpTypes } from "@medusajs/types"
 
 const ProductFacts = ({ product }: { product: HttpTypes.StoreProduct }) => {
+  const t = useTranslations("Product")
   const managedVariants = product.variants?.filter(
     (variant) => variant.manage_inventory !== false
   )
@@ -20,22 +22,23 @@ const ProductFacts = ({ product }: { product: HttpTypes.StoreProduct }) => {
 
   return (
     <div className="flex flex-col gap-y-2 w-full">
-      {hasManageInventory && (inventoryQuantity > 10 ? (
-        <span className="flex items-center gap-x-2 text-neutral-600 text-sm">
-          <CheckCircleSolid className="text-green-500" /> Can be shipped
-          immediately ({inventoryQuantity} in stock)
-        </span>
-      ) : (
-        <span className="flex items-center gap-x-2 text-neutral-600 text-sm ">
-          <ExclamationCircleSolid className="text-orange-500" />
-          Limited quantity available ({inventoryQuantity} in stock)
-        </span>
-      ))}
+      {hasManageInventory &&
+        (inventoryQuantity > 10 ? (
+          <span className="flex items-center gap-x-2 text-neutral-600 text-sm">
+            <CheckCircleSolid className="text-matcha-dark" />
+            {t("inventory", { count: inventoryQuantity })}
+          </span>
+        ) : (
+          <span className="flex items-center gap-x-2 text-neutral-600 text-sm ">
+            <ExclamationCircleSolid className="text-ember" />
+            {t("inventory", { count: inventoryQuantity })}
+          </span>
+        ))}
       <span className="flex items-center gap-x-2 text-neutral-600 text-sm">
         {product.mid_code && (
           <>
             <InformationCircleSolid />
-            MID: {product.mid_code}
+            {t("mid", { code: product.mid_code })}
           </>
         )}
       </span>

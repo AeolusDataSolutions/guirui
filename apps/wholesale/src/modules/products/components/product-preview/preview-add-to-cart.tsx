@@ -4,6 +4,7 @@ import { addToCartEventBus } from "@/lib/data/cart-event-bus"
 import { StoreProduct, StoreRegion } from "@medusajs/types"
 import { Button } from "@medusajs/ui"
 import ShoppingBag from "@/modules/common/icons/shopping-bag"
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 
 const PreviewAddToCart = ({
@@ -13,6 +14,7 @@ const PreviewAddToCart = ({
   product: StoreProduct
   region: StoreRegion
 }) => {
+  const t = useTranslations("Product")
   const [isAdding, setIsAdding] = useState(false)
 
   const handleAddToCart = async () => {
@@ -38,7 +40,7 @@ const PreviewAddToCart = ({
   return (
     <Button
       className="rounded-full p-3 border-none shadow-none"
-      aria-label={`Add ${product.title} to cart`}
+      aria-label={t("addProduct", { product: product.title })}
       onClick={(e) => {
         e.preventDefault()
         handleAddToCart()

@@ -1,5 +1,6 @@
 "use client"
 
+import { companyAccess } from "@/lib/util/company-status"
 import { features } from "@/lib/features"
 import { useTranslations } from "next-intl"
 import { useCart } from "@/lib/context/cart-context"
@@ -24,6 +25,7 @@ type CartDrawerProps = {
 
 const CartDrawer = ({ customer }: CartDrawerProps) => {
   const t = useTranslations("Layout")
+  const access = companyAccess(customer)
   const pathname = usePathname()
   const [isOpen, setIsOpen] = useState(false)
   const [previousPath, setPreviousPath] = useState(pathname)
@@ -101,14 +103,14 @@ const CartDrawer = ({ customer }: CartDrawerProps) => {
           >
             <ShoppingBag />
             <span className="text-sm font-normal hidden small:inline-block">
-              {cart && items && items.length > 0
+              {access === "approved" && cart && items.length > 0
                 ? convertToLocale({
                     amount: subtotal,
                     currency_code: cart.currency_code,
                   })
                 : t("cart")}
             </span>
-            <div className="bg-blue-500 text-white text-xs px-1.5 py-px rounded-full">
+            <div className="bg-matcha-dark text-paper text-xs px-1.5 py-px rounded-full">
               {totalItems}
             </div>
           </button>
@@ -131,7 +133,7 @@ const CartDrawer = ({ customer }: CartDrawerProps) => {
                 <ApprovalStatusBanner cart={cart} />
               </div>
             )}
-          {promotions.length > 0 && (
+          {access === "approved" && promotions.length > 0 && (
             <div className="p-4">
               <AppliedPromotions promotions={promotions} />
             </div>
@@ -141,19 +143,22 @@ const CartDrawer = ({ customer }: CartDrawerProps) => {
               <>
                 <ItemsTemplate
                   cart={cart}
+                  access={access}
                   showBorders={false}
                   showTotal={false}
                 />
                 <div className="flex flex-col gap-y-3 w-full p-4">
-                  <div className="flex justify-between">
-                    <Text>{t("subtotal")}</Text>
-                    <Text>
-                      {convertToLocale({
-                        amount: subtotal,
-                        currency_code: cart?.currency_code,
-                      })}
-                    </Text>
-                  </div>
+                  {access === "approved" && (
+                    <div className="flex justify-between">
+                      <Text>{t("subtotal")}</Text>
+                      <Text>
+                        {convertToLocale({
+                          amount: subtotal,
+                          currency_code: cart?.currency_code,
+                        })}
+                      </Text>
+                    </div>
+                  )}
                   <div className="flex flex-col gap-y-2">
                     <LocalizedClientLink href="/cart">
                       <Button
@@ -164,20 +169,22 @@ const CartDrawer = ({ customer }: CartDrawerProps) => {
                         {t("viewCart")}
                       </Button>
                     </LocalizedClientLink>
-                    <LocalizedClientLink href={checkoutPath}>
-                      <Button
-                        className="w-full"
-                        size="large"
-                        disabled={totalItems === 0 || spendLimitExceeded}
-                      >
-                        <LockClosedSolidMini />
-                        {customer
-                          ? spendLimitExceeded
-                            ? t("spendingLimitExceeded")
-                            : t("secureCheckout")
-                          : t("logInToCheckout")}
-                      </Button>
-                    </LocalizedClientLink>
+                    {access === "approved" && (
+                      <LocalizedClientLink href={checkoutPath}>
+                        <Button
+                          className="w-full"
+                          size="large"
+                          disabled={totalItems === 0 || spendLimitExceeded}
+                        >
+                          <LockClosedSolidMini />
+                          {customer
+                            ? spendLimitExceeded
+                              ? t("spendingLimitExceeded")
+                              : t("secureCheckout")
+                            : t("logInToCheckout")}
+                        </Button>
+                      </LocalizedClientLink>
+                    )}
                     {spendLimitExceeded && (
                       <div className="flex items-center gap-x-2 bg-neutral-100 p-3 rounded-md shadow-borders-base">
                         <ExclamationCircle className="text-orange-500 w-fit overflow-visible" />
