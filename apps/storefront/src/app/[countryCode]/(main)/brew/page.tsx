@@ -1,7 +1,7 @@
 import { Metadata } from "next"
 import Image from "next/image"
 
-import { brand } from "@lib/brand"
+import { brand, photos } from "@lib/brand"
 import {
   PREP_ILLUSTRATIONS,
   PREP_METHOD_ORDER,
@@ -17,6 +17,7 @@ import PrepSteps from "@modules/brew/components/prep-steps"
 import PrepToolsRow from "@modules/brew/components/prep-tools-row"
 import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import PreparationClip from "@modules/content/components/preparation-clip"
 
 export const metadata: Metadata = {
   title: `How to brew matcha | ${brand.name}`,
@@ -55,6 +56,14 @@ export default function BrewPage() {
             </p>
           </div>
           <PrepSteps steps={PREP_METHODS.usucha.steps} variant="illustrated" />
+          <PreparationClip
+            src="/video/guirui/whisking-matcha.mp4"
+            poster={photos.whisking}
+            label="Watch the whisking motion"
+            caption="A bamboo whisk moves briskly through the matcha to form a fine foam."
+            width={450}
+            height={600}
+          />
         </div>
       </section>
 

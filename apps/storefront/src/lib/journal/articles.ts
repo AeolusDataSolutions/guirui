@@ -38,7 +38,7 @@ export const JOURNAL_ARTICLES: JournalArticle[] = [
       { type: "h2", text: "Why matcha clumps" },
       {
         type: "p",
-        text: "Matcha is stone-milled to a very fine powder. Powder that fine clings together, and it settles into small clumps in the tin. Water cannot get inside a clump quickly, so a dry core survives the whisk.",
+        text: "Matcha is milled to a very fine powder. Powder that fine clings together, and it settles into small clumps in the tin. Water cannot get inside a clump quickly, so a dry core survives the whisk.",
       },
       {
         type: "p",

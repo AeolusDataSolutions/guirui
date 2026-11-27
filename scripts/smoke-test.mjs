@@ -165,8 +165,24 @@ async function storefrontChecks() {
     ["/us/policies/returns", "Guirui Promise"],
     ["/us/faq", "Frequently asked questions"],
   ]
-  for (const [path, text] of MODE === "readonly" ? pages.slice(0, 1) : pages) {
-    const { ok, detail } = await waitForPage(path, text)
+  if (MODE === "full") {
+    for (const country of ["us", "ca"]) {
+      pages.push(
+        [`/${country}`, "harvest-leaves-in-hand.webp", "finely milled in small batches"],
+        [`/${country}/origin`, "harvest-tea-pickers.webp", "finely milled into powder"],
+        [
+          `/${country}/quality`,
+          "tea-garden-shaded-rows.webp",
+          "tea-leaves-under-netting.webp",
+          "Finely milled into powder",
+        ],
+        [`/${country}/brew`, "whisking-matcha.mp4"],
+        [`/${country}/cafes`, "iced-matcha-pour.mp4", "finely milled in small batches"],
+      )
+    }
+  }
+  for (const [path, ...texts] of MODE === "readonly" ? pages.slice(0, 1) : pages) {
+    const { ok, detail } = await waitForPage(path, texts)
     check(ok, `${path} renders (${detail})`)
   }
 }
@@ -176,7 +192,7 @@ async function storefrontChecks() {
  * warming up behind the proxy, so a first request can return 502/503. Retry
  * until the page renders or the wait runs out; a real outage still fails.
  */
-async function waitForPage(path, text) {
+async function waitForPage(path, texts) {
   const deadline = Date.now() + WAIT_SECONDS * 1000
   let detail = "no response"
   while (true) {
@@ -188,9 +204,10 @@ async function waitForPage(path, text) {
           : undefined,
       })
       const html = await res.text()
+      const missing = texts.find((text) => !html.includes(text))
       detail = String(res.status)
-      if (res.ok && html.includes(text)) return { ok: true, detail }
-      if (res.ok) detail = `${res.status}, missing "${text}"`
+      if (res.ok && !missing) return { ok: true, detail }
+      if (res.ok) detail = `${res.status}, missing "${missing}"`
     } catch (error) {
       detail = `unreachable: ${error.message}`
     }
