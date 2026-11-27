@@ -1,0 +1,183 @@
+import { createCustomerAccountWorkflow, emitEventStep } from "@medusajs/medusa/core-flows"
+import {
+  createWorkflow,
+  transform,
+  when,
+  WorkflowResponse,
+} from "@medusajs/framework/workflows-sdk"
+import type { ModuleCompany, ModuleCreateCompany } from "../../types"
+import { ModuleCompanySpendingLimitResetFrequency } from "../../types/company/module"
+import type { ResaleCertificateInput } from "../../utils/resale-certificate-input"
+import {
+  currencyForCountry,
+  WholesaleEvents,
+  type BusinessType,
+} from "../../utils/wholesale"
+import { registerCompanyWorkflow } from "../company/workflows/register-company"
+import { resolveApplicantStep } from "./steps/resolve-applicant"
+import { uploadResaleCertificateStep } from "./steps/upload-resale-certificate"
+
+export type WholesaleApplicationInput = {
+  auth_identity_id: string
+  customer_id?: string
+  customer: {
+    email: string
+    first_name: string
+    last_name: string
+    phone?: string | null
+  }
+  company: {
+    name: string
+    business_type: BusinessType
+    country: "us" | "ca"
+    address: string
+    city: string
+    state: string
+    zip: string
+    phone?: string | null
+    website_or_social: string
+    expected_monthly_volume: string
+    us_ein?: string | null
+    ca_gst_hst_number?: string | null
+  }
+  resale_certificate?: ResaleCertificateInput
+}
+
+export type WholesaleApplicationResult = {
+  company: ModuleCompany
+  customer_id: string
+  created_customer: boolean
+  already_applied: boolean
+}
+
+/**
+ * Turns a wholesale application into a pending company with the applicant as
+ * its admin employee. A customer who already has a company gets that company
+ * back unchanged. A signed-in retail customer keeps their account. A new
+ * applicant gets a customer tagged signup_channel "wholesale".
+ */
+export const submitWholesaleApplicationWorkflow = createWorkflow(
+  "submit-wholesale-application",
+  function (input: WholesaleApplicationInput) {
+    const applicant = resolveApplicantStep(
+      transform({ input }, ({ input }) => ({
+        auth_identity_id: input.auth_identity_id,
+        customer_id: input.customer_id,
+      })),
+    )
+
+    // Sequential `when` blocks: Medusa does not support nesting them.
+    // Validate and store the certificate first, so a bad file creates nothing.
+    const certificateFileId = when(
+      "applicant-needs-certificate-upload",
+      { applicant },
+      ({ applicant }) => !applicant.company,
+    ).then(() =>
+      uploadResaleCertificateStep(
+        transform({ input }, ({ input }) => ({
+          certificate: input.resale_certificate ?? null,
+        })),
+      ),
+    )
+
+    const newCustomer = when(
+      "applicant-has-no-customer",
+      { applicant },
+      ({ applicant }) => !applicant.customer_id,
+    ).then(() =>
+      createCustomerAccountWorkflow.runAsStep({
+        input: transform({ input }, ({ input }) => ({
+          authIdentityId: input.auth_identity_id,
+          customerData: {
+            email: input.customer.email,
+            first_name: input.customer.first_name,
+            last_name: input.customer.last_name,
+            phone: input.customer.phone ?? undefined,
+            metadata: { signup_channel: "wholesale" },
+          },
+        })),
+      }),
+    )
+
+    const created = when(
+      "applicant-has-no-company",
+      { applicant },
+      ({ applicant }) => !applicant.company,
+    ).then(() => {
+      const registration = transform(
+        { input, applicant, newCustomer, certificateFileId },
+        (data) => {
+          const company = data.input.company
+          const customerId = (data.applicant.customer_id ??
+            data.newCustomer?.id) as string
+          const email = (data.applicant.customer_email ??
+            data.newCustomer?.email) as string
+          return {
+            customerId,
+            company: {
+              name: company.name,
+              email,
+              phone: company.phone ?? data.input.customer.phone ?? null,
+              address: company.address,
+              city: company.city,
+              state: company.state,
+              zip: company.zip,
+              country: company.country,
+              logo_url: null,
+              currency_code: currencyForCountry(company.country),
+              spending_limit_reset_frequency:
+                ModuleCompanySpendingLimitResetFrequency.NEVER,
+              business_type: company.business_type,
+              website_or_social: company.website_or_social,
+              expected_monthly_volume: company.expected_monthly_volume,
+              us_ein: company.us_ein ?? null,
+              ca_gst_hst_number: company.ca_gst_hst_number ?? null,
+              resale_certificate_file_id: data.certificateFileId,
+            } as ModuleCreateCompany,
+          }
+        },
+      )
+
+      const registered = registerCompanyWorkflow.runAsStep({
+        input: registration,
+      })
+
+      emitEventStep({
+        eventName: WholesaleEvents.ApplicationSubmitted,
+        data: transform({ registered }, ({ registered }) => ({
+          id: registered.companies[0].id,
+        })),
+      })
+
+      return transform(
+        { registered, registration },
+        ({ registered, registration }) => ({
+          company: registered.companies[0] as ModuleCompany,
+          customer_id: registration.customerId,
+        }),
+      )
+    })
+
+    const result = transform(
+      { applicant, created },
+      ({ applicant, created }): WholesaleApplicationResult => {
+        if (applicant.company) {
+          return {
+            company: applicant.company,
+            customer_id: applicant.customer_id as string,
+            created_customer: false,
+            already_applied: true,
+          }
+        }
+        return {
+          company: created!.company,
+          customer_id: created!.customer_id,
+          created_customer: !applicant.customer_id,
+          already_applied: false,
+        }
+      },
+    )
+
+    return new WorkflowResponse(result)
+  },
+)

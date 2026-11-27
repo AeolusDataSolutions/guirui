@@ -111,3 +111,25 @@ export type AdminDeleteApprovalSettingsType = z.infer<
 export const AdminDeleteApprovalSettings = z.object({
   ids: z.array(z.string()),
 })
+
+/* Wholesale status actions */
+export type AdminApproveCompanyType = z.infer<typeof AdminApproveCompany>
+export const AdminApproveCompany = z
+  .object({
+    tax_exempt: z.boolean().optional(),
+    notes: z.string().trim().max(2000).optional(),
+  })
+  .strict()
+
+export type AdminRejectCompanyType = z.infer<typeof AdminRejectCompany>
+export const AdminRejectCompany = z
+  .object({ reason: z.string().trim().max(2000).optional() })
+  .strict()
+
+export type AdminSuspendCompanyType = z.infer<typeof AdminSuspendCompany>
+export const AdminSuspendCompany = z
+  .object({ reason: z.string().trim().max(2000).optional() })
+  .strict()
+
+export type AdminReinstateCompanyType = z.infer<typeof AdminReinstateCompany>
+export const AdminReinstateCompany = z.object({}).strict()

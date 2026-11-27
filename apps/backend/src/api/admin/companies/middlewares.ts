@@ -9,11 +9,15 @@ import {
   adminEmployeeQueryConfig,
 } from "./query-config"
 import {
+  AdminApproveCompany,
   AdminCreateCompany,
   AdminGetApprovalSettingsParams,
   AdminGetCompanyParams,
   AdminGetEmployeeParams,
   AdminListCompaniesParams,
+  AdminReinstateCompany,
+  AdminRejectCompany,
+  AdminSuspendCompany,
   AdminUpdateApprovalSettings,
   AdminUpdateCompany,
 } from "./validators"
@@ -62,6 +66,28 @@ export const adminCompaniesMiddlewares: MiddlewareRoute[] = [
       ),
     ],
   },
+
+  /* Wholesale status actions */
+  ...(
+    [
+      ["approve", AdminApproveCompany],
+      ["reject", AdminRejectCompany],
+      ["suspend", AdminSuspendCompany],
+      ["reinstate", AdminReinstateCompany],
+    ] as const
+  ).map(
+    ([action, schema]): MiddlewareRoute => ({
+      method: ["POST"],
+      matcher: `/admin/companies/:id/${action}`,
+      middlewares: [
+        validateAndTransformBody(schema),
+        validateAndTransformQuery(
+          AdminGetCompanyParams,
+          adminCompanyQueryConfig.retrieve,
+        ),
+      ],
+    }),
+  ),
 
   /* Employees Middlewares */
   {

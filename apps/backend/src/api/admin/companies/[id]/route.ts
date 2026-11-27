@@ -3,10 +3,8 @@ import {
   MedusaResponse,
 } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import {
-  deleteCompaniesWorkflow,
-  updateCompaniesWorkflow,
-} from "../../../../workflows/company/workflows/"
+import { updateCompaniesWorkflow } from "../../../../workflows/company/workflows/"
+import { deleteCompanyWorkflow } from "../../../../workflows/wholesale/delete-company"
 import {
   AdminGetCompanyParamsType,
   AdminUpdateCompanyType,
@@ -65,10 +63,8 @@ export const DELETE = async (
 ) => {
   const { id } = req.params
 
-  const { result } = await deleteCompaniesWorkflow.run({
-    input: {
-      id,
-    },
+  await deleteCompanyWorkflow(req.scope).run({
+    input: { company_id: id },
   })
 
   res.status(200).json({

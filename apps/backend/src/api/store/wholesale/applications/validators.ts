@@ -1,0 +1,56 @@
+import { z } from "@medusajs/framework/zod"
+import {
+  RESALE_CERTIFICATE_MAX_BYTES,
+  RESALE_CERTIFICATE_MAX_FILENAME_LENGTH,
+  RESALE_CERTIFICATE_MIME_TYPES,
+} from "../../../../utils/resale-certificate-input"
+import { BUSINESS_TYPES } from "../../../../utils/wholesale"
+
+/** Base64 length of the largest allowed certificate, including padding. */
+const MAX_CERTIFICATE_BASE64_LENGTH =
+  Math.ceil(RESALE_CERTIFICATE_MAX_BYTES / 3) * 4
+
+const text = (max: number) => z.string().trim().min(1).max(max)
+const optionalText = (max: number) =>
+  z.string().trim().max(max).nullable().optional()
+
+export const StoreWholesaleApplication = z
+  .object({
+    customer: z
+      .object({
+        email: z.string().trim().email().max(254),
+        first_name: text(100),
+        last_name: text(100),
+        phone: optionalText(40),
+      })
+      .strict(),
+    company: z
+      .object({
+        name: text(200),
+        business_type: z.enum(BUSINESS_TYPES),
+        country: z.enum(["us", "ca"]),
+        address: text(200),
+        city: text(100),
+        state: text(100),
+        zip: text(20),
+        phone: optionalText(40),
+        website_or_social: text(300),
+        expected_monthly_volume: text(200),
+        us_ein: optionalText(20),
+        ca_gst_hst_number: optionalText(30),
+      })
+      .strict(),
+    resale_certificate: z
+      .object({
+        filename: z.string().min(1).max(RESALE_CERTIFICATE_MAX_FILENAME_LENGTH),
+        mime_type: z.enum(RESALE_CERTIFICATE_MIME_TYPES),
+        content_base64: z.string().min(1).max(MAX_CERTIFICATE_BASE64_LENGTH),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict()
+
+export type StoreWholesaleApplicationType = z.infer<
+  typeof StoreWholesaleApplication
+>
