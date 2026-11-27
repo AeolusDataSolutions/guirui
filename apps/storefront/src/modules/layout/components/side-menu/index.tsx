@@ -1,11 +1,13 @@
 "use client"
 
 import { Popover, PopoverPanel, Transition } from "@headlessui/react"
+import { brand } from "@lib/brand"
 import useToggleState from "@lib/hooks/use-toggle-state"
 import { ArrowRightMini, XMark } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Text, clx } from "@modules/common/components/ui"
+import Wordmark from "@modules/common/components/wordmark"
 import { Fragment, useState } from "react"
 import CountrySelect from "../country-select"
 import LanguageSelect from "../language-select"
@@ -66,7 +68,16 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
                     className="flex flex-col h-full bg-ink text-paper border border-paper/15 justify-between p-6 overflow-y-auto"
                   >
                     <div>
-                      <div className="flex justify-end pb-4" id="xmark">
+                      <div className="flex items-center justify-between gap-4 pb-4" id="xmark">
+                        <LocalizedClientLink
+                          href="/"
+                          onClick={close}
+                          data-testid="home-link"
+                          aria-label={`${brand.name} home`}
+                          className="inline-flex min-h-11 items-center"
+                        >
+                          <Wordmark inverse className="w-[116px]" />
+                        </LocalizedClientLink>
                         <button
                           data-testid="close-menu-button"
                           onClick={close}
@@ -78,17 +89,6 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
                       </div>
 
                       <ul className="flex flex-col gap-3.5 items-start justify-start">
-                        <li>
-                          <LocalizedClientLink
-                            href="/"
-                            className="font-serif text-2xl sm:text-3xl normal-case tracking-normal hover:text-matcha-pale transition-colors"
-                            onClick={close}
-                            data-testid="home-link"
-                          >
-                            Home
-                          </LocalizedClientLink>
-                        </li>
-
                         {megaMenuItems.map((item) => {
                           const isExpanded = expandedSection === item.id
                           return (

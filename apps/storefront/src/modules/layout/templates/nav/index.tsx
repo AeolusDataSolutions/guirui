@@ -7,6 +7,7 @@ import { listRegions } from "@lib/data/regions"
 import { shippingPolicy } from "@lib/policies"
 import { StoreRegion } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import Wordmark from "@modules/common/components/wordmark"
 import AutoHideHeader from "@modules/layout/components/auto-hide-header"
 import CartButton from "@modules/layout/components/cart-button"
 import MegaMenu from "@modules/layout/components/mega-menu"
@@ -53,13 +54,11 @@ export default async function Nav() {
           <div className="justify-self-center small:justify-self-auto small:flex-1 small:basis-0 flex items-center">
             <LocalizedClientLink
               href="/"
-              className="flex items-baseline gap-x-2.5 normal-case tracking-normal"
+              className="flex min-h-11 items-center gap-x-2.5 normal-case tracking-normal"
               data-testid="nav-store-link"
               aria-label={`${brand.name} home`}
             >
-              <span className="display text-2xl small:text-[32px] text-ink">
-                {brand.wordmark}
-              </span>
+              <Wordmark className="w-[76px] min-[390px]:w-24 small:w-[130px]" />
               <span className="hidden large:inline font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
                 Fanjing Mtn.
               </span>

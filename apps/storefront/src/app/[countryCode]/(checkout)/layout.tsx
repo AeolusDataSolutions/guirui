@@ -1,4 +1,5 @@
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import Wordmark from "@modules/common/components/wordmark"
 import ChevronDown from "@modules/common/icons/chevron-down"
 import { brand } from "@lib/brand"
 import { Metadata } from "next"
@@ -30,11 +31,11 @@ export default function CheckoutLayout({
           </LocalizedClientLink>
           <LocalizedClientLink
             href="/"
-            className="display text-2xl xsmall:text-3xl text-ink inline-flex items-center min-h-[44px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha"
+            className="inline-flex min-h-11 items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha"
             data-testid="store-link"
             aria-label={`${brand.name} home`}
           >
-            {brand.wordmark}
+            <Wordmark className="w-24 small:w-[130px]" />
           </LocalizedClientLink>
           <div className="flex-1 basis-0" />
         </nav>

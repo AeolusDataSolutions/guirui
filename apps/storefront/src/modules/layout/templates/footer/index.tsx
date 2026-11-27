@@ -2,6 +2,7 @@ import { brand, fanjingshan, organic } from "@lib/brand"
 import { helpNav, learnNav, shopNav } from "@lib/navigation"
 import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import Wordmark from "@modules/common/components/wordmark"
 import NewsletterForm from "@modules/marketing/components/newsletter-form"
 
 export default function Footer() {
@@ -11,9 +12,10 @@ export default function Footer() {
         <div className="small:col-span-5 small:pr-6 flex flex-col gap-6">
           <LocalizedClientLink
             href="/"
-            className="display text-5xl small:text-6xl text-paper-light self-start"
+            className="inline-flex min-h-11 max-w-full items-center self-start"
+            aria-label={`${brand.name} home`}
           >
-            {brand.wordmark}
+            <Wordmark inverse className="w-[170px] max-w-full small:w-[208px]" />
           </LocalizedClientLink>
           <p className="text-sm leading-relaxed text-paper/75 max-w-md">
             {brand.position} {brand.farming}
