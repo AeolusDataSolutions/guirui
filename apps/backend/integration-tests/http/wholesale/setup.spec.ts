@@ -70,7 +70,7 @@ medusaIntegrationTestRunner({
         name: "Wholesale",
         metadata: { handle: "wholesale" },
       })
-      expect(channels[0].stock_locations.map((l) => l.name)).toEqual([
+      expect(channels[0].stock_locations?.map((l) => l?.name)).toEqual([
         "North America Warehouse",
       ])
 
@@ -99,7 +99,7 @@ medusaIntegrationTestRunner({
       const keys = await wholesaleKeys(first.salesChannelId)
       expect(keys).toHaveLength(1)
       expect(keys[0].id).toEqual(first.publishableKeyId)
-      expect(keys[0].sales_channels.map((sc) => sc.id)).toEqual([
+      expect(keys[0].sales_channels?.map((sc) => sc?.id)).toEqual([
         first.salesChannelId,
       ])
     })
@@ -148,7 +148,7 @@ medusaIntegrationTestRunner({
 
       const keys = await wholesaleKeys(retailChannelId)
       expect(keys.map((k) => k.id)).toEqual([retailKeyId])
-      expect(keys[0].sales_channels.map((sc) => sc.id)).toEqual([
+      expect(keys[0].sales_channels?.map((sc) => sc?.id)).toEqual([
         retailChannelId,
       ])
     })

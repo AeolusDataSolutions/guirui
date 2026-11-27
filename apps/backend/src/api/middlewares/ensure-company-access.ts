@@ -17,7 +17,12 @@ export const getCompanyMembership = async (
     filters: { id: req.auth_context.actor_id },
   })
 
-  return customer?.employee
+  const employee = customer?.employee
+  if (!employee) {
+    return
+  }
+
+  return { company_id: employee.company_id, is_admin: employee.is_admin }
 }
 
 export const ensureCompanyAccess =

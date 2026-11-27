@@ -76,7 +76,13 @@ export default async function flightCreditHandler({
   if (existing.length === 0) {
     await createPromotionsWorkflow(container).run({
       input: {
-        promotionsData: [buildFlightCreditPromotion(order, amount, code)],
+        promotionsData: [
+          buildFlightCreditPromotion(
+            { id: order.id, email: order.email, currency_code: order.currency_code },
+            amount,
+            code
+          ),
+        ],
       },
     })
     logger.info(`[Flight credit] Created ${code} for order ${order.id}`)
