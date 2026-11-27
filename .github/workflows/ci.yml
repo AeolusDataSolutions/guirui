@@ -83,6 +83,11 @@ jobs:
       - name: Build Wholesale
         env:
           NODE_ENV: production
+          NEXT_PUBLIC_BASE_URL: http://localhost:8001
+          NEXT_PUBLIC_RETAIL_URL: https://guiruimatcha.com
+          NEXT_PUBLIC_FAIRE_DIRECT_URL: ""
+          NEXT_PUBLIC_STRIPE_KEY: ""
+          NEXT_PUBLIC_DEPLOY_ENV: production
         run: pnpm --filter @dtc/wholesale build
 
       - name: Validate Docker Compose Configuration
@@ -96,6 +101,7 @@ jobs:
           NEXT_PUBLIC_MEDUSA_BACKEND_URL: http://localhost:9000
           NEXT_PUBLIC_BASE_URL: http://localhost:8000
           NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: pk_test_key
+          WHOLESALE_PUBLISHABLE_KEY: pk_test_key
         run: |
           docker compose -f infra/docker-compose.prod.yml config --quiet
           docker compose -f infra/docker-compose.staging.yml config --quiet
@@ -133,10 +139,11 @@ jobs:
       # Non-secret CI placeholder. Signs review and order-help links in e2e runs.
       ORDER_LINK_SECRET: ci_order_link_secret_0000000000000000000000000000000000000000000
       COOKIE_SECRET: ci_cookie_secret
-      STORE_CORS: http://localhost:8000
+      STORE_CORS: http://localhost:8000,http://localhost:8001
       ADMIN_CORS: http://localhost:9000
-      AUTH_CORS: http://localhost:9000,http://localhost:8000
+      AUTH_CORS: http://localhost:9000,http://localhost:8000,http://localhost:8001
       STOREFRONT_URL: http://localhost:8000
+      WHOLESALE_URL: http://localhost:8001
       DISABLE_MEDUSA_ADMIN: "true"
       # The initial seed registers this key on the fresh database.
       MEDUSA_PUBLISHABLE_KEY: pk_ci_0000000000000000000000000000000000000000000000000000000000000001
@@ -218,11 +225,29 @@ jobs:
           tail -n 200 "$RUNNER_TEMP/storefront.log"
           exit 1
 
+      - name: Build and start wholesale
+        working-directory: apps/wholesale
+        env:
+          NODE_ENV: production
+          NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: pk_ci_0000000000000000000000000000000000000000000000000000000000000002
+          NEXT_PUBLIC_BASE_URL: http://localhost:8001
+        run: |
+          pnpm build
+          nohup pnpm exec next start -p 8001 > "$RUNNER_TEMP/wholesale.log" 2>&1 &
+          for i in $(seq 1 30); do
+            curl -s -o /dev/null http://localhost:8001 && exit 0
+            sleep 2
+          done
+          tail -n 200 "$RUNNER_TEMP/wholesale.log"
+          exit 1
+
       - name: Smoke test
         env:
           BACKEND_URL: http://localhost:9000
           STOREFRONT_URL: http://localhost:8000
+          WHOLESALE_URL: http://localhost:8001
           PUBLISHABLE_KEY: pk_ci_0000000000000000000000000000000000000000000000000000000000000001
+          WHOLESALE_PUBLISHABLE_KEY: pk_ci_0000000000000000000000000000000000000000000000000000000000000002
           SMOKE_MODE: full
         run: node scripts/smoke-test.mjs
 
@@ -231,6 +256,7 @@ jobs:
         run: |
           tail -n 200 "$RUNNER_TEMP/backend.log" || true
           tail -n 200 "$RUNNER_TEMP/storefront.log" || true
+          tail -n 200 "$RUNNER_TEMP/wholesale.log" || true
 
   deploy-staging:
     name: Deploy to Staging
@@ -264,7 +290,9 @@ jobs:
         env:
           BACKEND_URL: ${{ vars.STAGING_BACKEND_URL || 'https://staging-api.guiruimatcha.com' }}
           STOREFRONT_URL: ${{ vars.STAGING_STOREFRONT_URL || 'https://staging.guiruimatcha.com' }}
+          WHOLESALE_URL: ${{ vars.STAGING_WHOLESALE_URL || 'https://staging-wholesale.guiruimatcha.com' }}
           PUBLISHABLE_KEY: ${{ vars.STAGING_PUBLISHABLE_KEY }}
+          WHOLESALE_PUBLISHABLE_KEY: ${{ vars.STAGING_WHOLESALE_PUBLISHABLE_KEY }}
           BASIC_AUTH_USER: ${{ secrets.STAGING_BASIC_AUTH_USER }}
           BASIC_AUTH_PASSWORD: ${{ secrets.STAGING_BASIC_AUTH_PASSWORD }}
           SMOKE_MODE: full
@@ -305,7 +333,9 @@ jobs:
         env:
           BACKEND_URL: https://backend.guiruimatcha.com
           STOREFRONT_URL: https://guiruimatcha.com
+          WHOLESALE_URL: https://wholesale.guiruimatcha.com
           PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || 'pk_c862e348dcd623c2b73fc08dd7e9f75df7f1f0f07b744c1c63862b6a05fcaaa2' }}
+          WHOLESALE_PUBLISHABLE_KEY: ${{ secrets.WHOLESALE_PUBLISHABLE_KEY }}
           SMOKE_MODE: readonly
         run: node scripts/smoke-test.mjs
 

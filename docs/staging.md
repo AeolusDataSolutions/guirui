@@ -11,15 +11,19 @@ An agent with Cloudflare, Coolify and GitHub CLI access can follow the step-by-s
 
 ### 1. DNS (Cloudflare)
 
-Add two proxied records in the `guiruimatcha.com` zone, like the production ones:
+Proxied A records in the `guiruimatcha.com` zone, like the production ones:
 
-| Type | Name | Target | Proxy |
-| --- | --- | --- | --- |
-| A | `staging` | `51.81.203.43` | Proxied |
-| A | `staging-api` | `51.81.203.43` | Proxied |
+| Type | Name | Target | Proxy | Status |
+| --- | --- | --- | --- | --- |
+| A | `staging` | `51.81.203.43` | Proxied | Done |
+| A | `staging-api` | `51.81.203.43` | Proxied | Done |
+| A | `wholesale` | `51.81.203.43` | Proxied | Done |
+| A | `staging-wholesale` | `51.81.203.43` | Proxied | Done |
 
-Use single-level names like these (`staging-api`, not `api.staging`):
-Cloudflare's free certificate only covers one level below the domain.
+Use single-level names like these (`staging-api`, `staging-wholesale`, not
+`api.staging`): Cloudflare's free certificate only covers one level below the
+domain. `wholesale` and `staging-wholesale` were created ahead of the wholesale
+portal rollout.
 
 ### 2. Coolify resource
 
@@ -32,7 +36,12 @@ Cloudflare's free certificate only covers one level below the domain.
      (`openssl rand -hex 32`); never reuse production values;
    - `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`: any new value starting with `pk_`,
      for example `echo "pk_$(openssl rand -hex 32)"`;
-   - Stripe **test** keys.
+   - `WHOLESALE_PUBLISHABLE_KEY`: a second, distinct value starting with `pk_`
+     for the Wholesale sales channel (registered by the migrator);
+   - Stripe **test** keys;
+   - optional `WHOLESALE_NOTIFY_EMAIL` (defaults to `cafes@guiruimatcha.com`),
+     `FAIRE_DIRECT_URL` and `NEXT_PUBLIC_FAIRE_DIRECT_URL` (build-time for the
+     wholesale app).
    The staging compose file gives every service, container, network, volume
    and router its own staging name, so nothing collides with production on
    the shared server. Klaviyo and S3 are switched off in that file, so staging
@@ -54,10 +63,11 @@ In the repository's **Settings → Secrets and variables → Actions**:
 | --- | --- | --- |
 | Secret | `STAGING_COOLIFY_APP_UUID` | UUID from step 2.3 |
 | Variable | `STAGING_PUBLISHABLE_KEY` | the same `pk_...` as `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` |
+| Variable | `STAGING_WHOLESALE_PUBLISHABLE_KEY` | the same `pk_...` as `WHOLESALE_PUBLISHABLE_KEY` |
 
 `COOLIFY_URL` and `COOLIFY_TOKEN` are shared with production. If staging uses
-other domains, also set the variables `STAGING_BACKEND_URL` and
-`STAGING_STOREFRONT_URL`.
+other domains, also set the variables `STAGING_BACKEND_URL`,
+`STAGING_STOREFRONT_URL` and `STAGING_WHOLESALE_URL`.
 
 Then push (or merge a PR) to `staging`. The **Deploy to Staging** job deploys
 and smoke-tests it.

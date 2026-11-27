@@ -12,6 +12,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # pnpm needs the patch files (patchedDependencies) to resolve the lockfile.
 COPY patches ./patches
 COPY apps/storefront/package.json ./apps/storefront/package.json
+COPY apps/wholesale/package.json ./apps/wholesale/package.json
 COPY apps/backend/package.json ./apps/backend/package.json
 RUN pnpm install --frozen-lockfile --prod=false
 

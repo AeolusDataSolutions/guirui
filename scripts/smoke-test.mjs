@@ -3,21 +3,25 @@
  * End-to-end smoke test for a running Guirui stack. No dependencies.
  *
  * Env:
- *   BACKEND_URL      Medusa URL, e.g. https://staging-api.guiruimatcha.com
- *   PUBLISHABLE_KEY  Store publishable API key
- *   STOREFRONT_URL   Optional storefront URL; its pages are checked when set
- *   BASIC_AUTH_USER  Optional HTTP Basic username for private storefronts
- *   BASIC_AUTH_PASSWORD  Optional HTTP Basic password for private storefronts
- *   SMOKE_MODE       "full" (default) also builds a cart and checks the
- *                    catalog, promotion and free shipping. "readonly" only
- *                    reads, for production.
- *   WAIT_SECONDS     How long to wait for /health, and for each storefront
- *                    page to render after a fresh deploy (default 180)
+ *   BACKEND_URL                Medusa URL, e.g. https://staging-api.guiruimatcha.com
+ *   PUBLISHABLE_KEY            Store publishable API key
+ *   STOREFRONT_URL             Optional storefront URL; its pages are checked when set
+ *   WHOLESALE_URL              Optional wholesale portal URL; checked when set with WHOLESALE_PUBLISHABLE_KEY
+ *   WHOLESALE_PUBLISHABLE_KEY  Optional wholesale publishable API key
+ *   BASIC_AUTH_USER            Optional HTTP Basic username for private storefronts
+ *   BASIC_AUTH_PASSWORD        Optional HTTP Basic password for private storefronts
+ *   SMOKE_MODE                 "full" (default) also builds a cart and checks the
+ *                              catalog, promotion and free shipping. "readonly" only
+ *                              reads, for production.
+ *   WAIT_SECONDS               How long to wait for /health, and for each storefront
+ *                              page to render after a fresh deploy (default 180)
  */
 
 const BACKEND_URL = (process.env.BACKEND_URL || "").replace(/\/$/, "")
 const STOREFRONT_URL = (process.env.STOREFRONT_URL || "").replace(/\/$/, "")
+const WHOLESALE_URL = (process.env.WHOLESALE_URL || "").replace(/\/$/, "")
 const PUBLISHABLE_KEY = process.env.PUBLISHABLE_KEY || ""
+const WHOLESALE_PUBLISHABLE_KEY = process.env.WHOLESALE_PUBLISHABLE_KEY || ""
 const MODE = process.env.SMOKE_MODE || "full"
 const WAIT_SECONDS = Number(process.env.WAIT_SECONDS || 180)
 const STOREFRONT_RETRY_MS = Number(process.env.STOREFRONT_RETRY_MS || 5000)
@@ -50,11 +54,11 @@ const fail = (msg) => {
 const check = (cond, msg) => (cond ? pass(msg) : fail(msg))
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-async function store(path, body) {
+async function store(path, body, key = PUBLISHABLE_KEY) {
   const res = await fetch(`${BACKEND_URL}${path}`, {
     method: body ? "POST" : "GET",
     headers: {
-      "x-publishable-api-key": PUBLISHABLE_KEY,
+      "x-publishable-api-key": key,
       "content-type": "application/json",
     },
     body: body ? JSON.stringify(body) : undefined,
@@ -171,17 +175,50 @@ async function storefrontChecks() {
   }
 }
 
+async function wholesaleChecks() {
+  if (!WHOLESALE_URL || !WHOLESALE_PUBLISHABLE_KEY) return
+  console.log(`Wholesale ${WHOLESALE_URL}`)
+
+  const { regions = [] } = await store(
+    "/store/regions",
+    undefined,
+    WHOLESALE_PUBLISHABLE_KEY
+  )
+  const us = regions.find((r) => r.countries?.some((c) => c.iso_2 === "us"))
+  const regionParam = us ? `&region_id=${us.id}` : ""
+  const { products = [] } = await store(
+    `/store/products?limit=100${regionParam}&fields=*variants.calculated_price`,
+    undefined,
+    WHOLESALE_PUBLISHABLE_KEY
+  )
+  const leaked = products
+    .flatMap((p) => p.variants ?? [])
+    .filter((v) => v.calculated_price?.price_list_id)
+  check(
+    leaked.length === 0,
+    `anonymous wholesale products do not expose price list prices${leaked.length ? ` (${leaked.length} leaked)` : ""}`
+  )
+
+  for (const [path, text] of [
+    ["/us", "Wholesale"],
+    ["/us/apply", "Apply"],
+  ]) {
+    const { ok, detail } = await waitForPage(path, text, WHOLESALE_URL)
+    check(ok, `${path} renders (${detail})`)
+  }
+}
+
 /**
  * Coolify reports a deploy finished while the storefront container is still
  * warming up behind the proxy, so a first request can return 502/503. Retry
  * until the page renders or the wait runs out; a real outage still fails.
  */
-async function waitForPage(path, text) {
+async function waitForPage(path, text, baseUrl = STOREFRONT_URL) {
   const deadline = Date.now() + WAIT_SECONDS * 1000
   let detail = "no response"
   while (true) {
     try {
-      const res = await fetch(`${STOREFRONT_URL}${path}`, {
+      const res = await fetch(`${baseUrl}${path}`, {
         redirect: "follow",
         headers: BASIC_AUTH_HEADER
           ? { authorization: BASIC_AUTH_HEADER }
@@ -207,6 +244,7 @@ if (!BACKEND_URL || !PUBLISHABLE_KEY) {
 try {
   await backendChecks()
   await storefrontChecks()
+  await wholesaleChecks()
 } catch (error) {
   fail(error.message)
 }

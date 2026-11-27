@@ -8,7 +8,7 @@
 # The existing Docker routers (dtc-storefront, dtc-backend, dtc-staging-*)
 # remain registered and take over again immediately.
 #
-# Scope: only the six guirui hostnames below are matched. The existing
+# Scope: only the eight guirui hostnames below are matched. The existing
 # coolify-deploy router (Host(backend.guiruimatcha.com) &&
 # PathPrefix(/api/v1/deploy), priority 2000) remains the highest-priority
 # match for the deploy endpoint.
@@ -113,6 +113,20 @@ http:
       tls:
         certResolver: letsencrypt
 
+    # Wholesale portal: production. Priority 1000 beats the Docker router of
+    # the same host.
+    guirui-wholesale-https:
+      entryPoints:
+        - https
+      rule: 'Host(`wholesale.guiruimatcha.com`)'
+      service: dtc-wholesale@docker
+      middlewares:
+        - guirui-cloudflare-ipallow
+        - guirui-common-headers
+      priority: 1000
+      tls:
+        certResolver: letsencrypt
+
     # Production backend API: Cloudflare-only, headers, no basic auth.
     guirui-backend-api-https:
       entryPoints:
@@ -201,6 +215,20 @@ http:
       tls:
         certResolver: letsencrypt
 
+    # Staging wholesale portal: basic auth keeps previews private.
+    guirui-staging-wholesale:
+      entryPoints:
+        - https
+      rule: 'Host(`staging-wholesale.guiruimatcha.com`)'
+      service: dtc-staging-wholesale@docker
+      middlewares:
+        - guirui-cloudflare-ipallow
+        - guirui-common-headers
+        - guirui-admin-auth
+      priority: 1000
+      tls:
+        certResolver: letsencrypt
+
     # Staging API: Cloudflare-only, headers, no basic auth.
     guirui-staging-api:
       entryPoints:
@@ -268,13 +296,13 @@ http:
       tls:
         certResolver: letsencrypt
 
-    # Plain HTTP for all six guirui hosts: permanent redirect to HTTPS.
+    # Plain HTTP for all eight guirui hosts: permanent redirect to HTTPS.
     # The noop service is never reached because the redirect middleware
     # terminates the request first.
     guirui-http-redirect:
       entryPoints:
         - http
-      rule: 'Host(`guiruimatcha.com`) || Host(`www.guiruimatcha.com`) || Host(`store.guiruimatcha.com`) || Host(`backend.guiruimatcha.com`) || Host(`staging.guiruimatcha.com`) || Host(`staging-api.guiruimatcha.com`)'
+      rule: 'Host(`guiruimatcha.com`) || Host(`www.guiruimatcha.com`) || Host(`store.guiruimatcha.com`) || Host(`wholesale.guiruimatcha.com`) || Host(`backend.guiruimatcha.com`) || Host(`staging.guiruimatcha.com`) || Host(`staging-wholesale.guiruimatcha.com`) || Host(`staging-api.guiruimatcha.com`)'
       service: guirui-noop
       middlewares:
         - guirui-https-redirect

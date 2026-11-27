@@ -13,6 +13,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY patches ./patches
 COPY apps/backend/package.json ./apps/backend/package.json
 COPY apps/storefront/package.json ./apps/storefront/package.json
+COPY apps/wholesale/package.json ./apps/wholesale/package.json
 RUN pnpm install --frozen-lockfile --prod=false
 
 # Builder stage
