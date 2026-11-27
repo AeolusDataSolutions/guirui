@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from "fs"
 import { join } from "path"
+import type { MedusaContainer } from "@medusajs/framework/types"
 import { FLIGHT } from "../../scripts/guirui-catalog"
-import { filterRetailOrders } from "../../utils/wholesale"
+import { filterRetailOrders, WholesaleEvents } from "../../utils/wholesale"
 
 const mockRun = jest.fn().mockResolvedValue({ result: [] })
 const mockDispatch = jest.fn().mockResolvedValue(true)
@@ -16,6 +17,10 @@ jest.mock("../../utils/klaviyo", () => ({
 
 import flightCreditHandler from "../flight-credit"
 import klaviyoOrderPlacedHandler from "../klaviyo-order-placed"
+import klaviyoWholesaleOrderPlacedHandler from "../klaviyo-wholesale-order-placed"
+import wholesaleApplicationSubmittedHandler from "../wholesale-application-submitted"
+import wholesaleCompanyApprovedHandler from "../wholesale-company-approved"
+import wholesaleCompanyRejectedHandler from "../wholesale-company-rejected"
 
 const SUBSCRIBERS_DIR = join(__dirname, "..")
 
@@ -175,5 +180,112 @@ describe("first-order detection", () => {
       sales_channel: { metadata: { handle: "wholesale" } },
     }
     expect(filterRetailOrders([wholesale, retail])).toEqual([retail])
+  })
+})
+
+describe("wholesale application subscribers", () => {
+  const applicant = { email: "applicant@example.com" }
+  const company = { id: "comp_1", employees: [{ customer: applicant }] }
+  const subscribers = [
+    [WholesaleEvents.ApplicationSubmitted, wholesaleApplicationSubmittedHandler],
+    [WholesaleEvents.Approved, wholesaleCompanyApprovedHandler],
+    [WholesaleEvents.Rejected, wholesaleCompanyRejectedHandler],
+  ] as const
+
+  describe.each(subscribers)("%s", (name, handler) => {
+    it.each([
+      ["company", []],
+      ["applicant", [{ ...company, employees: [{ customer: null }] }]],
+    ])("skips dispatch when the %s is missing", async (_missing, companies) => {
+      const c = containerFor({ company: () => companies })
+      await expect(handler({
+        event: { name, data: { id: company.id } },
+        container: c as unknown as MedusaContainer,
+        pluginOptions: {},
+      })).resolves.toBeUndefined()
+      expect(c.logger.error).not.toHaveBeenCalled()
+      expect(mockDispatch).not.toHaveBeenCalled()
+    })
+  })
+
+  it("omits Reason when the rejection event only has an id and the company has internal approval notes", async () => {
+    const c = containerFor({
+      company: () => [{ ...company, notes: "Internal approval notes for staff only" }],
+    })
+    await wholesaleCompanyRejectedHandler({
+      event: { name: WholesaleEvents.Rejected, data: { id: company.id } },
+      container: c as unknown as MedusaContainer,
+      pluginOptions: {},
+    })
+
+    expect(mockDispatch).toHaveBeenCalledTimes(1)
+    expect(mockDispatch.mock.calls[0][0].properties).not.toHaveProperty("Reason")
+  })
+
+  it("sends the reason from the rejection event to the applicant", async () => {
+    const reason = "Out of area"
+    const c = containerFor({ company: () => [company] })
+    await wholesaleCompanyRejectedHandler({
+      event: { name: WholesaleEvents.Rejected, data: { id: company.id, reason } },
+      container: c as unknown as MedusaContainer,
+      pluginOptions: {},
+    })
+
+    expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
+      metricName: "Wholesale Application Rejected",
+      profile: { email: applicant.email },
+      properties: expect.objectContaining({ Reason: reason }),
+    }), c.logger)
+  })
+
+  it.each([
+    ["cafes@example.com", "cafes@example.com"],
+    [undefined, "cafes@guiruimatcha.com"],
+  ])("uses WHOLESALE_NOTIFY_EMAIL %s to resolve the internal recipient", async (notifyEmail, expected) => {
+    const env = jest.replaceProperty(process, "env", { ...process.env })
+    try {
+      if (notifyEmail === undefined) {
+        delete process.env.WHOLESALE_NOTIFY_EMAIL
+      } else {
+        process.env.WHOLESALE_NOTIFY_EMAIL = notifyEmail
+      }
+      const c = containerFor({ company: () => [company] })
+      await wholesaleApplicationSubmittedHandler({
+        event: { name: WholesaleEvents.ApplicationSubmitted, data: { id: company.id } },
+        container: c as unknown as MedusaContainer,
+        pluginOptions: {},
+      })
+
+      expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
+        metricName: "Wholesale Application Internal Notice",
+        profile: { email: expected },
+      }), c.logger)
+    } finally {
+      env.restore()
+    }
+  })
+})
+
+describe("klaviyo-wholesale-order-placed subscriber", () => {
+  const order = {
+    ...flightOrder("wholesale"),
+    customer: { employee: { company: { name: "Test Cafe" } } },
+  }
+
+  it.each([
+    ["a missing order", []],
+    ["a missing company", [{ ...order, customer: { employee: { company: null } } }]],
+    ["a missing applicant", [{ ...order, customer: null }]],
+    ["a missing recipient email", [{ ...order, email: null }]],
+    ["a retail order", [{ ...order, sales_channel: channelFor("default") }]],
+  ])("skips dispatch for %s", async (_scenario, orders) => {
+    const c = containerFor({ order: () => orders })
+    await expect(klaviyoWholesaleOrderPlacedHandler({
+      event: { name: "order.placed", data: { id: order.id } },
+      container: c as unknown as MedusaContainer,
+      pluginOptions: {},
+    })).resolves.toBeUndefined()
+    expect(c.logger.error).not.toHaveBeenCalled()
+    expect(mockDispatch).not.toHaveBeenCalled()
   })
 })

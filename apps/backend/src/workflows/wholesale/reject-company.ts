@@ -42,6 +42,7 @@ export const rejectCompanyWorkflow = createWorkflow(
     emitCompanyEvent(
       WholesaleEvents.Rejected,
       transform({ input }, ({ input }) => input.company_id),
+      input.reason,
     )
 
     return new WorkflowResponse(

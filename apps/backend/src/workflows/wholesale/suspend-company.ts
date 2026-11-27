@@ -39,6 +39,7 @@ export const suspendCompanyWorkflow = createWorkflow(
     emitCompanyEvent(
       WholesaleEvents.Suspended,
       transform({ input }, ({ input }) => input.company_id),
+      input.reason,
     )
 
     return new WorkflowResponse(

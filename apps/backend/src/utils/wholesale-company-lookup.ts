@@ -27,7 +27,6 @@ export async function loadCompanyWithApplicant(
       "country",
       "website_or_social",
       "expected_monthly_volume",
-      "notes",
       "employees.customer.email",
       "employees.customer.first_name",
       "employees.customer.last_name",

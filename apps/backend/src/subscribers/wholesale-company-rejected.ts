@@ -9,7 +9,7 @@ import { buildApplicationRejected } from "../utils/wholesale-events"
 export default async function wholesaleCompanyRejectedHandler({
   event: { data },
   container,
-}: SubscriberArgs<{ id: string }>) {
+}: SubscriberArgs<{ id: string; reason?: string }>) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
 
   try {
@@ -20,7 +20,7 @@ export default async function wholesaleCompanyRejectedHandler({
     }
 
     await dispatchKlaviyoEvent(
-      buildApplicationRejected(found.company, found.applicant),
+      buildApplicationRejected(found.company, found.applicant, data.reason),
       logger
     )
   } catch (error) {

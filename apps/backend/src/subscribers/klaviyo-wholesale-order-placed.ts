@@ -46,9 +46,14 @@ export default async function klaviyoWholesaleOrderPlacedHandler({
       return
     }
 
-    const companyName = order.customer?.employee?.company?.name ?? ""
+    const company = order.customer?.employee?.company
+    if (!company) {
+      logger.warn(`[Klaviyo] Wholesale order ${data.id} missing customer company`)
+      return
+    }
+
     await dispatchKlaviyoEvent(
-      buildWholesaleOrderPlaced(order as WholesaleOrderInput, companyName),
+      buildWholesaleOrderPlaced(order as WholesaleOrderInput, company.name ?? ""),
       logger
     )
   } catch (error) {

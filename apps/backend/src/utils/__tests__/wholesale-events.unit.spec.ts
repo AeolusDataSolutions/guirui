@@ -13,7 +13,6 @@ const company = {
   country: "US",
   website_or_social: "https://testcafe.example.com",
   expected_monthly_volume: "5 kg",
-  notes: "Not a fit right now",
 }
 const customer = {
   email: "ada@testcafe.example.com",
@@ -99,9 +98,7 @@ describe("buildApplicationApproved", () => {
     const event = buildApplicationApproved(company, customer)
     expect(event.metricName).toBe("Wholesale Application Approved")
     expect(event.profile.email).toBe(customer.email)
-    expect(String(event.properties.LoginURL)).toMatch(
-      /^https:\/\/wholesale\.example\.com\/us\//,
-    )
+    expect(event.properties.LoginURL).toBe("https://wholesale.example.com/us/account")
     expect(JSON.stringify(event)).not.toContain("shop.example.com")
   })
 
@@ -122,7 +119,7 @@ describe("buildApplicationApproved", () => {
 describe("buildApplicationRejected", () => {
   it("carries the reason and the Faire link when configured", () => {
     process.env.FAIRE_DIRECT_URL = "https://faire.example.com/direct/guirui"
-    const event = buildApplicationRejected(company, customer)
+    const event = buildApplicationRejected(company, customer, "Not a fit right now")
     expect(event.metricName).toBe("Wholesale Application Rejected")
     expect(event.profile.email).toBe(customer.email)
     expect(event.properties.Reason).toBe("Not a fit right now")
@@ -172,7 +169,14 @@ describe("buildWholesaleOrderPlaced", () => {
       Total: 146.34,
       Items: [{ ItemName: "Wholesale matcha", SKU: "wm-sku", Quantity: 2 }],
     })
-    expect(String(event.properties.AccountURL)).toContain("wholesale.example.com")
+    expect(event.properties.AccountURL).toBe("https://wholesale.example.com/us/account/orders")
+  })
+
+  it("omits AccountURL when WHOLESALE_URL is unset", () => {
+    delete process.env.WHOLESALE_URL
+    expect(buildWholesaleOrderPlaced(order, "Test Cafe").properties).not.toHaveProperty(
+      "AccountURL",
+    )
   })
 
   it("has no retail review, help or storefront links", () => {

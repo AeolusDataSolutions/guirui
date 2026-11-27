@@ -17,7 +17,6 @@ export type CompanyInput = {
   country?: string | null
   website_or_social?: string | null
   expected_monthly_volume?: string | null
-  notes?: string | null
 }
 
 export type ApplicantInput = {
@@ -129,6 +128,7 @@ export function buildApplicationApproved(
 export function buildApplicationRejected(
   company: CompanyInput,
   customer: ApplicantInput,
+  reason?: string,
 ): KlaviyoEventPayload {
   return {
     metricName: "Wholesale Application Rejected",
@@ -136,7 +136,7 @@ export function buildApplicationRejected(
     properties: compact({
       CompanyId: company.id,
       CompanyName: company.name ?? undefined,
-      Reason: company.notes || undefined,
+      Reason: reason || undefined,
       FaireURL: process.env.FAIRE_DIRECT_URL || undefined,
     }),
     uniqueId: `wholesale-application-rejected-${company.id}`,
