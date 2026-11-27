@@ -5,6 +5,7 @@ import { brand, photos } from "@lib/brand"
 import { canonicalUrl } from "@lib/util/seo"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
+import PreparationClip from "@modules/content/components/preparation-clip"
 
 export const metadata: Metadata = {
   title: `How to brew matcha | ${brand.name}`,
@@ -36,6 +37,7 @@ const RECIPES = [
     label: "Usucha · thin tea",
     title: "The everyday bowl",
     grades: "03 Grove, 04 Ridge",
+    showWhiskingClip: true,
     steps: [
       "Sift 2g (one heaped bamboo scoop) into a warm bowl.",
       "Add 70ml of water at about 75°C (165°F).",
@@ -110,6 +112,16 @@ export default function BrewPage() {
             ))}
           </ol>
           <p className="font-mono text-xs uppercase tracking-label">Best with: {r.grades}</p>
+          {r.showWhiskingClip && (
+            <PreparationClip
+              src="/video/guirui/whisking-matcha.mp4"
+              poster={photos.whisking}
+              label="Watch the whisking motion"
+              caption="A bamboo whisk moves briskly through the matcha to form a fine foam."
+              width={450}
+              height={600}
+            />
+          )}
         </ContentRow>
       ))}
       <ContentRow label="Tools" title="What you need">

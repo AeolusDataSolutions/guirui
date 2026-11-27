@@ -159,7 +159,7 @@ CTA: **See the grades from mist to summit** → `/categories/matcha`
 ```
 Send:     When milling starts, or about a week after the pick
 Subject:  From leaf to powder
-Preview:  Steamed, dried, then slowly ground between stone.
+Preview:  Steamed, dried, then finely milled.
 ```
 
 Body:
@@ -167,10 +167,9 @@ Body:
 > After picking, the leaf has to be turned into something you can whisk.
 >
 > It's steamed and dried `[CONFIRM WITH FAMILY: where, how long they will say
-> publicly]`. Then it's ground on stone mills into a fine, bright green powder.
-> Stone milling is slow on purpose.
+> publicly]`. Then it's milled into a fine, bright green powder.
 >
-> `[PHOTO: the stone mill, or the dried leaf]`
+> `[PHOTO: the mill, or the dried leaf]`
 >
 > `[ONE REAL DETAIL: e.g. what the room smells like, what the family listens
 > for. Only if supplied.]`
