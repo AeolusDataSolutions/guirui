@@ -1,6 +1,7 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { dispatchKlaviyoEvent } from "../utils/klaviyo"
+import { isWholesaleOrder } from "../utils/wholesale"
 import {
   buildExchangeCreated,
   orderQueryFields,
@@ -30,6 +31,10 @@ export default async function klaviyoExchangeCreatedHandler({
       fields: ["id", "additional_items.*", "additional_items.item.*"],
       filters: { id: data.exchange_id },
     })
+
+    if (isWholesaleOrder(order)) {
+      return
+    }
 
     if (!order || !order.email || !exchange) {
       logger.warn(`[Klaviyo] Exchange ${data.exchange_id} or its order not found; skipping event`)

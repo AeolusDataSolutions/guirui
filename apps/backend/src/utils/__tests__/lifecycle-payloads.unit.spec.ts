@@ -785,6 +785,60 @@ describe("buildPasswordReset", () => {
     expect(event.properties.ExpiresInMinutes).toBe(15)
   })
 
+  it("builds a wholesale reset link on the wholesale host", () => {
+    const savedWholesale = process.env.WHOLESALE_URL
+    process.env.WHOLESALE_URL = "https://wholesale.example.com"
+    try {
+      const payload = buildPasswordReset({
+        email: "a@b.co",
+        token: "tok",
+        countryCode: "ca",
+        audience: "wholesale",
+      })
+      expect(payload.properties.ResetURL).toBe(
+        "https://wholesale.example.com/ca/reset-password?token=tok"
+      )
+    } finally {
+      if (savedWholesale === undefined) {
+        delete process.env.WHOLESALE_URL
+      } else {
+        process.env.WHOLESALE_URL = savedWholesale
+      }
+    }
+  })
+
+  it("omits the wholesale reset link when WHOLESALE_URL is unset", () => {
+    const savedWholesale = process.env.WHOLESALE_URL
+    delete process.env.WHOLESALE_URL
+    try {
+      const payload = buildPasswordReset({
+        email: "a@b.co",
+        token: "tok",
+        audience: "wholesale",
+      })
+      expect(payload.properties).not.toHaveProperty("ResetURL")
+    } finally {
+      if (savedWholesale !== undefined) {
+        process.env.WHOLESALE_URL = savedWholesale
+      }
+    }
+  })
+
+  it("keeps the retail link when no audience is given", () => {
+    const savedWholesale = process.env.WHOLESALE_URL
+    process.env.WHOLESALE_URL = "https://wholesale.example.com"
+    try {
+      const payload = buildPasswordReset({ email: "a@b.co", token: "tok", countryCode: "ca" })
+      expect(payload.properties.ResetURL).toBe(`${STOREFRONT}/ca/reset-password?token=tok`)
+    } finally {
+      if (savedWholesale === undefined) {
+        delete process.env.WHOLESALE_URL
+      } else {
+        process.env.WHOLESALE_URL = savedWholesale
+      }
+    }
+  })
+
   it("derives a stable uniqueId from the token hash", () => {
     const expected = createHash("sha256").update(token).digest("hex").slice(0, 16)
     const event = buildPasswordReset({ email: "buyer@example.com", token })

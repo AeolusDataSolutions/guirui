@@ -18,7 +18,7 @@ export default async function klaviyoCustomerCreatedHandler({
       data: [customer],
     } = await query.graph({
       entity: "customer",
-      fields: ["id", "email", "first_name", "last_name", "phone"],
+      fields: ["id", "email", "first_name", "last_name", "phone", "metadata"],
       filters: {
         id: data.id,
       },
@@ -26,6 +26,11 @@ export default async function klaviyoCustomerCreatedHandler({
 
     if (!customer || !customer.email) {
       logger.warn(`[Klaviyo] Customer ${data.id} not found or missing email`)
+      return
+    }
+
+    // Wholesale applicants get their own emails; keep them out of retail flows.
+    if (customer.metadata?.signup_channel === "wholesale") {
       return
     }
 

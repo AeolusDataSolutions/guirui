@@ -1,6 +1,7 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { dispatchKlaviyoEvent } from "../utils/klaviyo"
+import { isWholesaleOrder } from "../utils/wholesale"
 import {
   buildRefundedOrders,
   orderQueryFields,
@@ -51,6 +52,10 @@ export default async function klaviyoPaymentRefundedHandler({
       fields: orderQueryFields,
       filters: { id: orderId },
     })
+
+    if (isWholesaleOrder(order)) {
+      return
+    }
 
     if (!order || !order.email) {
       logger.warn(`[Klaviyo] Order ${orderId} not found or missing customer email; skipping refunded event`)
