@@ -1,26 +1,27 @@
-import { Button, Heading, Text } from "@modules/common/components/ui"
+import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 const SignInPrompt = () => {
   return (
-    <div className="flex items-center justify-between">
+    <div className="bg-paper-light border border-mist p-5 small:p-6 flex flex-col xsmall:flex-row xsmall:items-center justify-between gap-4">
       <div>
-        <Heading level="h2" className="txt-xlarge">
+        <Eyebrow>Member Access</Eyebrow>
+        <h2 className="editorial-heading text-xl small:text-2xl mt-1">
           Already have an account?
-        </Heading>
-        <Text className="txt-medium text-ui-fg-subtle mt-2">
+        </h2>
+        <p className="font-sans text-sm text-ink-soft mt-1">
           Sign in for a better experience.
-        </Text>
+        </p>
       </div>
       <div>
         <LocalizedClientLink href="/account">
-          <Button
-            variant="secondary"
-            className="h-10 whitespace-nowrap"
+          <button
+            type="button"
+            className="btn-outline whitespace-nowrap"
             data-testid="sign-in-button"
           >
             Sign in
-          </Button>
+          </button>
         </LocalizedClientLink>
       </div>
     </div>

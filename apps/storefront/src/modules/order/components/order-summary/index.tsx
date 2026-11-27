@@ -18,39 +18,51 @@ const OrderSummary = ({ order }: OrderSummaryProps) => {
   }
 
   return (
-    <div>
-      <h2 className="text-base-semi">Order Summary</h2>
-      <div className="text-small-regular text-ui-fg-base my-2">
-        <div className="flex items-center justify-between text-base-regular text-ui-fg-base mb-2">
+    <div className="pt-2">
+      <h2 className="editorial-heading text-2xl mb-4">Order Summary</h2>
+      <div className="font-sans text-sm text-ink-soft">
+        <div className="flex items-center justify-between text-ink mb-2">
           <span>Subtotal</span>
-          <span>{getAmount(order.subtotal)}</span>
+          <span className="font-mono tabular-nums">
+            {getAmount(order.subtotal)}
+          </span>
         </div>
-        <div className="flex flex-col gap-y-1">
+        <div className="flex flex-col gap-y-2">
           {order.discount_total > 0 && (
             <div className="flex items-center justify-between">
               <span>Discount</span>
-              <span>- {getAmount(order.discount_total)}</span>
+              <span className="font-mono tabular-nums text-matcha">
+                - {getAmount(order.discount_total)}
+              </span>
             </div>
           )}
           {order.gift_card_total > 0 && (
             <div className="flex items-center justify-between">
               <span>Discount</span>
-              <span>- {getAmount(order.gift_card_total)}</span>
+              <span className="font-mono tabular-nums text-matcha">
+                - {getAmount(order.gift_card_total)}
+              </span>
             </div>
           )}
           <div className="flex items-center justify-between">
             <span>Shipping</span>
-            <span>{getAmount(order.shipping_total)}</span>
+            <span className="font-mono tabular-nums">
+              {getAmount(order.shipping_total)}
+            </span>
           </div>
           <div className="flex items-center justify-between">
             <span>Taxes</span>
-            <span>{getAmount(order.tax_total)}</span>
+            <span className="font-mono tabular-nums">
+              {getAmount(order.tax_total)}
+            </span>
           </div>
         </div>
-        <div className="h-px w-full border-b border-gray-200 border-dashed my-4" />
-        <div className="flex items-center justify-between text-base-regular text-ui-fg-base mb-2">
-          <span>Total</span>
-          <span>{getAmount(order.total)}</span>
+        <div className="h-px w-full border-b border-mist border-dashed my-4" />
+        <div className="flex items-baseline justify-between text-ink">
+          <span className="font-serif text-lg">Total</span>
+          <span className="font-mono text-lg font-medium tabular-nums">
+            {getAmount(order.total)}
+          </span>
         </div>
       </div>
     </div>

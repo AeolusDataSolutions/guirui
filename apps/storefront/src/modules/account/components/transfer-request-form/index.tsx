@@ -1,7 +1,7 @@
 "use client"
 import { createTransferRequest } from "@lib/data/orders"
 import { CheckCircleMiniSolid, XCircleSolid } from "@medusajs/icons"
-import { Heading, IconButton, Input, Text } from "@modules/common/components/ui"
+import { IconButton, Input, Text } from "@modules/common/components/ui"
 import { useActionState } from "react"
 // TODO: Re-add Toaster component when needed
 import { SubmitButton } from "@modules/checkout/components/submit-button"
@@ -23,13 +23,11 @@ export default function TransferRequestForm() {
   }, [state.success, state.order])
 
   return (
-    <div className="flex flex-col gap-y-4 w-full">
+    <div className="bg-paper-light border border-mist p-5 small:p-6 flex flex-col gap-y-4 w-full">
       <div className="grid sm:grid-cols-2 items-center gap-x-8 gap-y-4 w-full">
-        <div className="flex flex-col gap-y-1">
-          <Heading level="h3" className="!text-sm font-semibold text-neutral-950">
-            Order transfers
-          </Heading>
-          <p className="text-small-regular text-neutral-500">
+        <div className="flex flex-col gap-y-1.5">
+          <h3 className="editorial-heading text-xl">Order transfers</h3>
+          <p className="font-sans text-sm text-ink-soft leading-relaxed">
             Can&apos;t find the order you are looking for?
             <br /> Connect an order to your account.
           </p>
@@ -38,7 +36,7 @@ export default function TransferRequestForm() {
           action={formAction}
           className="flex flex-col gap-y-1 sm:items-end"
         >
-          <div className="flex flex-col gap-y-2 w-full">
+          <div className="flex flex-col gap-y-3 w-full">
             <Input className="w-full" name="order_id" placeholder="Order ID" />
             <SubmitButton
               variant="secondary"
@@ -51,19 +49,19 @@ export default function TransferRequestForm() {
         </form>
       </div>
       {!state.success && state.error && (
-        <Text className="text-base-regular text-rose-500 text-right">
+        <Text role="alert" className="text-sm text-ember text-right">
           {state.error}
         </Text>
       )}
       {showSuccess && (
-        <div className="flex justify-between p-4 bg-neutral-50 shadow-borders-base w-full self-stretch items-center">
-          <div className="flex gap-x-2 items-center">
-            <CheckCircleMiniSolid className="w-4 h-4 text-emerald-500" />
+        <div className="flex justify-between p-4 bg-matcha-pale border border-matcha/30 w-full self-stretch items-center">
+          <div className="flex gap-x-3 items-center">
+            <CheckCircleMiniSolid className="w-4 h-4 text-matcha shrink-0" />
             <div className="flex flex-col gap-y-1">
-              <Text className="text-medim-pl text-neutral-950">
+              <Text className="text-sm font-medium text-ink">
                 Transfer for order {state.order?.id} requested
               </Text>
-              <Text className="text-base-regular text-neutral-600">
+              <Text className="text-xs text-ink-soft">
                 Transfer request email sent to {state.order?.email}
               </Text>
             </div>
@@ -72,7 +70,7 @@ export default function TransferRequestForm() {
             className="h-fit"
             onClick={() => setShowSuccess(false)}
           >
-            <XCircleSolid className="w-4 h-4 text-neutral-500" />
+            <XCircleSolid className="w-4 h-4 text-ink-muted" />
           </IconButton>
         </div>
       )}

@@ -22,7 +22,7 @@ export default function CancelSubscription({
     return (
       <button
         type="button"
-        className="text-small-regular text-ink-muted underline underline-offset-4 w-fit"
+        className="font-mono text-xs uppercase tracking-label text-ink-muted hover:text-ember underline underline-offset-4 w-fit transition-colors"
         onClick={() => setOpen(true)}
         data-testid="cancel-subscription-open"
       >
@@ -33,12 +33,12 @@ export default function CancelSubscription({
 
   return (
     <div
-      className="flex flex-col gap-5 border border-rule p-5"
+      className="bg-paper-light border border-mist p-6 flex flex-col gap-5"
       data-testid="cancel-subscription-panel"
     >
       {canPause && (
-        <div className="flex flex-col gap-2">
-          <p className="text-base-regular">
+        <div className="flex flex-col gap-3 pb-5 border-b border-mist">
+          <p className="font-sans text-sm text-ink-soft leading-relaxed">
             Need a break? Pausing stops deliveries and charges until you resume.
           </p>
           <ActionForm
@@ -58,7 +58,7 @@ export default function CancelSubscription({
         pendingLabel="Sending…"
         data-testid="request-cancellation-button"
       >
-        <p className="text-base-regular">
+        <p className="font-sans text-sm text-ink-soft">
           Tell us why you are leaving. This is optional.
         </p>
         <NativeSelect
@@ -80,10 +80,10 @@ export default function CancelSubscription({
           maxLength={500}
           aria-label="Anything else you would like us to know"
           placeholder="Anything else you would like us to know"
-          className="w-full border border-rule bg-paper p-3 text-base-regular"
+          className="w-full border border-mist-strong bg-paper-light p-3 font-sans text-sm text-ink focus:border-matcha focus:outline-none"
           data-testid="cancellation-notes"
         />
-        <p className="text-small-regular text-ink-muted">
+        <p className="font-sans text-xs text-ink-muted leading-relaxed">
           Cancellation is a request. We confirm it by email, and your next
           renewal stays scheduled until we do.
         </p>
@@ -91,7 +91,7 @@ export default function CancelSubscription({
 
       <button
         type="button"
-        className="text-small-regular text-ink-muted underline underline-offset-4 w-fit"
+        className="font-mono text-xs uppercase tracking-label text-ink-muted hover:text-ink underline underline-offset-4 w-fit transition-colors"
         onClick={() => setOpen(false)}
       >
         Keep my subscription

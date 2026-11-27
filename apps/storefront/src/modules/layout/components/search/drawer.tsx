@@ -23,7 +23,7 @@ const SearchDrawer = ({ isOpen, close, children }: SearchDrawerProps) => {
           leaveFrom="opacity-100"
           leaveTo="opacity-0"
         >
-          <div className="fixed inset-0 bg-ui-bg-overlay backdrop-blur-sm" />
+          <div className="fixed inset-0 bg-ink/35 backdrop-blur-[2px]" />
         </Transition.Child>
 
         <div className="fixed inset-0 overflow-hidden">
@@ -41,16 +41,16 @@ const SearchDrawer = ({ isOpen, close, children }: SearchDrawerProps) => {
                 className="pointer-events-auto w-screen max-w-md"
                 data-testid="search-drawer"
               >
-                <div className="flex h-full flex-col border-l border-ui-border-base bg-ui-bg-base shadow-elevation-modal">
-                  <div className="flex items-center justify-between border-b border-ui-border-base px-4 py-3">
-                    <Dialog.Title className="text-large-semi text-ui-fg-base">
+                <div className="flex h-full flex-col border-l border-mist-strong bg-paper-light shadow-[0_24px_48px_-14px_rgba(38,33,29,0.25)]">
+                  <div className="flex items-center justify-between border-b border-mist px-5 py-4">
+                    <Dialog.Title className="font-serif text-xl font-normal text-ink">
                       Search
                     </Dialog.Title>
                     <button
                       type="button"
                       onClick={close}
                       aria-label="Close search"
-                      className="text-ui-fg-muted hover:text-ui-fg-base"
+                      className="text-ink-muted hover:text-ink transition-colors"
                       data-testid="close-search-drawer"
                     >
                       <XMark />

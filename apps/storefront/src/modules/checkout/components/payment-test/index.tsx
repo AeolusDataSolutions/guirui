@@ -1,11 +1,16 @@
-import { Badge } from "@modules/common/components/ui"
+import { clx } from "@modules/common/components/ui"
 
 const PaymentTest = ({ className }: { className?: string }) => {
   return (
-    <Badge color="orange" className={className}>
-      <span className="font-semibold">Attention:</span> For testing purposes
+    <span
+      className={clx(
+        "inline-flex items-center border border-ember/40 bg-paper-deep px-2.5 py-0.5 font-mono text-[11px] text-ember rounded-none",
+        className
+      )}
+    >
+      <span className="font-semibold mr-1">Attention:</span> For testing purposes
       only.
-    </Badge>
+    </span>
   )
 }
 

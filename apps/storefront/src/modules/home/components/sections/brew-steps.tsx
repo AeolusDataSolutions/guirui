@@ -1,5 +1,8 @@
+import Image from "next/image"
+
+import { photos } from "@lib/brand"
+import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { DisplayHeading, Eyebrow } from "@modules/common/components/label"
 
 export const BREW_STEPS = [
   {
@@ -18,29 +21,49 @@ export const BREW_STEPS = [
 
 export default function BrewSteps() {
   return (
-    <section className="border-b-rule border-ink bg-ink text-paper">
-      <div className="content-container py-12 small:py-16 grid small:grid-cols-[1fr_2fr] gap-10">
-        <div className="flex flex-col gap-4">
-          <Eyebrow className="text-paper/60">Brew in 60 seconds</Eyebrow>
-          <DisplayHeading className="text-5xl text-paper">
+    <section className="border-t border-mist bg-paper-light grid small:grid-cols-12">
+      <div className="small:col-span-5 order-2 small:order-1 flex flex-col justify-center gap-8 px-5 py-14 small:px-12 large:px-16 small:py-20">
+        <div className="flex flex-col gap-3">
+          <Eyebrow>Brew in 60 seconds</Eyebrow>
+          <h2 className="editorial-heading text-3xl xsmall:text-4xl small:text-[2.75rem]">
             One bowl, three steps
-          </DisplayHeading>
-          <LocalizedClientLink
-            href="/brew"
-            className="font-mono text-xs uppercase tracking-label underline underline-offset-4 hover:text-matcha-pale"
-          >
-            Lattes, koicha and more →
-          </LocalizedClientLink>
+          </h2>
         </div>
-        <ol className="grid xsmall:grid-cols-3 gap-[1.5px] bg-paper/30 border-rule border-paper/30">
+
+        <ol className="divide-y divide-mist border-y border-mist max-w-lg">
           {BREW_STEPS.map((step, i) => (
-            <li key={step.title} className="bg-ink p-6 flex flex-col gap-3">
-              <span className="font-mono text-xs text-paper/60">0{i + 1}</span>
-              <span className="display text-3xl">{step.title}</span>
-              <p className="text-sm text-paper/80 leading-relaxed">{step.body}</p>
+            <li
+              key={step.title}
+              className="py-5 grid grid-cols-[2.25rem_1fr] gap-4 items-baseline"
+            >
+              <span className="font-display text-lg text-ink-muted tabular-nums">
+                0{i + 1}
+              </span>
+              <div className="flex flex-col gap-1">
+                <span className="font-serif text-xl text-ink">
+                  {step.title}
+                </span>
+                <p className="text-sm text-ink-soft leading-relaxed">
+                  {step.body}
+                </p>
+              </div>
             </li>
           ))}
         </ol>
+
+        <LocalizedClientLink href="/brew" className="btn-outline self-start">
+          Lattes, koicha and more
+        </LocalizedClientLink>
+      </div>
+
+      <div className="small:col-span-7 order-1 small:order-2 relative min-h-[380px] xsmall:min-h-[460px] small:min-h-[600px] border-b small:border-b-0 small:border-l border-mist overflow-hidden bg-paper-deep">
+        <Image
+          src={photos.whisking}
+          alt="A bamboo whisk frothing bright green matcha in a dark bowl"
+          fill
+          sizes="(min-width: 1024px) 58vw, 100vw"
+          className="object-cover object-center"
+        />
       </div>
     </section>
   )

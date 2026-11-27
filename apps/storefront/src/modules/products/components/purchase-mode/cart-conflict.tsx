@@ -24,11 +24,11 @@ export default function CartConflict({
 
   return (
     <div
-      className="label-box flex flex-col gap-3 p-3"
+      className="border border-mist-strong bg-paper-light flex flex-col gap-3 p-4"
       role="alert"
       data-testid="cart-conflict"
     >
-      <p className="text-sm">{copy.message}</p>
+      <p className="text-sm text-ink-soft leading-relaxed">{copy.message}</p>
       <div className="flex flex-col gap-2 xsmall:flex-row">
         <button
           type="button"

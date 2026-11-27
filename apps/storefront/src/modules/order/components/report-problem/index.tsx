@@ -3,7 +3,6 @@
 import { useState, type ChangeEvent, type FormEvent } from "react"
 import { returnsPolicy, supportPromise } from "@lib/policies"
 import { Eyebrow } from "@modules/common/components/label"
-import { Button } from "@modules/common/components/ui"
 import {
   HELP_PHOTO_TYPES,
   HELP_REASON_LABELS,
@@ -115,7 +114,7 @@ const ReportProblem = ({ orderId, token, items }: ReportProblemProps) => {
         <Eyebrow>Help</Eyebrow>
         <p
           role="status"
-          className="text-base-regular"
+          className="bg-matcha-pale border border-matcha/30 text-ink p-4 font-sans text-sm leading-relaxed"
           data-testid="report-problem-success"
         >
           Thanks, we have your report
@@ -129,15 +128,15 @@ const ReportProblem = ({ orderId, token, items }: ReportProblemProps) => {
   return (
     <section className="flex flex-col gap-y-3" data-testid="report-problem">
       <Eyebrow>Help</Eyebrow>
-      <h2 className="text-base-semi">Report a problem</h2>
-      <p className="text-base-regular">
+      <h2 className="editorial-heading text-2xl">Report a problem</h2>
+      <p className="font-sans text-sm text-ink-soft leading-relaxed">
         {problemCase.title}? {problemCase.remedy}
       </p>
 
       {!open ? (
         <button
           type="button"
-          className="btn-outline w-fit"
+          className="btn-outline w-fit mt-1"
           onClick={() => setOpen(true)}
           data-testid="report-problem-button"
         >
@@ -146,7 +145,7 @@ const ReportProblem = ({ orderId, token, items }: ReportProblemProps) => {
       ) : (
         <form
           onSubmit={handleSubmit}
-          className="flex flex-col gap-y-5 label-box p-5"
+          className="flex flex-col gap-y-5 bg-paper border border-mist p-5 small:p-6"
           data-testid="report-problem-form"
         >
           {token ? <input type="hidden" name="token" value={token} /> : null}
@@ -155,18 +154,18 @@ const ReportProblem = ({ orderId, token, items }: ReportProblemProps) => {
           ) : null}
 
           <fieldset className="flex flex-col gap-y-2">
-            <legend className="text-base-semi mb-2">What went wrong?</legend>
+            <legend className="label-eyebrow mb-2">What went wrong?</legend>
             {HELP_REASONS.map((reason) => (
               <label
                 key={reason}
-                className="flex items-center gap-x-3 text-base-regular"
+                className="flex items-center gap-x-3 font-sans text-sm text-ink"
               >
                 <input
                   type="radio"
                   name="reason"
                   value={reason}
                   required
-                  className="accent-ink"
+                  className="accent-matcha"
                   data-testid={`report-reason-${reason}`}
                 />
                 <span>{HELP_REASON_LABELS[reason]}</span>
@@ -175,17 +174,17 @@ const ReportProblem = ({ orderId, token, items }: ReportProblemProps) => {
           </fieldset>
 
           <fieldset className="flex flex-col gap-y-2">
-            <legend className="text-base-semi mb-2">Which items?</legend>
+            <legend className="label-eyebrow mb-2">Which items?</legend>
             {items.map((item) => (
               <label
                 key={item.id}
-                className="flex items-start gap-x-3 text-base-regular"
+                className="flex items-start gap-x-3 font-sans text-sm text-ink"
               >
                 <input
                   type="checkbox"
                   name="item_id"
                   value={item.id}
-                  className="mt-1 accent-ink"
+                  className="mt-1 accent-matcha"
                   data-testid="report-item-checkbox"
                 />
                 <span>
@@ -197,7 +196,7 @@ const ReportProblem = ({ orderId, token, items }: ReportProblemProps) => {
           </fieldset>
 
           <div className="flex flex-col gap-y-2">
-            <label htmlFor="report-note" className="text-base-semi">
+            <label htmlFor="report-note" className="label-eyebrow">
               Tell us what happened
             </label>
             <textarea
@@ -206,13 +205,13 @@ const ReportProblem = ({ orderId, token, items }: ReportProblemProps) => {
               required
               rows={4}
               maxLength={MAX_HELP_NOTE_LENGTH}
-              className="border-rule border-ink bg-paper px-3 py-2.5 text-base-regular"
+              className="border border-mist-strong bg-paper-light px-3 py-2.5 font-sans text-sm text-ink focus:border-matcha focus:outline-none"
               data-testid="report-note"
             />
           </div>
 
           <div className="flex flex-col gap-y-2">
-            <label htmlFor="report-photos" className="text-base-semi">
+            <label htmlFor="report-photos" className="label-eyebrow">
               Photos (optional)
             </label>
             <input
@@ -222,10 +221,10 @@ const ReportProblem = ({ orderId, token, items }: ReportProblemProps) => {
               multiple
               accept={HELP_PHOTO_TYPES.join(",")}
               onChange={handlePhotos}
-              className="text-base-regular"
+              className="font-sans text-sm text-ink-soft"
               data-testid="report-photos"
             />
-            <p className="text-base-regular text-ink-muted">
+            <p className="font-sans text-xs text-ink-muted">
               Up to {MAX_HELP_PHOTOS} photos, 4 MB each. JPG, PNG, WebP or HEIC.
             </p>
           </div>
@@ -233,7 +232,7 @@ const ReportProblem = ({ orderId, token, items }: ReportProblemProps) => {
           {clientError ? (
             <p
               role="alert"
-              className="text-base-regular text-rose-600"
+              className="bg-ember/10 border border-ember/30 text-ember px-3 py-2.5 font-sans text-sm"
               data-testid="report-problem-error"
             >
               {clientError}
@@ -242,23 +241,21 @@ const ReportProblem = ({ orderId, token, items }: ReportProblemProps) => {
           {serverError ? (
             <p
               role="alert"
-              className="text-base-regular text-rose-600"
+              className="bg-ember/10 border border-ember/30 text-ember px-3 py-2.5 font-sans text-sm"
               data-testid="report-problem-server-error"
             >
               {serverError}
             </p>
           ) : null}
 
-          <Button
+          <button
             type="submit"
-            variant="primary"
-            size="medium"
-            isLoading={pending}
             disabled={pending}
+            className="btn-matcha w-fit"
             data-testid="submit-report-problem"
           >
-            Send report
-          </Button>
+            {pending ? "Sending…" : "Send report"}
+          </button>
         </form>
       )}
     </section>

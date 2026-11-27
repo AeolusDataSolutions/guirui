@@ -52,31 +52,33 @@ export default function SubscriptionDetail({
     <div className="flex flex-col gap-10" data-testid="subscription-detail">
       <LocalizedClientLink
         href="/account/subscriptions"
-        className="text-small-regular text-ink-muted underline underline-offset-4 w-fit"
+        className="font-mono text-xs uppercase tracking-label text-ink-muted hover:text-ink underline underline-offset-4 w-fit transition-colors"
       >
         All subscriptions
       </LocalizedClientLink>
 
-      <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <h1 className="text-2xl-semi">
-            {subscription.product_title ?? "Subscription"}
-          </h1>
+      <header className="bg-paper-light border border-mist p-6 flex flex-col gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-mist">
+          <div>
+            <h1 className="editorial-heading text-2xl small:text-3xl">
+              {subscription.product_title ?? "Subscription"}
+            </h1>
+            {subscription.variant_title && (
+              <p className="font-mono text-xs text-ink-muted mt-1">
+                {subscription.variant_title}
+              </p>
+            )}
+          </div>
           <StateBadge subscription={subscription} />
         </div>
-        {subscription.variant_title && (
-          <p className="text-base-regular text-ink-muted">
-            {subscription.variant_title}
-          </p>
-        )}
-        <dl className="grid grid-cols-1 small:grid-cols-3 gap-3 text-base-regular">
+        <dl className="grid grid-cols-1 small:grid-cols-3 gap-4 text-sm">
           <div>
             <dt className="label-eyebrow">Delivered</dt>
-            <dd>{formatCadence(subscription)}</dd>
+            <dd className="mt-1 text-ink">{formatCadence(subscription)}</dd>
           </div>
           <div>
             <dt className="label-eyebrow">Next renewal</dt>
-            <dd data-testid="next-renewal">
+            <dd className="mt-1 text-ink" data-testid="next-renewal">
               {state === "paused"
                 ? "Paused"
                 : state === "cancelled"
@@ -86,11 +88,13 @@ export default function SubscriptionDetail({
           </div>
           <div>
             <dt className="label-eyebrow">Reference</dt>
-            <dd>{subscription.reference}</dd>
+            <dd className="mt-1 font-mono text-xs text-ink">
+              {subscription.reference}
+            </dd>
           </div>
         </dl>
         {subscription.skip_next_cycle && state === "active" && (
-          <p className="text-small-regular text-ink-muted">
+          <p className="font-sans text-xs text-matcha-dark bg-matcha-pale border border-matcha/30 px-3 py-2">
             Your next delivery is skipped. Deliveries continue after that.
           </p>
         )}
@@ -98,12 +102,12 @@ export default function SubscriptionDetail({
 
       {cancellationRequested && (
         <div
-          className="border border-ink p-4 flex flex-col gap-2"
+          className="bg-paper-light border border-ink p-5 flex flex-col gap-2"
           role="status"
           data-testid="cancellation-requested"
         >
-          <p className="text-base-semi">Cancellation requested</p>
-          <p className="text-base-regular">
+          <p className="editorial-heading text-xl">Cancellation requested</p>
+          <p className="font-sans text-sm text-ink-soft leading-relaxed">
             We have your request and will confirm it by email. Until we do, your
             next renewal stays scheduled.
           </p>
@@ -112,7 +116,7 @@ export default function SubscriptionDetail({
 
       {(actions.skip || actions.pause || actions.resume) && (
         <section className="flex flex-col gap-4">
-          <h2 className="text-large-semi">Manage deliveries</h2>
+          <h2 className="editorial-heading text-2xl">Manage deliveries</h2>
           <div className="flex flex-wrap gap-4">
             {actions.skip && (
               <ActionForm
@@ -129,7 +133,7 @@ export default function SubscriptionDetail({
                 subscriptionId={subscription.id}
                 label="Resume subscription"
                 pendingLabel="Resuming…"
-                variant="ink"
+                variant="matcha"
                 data-testid="resume-subscription"
               />
             )}
@@ -152,10 +156,10 @@ export default function SubscriptionDetail({
 
       {actions.editAddress && (
         <section
-          className="flex flex-col gap-4"
+          className="bg-paper-light border border-mist p-6 flex flex-col gap-4"
           data-testid="subscription-address"
         >
-          <h2 className="text-large-semi">Delivery address</h2>
+          <h2 className="editorial-heading text-2xl">Delivery address</h2>
           <ChangeAddressForm
             subscriptionId={subscription.id}
             current={subscription.shipping_address}

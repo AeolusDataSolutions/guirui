@@ -1,18 +1,25 @@
-import { Heading } from "@modules/common/components/ui"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import React from "react"
 
 const Help = () => {
   return (
-    <div className="mt-6">
-      <Heading className="text-base-semi">Need help?</Heading>
-      <div className="text-base-regular my-2">
+    <div className="pt-4 border-t border-mist">
+      <h2 className="editorial-heading text-xl mb-3">Need help?</h2>
+      <div className="font-sans text-sm text-ink-soft">
         <ul className="gap-y-2 flex flex-col">
           <li>
-            <LocalizedClientLink href="/contact">Contact</LocalizedClientLink>
+            <LocalizedClientLink
+              href="/contact"
+              className="underline underline-offset-4 hover:text-matcha transition-colors"
+            >
+              Contact
+            </LocalizedClientLink>
           </li>
           <li>
-            <LocalizedClientLink href="/policies/returns">
+            <LocalizedClientLink
+              href="/policies/returns"
+              className="underline underline-offset-4 hover:text-matcha transition-colors"
+            >
               Returns: The Guirui Promise
             </LocalizedClientLink>
           </li>

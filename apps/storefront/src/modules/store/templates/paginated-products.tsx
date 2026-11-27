@@ -70,19 +70,32 @@ export default async function PaginatedProducts({
 
   const totalPages = Math.ceil(count / PRODUCT_LIMIT)
 
+  if (!products.length) {
+    return (
+      <p
+        className="py-16 text-center text-sm text-ink-muted"
+        data-testid="no-products"
+      >
+        No products matched these filters.
+      </p>
+    )
+  }
+
   return (
     <>
       <ul
-        className="grid grid-cols-2 w-full small:grid-cols-3 medium:grid-cols-4 gap-x-6 gap-y-8"
+        className="grid grid-cols-2 w-full small:grid-cols-3 gap-x-4 gap-y-10 small:gap-x-8 small:gap-y-12"
         data-testid="products-list"
       >
-        {products.map((p) => {
-          return (
-            <li key={p.id}>
-              <ProductPreview product={p} region={region} />
-            </li>
-          )
-        })}
+        {products.map((p, index) => (
+          <li key={p.id}>
+            <ProductPreview
+              product={p}
+              region={region}
+              priority={index < 3}
+            />
+          </li>
+        ))}
       </ul>
       {totalPages > 1 && (
         <Pagination

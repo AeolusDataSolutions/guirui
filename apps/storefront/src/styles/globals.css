@@ -14,21 +14,21 @@
   --bg-base-hover: theme("colors.paper.deep");
   --bg-subtle: theme("colors.paper.DEFAULT");
   --bg-subtle-hover: theme("colors.paper.deep");
-  --bg-component: #efeadd;
+  --bg-component: #eae4d6;
   --bg-field: theme("colors.paper.light");
-  --bg-field-hover: #f7f4ec;
-  --bg-interactive: #5e7f2a;
-  --fg-base: #111111;
-  --fg-subtle: #3a3a36;
-  --fg-muted: #6b675e;
+  --bg-field-hover: #f6f2e9;
+  --bg-interactive: #3f5a17;
+  --fg-base: #26211d;
+  --fg-subtle: #4f4840;
+  --fg-muted: #6f665b;
   --fg-interactive: #3f5a17;
-  --fg-interactive-hover: #111111;
-  --border-base: rgba(17, 17, 17, 0.16);
-  --border-strong: rgba(17, 17, 17, 0.4);
-  --border-interactive: #5e7f2a;
-  --button-inverted: #111111;
-  --button-inverted-hover: #2a2a27;
-  --button-inverted-pressed: #3a3a36;
+  --fg-interactive-hover: #26211d;
+  --border-base: rgba(38, 33, 29, 0.14);
+  --border-strong: rgba(38, 33, 29, 0.28);
+  --border-interactive: #3f5a17;
+  --button-inverted: #26211d;
+  --button-inverted-hover: #3b342e;
+  --button-inverted-pressed: #4f4840;
 }
 
 html {
@@ -37,6 +37,12 @@ html {
 
 body {
   @apply bg-paper text-ink font-sans;
+}
+
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid #3f5a17;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px #fbf9f4;
 }
 
 @layer utilities {
@@ -72,9 +78,9 @@ body {
   select:-webkit-autofill,
   select:-webkit-autofill:hover,
   select:-webkit-autofill:focus {
-    border: 1px solid #212121;
-    -webkit-text-fill-color: #212121;
-    -webkit-box-shadow: 0 0 0px 1000px #fff inset;
+    border: 1px solid #26211d;
+    -webkit-text-fill-color: #26211d;
+    -webkit-box-shadow: 0 0 0px 1000px #fbf9f4 inset;
     transition: background-color 5000s ease-in-out 0s;
   }
 
@@ -87,33 +93,39 @@ body {
 }
 
 @layer components {
-  /* Ruled label cell, the building block of the packaging and the site. */
+  /* Thin neutral rule cell used across specs, forms, and cards. */
   .label-box {
-    @apply border-rule border-ink;
+    @apply border border-mist-strong;
   }
 
   .label-eyebrow {
-    @apply font-mono text-[11px] uppercase tracking-label text-ink-muted;
+    @apply font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted;
   }
 
+  /* Oswald condensed display for the GUIRUI wordmark and grade numerals. */
   .display {
-    @apply font-display uppercase leading-[0.9] tracking-tight;
+    @apply font-display uppercase leading-[0.94] tracking-tight;
+  }
+
+  /* Baskervville editorial serif for narrative headings and pull titles. */
+  .editorial-heading {
+    @apply font-serif font-normal leading-[1.08] tracking-[-0.015em] text-ink;
   }
 
   .btn-ink {
-    @apply inline-flex items-center justify-center gap-2 bg-ink text-paper font-mono text-xs uppercase tracking-label px-6 py-4 border-rule border-ink transition-colors hover:bg-matcha-dark hover:border-matcha-dark disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 bg-ink text-paper-light font-mono text-xs uppercase tracking-label px-6 py-3.5 border border-ink transition-colors hover:bg-matcha hover:border-matcha disabled:opacity-50;
   }
 
   .btn-outline {
-    @apply inline-flex items-center justify-center gap-2 bg-transparent text-ink font-mono text-xs uppercase tracking-label px-6 py-4 border-rule border-ink transition-colors hover:bg-ink hover:text-paper;
+    @apply inline-flex items-center justify-center gap-2 bg-transparent text-ink font-mono text-xs uppercase tracking-label px-6 py-3.5 border border-mist-strong transition-colors hover:border-ink hover:bg-ink hover:text-paper-light;
   }
 
   .btn-matcha {
-    @apply inline-flex items-center justify-center gap-2 bg-matcha text-paper font-mono text-xs uppercase tracking-label px-6 py-4 border-rule border-matcha transition-colors hover:bg-matcha-dark hover:border-matcha-dark disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 bg-matcha text-paper-light font-mono text-xs uppercase tracking-label px-6 py-3.5 border border-matcha transition-colors hover:bg-matcha-dark hover:border-matcha-dark disabled:opacity-50;
   }
 
   .content-container {
-    @apply max-w-[1440px] w-full mx-auto px-6;
+    @apply max-w-[1440px] w-full mx-auto px-5 small:px-12;
   }
 
   .contrast-btn {

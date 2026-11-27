@@ -5,6 +5,7 @@ import {
   type OrderLinkFailure,
 } from "@lib/data/order-help"
 import { supportEmail } from "@lib/policies"
+import { Eyebrow } from "@modules/common/components/label"
 import GuestOrderView from "@modules/order/components/guest-order-view"
 
 type Props = {
@@ -36,20 +37,30 @@ const InvalidLink = ({ reason }: { reason: OrderLinkFailure }) => {
   const copy = FAILURE_COPY[reason]
 
   return (
-    <div
-      className="flex flex-col gap-y-4 max-w-xl py-12"
-      data-testid="order-help-invalid"
-      data-reason={reason}
-    >
-      <h1 className="text-2xl-semi">{copy.heading}</h1>
-      <p className="text-base-regular">{copy.body}</p>
-      <p className="text-base-regular">
-        Email{" "}
-        <a className="underline" href={`mailto:${supportEmail}`}>
-          {supportEmail}
-        </a>{" "}
-        with your order number.
-      </p>
+    <div className="bg-paper py-12 small:py-20">
+      <div className="content-container">
+        <div
+          className="bg-paper-light border border-mist p-7 small:p-10 flex flex-col gap-y-4 max-w-xl"
+          data-testid="order-help-invalid"
+          data-reason={reason}
+        >
+          <Eyebrow>Order Help</Eyebrow>
+          <h1 className="editorial-heading text-3xl">{copy.heading}</h1>
+          <p className="font-sans text-sm text-ink-soft leading-relaxed">
+            {copy.body}
+          </p>
+          <p className="font-sans text-sm text-ink-soft">
+            Email{" "}
+            <a
+              className="underline underline-offset-4 text-ink hover:text-matcha transition-colors"
+              href={`mailto:${supportEmail}`}
+            >
+              {supportEmail}
+            </a>{" "}
+            with your order number.
+          </p>
+        </div>
+      </div>
     </div>
   )
 }
@@ -67,8 +78,10 @@ export default async function GuestOrderHelpPage(props: Props) {
   }
 
   return (
-    <div className="flex flex-col py-12 w-full">
-      <GuestOrderView token={token} view={result.link} />
+    <div className="bg-paper py-10 small:py-16">
+      <div className="content-container flex flex-col w-full">
+        <GuestOrderView token={token} view={result.link} />
+      </div>
     </div>
   )
 }

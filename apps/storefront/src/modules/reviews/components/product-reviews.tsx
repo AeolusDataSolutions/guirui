@@ -76,7 +76,7 @@ export default function ProductReviews({
         <Eyebrow>Reviews from verified buyers</Eyebrow>
         <h2
           id="reviews-heading"
-          className="display text-4xl small:text-5xl text-ink"
+          className="editorial-heading text-3xl small:text-5xl"
         >
           Reviews
         </h2>
@@ -90,7 +90,8 @@ export default function ProductReviews({
             </p>
             <StarRating value={summary.average} size={20} />
             <p className="font-mono text-xs uppercase tracking-label text-ink-muted">
-              Based on {summary.count} {summary.count === 1 ? "review" : "reviews"}
+              Based on {summary.count}{" "}
+              {summary.count === 1 ? "review" : "reviews"}
             </p>
           </div>
           <ul className="flex flex-col gap-2" aria-label="Ratings breakdown">
@@ -106,7 +107,7 @@ export default function ProductReviews({
                 >
                   <span className="uppercase tracking-label">{level} star</span>
                   <span
-                    className="block h-3 border-rule border-ink bg-paper-light"
+                    className="block h-3 border border-mist bg-paper-light"
                     role="presentation"
                   >
                     <span
@@ -121,7 +122,7 @@ export default function ProductReviews({
           </ul>
         </div>
       ) : (
-        <p className="text-base text-ink-soft">
+        <p className="bg-paper-light border border-mist p-6 font-sans text-sm text-ink-soft max-w-xl">
           No reviews yet. Reviews come only from verified buyers.
         </p>
       )}
@@ -135,7 +136,7 @@ export default function ProductReviews({
                 value={order}
                 onChange={(e) => changeOrder(e.target.value as ReviewOrder)}
                 disabled={pending}
-                className="label-box bg-paper px-3 py-2 font-mono text-sm text-ink"
+                className="border border-mist-strong bg-paper-light px-3 py-2 font-mono text-sm text-ink focus:border-matcha focus:outline-none"
                 data-testid="review-sort"
               >
                 {SORT_OPTIONS.map((opt) => (

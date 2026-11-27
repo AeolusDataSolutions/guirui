@@ -1,20 +1,22 @@
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { Heading, Text } from "@modules/common/components/ui"
 
 /** Replaces the checkout form when a subscription cart cannot be checked out. */
 export default function SubscriptionBlocked({ message }: { message: string }) {
   return (
     <div
-      className="flex flex-col gap-y-4 bg-ui-bg-base"
+      className="flex flex-col gap-y-4 border border-mist bg-paper-light p-6 h-fit"
       data-testid="subscription-blocked"
     >
-      <Heading level="h2" className="text-3xl-regular">
+      <h2 className="editorial-heading font-serif text-2xl small:text-3xl text-ink">
         This subscription cannot be checked out yet
-      </Heading>
-      <Text className="txt-medium text-ui-fg-subtle" role="alert">
+      </h2>
+      <p className="font-sans text-sm leading-relaxed text-ember" role="alert">
         {message}
-      </Text>
-      <LocalizedClientLink href="/cart" className="btn-outline w-fit">
+      </p>
+      <LocalizedClientLink
+        href="/cart"
+        className="btn-outline min-h-[44px] w-fit"
+      >
         Back to cart
       </LocalizedClientLink>
     </div>
