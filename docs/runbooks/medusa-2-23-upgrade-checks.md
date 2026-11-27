@@ -55,8 +55,14 @@ Checked in headless Chromium (Playwright 1.61.0) at `1440x900` against `http://l
 
 ## Staging Rollout (Task 4)
 
-Pending Task 4 execution.
+Date: 2026-11-26. Staging diverges from `main`, so the three phase 1a commits were cherry-picked onto `origin/staging` (as `22bafe8`, `2176df6`, `df05eba`) and pushed as a fast-forward (`4591843..df05eba`).
+
+- **Cherry-pick conflict:** `apps/storefront/package.json` and `pnpm-lock.yaml`. Staging has storefront testing-library devDependencies that `main` lacks. Resolved by keeping them, setting `@medusajs/types` to `2.23.1`, and regenerating the lockfile with `pnpm install` (never hand-merged). A frozen install then succeeded and the reorder patch still applied.
+- **Pre-push checks on the staging tree:** lint, typecheck, backend unit tests (739 passed), HTTP integration tests (4 passed), storefront tests, deploy and smoke-test script tests, backend and storefront builds: all PASS.
+- **CI run 45913715810:** Lint, Typecheck & Build; Migrations, Catalog & Smoke Test; Deploy to Staging: all success.
+- **Containers (Task 4, step 2):** staging backend, worker and storefront all run image tag `df05eba`, healthy. No BullMQ, ioredis or error lines in the worker log.
+- **Retail regression (Task 4, steps 3 and 4), checked by the owner on `staging.guiruimatcha.com`:** all PASS. This covered single-tin card checkout, the Ritual Starter bundle, subscription signup, search, fr-CA copy, returns, a review submission, a draft order, and a forced subscription renewal producing exactly one order and one charge.
 
 ## Production Rollout (Task 4)
 
-Pending Task 4 execution.
+Pending: PR to `main`, then the production deploy with a Postgres backup and a Redis `BGSAVE` taken immediately before.
