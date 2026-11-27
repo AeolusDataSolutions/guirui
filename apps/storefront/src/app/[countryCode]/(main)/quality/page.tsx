@@ -1,4 +1,5 @@
 import { Metadata } from "next"
+import Image from "next/image"
 
 import { brand, fanjingshan, photos } from "@lib/brand"
 import { canonicalUrl } from "@lib/util/seo"
@@ -51,6 +52,34 @@ export default function QualityPage() {
         <p>
           Every step is done with care, and at a pace that suits the leaf.
         </p>
+        <div className="grid gap-4 xsmall:grid-cols-2">
+          <figure>
+            <Image
+              src={photos.shadedRows}
+              alt="Long strips of shade netting covering rows of tea bushes"
+              width={1260}
+              height={887}
+              sizes="(min-width: 512px) 33vw, 90vw"
+              className="aspect-[4/3] w-full border-rule border-ink object-cover"
+            />
+            <figcaption className="mt-2 text-sm text-ink-muted">
+              Shade netting over the tea rows.
+            </figcaption>
+          </figure>
+          <figure>
+            <Image
+              src={photos.leavesUnderNetting}
+              alt="Close-up of green tea shoots growing under shade netting"
+              width={1260}
+              height={944}
+              sizes="(min-width: 512px) 33vw, 90vw"
+              className="aspect-[4/3] w-full border-rule border-ink object-cover"
+            />
+            <figcaption className="mt-2 text-sm text-ink-muted">
+              Tea shoots beneath the netting.
+            </figcaption>
+          </figure>
+        </div>
         <SpecTable
           rows={[
             { label: "Grown", value: `In a family-owned tea garden inside ${fanjingshan.name}, a UNESCO World Heritage Site` },

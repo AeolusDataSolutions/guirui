@@ -8,6 +8,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { DisplayHeading, Eyebrow, SpecTable } from "@modules/common/components/label"
 import CafeInquiryForm from "@modules/content/components/cafe-inquiry-form"
 import { ContentRow } from "@modules/content/components/page-header"
+import PreparationClip from "@modules/content/components/preparation-clip"
 
 export const metadata: Metadata = {
   title: `Wholesale matcha for cafés | ${brand.name}`,
@@ -75,6 +76,14 @@ export default function CafesPage() {
         <LocalizedClientLink href="/products/fanjingshan-flight" className="btn-outline self-start">
           Order the Flight
         </LocalizedClientLink>
+        <PreparationClip
+          src="/video/guirui/iced-matcha-pour.mp4"
+          poster={photos.icedLatte}
+          label="Watch the iced matcha pour"
+          caption="Whisked matcha is poured over cold milk and ice."
+          width={720}
+          height={540}
+        />
       </ContentRow>
 
       <section className="scroll-mt-32 border-b-rule border-ink" id="inquiry">
