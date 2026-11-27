@@ -1,9 +1,11 @@
+import { storeSafeCompanyFieldsAt } from "../companies/query-config"
+
 export const quoteFields = [
   "id",
   "status",
   "*customer",
   "*customer.employee",
-  "*customer.employee.company",
+  ...storeSafeCompanyFieldsAt("customer.employee.company"),
   "*messages",
   "*messages.admin",
   "*messages.customer",

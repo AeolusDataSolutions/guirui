@@ -5,6 +5,7 @@ import {
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { ApprovalType } from "../../../types/approval"
 import { StoreGetApprovalsType } from "./validators"
+import { storeSafeCompanyFieldsAt } from "../companies/query-config"
 
 export const GET = async (
   req: AuthenticatedMedusaRequest<StoreGetApprovalsType>,
@@ -37,7 +38,7 @@ export const GET = async (
       "carts.*",
       "carts.approval_status.*",
       "carts.company.approval_settings.*",
-      "carts.company.*",
+      ...storeSafeCompanyFieldsAt("carts.company"),
       "carts.items.*",
       "carts.completed_at",
     ],

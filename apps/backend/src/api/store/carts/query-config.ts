@@ -1,8 +1,10 @@
+import { storeSafeCompanyFieldsAt } from "../companies/query-config"
+
 export const cartFields = [
   "id",
   "*items",
   "*customer",
-  "*company",
+  ...storeSafeCompanyFieldsAt("company"),
   "*region",
   "currency_code",
 ]

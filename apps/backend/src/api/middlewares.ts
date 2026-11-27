@@ -25,6 +25,7 @@ import { adminQuotesMiddlewares } from './admin/quotes/middlewares'
 import { storeApprovalsMiddlewares } from './store/approvals/middlewares'
 import { storeCartsMiddlewares } from './store/carts/middlewares'
 import { storeCompaniesMiddlewares } from './store/companies/middlewares'
+import { storeSafeCompanyFieldsAt } from './store/companies/query-config'
 import { storeQuotesMiddlewares } from './store/quotes/middlewares'
 import { stripReservedCartMetadata } from '../utils/cart-metadata-guard'
 import { guardStaffOnlyReturnFields } from '../utils/return-guard'
@@ -316,7 +317,7 @@ export default defineMiddlewares({
       matcher: '/store/carts',
       middlewares: [
         allowFields(
-          'company',
+          ...storeSafeCompanyFieldsAt('company'),
           'company.approval_settings',
           'approvals',
           'approval_status'

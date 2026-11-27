@@ -1,5 +1,11 @@
 /* Store Company Query Config */
-export const storeCompanyFields = [
+/**
+ * The only company columns a buyer may see. Internal fields (notes,
+ * approved_by, approved_at, tax IDs, resale certificate and the like) must
+ * never be selected by a store route, so every store selector that reaches a
+ * company goes through this list instead of a wildcard.
+ */
+export const storeSafeCompanyColumns = [
   "id",
   "name",
   "logo_url",
@@ -14,6 +20,14 @@ export const storeCompanyFields = [
   "status",
   "business_type",
   "tax_exempt",
+]
+
+/** Prefixes the safe columns, e.g. storeSafeCompanyFieldsAt("cart.company"). */
+export const storeSafeCompanyFieldsAt = (path: string): string[] =>
+  storeSafeCompanyColumns.map((column) => `${path}.${column}`)
+
+export const storeCompanyFields = [
+  ...storeSafeCompanyColumns,
   "*employees",
   "*approval_settings",
 ]
@@ -37,7 +51,7 @@ export const storeEmployeeFields = [
   "customer_id",
   "*customer",
   "company_id",
-  "*company",
+  ...storeSafeCompanyFieldsAt("company"),
 ]
 
 export const storeEmployeeQueryConfig = {

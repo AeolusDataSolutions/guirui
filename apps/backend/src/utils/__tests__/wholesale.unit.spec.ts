@@ -21,6 +21,8 @@ describe("wholesale helpers", () => {
     expect(currencyForCountry("US")).toBe("usd")
     expect(currencyForCountry("ca")).toBe("cad")
     expect(() => currencyForCountry("fr")).toThrow()
+    expect(() => currencyForCountry("")).toThrow()
+    expect(() => currencyForCountry(undefined as never)).toThrow()
   })
 
   it("identifies the wholesale channel by metadata handle, never by name", () => {
