@@ -3,6 +3,7 @@ import Image from "next/image"
 
 import { brand, fanjingshan, photos } from "@lib/brand"
 import { canonicalUrl } from "@lib/util/seo"
+import { wholesaleUrl } from "@lib/wholesale-url"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { DisplayHeading, Eyebrow, SpecTable } from "@modules/common/components/label"
 import CafeInquiryForm from "@modules/content/components/cafe-inquiry-form"
@@ -32,6 +33,9 @@ export default function CafesPage() {
             <LocalizedClientLink href="/products/fanjingshan-flight" className="btn-ink">
               Order the Flight
             </LocalizedClientLink>
+            <a href={wholesaleUrl("/apply")} className="btn-outline">
+              Apply for a wholesale account
+            </a>
             <a href="#inquiry" className="btn-outline">
               Request wholesale pricing
             </a>
@@ -77,7 +81,7 @@ export default function CafesPage() {
         <div className="content-container py-10 small:py-14 grid small:grid-cols-[1fr_2fr] gap-6">
           <div className="flex flex-col gap-2">
             <p className="label-eyebrow">Step 2</p>
-            <h2 className="display text-4xl">Request wholesale pricing</h2>
+            <h2 className="display text-4xl">Talk to us first</h2>
             <p className="text-sm text-ink-muted mt-2">
               Or email {brand.wholesaleEmail}
             </p>

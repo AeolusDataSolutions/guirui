@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import Image from "next/image"
 import { megaMenuItems } from "@lib/mega-menu-data"
+import { isExternalHref } from "@lib/wholesale-url"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 export default function MegaMenu() {
@@ -175,19 +176,37 @@ export default function MegaMenu() {
                     <div className="flex gap-x-10 lg:gap-x-14">
                       {section.subColumns.map((colLinks, colIdx) => (
                         <ul key={colIdx} className="flex-1 flex flex-col gap-y-2">
-                          {colLinks.map((link) => (
-                            <li key={link.href + link.label}>
-                              <LocalizedClientLink
-                                href={link.href}
-                                onClick={handleClose}
-                                className="group/link block py-0.5 focus:outline-none"
-                              >
-                                <span className="font-sans text-[12px] uppercase font-bold tracking-wider text-ink group-hover/link:text-ink-muted transition-colors block leading-tight">
-                                  {link.label}
-                                </span>
-                              </LocalizedClientLink>
-                            </li>
-                          ))}
+                          {colLinks.map((link) => {
+                            const linkClassName =
+                              "group/link block py-0.5 focus:outline-none"
+                            const linkLabel = (
+                              <span className="font-sans text-[12px] uppercase font-bold tracking-wider text-ink group-hover/link:text-ink-muted transition-colors block leading-tight">
+                                {link.label}
+                              </span>
+                            )
+
+                            return (
+                              <li key={link.href + link.label}>
+                                {isExternalHref(link.href) ? (
+                                  <a
+                                    href={link.href}
+                                    onClick={handleClose}
+                                    className={linkClassName}
+                                  >
+                                    {linkLabel}
+                                  </a>
+                                ) : (
+                                  <LocalizedClientLink
+                                    href={link.href}
+                                    onClick={handleClose}
+                                    className={linkClassName}
+                                  >
+                                    {linkLabel}
+                                  </LocalizedClientLink>
+                                )}
+                              </li>
+                            )
+                          })}
                         </ul>
                       ))}
                     </div>

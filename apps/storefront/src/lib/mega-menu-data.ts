@@ -1,3 +1,5 @@
+import { wholesaleUrl } from "./wholesale-url.ts"
+
 export type MegaMenuLink = {
   label: string
   href: string
@@ -201,12 +203,12 @@ export const megaMenuItems: MegaMenuItem[] = [
         title: "Wholesale Program",
         subColumns: [
           [
-            { label: "Bulk Barista Bags (1kg)", href: "/cafes" },
+            { label: "Bulk Barista Bags (1kg)", href: wholesaleUrl("/store") },
             { label: "Wholesale Sample Flight", href: "/cafes" },
           ],
           [
             { label: "Custom Drink Formulation", href: "/cafes" },
-            { label: "Volume Pricing Tiers", href: "/cafes" },
+            { label: "Volume Pricing Tiers", href: wholesaleUrl("/") },
           ],
         ],
       },
@@ -219,7 +221,7 @@ export const megaMenuItems: MegaMenuItem[] = [
             { label: "Barista Workflow Guides", href: "/cafes" },
           ],
           [
-            { label: "Open Wholesale Account", href: "/cafes" },
+            { label: "Open Wholesale Account", href: wholesaleUrl("/apply") },
             { label: "Request Cupping Call", href: "/cafes" },
             { label: "Contact Origin Team", href: "/cafes" },
           ],
