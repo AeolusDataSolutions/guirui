@@ -4,8 +4,13 @@ import {
   createPromotionsWorkflow,
   updateOrderWorkflow,
 } from "@medusajs/medusa/core-flows"
-import { flightCreditCode, flightItems } from "../utils/flight-credit"
+import {
+  buildFlightCreditPromotion,
+  flightCreditCode,
+  flightItems,
+} from "../utils/flight-credit"
 import { dispatchKlaviyoEvent } from "../utils/klaviyo"
+import { isWholesaleOrder } from "../utils/wholesale"
 
 /** Actor recorded on the order change created by this subscriber. */
 const SYSTEM_ACTOR_ID = "system"
@@ -32,9 +37,23 @@ export default async function flightCreditHandler({
     data: [order],
   } = await query.graph({
     entity: "order",
-    fields: ["id", "email", "currency_code", "metadata", "items.*"],
+    fields: [
+      "id",
+      "email",
+      "currency_code",
+      "metadata",
+      "sales_channel.id",
+      "sales_channel.metadata",
+      "items.*",
+    ],
     filters: { id: data.id },
   })
+
+  // Wholesale orders earn no Flight credit. The code itself stays redeemable
+  // in any channel (buildFlightCreditPromotion has no rules).
+  if (isWholesaleOrder(order)) {
+    return
+  }
 
   const items = flightItems<OrderLine>(order?.items ?? [])
   if (!order?.email || items.length === 0) {
@@ -57,22 +76,7 @@ export default async function flightCreditHandler({
   if (existing.length === 0) {
     await createPromotionsWorkflow(container).run({
       input: {
-        promotionsData: [
-          {
-            code,
-            type: "standard",
-            status: "active",
-            limit: 1,
-            application_method: {
-              type: "fixed",
-              target_type: "order",
-              allocation: "across",
-              value: amount,
-              currency_code: order.currency_code,
-            },
-            metadata: { source: "flight-credit", order_id: order.id, email: order.email },
-          },
-        ],
+        promotionsData: [buildFlightCreditPromotion(order, amount, code)],
       },
     })
     logger.info(`[Flight credit] Created ${code} for order ${order.id}`)

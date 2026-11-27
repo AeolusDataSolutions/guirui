@@ -297,6 +297,24 @@ export function storefrontUrl(path: string, countryCode?: string | null): string
   return `${normalizedBase}/${cc}${normalizedPath}`
 }
 
+/**
+ * Builds a link on the wholesale host: `${WHOLESALE_URL}/${country}${path}`.
+ * Throws when WHOLESALE_URL is unset; callers omit the link instead of failing.
+ */
+export function wholesaleUrl(path: string, countryCode?: string | null): string {
+  const base = process.env.WHOLESALE_URL
+  if (!base) {
+    throw new MedusaError(
+      MedusaError.Types.UNEXPECTED_STATE,
+      "WHOLESALE_URL is not set"
+    )
+  }
+  const cc = (countryCode ?? "").trim().toLowerCase() || "us"
+  const normalizedBase = base.replace(/\/+$/, "")
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`
+  return `${normalizedBase}/${cc}${normalizedPath}`
+}
+
 export function reviewUrl(
   token: string,
   countryCode?: string | null,

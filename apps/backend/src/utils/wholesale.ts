@@ -53,6 +53,16 @@ export const isWholesaleOrder = (
 ): boolean => isWholesaleChannel(order?.sales_channel)
 
 /**
+ * Keeps only retail orders. Used where an order list feeds a retail decision,
+ * such as whether an order is the customer's first retail order.
+ */
+export const filterRetailOrders = <
+  T extends { sales_channel?: SalesChannelLike },
+>(
+  orders: T[],
+): T[] => orders.filter((order) => !isWholesaleOrder(order))
+
+/**
  * Online quote acceptance is off in phase 1b: accepting a quote would turn the
  * draft order into an order with no payment. Phase 2 replaces the refusal in
  * customerAcceptQuoteWorkflow with a payment step (spec 6.6). Quotes must not

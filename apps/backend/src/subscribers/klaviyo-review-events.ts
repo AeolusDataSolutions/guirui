@@ -1,6 +1,7 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { dispatchKlaviyoEvent } from "../utils/klaviyo"
+import { isWholesaleOrder } from "../utils/wholesale"
 import { storefrontUrl } from "../utils/order-links"
 import {
   buildReviewPublishedEvent,
@@ -50,9 +51,19 @@ export default async function klaviyoReviewEventsHandler({
       data: [order],
     } = await query.graph({
       entity: "order",
-      fields: ["id", "display_id", "shipping_address.country_code"],
+      fields: [
+        "id",
+        "display_id",
+        "shipping_address.country_code",
+        "sales_channel.id",
+        "sales_channel.metadata",
+      ],
       filters: { id: review.order_id },
     })
+
+    if (isWholesaleOrder(order)) {
+      return
+    }
 
     const {
       data: [product],

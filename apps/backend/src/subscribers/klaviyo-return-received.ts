@@ -1,6 +1,7 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { dispatchKlaviyoEvent } from "../utils/klaviyo"
+import { isWholesaleOrder } from "../utils/wholesale"
 import {
   buildReturnReceived,
   orderQueryFields,
@@ -22,6 +23,10 @@ export default async function klaviyoReturnReceivedHandler({
       fields: orderQueryFields,
       filters: { id: data.order_id },
     })
+
+    if (isWholesaleOrder(order)) {
+      return
+    }
 
     const ret = (order?.returns ?? []).find((candidate) => candidate?.id === data.return_id)
     if (!order || !order.email || !ret) {

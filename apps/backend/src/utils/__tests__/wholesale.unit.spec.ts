@@ -2,6 +2,7 @@ import {
   BUSINESS_TYPES,
   COMPANY_STATUSES,
   currencyForCountry,
+  filterRetailOrders,
   isWholesaleChannel,
   isWholesaleOrder,
 } from "../wholesale"
@@ -38,5 +39,14 @@ describe("wholesale helpers", () => {
       isWholesaleOrder({ sales_channel: { metadata: { handle: "wholesale" } } }),
     ).toBe(true)
     expect(isWholesaleOrder({})).toBe(false)
+  })
+})
+
+describe("filterRetailOrders", () => {
+  it("drops wholesale orders and keeps retail and channel-less ones", () => {
+    const retail = { id: "o2", sales_channel: { metadata: { handle: "default" } } }
+    const wholesale = { id: "o1", sales_channel: { metadata: { handle: "wholesale" } } }
+    const bare = { id: "o3", sales_channel: undefined }
+    expect(filterRetailOrders([wholesale, retail, bare])).toEqual([retail, bare])
   })
 })

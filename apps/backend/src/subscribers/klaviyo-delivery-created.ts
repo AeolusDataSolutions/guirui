@@ -1,6 +1,7 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { dispatchKlaviyoEvent } from "../utils/klaviyo"
+import { isWholesaleOrder } from "../utils/wholesale"
 import {
   buildDeliveredOrder,
   orderQueryFields,
@@ -44,6 +45,10 @@ export default async function klaviyoDeliveryCreatedHandler({
       fields: orderQueryFields,
       filters: { id: orderId },
     })
+
+    if (isWholesaleOrder(order)) {
+      return
+    }
 
     const fulfillment = (order?.fulfillments ?? []).find(
       (candidate) => candidate?.id === data.id
