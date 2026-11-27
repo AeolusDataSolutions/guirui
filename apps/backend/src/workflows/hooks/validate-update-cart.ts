@@ -4,9 +4,12 @@ import {
 } from "@medusajs/framework/utils"
 import { StepResponse } from "@medusajs/framework/workflows-sdk"
 import { updateCartWorkflow } from "@medusajs/medusa/core-flows"
+import { assertWholesaleCartAccess } from "./assert-wholesale-access"
 import { getCartApprovalStatus } from "../../utils/get-cart-approval-status"
 
 updateCartWorkflow.hooks.validate(async ({ cart }, { container }) => {
+  await assertWholesaleCartAccess(container, cart.id)
+
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
 
   const {

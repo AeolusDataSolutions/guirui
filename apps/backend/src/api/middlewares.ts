@@ -21,6 +21,7 @@ import { StoreOrderLinkReturn } from './store/order-links/[token]/returns/valida
 import { AdminListOrderHelpQuery } from './admin/order-help/validators'
 import { adminApprovalsMiddlewares } from './admin/approvals/middlewares'
 import { adminCompaniesMiddlewares } from './admin/companies/middlewares'
+import { adminOrdersMiddlewares } from './admin/orders/middlewares'
 import { adminQuotesMiddlewares } from './admin/quotes/middlewares'
 import { storeApprovalsMiddlewares } from './store/approvals/middlewares'
 import { storeCartsMiddlewares } from './store/carts/middlewares'
@@ -313,6 +314,7 @@ export default defineMiddlewares({
     },
     // B2B modules ported from medusajs/b2b-starter (company, quote, approval).
     ...adminCompaniesMiddlewares,
+    ...adminOrdersMiddlewares,
     ...adminQuotesMiddlewares,
     ...adminApprovalsMiddlewares,
     ...storeCartsMiddlewares,

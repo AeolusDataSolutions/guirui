@@ -347,3 +347,124 @@ export const pdfCertificate = (size = 64) => ({
     Buffer.alloc(size, 0x20),
   ]).toString("base64"),
 })
+
+type CartContext = {
+  api: any
+  regionId: string
+  headers: RequestConfig
+  email: string
+}
+
+/** Creates a US cart through the key (and optional bearer) in `headers`. */
+export async function createCart({
+  api,
+  regionId,
+  headers,
+  email,
+}: CartContext) {
+  return (
+    await api.post(
+      "/store/carts",
+      {
+        region_id: regionId,
+        email,
+        shipping_address: {
+          first_name: "Ada",
+          last_name: "Buyer",
+          address_1: "1 Main St",
+          city: "Seattle",
+          province: "WA",
+          postal_code: "98101",
+          country_code: "us",
+          phone: "+12065550101",
+        },
+      },
+      headers,
+    )
+  ).data.cart
+}
+
+/** Adds shipping and a pp_system_default payment session to a cart. */
+export async function prepareCartForCompletion({
+  api,
+  headers,
+  cartId,
+  shippingOptionId,
+}: {
+  api: any
+  headers: RequestConfig
+  cartId: string
+  shippingOptionId: string
+}) {
+  await api.post(
+    `/store/carts/${cartId}/shipping-methods`,
+    { option_id: shippingOptionId },
+    headers,
+  )
+  const collection = (
+    await api.post("/store/payment-collections", { cart_id: cartId }, headers)
+  ).data.payment_collection
+  await api.post(
+    `/store/payment-collections/${collection.id}/payment-sessions`,
+    { provider_id: "pp_system_default" },
+    headers,
+  )
+}
+
+/**
+ * Builds a cart, adds one unit, pays with pp_system_default and completes it.
+ * Returns the order. The caller supplies headers with a bearer token when the
+ * cart belongs to a signed-in buyer.
+ */
+export async function placeOrderThrough({
+  api,
+  regionId,
+  headers,
+  email,
+  variantId,
+  shippingOptionId,
+}: CartContext & { variantId: string; shippingOptionId: string }) {
+  const cart = await createCart({ api, regionId, headers, email })
+  await api.post(
+    `/store/carts/${cart.id}/line-items`,
+    { variant_id: variantId, quantity: 1 },
+    headers,
+  )
+  await prepareCartForCompletion({
+    api,
+    headers,
+    cartId: cart.id,
+    shippingOptionId,
+  })
+  const completed = (await api.post(`/store/carts/${cart.id}/complete`, {}, headers))
+    .data
+  if (completed.type !== "order") {
+    throw new Error(`Cart did not complete: ${JSON.stringify(completed)}`)
+  }
+  return completed.order
+}
+
+/**
+ * Places a wholesale order for an approved buyer. `buyer.headers` is the
+ * wholesale key plus the buyer's bearer token (see createApplicant), and the
+ * buyer's company must already be approved.
+ */
+export async function placeWholesaleOrder({
+  api,
+  w,
+  buyer,
+}: {
+  api: any
+  container?: MedusaContainer
+  w: WholesaleWorld
+  buyer: { email: string; headers: RequestConfig }
+}) {
+  return placeOrderThrough({
+    api,
+    regionId: w.regionId,
+    headers: buyer.headers,
+    email: buyer.email,
+    variantId: w.wholesale.variantId,
+    shippingOptionId: w.wholesale.shippingOptionId,
+  })
+}

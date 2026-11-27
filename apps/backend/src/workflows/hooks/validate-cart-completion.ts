@@ -6,6 +6,7 @@ import {
 } from "@medusajs/framework/utils"
 import { usShippingAddressProblem } from "../../modules/us-sales-tax/cart-validation"
 import { isUsSalesTaxEnabled } from "../../modules/us-sales-tax/constants"
+import { assertWholesaleCartAccess } from "./assert-wholesale-access"
 import { getCartApprovalStatus } from "../../utils/get-cart-approval-status"
 import { checkSpendingLimit } from "../../utils/check-spending-limit"
 import { HttpTypes } from "@medusajs/framework/types"
@@ -13,6 +14,8 @@ import { HttpTypes } from "@medusajs/framework/types"
 // Medusa allows one handler per workflow hook, so every completion check lives
 // in this single handler: the US sales tax address check, then the B2B checks.
 completeCartWorkflow.hooks.validate(async ({ cart }, { container }) => {
+  await assertWholesaleCartAccess(container, cart.id)
+
   // Stops a US cart without a valid ZIP from completing untaxed. Only reads the
   // cart (mutating here would not be rolled back). A cart that already
   // completed returns its existing order, so it is skipped. A no-op unless
