@@ -13,6 +13,7 @@ import {
   AdminGetApprovalSettingsParams,
   AdminGetCompanyParams,
   AdminGetEmployeeParams,
+  AdminListCompaniesParams,
   AdminUpdateApprovalSettings,
   AdminUpdateCompany,
 } from "./validators"
@@ -24,7 +25,7 @@ export const adminCompaniesMiddlewares: MiddlewareRoute[] = [
     matcher: "/admin/companies",
     middlewares: [
       validateAndTransformQuery(
-        AdminGetCompanyParams,
+        AdminListCompaniesParams,
         adminCompanyQueryConfig.list,
       ),
     ],

@@ -3,6 +3,7 @@
 import { CustomerGroupDTO } from "@medusajs/framework/types"
 import { CustomerDTO } from "@medusajs/framework/types"
 import { ModuleApprovalSettings } from "../approval/module"
+import type { BusinessType, CompanyStatus } from "../../utils/wholesale"
 
 export enum ModuleCompanySpendingLimitResetFrequency {
   NEVER = "never",
@@ -25,6 +26,17 @@ export type ModuleCompany = {
   logo_url: string | null
   currency_code: string | null
   spending_limit_reset_frequency: ModuleCompanySpendingLimitResetFrequency
+  status: CompanyStatus
+  business_type: BusinessType | null
+  website_or_social: string | null
+  expected_monthly_volume: string | null
+  us_ein: string | null
+  ca_gst_hst_number: string | null
+  resale_certificate_file_id: string | null
+  tax_exempt: boolean
+  approved_at: Date | null
+  approved_by: string | null
+  notes: string | null
   created_at: Date
   updated_at: Date
   customer_group: CustomerGroupDTO
@@ -43,6 +55,17 @@ export type ModuleCreateCompany = {
   logo_url: string | null
   currency_code: string
   spending_limit_reset_frequency: ModuleCompanySpendingLimitResetFrequency | null
+  status?: CompanyStatus
+  business_type?: BusinessType | null
+  website_or_social?: string | null
+  expected_monthly_volume?: string | null
+  us_ein?: string | null
+  ca_gst_hst_number?: string | null
+  resale_certificate_file_id?: string | null
+  tax_exempt?: boolean
+  approved_at?: Date | null
+  approved_by?: string | null
+  notes?: string | null
 }
 
 export interface ModuleUpdateCompany extends Partial<ModuleCompany> {

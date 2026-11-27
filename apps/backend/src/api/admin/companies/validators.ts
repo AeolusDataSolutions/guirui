@@ -1,9 +1,25 @@
-import { createSelectParams } from "@medusajs/medusa/api/utils/validators"
+import {
+  createFindParams,
+  createSelectParams,
+} from "@medusajs/medusa/api/utils/validators"
 import { z } from "@medusajs/framework/zod"
+import { COMPANY_STATUSES } from "../../../utils/wholesale"
 
 /* Company Validators */
 export type AdminGetCompanyParamsType = z.infer<typeof AdminGetCompanyParams>
 export const AdminGetCompanyParams = createSelectParams()
+
+export type AdminListCompaniesParamsType = z.infer<
+  typeof AdminListCompaniesParams
+>
+export const AdminListCompaniesParams = createFindParams({
+  limit: 50,
+  offset: 0,
+}).merge(
+  z.object({
+    status: z.enum(COMPANY_STATUSES).optional(),
+  }),
+)
 
 export type AdminCreateCompanyType = z.infer<typeof AdminCreateCompany>
 export const AdminCreateCompany = z

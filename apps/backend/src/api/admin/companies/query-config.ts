@@ -11,6 +11,17 @@ export const adminCompanyFields = [
   "zip",
   "country",
   "currency_code",
+  "status",
+  "business_type",
+  "website_or_social",
+  "expected_monthly_volume",
+  "us_ein",
+  "ca_gst_hst_number",
+  "resale_certificate_file_id",
+  "tax_exempt",
+  "approved_at",
+  "approved_by",
+  "notes",
   "*employees",
 ]
 

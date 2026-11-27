@@ -11,6 +11,9 @@ export const storeCompanyFields = [
   "zip",
   "country",
   "currency_code",
+  "status",
+  "business_type",
+  "tax_exempt",
   "*employees",
   "*approval_settings",
 ]
