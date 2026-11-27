@@ -1,0 +1,63 @@
+{
+  "Layout": {
+    "brand": "Guirui Matcha Wholesale",
+    "products": "Products",
+    "categories": "Categories",
+    "collections": "Collections",
+    "copyright": "© {year} Guirui Matcha. All rights reserved.",
+    "quote": "Quote",
+    "account": "Account",
+    "logIn": "Log in",
+    "cart": "Cart",
+    "cartItems": "{count, plural, one {You have one item in your cart} other {You have # items in your cart}}",
+    "emptyCart": "Your cart is empty",
+    "subtotal": "Subtotal",
+    "viewCart": "View cart",
+    "secureCheckout": "Secure checkout",
+    "logInToCheckout": "Log in to checkout",
+    "spendingLimitExceeded": "Spending limit exceeded",
+    "spendingLimitNotice": "This order exceeds your spending limit. Please contact your manager for approval.",
+    "cartNotConnected": "Your cart is not connected to your account",
+    "connectCart": "Connect cart",
+    "connectingCart": "Connecting…",
+    "backToCart": "Back to shopping cart",
+    "appliedPromotions": "Promotions applied:",
+    "approvalPending": "This cart is locked for approval.",
+    "approvalRejected": "This cart has been rejected. You can re-request approval from the <checkout>checkout page</checkout>.",
+    "approvalComplete": "This cart has been approved and can now be completed."
+  },
+  "AccountNav": {
+    "account": "Account",
+    "greeting": "Hello {name}",
+    "overview": "Overview",
+    "profile": "Profile",
+    "company": "Company",
+    "addresses": "Addresses",
+    "orders": "Orders",
+    "approvals": "Approvals",
+    "quotes": "Quotes",
+    "logOut": "Log out"
+  },
+  "Home": {
+    "description": "Shop Guirui Matcha wholesale.",
+    "shop": "Browse products"
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "description": "The page you tried to access does not exist.",
+    "home": "Go to homepage"
+  },
+  "QuotePrompt": {
+    "title": "Request a quote",
+    "account": "<login>Log in</login> or <register>create an account</register>",
+    "addProducts": "Add products to your cart",
+    "requestQuote": "Open your cart and select Request a quote",
+    "followUp": "We’ll get back to you by email.",
+    "confirmTitle": "Submit a quote request",
+    "confirmDescription": "If you confirm, your cart will be converted to a quote.",
+    "cancel": "Cancel",
+    "submit": "Submit",
+    "error": "Failed to create quote request",
+    "close": "Close"
+  }
+}

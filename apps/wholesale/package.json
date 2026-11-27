@@ -1,0 +1,63 @@
+{
+  "name": "@dtc/wholesale",
+  "version": "1.0.3",
+  "description": "Guirui Matcha wholesale storefront",
+  "author": "Medusa (https://medusajs.com)",
+  "keywords": [
+    "medusa-storefront",
+    "medusa-b2b-storefront"
+  ],
+  "scripts": {
+    "dev": "next dev -p 8001",
+    "build": "next build",
+    "start": "next start -p 8001",
+    "lint": "eslint .",
+    "clean": "rm -rf .next node_modules",
+    "analyze": "ANALYZE=true next build",
+    "test": "node --test src/i18n/__tests__/*.test.ts src/lib/__tests__/*.test.ts src/lib/util/__tests__/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/oswald": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@headlessui/react": "^2.2.0",
+    "@hookform/resolvers": "^5.5.7",
+    "@medusajs/icons": "2.23.1",
+    "@medusajs/js-sdk": "2.23.1",
+    "@medusajs/types": "2.23.1",
+    "@medusajs/ui": "4.3.0",
+    "@radix-ui/react-dialog": "^1.1.1",
+    "@stripe/react-stripe-js": "^5.3.0",
+    "@stripe/stripe-js": "^8.2.0",
+    "lodash": "^4.17.21",
+    "next": "16.3.8",
+    "next-intl": "4.16.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "^7.53.0",
+    "react-markdown": "^9.0.1",
+    "server-only": "^0.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@medusajs/ui-preset": "2.23.1",
+    "@types/lodash": "^4.14.195",
+    "@types/node": "^20.0.0",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@types/wicg-file-system-access": "^2023.10.5",
+    "autoprefixer": "^10.4.2",
+    "eslint": "^9.13.0",
+    "eslint-config-next": "16.3.8",
+    "postcss": "^8.4.8",
+    "prettier": "^2.8.8",
+    "tailwindcss": "^3.4.1",
+    "typescript": "^6.0.3"
+  },
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "private": true,
+  "packageManager": "pnpm@9.15.2"
+}

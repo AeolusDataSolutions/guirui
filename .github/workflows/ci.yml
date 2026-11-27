@@ -77,6 +77,14 @@ jobs:
           NODE_ENV: production
         run: pnpm --filter @dtc/storefront build
 
+      - name: Wholesale unit tests
+        run: pnpm --filter @dtc/wholesale test
+
+      - name: Build Wholesale
+        env:
+          NODE_ENV: production
+        run: pnpm --filter @dtc/wholesale build
+
       - name: Validate Docker Compose Configuration
         env:
           POSTGRES_PASSWORD: test_password
