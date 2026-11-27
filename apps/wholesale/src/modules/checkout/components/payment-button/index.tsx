@@ -1,8 +1,8 @@
 "use client"
 
-import { features } from "@/lib/features"
-import { isCardPayment } from "@/lib/constants"
+import { isStripeLike } from "@/lib/constants"
 import { createCartApproval, placeOrder } from "@/lib/data/cart"
+import { features } from "@/lib/features"
 import { getPaymentErrorMessage } from "@/lib/util/payment-error"
 import ErrorMessage from "@/modules/checkout/components/error-message"
 import Button from "@/modules/common/components/button"
@@ -10,6 +10,8 @@ import { B2BCart } from "@/types"
 import { ApprovalStatusType } from "@/types/approval"
 import { Container, Text, toast } from "@medusajs/ui"
 import { useElements, useStripe } from "@stripe/react-stripe-js"
+import { useTranslations } from "next-intl"
+import { useParams } from "next/navigation"
 import React, { useState } from "react"
 
 type PaymentButtonProps = {
@@ -19,8 +21,8 @@ type PaymentButtonProps = {
 
 const completeCart = async (cart: B2BCart) => {
   const response = await placeOrder(cart.id).catch((err) => {
-    if (!err.message.includes("NEXT_REDIRECT")) {
-      throw new Error(err)
+    if (!err?.message?.includes("NEXT_REDIRECT")) {
+      throw err instanceof Error ? err : new Error(String(err))
     }
   })
 
@@ -33,6 +35,7 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
   cart,
   "data-testid": dataTestId,
 }) => {
+  const t = useTranslations("CheckoutPayment")
   const notReady =
     !cart ||
     !cart.shipping_address ||
@@ -57,8 +60,8 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
     (session) => session.status === "pending"
   )
 
-  if (!isCardPayment(paymentSession?.provider_id)) {
-    return <Button disabled>Select a payment method</Button>
+  if (!isStripeLike(paymentSession?.provider_id)) {
+    return <Button disabled>{t("selectMethod")}</Button>
   }
 
   return (
@@ -129,90 +132,99 @@ const StripePaymentButton = ({
   notReady: boolean
   "data-testid"?: string
 }) => {
+  const t = useTranslations("CheckoutPayment")
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   const onPaymentCompleted = async () => {
-    await completeCart(cart)
-      .catch((err) => {
-        setErrorMessage(err.message)
-      })
-      .finally(() => {
-        setSubmitting(false)
-      })
+    try {
+      await completeCart(cart)
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : t("failed"))
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const stripe = useStripe()
   const elements = useElements()
-  const card = elements?.getElement("card")
+  const { countryCode } = useParams<{ countryCode?: string }>()
 
-  const session = cart.payment_collection?.payment_sessions?.find(
-    (s) => s.status === "pending"
-  )
-
-  const clientSecret = session?.data.client_secret
-  const disabled = !stripe || !elements || typeof clientSecret !== "string"
+  const disabled = !stripe || !elements
 
   const handlePayment = async () => {
-    setSubmitting(true)
-
-    if (!stripe || !card || typeof clientSecret !== "string") {
-      setSubmitting(false)
+    if (!stripe || !elements || !cart) {
       return
     }
 
-    await stripe
-      .confirmCardPayment(clientSecret, {
-        payment_method: {
-          card: card,
-          billing_details: {
-            name:
-              cart.billing_address?.first_name +
-              " " +
-              cart.billing_address?.last_name,
-            address: {
-              city: cart.billing_address?.city ?? undefined,
-              country: cart.billing_address?.country_code ?? undefined,
-              line1: cart.billing_address?.address_1 ?? undefined,
-              line2: cart.billing_address?.address_2 ?? undefined,
-              postal_code: cart.billing_address?.postal_code ?? undefined,
-              state: cart.billing_address?.province ?? undefined,
+    setSubmitting(true)
+    setErrorMessage(null)
+
+    const returnParams = new URLSearchParams({ cart_id: cart.id })
+    if (typeof countryCode === "string" && countryCode) {
+      returnParams.set("country_code", countryCode)
+    }
+
+    try {
+      const { error, paymentIntent } = await stripe.confirmPayment({
+        elements,
+        confirmParams: {
+          return_url: `${window.location.origin}/api/payment-return?${returnParams}`,
+          payment_method_data: {
+            billing_details: {
+              name: [
+                cart.billing_address?.first_name,
+                cart.billing_address?.last_name,
+              ]
+                .filter(Boolean)
+                .join(" "),
+              address: {
+                city: cart.billing_address?.city ?? undefined,
+                country: cart.billing_address?.country_code ?? undefined,
+                line1: cart.billing_address?.address_1 ?? undefined,
+                line2: cart.billing_address?.address_2 ?? undefined,
+                postal_code: cart.billing_address?.postal_code ?? undefined,
+                state: cart.billing_address?.province ?? undefined,
+              },
+              email: cart.email,
+              phone: cart.billing_address?.phone ?? undefined,
             },
-            email: cart.email,
-            phone: cart.billing_address?.phone ?? undefined,
           },
         },
+        // Only leave the site when the selected method actually requires it, so
+        // card payments still complete inline.
+        redirect: "if_required",
       })
-      .then(({ error, paymentIntent }) => {
-        if (error) {
-          const pi = error.payment_intent
 
-          if (
-            (pi && pi.status === "requires_capture") ||
-            (pi && pi.status === "succeeded")
-          ) {
-            onPaymentCompleted()
-          }
+      if (error) {
+        const pi = error.payment_intent
 
-          setErrorMessage(getPaymentErrorMessage(error))
+        if (
+          pi &&
+          (pi.status === "requires_capture" || pi.status === "succeeded")
+        ) {
+          await onPaymentCompleted()
           return
         }
 
-        if (
-          (paymentIntent && paymentIntent.status === "requires_capture") ||
-          paymentIntent.status === "succeeded"
-        ) {
-          return onPaymentCompleted()
-        }
-
-        return
-      })
-      .catch((error) => {
-        setErrorMessage(getPaymentErrorMessage(error))
-      })
-      .finally(() => {
+        setErrorMessage(getPaymentErrorMessage(error, t("failed")))
         setSubmitting(false)
-      })
+        return
+      }
+
+      if (
+        paymentIntent?.status === "requires_capture" ||
+        paymentIntent?.status === "succeeded"
+      ) {
+        await onPaymentCompleted()
+        return
+      }
+
+      setSubmitting(false)
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : t("failed"))
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -225,7 +237,7 @@ const StripePaymentButton = ({
         isLoading={submitting}
         data-testid={dataTestId}
       >
-        Place order
+        {t("placeOrder")}
       </Button>
       <ErrorMessage
         error={errorMessage}

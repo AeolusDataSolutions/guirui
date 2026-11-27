@@ -44,7 +44,21 @@
     "footerDescription": "Matcha from our family’s tea garden on Fanjing Mountain, for cafés and shops.",
     "origin": "Grown on Fanjing Mountain, Guizhou",
     "checkout": "Checkout",
-    "faire": "Shop on Faire"
+    "faire": "Need net 60 terms? Order through our Faire shop"
+  },
+  "CheckoutPayment": {
+    "heading": "Payment Method",
+    "edit": "Edit",
+    "creditCard": "Credit card",
+    "paymentDetails": "Enter your payment details",
+    "enterDetails": "Enter card details",
+    "continueReview": "Continue to review",
+    "selectMethod": "Select a payment method",
+    "placeOrder": "Place order",
+    "initializeFailed": "Could not initialize card payment.",
+    "loadFailed": "Could not load the payment methods.",
+    "failed": "We couldn't process your payment. Please try again.",
+    "authorizationFailed": "Your card authorization was unsuccessful. Please try again."
   },
   "AccountNav": {
     "account": "Account",

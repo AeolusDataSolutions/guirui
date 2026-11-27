@@ -1,4 +1,3 @@
-import { getFaireUrl } from "@/lib/util/faire-url"
 import type { CompanyAccess } from "@/lib/util/company-status"
 import { retailLinks } from "@/lib/util/retail-links"
 import { getTranslations } from "next-intl/server"
@@ -13,7 +12,6 @@ export default async function ApplicationStatus({
   if (access === "anonymous" || access === "no_company") return null
 
   const t = await getTranslations()
-  const faireUrl = getFaireUrl()
 
   return (
     <section
@@ -45,11 +43,6 @@ export default async function ApplicationStatus({
         {access === "suspended" && (
           <a href={retailLinks.contact} className="text-sm underline">
             {t("Layout.contact")}
-          </a>
-        )}
-        {faireUrl && (
-          <a href={faireUrl} className="text-sm underline">
-            {t("Layout.faire")}
           </a>
         )}
       </div>

@@ -1,4 +1,4 @@
-import { isCardPayment } from "@/lib/constants"
+import { isStripeLike } from "@/lib/constants"
 import { features } from "@/lib/features"
 import { listCartShippingMethods } from "@/lib/data/fulfillment"
 import { listCartPaymentMethods } from "@/lib/data/payment"
@@ -78,7 +78,7 @@ export default async function CheckoutForm({
           <Payment
             cart={cart}
             availablePaymentMethods={paymentMethods.filter((provider) =>
-              isCardPayment(provider.id)
+              isStripeLike(provider.id)
             )}
           />
         ) : null}

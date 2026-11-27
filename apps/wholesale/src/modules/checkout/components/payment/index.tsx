@@ -1,12 +1,12 @@
 "use client"
 
-import { features } from "@/lib/features"
-import { getPaymentInfo, isCardPayment } from "@/lib/constants"
+import { getPaymentInfo, isStripeLike } from "@/lib/constants"
 import { initiatePaymentSession } from "@/lib/data/cart"
-import { getPaymentErrorMessage } from "@/lib/util/payment-error"
+import { features } from "@/lib/features"
 import ErrorMessage from "@/modules/checkout/components/error-message"
-import PaymentContainer from "@/modules/checkout/components/payment-container"
-import { StripeContext } from "@/modules/checkout/components/payment-wrapper"
+import PaymentContainer, {
+  StripePaymentContainer,
+} from "@/modules/checkout/components/payment-container"
 import Button from "@/modules/common/components/button"
 import Divider from "@/modules/common/components/divider"
 import { ApprovalStatusType, type B2BCart } from "@/types"
@@ -14,10 +14,9 @@ import { RadioGroup } from "@headlessui/react"
 import { CheckCircleSolid, CreditCard } from "@medusajs/icons"
 import type { HttpTypes } from "@medusajs/types"
 import { Container, Heading, Text, clx } from "@medusajs/ui"
-import { CardElement } from "@stripe/react-stripe-js"
-import { StripeCardElementOptions } from "@stripe/stripe-js"
+import { useTranslations } from "next-intl"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useCallback, useContext, useMemo, useState } from "react"
+import { useCallback, useState } from "react"
 
 const Payment = ({
   cart,
@@ -26,17 +25,11 @@ const Payment = ({
   cart: B2BCart
   availablePaymentMethods: HttpTypes.StorePaymentProvider[]
 }) => {
+  const t = useTranslations("CheckoutPayment")
+
   const activeSession = cart.payment_collection?.payment_sessions?.find(
     (session) =>
-      session.status === "pending" && isCardPayment(session.provider_id)
-  )
-
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [cardBrand, setCardBrand] = useState<string | null>(null)
-  const [cardComplete, setCardComplete] = useState(false)
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState(
-    activeSession?.provider_id ?? ""
+      session.status === "pending" && isStripeLike(session.provider_id)
   )
 
   const searchParams = useSearchParams()
@@ -44,32 +37,32 @@ const Payment = ({
   const pathname = usePathname()
 
   const isOpen = searchParams.get("step") === "payment"
+  const redirectStatus = searchParams.get("redirect_status")
+  const stepKey = `${isOpen}:${redirectStatus ?? ""}`
+
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(() =>
+    isOpen && redirectStatus === "failed" ? t("authorizationFailed") : null
+  )
+  const [paymentComplete, setPaymentComplete] = useState(false)
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState(
+    activeSession?.provider_id ?? ""
+  )
+  const [prevStepKey, setPrevStepKey] = useState(stepKey)
+
+  if (prevStepKey !== stepKey) {
+    setPrevStepKey(stepKey)
+    setError(
+      isOpen && redirectStatus === "failed" ? t("authorizationFailed") : null
+    )
+  }
 
   const cartApprovalStatus = features.approvals
     ? cart.approval_status?.status
     : undefined
 
-  const stripeReady = useContext(StripeContext)
-
   const paymentReady =
     !!activeSession && (cart.shipping_methods?.length ?? 0) > 0
-
-  const useOptions: StripeCardElementOptions = useMemo(() => {
-    return {
-      style: {
-        base: {
-          fontFamily: "Inter, sans-serif",
-          color: "#424270",
-          "::placeholder": {
-            color: "rgb(107 114 128)",
-          },
-        },
-      },
-      classes: {
-        base: "pt-3 pb-1 block w-full h-11 px-4 mt-0 bg-ui-bg-field border rounded-md appearance-none focus:outline-none focus:ring-0 focus:shadow-borders-interactive-with-active border-ui-border-base hover:bg-ui-bg-field-hover transition-all duration-300 ease-in-out",
-      },
-    }
-  }, [])
 
   const createQueryString = useCallback(
     (name: string, value: string) => {
@@ -87,22 +80,34 @@ const Payment = ({
     })
   }
 
+  const setPaymentMethod = async (method: string) => {
+    setError(null)
+    setSelectedPaymentMethod(method)
+    if (isStripeLike(method)) {
+      try {
+        await initiatePaymentSession(cart, { provider_id: method })
+      } catch (err) {
+        setError(err instanceof Error ? err.message : t("initializeFailed"))
+      }
+    }
+  }
+
   const handleSubmit = async () => {
     setIsLoading(true)
     try {
-      const shouldInputCard =
-        activeSession?.provider_id !== selectedPaymentMethod
+      const shouldInputPaymentDetails =
+        isStripeLike(selectedPaymentMethod) && !activeSession
 
-      if (
-        !activeSession ||
-        activeSession.provider_id !== selectedPaymentMethod
-      ) {
+      const checkActiveSession =
+        activeSession?.provider_id === selectedPaymentMethod
+
+      if (!checkActiveSession) {
         await initiatePaymentSession(cart, {
           provider_id: selectedPaymentMethod,
         })
       }
 
-      if (!shouldInputCard) {
+      if (!shouldInputPaymentDetails) {
         return router.push(
           pathname + "?" + createQueryString("step", "review"),
           {
@@ -110,22 +115,14 @@ const Payment = ({
           }
         )
       }
-    } catch (error) {
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Could not initialize card payment"
-      )
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("initializeFailed"))
     } finally {
       setIsLoading(false)
     }
   }
 
-  const [wasOpen, setWasOpen] = useState(isOpen)
-  if (wasOpen !== isOpen) {
-    setWasOpen(isOpen)
-    setError(null)
-  }
+  const activePaymentInfo = getPaymentInfo(activeSession?.provider_id)
 
   return (
     <Container>
@@ -138,7 +135,7 @@ const Payment = ({
                 !isOpen && !paymentReady,
             })}
           >
-            Payment Method
+            {t("heading")}
             {!isOpen && paymentReady && <CheckCircleSolid />}
           </Heading>
           {!isOpen &&
@@ -146,11 +143,12 @@ const Payment = ({
             cartApprovalStatus !== ApprovalStatusType.PENDING && (
               <Text>
                 <button
+                  type="button"
                   onClick={handleEdit}
                   className="text-ui-fg-interactive hover:text-ui-fg-interactive-hover"
                   data-testid="edit-payment-button"
                 >
-                  Edit
+                  {t("edit")}
                 </button>
               </Text>
             )}
@@ -160,39 +158,28 @@ const Payment = ({
       <div>
         <div className={isOpen ? "block" : "hidden"}>
           {availablePaymentMethods.length > 0 && (
-            <>
-              <RadioGroup
-                value={selectedPaymentMethod}
-                onChange={(value: string) => setSelectedPaymentMethod(value)}
-              >
-                {availablePaymentMethods.map((provider) => (
-                  <PaymentContainer
-                    paymentProviderId={provider.id}
-                    key={provider.id}
-                    selectedPaymentOptionId={selectedPaymentMethod}
-                  />
-                ))}
-              </RadioGroup>
-              {stripeReady && isCardPayment(selectedPaymentMethod) && (
-                <div className="mt-5 transition-all duration-150 ease-in-out">
-                  <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                    Enter your card details:
-                  </Text>
-
-                  <CardElement
-                    options={useOptions}
-                    onChange={(e) => {
-                      setCardBrand(
-                        e.brand &&
-                          e.brand.charAt(0).toUpperCase() + e.brand.slice(1)
-                      )
-                      setError(getPaymentErrorMessage(e.error))
-                      setCardComplete(e.complete)
-                    }}
-                  />
+            <RadioGroup
+              value={selectedPaymentMethod}
+              onChange={(value: string) => setPaymentMethod(value)}
+            >
+              {availablePaymentMethods.map((provider) => (
+                <div key={provider.id}>
+                  {isStripeLike(provider.id) ? (
+                    <StripePaymentContainer
+                      paymentProviderId={provider.id}
+                      selectedPaymentOptionId={selectedPaymentMethod}
+                      setError={setError}
+                      setPaymentComplete={setPaymentComplete}
+                    />
+                  ) : (
+                    <PaymentContainer
+                      paymentProviderId={provider.id}
+                      selectedPaymentOptionId={selectedPaymentMethod}
+                    />
+                  )}
                 </div>
-              )}
-            </>
+              ))}
+            </RadioGroup>
           )}
 
           <div className="flex flex-col gap-y-2 items-end">
@@ -207,15 +194,16 @@ const Payment = ({
               onClick={handleSubmit}
               isLoading={isLoading}
               disabled={
-                (activeSession?.provider_id === selectedPaymentMethod &&
-                  !cardComplete) ||
+                (isStripeLike(selectedPaymentMethod) &&
+                  Boolean(activeSession) &&
+                  !paymentComplete) ||
                 !selectedPaymentMethod
               }
               data-testid="submit-payment-button"
             >
-              {!activeSession && isCardPayment(selectedPaymentMethod)
-                ? " Enter card details"
-                : "Next step"}
+              {!activeSession && isStripeLike(selectedPaymentMethod)
+                ? t("enterDetails")
+                : t("continueReview")}
             </Button>
           </div>
         </div>
@@ -228,8 +216,9 @@ const Payment = ({
                   className="txt-medium text-ui-fg-subtle"
                   data-testid="payment-method-summary"
                 >
-                  {getPaymentInfo(selectedPaymentMethod)?.title ||
-                    selectedPaymentMethod}
+                  {activePaymentInfo
+                    ? t(activePaymentInfo.title)
+                    : activeSession.provider_id}
                 </Text>
               </div>
               <div className="flex flex-col w-1/3">
@@ -238,14 +227,12 @@ const Payment = ({
                   data-testid="payment-details-summary"
                 >
                   <Container className="flex items-center h-7 w-fit p-2 bg-ui-button-neutral-hover">
-                    {getPaymentInfo(selectedPaymentMethod)?.icon || (
-                      <CreditCard />
-                    )}
+                    {activePaymentInfo?.icon || <CreditCard />}
                   </Container>
                   <Text>
-                    {isCardPayment(selectedPaymentMethod) && cardBrand
-                      ? cardBrand
-                      : getPaymentInfo(selectedPaymentMethod)?.title}
+                    {activePaymentInfo
+                      ? t(activePaymentInfo.title)
+                      : activeSession.provider_id}
                   </Text>
                 </div>
               </div>

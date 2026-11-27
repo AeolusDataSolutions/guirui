@@ -1,23 +1,39 @@
+"use client"
+
 import { getPaymentInfo } from "@/lib/constants"
+import { StripeContext } from "@/modules/checkout/components/payment-wrapper/stripe-wrapper"
 import Divider from "@/modules/common/components/divider"
 import Radio from "@/modules/common/components/radio"
-import { RadioGroup } from "@headlessui/react"
+import SkeletonCardDetails from "@/modules/skeletons/components/skeleton-card-details"
+import { Radio as RadioGroupOption } from "@headlessui/react"
 import { Text, clx } from "@medusajs/ui"
+import { PaymentElement } from "@stripe/react-stripe-js"
+import { useTranslations } from "next-intl"
+import React, { useContext } from "react"
 
-export default function PaymentContainer({
-  paymentProviderId,
-  selectedPaymentOptionId,
-}: {
+type PaymentContainerProps = {
   paymentProviderId: string
   selectedPaymentOptionId: string | null
-}) {
+  disabled?: boolean
+  children?: React.ReactNode
+}
+
+const PaymentContainer: React.FC<PaymentContainerProps> = ({
+  paymentProviderId,
+  selectedPaymentOptionId,
+  disabled = false,
+  children,
+}) => {
+  const t = useTranslations("CheckoutPayment")
   const paymentInfo = getPaymentInfo(paymentProviderId)
   const selected = selectedPaymentOptionId === paymentProviderId
 
   return (
     <>
-      <RadioGroup.Option
+      <RadioGroupOption
+        key={paymentProviderId}
         value={paymentProviderId}
+        disabled={disabled}
         className={clx(
           "flex cursor-pointer flex-col gap-y-2 py-2 text-small-regular",
           { "border-ui-border-interactive": selected }
@@ -26,12 +42,63 @@ export default function PaymentContainer({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-x-4">
             <Radio checked={selected} />
-            <Text className="text-base-regular">{paymentInfo?.title}</Text>
+            <Text className="text-base-regular">
+              {paymentInfo ? t(paymentInfo.title) : paymentProviderId}
+            </Text>
           </div>
           <span className="text-ui-fg-base">{paymentInfo?.icon}</span>
         </div>
-      </RadioGroup.Option>
+        {children}
+      </RadioGroupOption>
       <Divider />
     </>
+  )
+}
+
+export default PaymentContainer
+
+export const StripePaymentContainer = ({
+  paymentProviderId,
+  selectedPaymentOptionId,
+  disabled = false,
+  setError,
+  setPaymentComplete,
+}: Omit<PaymentContainerProps, "children"> & {
+  setError: (error: string | null) => void
+  setPaymentComplete: (complete: boolean) => void
+}) => {
+  const t = useTranslations("CheckoutPayment")
+  const stripeReady = useContext(StripeContext)
+
+  return (
+    <PaymentContainer
+      paymentProviderId={paymentProviderId}
+      selectedPaymentOptionId={selectedPaymentOptionId}
+      disabled={disabled}
+    >
+      {selectedPaymentOptionId === paymentProviderId &&
+        (stripeReady ? (
+          <div className="my-4 transition-all duration-150 ease-in-out">
+            <Text className="txt-medium-plus text-ui-fg-base mb-1">
+              {t("paymentDetails")}
+            </Text>
+            {/* Card is the only method in 1b because the Stripe Dashboard has
+                ACH and PAD disabled; do not filter methods in code. */}
+            <PaymentElement
+              options={{ layout: "accordion" }}
+              onChange={(e) => {
+                setError(null)
+                setPaymentComplete(e.complete)
+              }}
+              onLoadError={(e) => {
+                setPaymentComplete(false)
+                setError(e.error?.message ?? t("loadFailed"))
+              }}
+            />
+          </div>
+        ) : (
+          <SkeletonCardDetails />
+        ))}
+    </PaymentContainer>
   )
 }

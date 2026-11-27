@@ -12,14 +12,14 @@ import ItemsTemplate from "@/modules/cart/templates/items"
 import Summary from "@/modules/cart/templates/summary"
 import { B2BCustomer } from "@/types/global"
 import { Heading } from "@medusajs/ui"
-import { useMemo } from "react"
+import { useMemo, type ReactNode } from "react"
 
 const CartTemplate = ({
   customer,
-  faireUrl,
+  children,
 }: {
   customer: B2BCustomer | null
-  faireUrl?: string
+  children?: ReactNode
 }) => {
   const t = useTranslations()
   const access = companyAccess(customer)
@@ -80,11 +80,7 @@ const CartTemplate = ({
             <EmptyCartMessage />
           </div>
         )}
-        {faireUrl && (
-          <a href={faireUrl} className="inline-block py-4 text-sm underline">
-            {t("Layout.faire")}
-          </a>
-        )}
+        {children}
       </div>
     </div>
   )

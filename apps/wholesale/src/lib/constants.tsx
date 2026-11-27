@@ -1,13 +1,15 @@
 import { CreditCard } from "@medusajs/icons"
 
-const stripeProviderId = "pp_stripe_stripe"
-const stripePaymentInfo = { title: "Credit card", icon: <CreditCard /> }
+export const stripeProviderId = "pp_stripe_stripe"
+export const paymentInfoMap = {
+  [stripeProviderId]: { title: "creditCard", icon: <CreditCard /> },
+} as const
 
-export const isCardPayment = (providerId?: string) =>
+export const isStripeLike = (providerId?: string): providerId is typeof stripeProviderId =>
   providerId === stripeProviderId
 
 export const getPaymentInfo = (providerId?: string) =>
-  isCardPayment(providerId) ? stripePaymentInfo : undefined
+  isStripeLike(providerId) ? paymentInfoMap[providerId] : undefined
 
 export const currencySymbolMap: Record<string, string> = {
   usd: "$",
