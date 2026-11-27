@@ -8,7 +8,7 @@ import PageHeader, { ContentRow } from "@modules/content/components/page-header"
 
 export const metadata: Metadata = {
   title: `Our family tea garden & how it's made | ${brand.name}`,
-  description: `Guirui matcha comes from a family-owned tea garden inside the ${fanjingshan.name} UNESCO World Heritage Site, shaded, hand-picked and slowly stone-milled in small batches.`,
+  description: `Guirui matcha comes from a family-owned tea garden inside the ${fanjingshan.name} UNESCO World Heritage Site, shaded, hand-picked and finely milled in small batches.`,
   alternates: { canonical: canonicalUrl("/quality") },
 }
 
@@ -57,7 +57,7 @@ export default function QualityPage() {
             { label: "Farmed", value: brand.farmingShort },
             { label: "Shaded", value: "Before the spring harvest, to deepen colour and umami" },
             { label: "Picked", value: "By hand, youngest leaves for the higher grades" },
-            { label: "Milled", value: "Slowly stone-milled into fine powder" },
+            { label: "Milled", value: "Finely milled into powder" },
             { label: "Packed", value: "Sealed 30g tins and 100g pouches" },
           ]}
         />

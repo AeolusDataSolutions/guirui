@@ -123,7 +123,7 @@ export const megaMenuItems: MegaMenuItem[] = [
             { label: "First Spring Harvest", href: "/origin" },
           ],
           [
-            { label: "Stone-Grinding", href: "/origin" },
+            { label: "Shaded & Hand-Picked", href: "/origin" },
             { label: "2,570m Biosphere", href: "/origin" },
           ],
         ],

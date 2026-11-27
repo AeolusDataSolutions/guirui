@@ -16,14 +16,14 @@ home "Our garden" block. Layout: reuse `PageHeader` and `ContentRow` as on
 | 2 | How many generations have worked this land, or how long the family has grown tea there | Intro, "Our story" |
 | 3 | The family's own words on why they grow tea on this mountain (a recorded voice note, translated, is ideal) | Pull quote |
 | 4 | One specific thing they do that nobody asked them to (a habit, a rule, a tool) | "A day in the garden" |
-| 5 | Photos: the family at work in the garden, hands picking, the stone mill, the drying room. Real, unposed, with permission and a caption | All sections |
+| 5 | Photos: the family at work in the garden, hands picking, the mill, the drying room. Real, unposed, with permission and a caption | All sections |
 | 6 | Whether the family is comfortable with first names, full names, or "the Wang family" style naming | Everywhere |
 | 7 | Permission in writing to publish names, photos and quotes | Legal |
 
 ## SEO / meta
 
 - Title: `Meet the family behind Guirui matcha | Guirui Matcha`
-- Description: `Guirui matcha is grown and made by one family in a tea garden inside the Fanjing Mountain World Heritage Site. Meet the people who pick, steam and stone-mill every batch.`
+- Description: `Guirui matcha is grown and made by one family in a tea garden inside the Fanjing Mountain World Heritage Site. Meet the people who pick, steam and mill every batch.`
 - Canonical: `/family`
 
 ## Page copy
@@ -90,18 +90,17 @@ Title: **What the work looks like**
 > - **Pick.** The leaves are picked by hand, and the youngest leaves go to the
 >   higher grades.
 > - **Steam and dry.** `[ONLY IF CONFIRMED: where and by whom]`
-> - **Stone-mill.** The dried leaf is slowly ground between stone wheels into
->   fine powder, in small batches.
+> - **Mill.** The dried leaf is finely milled into powder, in small batches.
 >
 > `[ONE SPECIFIC DETAIL THE FAMILY CARES ABOUT, from fact #4. Example shape:
 > "We never mill more than X in a day because ...". Only include a real one.]`
 
-Image: `[PHOTO 2: hands picking]`, `[PHOTO 3: stone mill]`
+Image: `[PHOTO 2: hands picking]`, `[PHOTO 3: the mill]`
 
 CTA (secondary link): **See the full process** → `/quality`
 
 Note: steps above are exactly those already approved in `docs/brand-claims.md`
-("shade, hand-pick, steam, dry, stone-mill"). Do not add numbers (days of
+("shade, hand-pick, steam, dry, mill"; we do not stone-mill). Do not add numbers (days of
 shade, mill speed, mesh).
 
 ### Section 3: The mountain (label: "Where we are")

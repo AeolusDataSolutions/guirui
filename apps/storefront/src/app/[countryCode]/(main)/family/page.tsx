@@ -12,7 +12,7 @@ const ready = isFamilyPageReady(family)
 
 export const metadata: Metadata = {
   title: `Meet the family behind Guirui matcha | ${brand.name}`,
-  description: `Guirui matcha is grown and made by one family in a tea garden inside the ${fanjingshan.name} World Heritage Site. Meet the people who pick, steam and stone-mill every batch.`,
+  description: `Guirui matcha is grown and made by one family in a tea garden inside the ${fanjingshan.name} World Heritage Site. Meet the people who pick, steam and mill every batch.`,
   alternates: { canonical: canonicalUrl("/family") },
   // Hidden from search until the family has supplied their own content.
   robots: ready ? undefined : { index: false, follow: false },
@@ -94,7 +94,7 @@ export default function FamilyPage() {
             { label: "Shade", value: "Before the spring harvest, to deepen colour and umami" },
             { label: "Pick", value: "By hand, youngest leaves for the higher grades" },
             { label: "Steam and dry", value: "The leaf is steamed, then dried" },
-            { label: "Stone-mill", value: "Slowly ground into fine powder, in small batches" },
+            { label: "Mill", value: "Finely milled into powder, in small batches" },
           ]}
         />
         {family.gardenDetail && <p>{family.gardenDetail}</p>}

@@ -56,7 +56,7 @@ export default function CafesPage() {
             { label: "Latte grades", value: "01 Mist and 02 Dew hold colour and flavour in milk and over ice" },
             { label: "Bowl grades", value: "03 Grove to 05 Summit for straight matcha and tasting menus" },
             { label: "Evening menu", value: "06 Ember, a roasted, naturally lower-caffeine hojicha" },
-            { label: "Garden to tin", value: "A family-owned garden, shaded, hand-picked and stone-milled in small batches" },
+            { label: "Garden to tin", value: "A family-owned garden, shaded, hand-picked and finely milled in small batches" },
             { label: "Formats", value: "100g pouches by the case; ask us about larger bags" },
           ]}
         />
