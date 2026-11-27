@@ -66,7 +66,7 @@ export default function Footer() {
               <li>
                 <a
                   href={`mailto:${brand.email}`}
-                  className="hover:text-matcha-pale transition-colors inline-block py-0.5"
+                  className="inline-block max-w-full py-0.5 [overflow-wrap:anywhere] transition-colors hover:text-matcha-pale"
                 >
                   {brand.email}
                 </a>

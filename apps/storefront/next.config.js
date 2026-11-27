@@ -100,6 +100,25 @@ const nextConfig = {
   async redirects() {
     return getApexRedirects()
   },
+  async rewrites() {
+    const baseUrl = new URL(
+      process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:8000"
+    )
+    if (!["localhost", "127.0.0.1"].includes(baseUrl.hostname)) {
+      return []
+    }
+
+    // Local previews can use a backend whose browser CORS allowlist excludes localhost.
+    const backend = new URL(
+      process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
+    )
+    return [
+      {
+        source: "/api/local-catalog-search",
+        destination: `${backend.origin}${backend.pathname.replace(/\/$/, "")}/store/search`,
+      },
+    ]
+  },
   async headers() {
     return [
       {
