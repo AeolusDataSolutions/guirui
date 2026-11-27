@@ -5,6 +5,7 @@ import {
 import { OrderStatus } from "@medusajs/framework/utils"
 import { createWorkflow } from "@medusajs/framework/workflows-sdk"
 import { updateOrderWorkflow } from "../../order/workflows/update-order"
+import { refuseQuoteAcceptanceStep } from "../steps/refuse-quote-acceptance"
 import { validateQuoteAcceptanceStep } from "../steps/validate-quote-acceptance"
 import { updateQuotesWorkflow } from "./update-quote"
 
@@ -17,6 +18,8 @@ import { updateQuotesWorkflow } from "./update-quote"
 export const customerAcceptQuoteWorkflow = createWorkflow(
   "customer-accept-quote",
   function (input: { quote_id: string; customer_id: string }) {
+    refuseQuoteAcceptanceStep()
+
     const quote = useRemoteQueryStep({
       entry_point: "quote",
       fields: ["id", "draft_order_id", "status"],

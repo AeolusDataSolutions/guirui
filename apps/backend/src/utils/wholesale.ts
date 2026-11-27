@@ -51,3 +51,11 @@ export const isWholesaleChannel = (channel: SalesChannelLike): boolean =>
 export const isWholesaleOrder = (
   order: { sales_channel?: SalesChannelLike } | null | undefined,
 ): boolean => isWholesaleChannel(order?.sales_channel)
+
+/**
+ * Online quote acceptance is off in phase 1b: accepting a quote would turn the
+ * draft order into an order with no payment. Phase 2 replaces the refusal in
+ * customerAcceptQuoteWorkflow with a payment step (spec 6.6). Quotes must not
+ * be exposed in the storefront before then.
+ */
+export const QUOTE_ACCEPTANCE_ENABLED = false

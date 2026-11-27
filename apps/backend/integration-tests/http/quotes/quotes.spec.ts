@@ -10,6 +10,7 @@ import {
   regionSeeder,
   salesChannelSeeder,
 } from "../../utils/seeder"
+import { seedCompanyMember } from "../../utils/wholesale-approval"
 import { generatePublishableKey, generateStoreHeaders } from "../../utils/store"
 
 jest.setTimeout(60 * 1000)
@@ -25,6 +26,8 @@ medusaIntegrationTestRunner({
       storeHeaders = generateStoreHeaders({ publishableKey })
       const res = await createStoreUser({ api, storeHeaders })
       customerToken = res.token
+      // Quote requests need an approved company; seed one for this customer.
+      await seedCompanyMember(container, res.customer.id)
       storeHeaders.headers["Authorization"] = `Bearer ${customerToken}`
       region = await regionSeeder({ api, adminHeaders, data: {} })
 
@@ -246,50 +249,15 @@ medusaIntegrationTestRunner({
         quote1 = newQuote
       })
 
-      it("successfully accepts a quote", async () => {
+      it("refuses to accept a quote while online acceptance is off", async () => {
         await api.post(`/admin/quotes/${quote1.id}/send`, {}, adminHeaders)
-
-        const {
-          data: { quote },
-        } = await api.post(
-          `/store/quotes/${quote1.id}/accept?fields=+draft_order.is_draft_order,+draft_order.status`,
-          {},
-          storeHeaders,
-        )
-
-        expect(quote).toEqual(
-          expect.objectContaining({
-            id: quote1.id,
-            draft_order: expect.objectContaining({
-              id: quote1.draft_order_id,
-              status: "pending",
-              is_draft_order: false,
-              summary: expect.objectContaining({
-                pending_difference: 100,
-              }),
-              payment_collections: [
-                expect.objectContaining({
-                  amount: 100,
-                }),
-              ],
-            }),
-          }),
-        )
-      })
-
-      it("should throw an error when quote is already accepted", async () => {
-        await api.post(`/admin/quotes/${quote1.id}/send`, {}, adminHeaders)
-
-        await api.post(`/store/quotes/${quote1.id}/accept`, {}, storeHeaders)
 
         const { response } = await api
           .post(`/store/quotes/${quote1.id}/accept`, {}, storeHeaders)
           .catch((e) => e)
 
-        expect(response.data).toEqual({
-          type: "invalid_data",
-          message: "Cannot accept quote when quote status is accepted",
-        })
+        expect(response.status).toEqual(400)
+        expect(response.data.message).toContain("not available yet")
       })
     })
 

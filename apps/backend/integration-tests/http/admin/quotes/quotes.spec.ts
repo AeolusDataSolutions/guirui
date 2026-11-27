@@ -10,6 +10,7 @@ import {
   regionSeeder,
   salesChannelSeeder,
 } from "../../../utils/seeder"
+import { seedCompanyMember } from "../../../utils/wholesale-approval"
 import {
   generatePublishableKey,
   generateStoreHeaders,
@@ -28,6 +29,8 @@ medusaIntegrationTestRunner({
       storeHeaders = generateStoreHeaders({ publishableKey })
       const res = await createStoreUser({ api, storeHeaders })
       customerToken = res.token
+      // Quote requests need an approved company; seed one for this customer.
+      await seedCompanyMember(container, res.customer.id)
       storeHeaders.headers["Authorization"] = `Bearer ${customerToken}`
       region = await regionSeeder({ api, adminHeaders, data: {} })
 

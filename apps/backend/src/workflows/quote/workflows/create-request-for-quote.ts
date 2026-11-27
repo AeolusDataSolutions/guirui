@@ -9,6 +9,7 @@ import {
   transform,
   WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk"
+import { validateCompanyApprovedStep } from "../steps/validate-company-approved"
 import { createQuotesWorkflow } from "./create-quote"
 
 /*
@@ -24,6 +25,8 @@ import { createQuotesWorkflow } from "./create-quote"
 export const createRequestForQuoteWorkflow = createWorkflow(
   "create-request-for-quote",
   function (input: { cart_id: string; customer_id: string }) {
+    validateCompanyApprovedStep({ customer_id: input.customer_id })
+
     const cart = useRemoteQueryStep({
       entry_point: "cart",
       fields: [
