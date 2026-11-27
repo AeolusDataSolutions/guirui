@@ -14,7 +14,7 @@ export default function ProofAndCafes() {
         <p className="text-ink-soft leading-relaxed">
           Our tea grows in a family-owned garden inside the Fanjing Mountain
           World Heritage Site. The leaves are shaded before the spring harvest,
-          picked by hand and slowly stone-milled in small batches.
+          picked by hand and finely milled in small batches.
         </p>
         <LocalizedClientLink href="/quality" className="btn-outline self-start">
           See how it&apos;s made

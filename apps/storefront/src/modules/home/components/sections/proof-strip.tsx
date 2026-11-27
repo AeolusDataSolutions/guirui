@@ -16,7 +16,7 @@ const ProofStrip = () => {
     {
       label: "How",
       value: brand.farmingShort,
-      detail: "Shade-grown, hand-picked, stone-milled",
+      detail: "Shade-grown, hand-picked, finely milled",
     },
     {
       label: "Habitat",
