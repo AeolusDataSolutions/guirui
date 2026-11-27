@@ -67,7 +67,7 @@ export default function OriginPage() {
         </p>
         <p>
           The tea bushes are shaded before the spring pick, the leaves are
-          picked by hand, steamed, dried and slowly stone-milled into powder.
+          picked by hand, steamed, dried and finely milled into powder.
           {" "}{brand.farming}
         </p>
       </ContentRow>
