@@ -164,6 +164,37 @@ medusaIntegrationTestRunner({
       ).rejects.toMatchObject({ response: { status: 404 } })
     })
 
+    it("requires a new applicant's email to match their emailpass account", async () => {
+      const email = "new-applicant@example.com"
+      const token = await registerIdentity({ api, email })
+      const apply = (submittedEmail: string) =>
+        applyForWholesale({
+          api,
+          headers: w.wholesale.headers,
+          token,
+          email: submittedEmail,
+        })
+
+      await expect(apply("other-applicant@example.com")).rejects.toMatchObject({
+        response: {
+          status: 400,
+          data: {
+            type: "invalid_data",
+            message: "The email must match the account you signed up with.",
+          },
+        },
+      })
+      expect(await rowCounts()).toMatchObject({ companies: 0 })
+      const customers = () =>
+        query().graph({ entity: "customer", fields: ["email"] })
+      expect((await customers()).data).toHaveLength(0)
+
+      const res = await apply(`  ${email.toUpperCase()}  `)
+      expect(res.status).toBe(201)
+      expect(res.data.company.email).toBe(email)
+      expect((await customers()).data).toEqual([{ email }])
+    })
+
     it("never accepts a body email for an already signed-in customer", async () => {
       const email = "signed-in@example.com"
       const { customerId, token } = await registerBuyer({

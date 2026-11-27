@@ -1,16 +1,22 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { APPROVAL_MODULE } from "../../../src/modules/approval"
+import { COMPANY_MODULE } from "../../../src/modules/company"
+import type { IApprovalModuleService } from "../../../src/types"
 import { adminHeaders, createAdminUser } from "../../utils/admin"
 import { createApplicant, groupIdsOf } from "../../utils/wholesale-approval"
 import {
   buildWholesaleWorld,
+  createCart,
+  registerBuyer,
   WHOLESALE_PRICE,
   type WholesaleWorld,
 } from "../../utils/wholesale-world"
 
 jest.setTimeout(120 * 1000)
 
-// Cases that need one buyer each. Transition and event cases live in
-// approval-transitions.spec.ts to stay inside the auth rate limit per file.
+// Transition and event cases live in approval-transitions.spec.ts to stay
+// inside the auth rate limit per file.
 medusaIntegrationTestRunner({
   testSuite: ({ api, getContainer }) => {
     let w: WholesaleWorld
@@ -146,6 +152,55 @@ medusaIntegrationTestRunner({
       expect(await calculatedPrice(buyer.headers)).toMatchObject({
         calculated_amount: WHOLESALE_PRICE,
       })
+    })
+
+    it("rejects cart approval creation by another customer and creates no approval", async () => {
+      const owner = await createApplicant({
+        api,
+        world: w,
+        email: "approval-owner@example.com",
+      })
+      const other = await registerBuyer({
+        api,
+        headers: w.wholesale.headers,
+        email: "approval-other@example.com",
+      })
+      const cart = await createCart({
+        api,
+        regionId: w.regionId,
+        headers: owner.headers,
+        email: owner.email,
+      })
+      expect(cart.customer.id).toBe(owner.customerId)
+
+      const container = getContainer()
+      await container.resolve(ContainerRegistrationKeys.LINK).create({
+        [COMPANY_MODULE]: { company_id: owner.companyId },
+        [Modules.CART]: { cart_id: cart.id },
+      })
+      const approvals = container.resolve<IApprovalModuleService>(APPROVAL_MODULE)
+      const [settings] = await approvals.listApprovalSettings({
+        company_id: owner.companyId,
+      })
+      await approvals.updateApprovalSettings({
+        id: settings.id,
+        requires_admin_approval: true,
+      })
+
+      const path = `/store/carts/${cart.id}/approvals`
+      await expect(
+        api.post(path, {}, {
+          headers: {
+            ...w.wholesale.headers.headers,
+            Authorization: `Bearer ${other.token}`,
+          },
+        }),
+      ).rejects.toMatchObject({ response: { status: 404 } })
+      expect(await approvals.listApprovals({ cart_id: cart.id })).toEqual([])
+
+      const submitted = await api.post(path, {}, owner.headers)
+      expect(submitted.status).toBe(200)
+      expect(submitted.data.approvals).toHaveLength(1)
     })
   },
 })

@@ -19,8 +19,7 @@ export const POST = async (
 ) => {
   const body = req.validatedBody
 
-  // Refuse a bad certificate before anything is created. Errors thrown inside a
-  // workflow surface as 500, a MedusaError thrown here is a 400.
+  // Validate the certificate before starting the application workflow.
   if (body.resale_certificate) {
     decodeResaleCertificate(body.resale_certificate)
   }

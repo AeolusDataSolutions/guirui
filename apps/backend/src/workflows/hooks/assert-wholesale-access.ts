@@ -15,8 +15,8 @@ import {
 // multiple hook handlers" at boot (hook-registry.unit.spec.ts guards this).
 
 /**
- * Throws NOT_ALLOWED unless the cart is retail, or its signed-in customer
- * belongs to an approved wholesale company.
+ * Requires an existing cart. For wholesale carts, the signed-in customer
+ * must belong to an approved wholesale company.
  */
 export async function assertWholesaleCartAccess(
   container: MedusaContainer,
@@ -37,7 +37,11 @@ export async function assertWholesaleCartAccess(
     filters: { id: cartId },
   })
 
-  const decision = decideWholesaleCartAccess((cart ?? {}) as GateCart)
+  if (!cart) {
+    throw new MedusaError(MedusaError.Types.NOT_FOUND, "Cart not found.")
+  }
+
+  const decision = decideWholesaleCartAccess(cart as GateCart)
   if (!decision.allowed) {
     throw new MedusaError(MedusaError.Types.NOT_ALLOWED, decision.message)
   }

@@ -78,6 +78,7 @@ export const submitWholesaleApplicationWorkflow = createWorkflow(
       transform({ input }, ({ input }) => ({
         auth_identity_id: input.auth_identity_id,
         customer_id: input.customer_id,
+        submitted_email: input.customer.email,
       })),
     )
 
@@ -101,10 +102,10 @@ export const submitWholesaleApplicationWorkflow = createWorkflow(
       ({ applicant }) => !applicant.customer_id,
     ).then(() =>
       createCustomerAccountWorkflow.runAsStep({
-        input: transform({ input }, ({ input }) => ({
+        input: transform({ input, applicant }, ({ input, applicant }) => ({
           authIdentityId: input.auth_identity_id,
           customerData: {
-            email: input.customer.email,
+            email: applicant.customer_email!,
             first_name: input.customer.first_name,
             last_name: input.customer.last_name,
             phone: input.customer.phone ?? undefined,

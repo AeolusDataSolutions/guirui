@@ -2,6 +2,7 @@ import {
   AuthenticatedMedusaRequest,
   MedusaResponse,
 } from "@medusajs/framework/http"
+import { ensureCartOwner } from "../../../../middlewares/ensure-cart-owner"
 import { ApprovalStatusType } from "../../../../../types/approval"
 import { createApprovalsWorkflow } from "../../../../../workflows/approval/workflows"
 
@@ -10,6 +11,8 @@ export const POST = async (
   res: MedusaResponse,
 ) => {
   const { id: cartId } = req.params
+  await ensureCartOwner(req, cartId)
+
   const { customer_id } = req.auth_context.app_metadata as {
     customer_id: string
   }

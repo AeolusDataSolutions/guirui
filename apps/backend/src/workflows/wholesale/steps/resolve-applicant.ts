@@ -23,7 +23,11 @@ export type ResolvedApplicant = {
 export const resolveApplicantStep = createStep(
   "resolve-applicant",
   async (
-    input: { auth_identity_id: string; customer_id?: string | null },
+    input: {
+      auth_identity_id: string
+      customer_id?: string | null
+      submitted_email: string
+    },
     { container },
   ) => {
     let customerId = input.customer_id || null
@@ -31,17 +35,29 @@ export const resolveApplicantStep = createStep(
     if (!customerId) {
       const identity = await container
         .resolve(Modules.AUTH)
-        .retrieveAuthIdentity(input.auth_identity_id)
+        .retrieveAuthIdentity(input.auth_identity_id, {
+          relations: ["provider_identities"],
+        })
       const fromIdentity = identity.app_metadata?.customer_id
       customerId = typeof fromIdentity === "string" ? fromIdentity : null
-    }
 
-    if (!customerId) {
-      return new StepResponse<ResolvedApplicant>({
-        customer_id: null,
-        customer_email: null,
-        company: null,
-      })
+      if (!customerId) {
+        const email = identity.provider_identities
+          ?.find(({ provider }) => provider === "emailpass")
+          ?.entity_id.trim()
+        const submittedEmail = input.submitted_email.trim().toLowerCase()
+        if (!email || email.toLowerCase() !== submittedEmail) {
+          throw new MedusaError(
+            MedusaError.Types.INVALID_DATA,
+            "The email must match the account you signed up with.",
+          )
+        }
+        return new StepResponse<ResolvedApplicant>({
+          customer_id: null,
+          customer_email: email,
+          company: null,
+        })
+      }
     }
 
     const query = container.resolve(ContainerRegistrationKeys.QUERY)
