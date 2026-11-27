@@ -5,6 +5,9 @@ loadEnv(process.env.NODE_ENV || 'development', process.cwd())
 
 const modules: any[] = [
   { resolve: "./src/modules/product-review" },
+  { resolve: "./src/modules/company" },
+  { resolve: "./src/modules/quote" },
+  { resolve: "./src/modules/approval" },
 ]
 
 if (process.env.REDIS_URL) {
