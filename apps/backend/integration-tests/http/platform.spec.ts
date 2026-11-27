@@ -1,9 +1,10 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+import { generatePublishableKey, generateStoreHeaders } from "../utils/store"
 
 jest.setTimeout(60 * 1000)
 
 medusaIntegrationTestRunner({
-  testSuite: ({ api }) => {
+  testSuite: ({ api, getContainer }) => {
     describe("Platform middleware characterization", () => {
       it("serves security.txt with the contact line", async () => {
         const res = await api.get("/.well-known/security.txt")
@@ -30,6 +31,23 @@ medusaIntegrationTestRunner({
         }
         expect(statuses.slice(0, 5)).not.toContain(429)
         expect(statuses[5]).toEqual(429)
+      })
+
+      it("rate limits the wholesale application route after 20 requests", async () => {
+        // A valid key, otherwise Medusa refuses the request before the limiter runs.
+        const storeHeaders = generateStoreHeaders({
+          publishableKey: await generatePublishableKey(getContainer()),
+        })
+        const attempt = () =>
+          api
+            .post("/store/wholesale/applications", {}, storeHeaders)
+            .catch((e) => e.response)
+        const statuses: number[] = []
+        for (let i = 0; i < 21; i++) {
+          statuses.push((await attempt()).status)
+        }
+        expect(statuses.slice(0, 20)).not.toContain(429)
+        expect(statuses[20]).toEqual(429)
       })
 
       it("accepts a 2 MB body on /store/order-help (body parser limit is 18mb)", async () => {

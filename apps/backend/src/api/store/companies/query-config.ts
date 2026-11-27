@@ -1,0 +1,93 @@
+/* Store Company Query Config */
+/**
+ * The only company columns a buyer may see. Internal fields (notes,
+ * approved_by, approved_at, tax IDs, resale certificate and the like) must
+ * never be selected by a store route, so every store selector that reaches a
+ * company goes through this list instead of a wildcard.
+ */
+export const storeSafeCompanyColumns = [
+  "id",
+  "name",
+  "logo_url",
+  "email",
+  "phone",
+  "address",
+  "city",
+  "state",
+  "zip",
+  "country",
+  "currency_code",
+  "status",
+  "business_type",
+  "tax_exempt",
+]
+
+/** Prefixes the safe columns, e.g. storeSafeCompanyFieldsAt("cart.company"). */
+export const storeSafeCompanyFieldsAt = (path: string): string[] =>
+  storeSafeCompanyColumns.map((column) => `${path}.${column}`)
+
+export const storeCompanyFields = [
+  ...storeSafeCompanyColumns,
+  "*employees",
+  "*approval_settings",
+]
+
+export const storeCompanyQueryConfig = {
+  list: {
+    defaults: storeCompanyFields,
+    isList: true,
+  },
+  retrieve: {
+    defaults: storeCompanyFields,
+    isList: false,
+  },
+}
+
+/* Store Employee Query Config */
+export const storeEmployeeFields = [
+  "id",
+  "spending_limit",
+  "is_admin",
+  "customer_id",
+  "*customer",
+  "company_id",
+  ...storeSafeCompanyFieldsAt("company"),
+]
+
+export const storeEmployeeQueryConfig = {
+  list: {
+    defaults: storeEmployeeFields,
+    isList: true,
+  },
+  retrieve: {
+    defaults: storeEmployeeFields,
+    isList: false,
+  },
+}
+
+/* Store Approval Settings Query Config */
+type ApprovalSettingsField =
+  | "id"
+  | "company_id"
+  | "requires_admin_approval"
+  | "requires_sales_manager_approval"
+  | "created_at"
+  | "updated_at"
+  | "deleted_at"
+
+export const storeApprovalSettingsFields: ApprovalSettingsField[] = [
+  "id",
+  "company_id",
+  "requires_admin_approval",
+  "requires_sales_manager_approval",
+  "created_at",
+  "updated_at",
+  "deleted_at",
+]
+
+export const storeApprovalSettingsQueryConfig = {
+  retrieve: {
+    defaults: storeApprovalSettingsFields,
+    isList: false,
+  },
+}

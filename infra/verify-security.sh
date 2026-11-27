@@ -3,11 +3,11 @@
 # Verify the guirui security remediation from the public internet.
 #
 # Checks:
-#   - Storefront and backend security headers
-#   - Basic auth on the backend admin and staging storefront
+#   - Storefront, wholesale and backend security headers
+#   - Basic auth on the backend admin, staging storefront and staging wholesale
 #   - Authenticated /app headers (CSP, frame, HSTS, no X-Powered-By)
 #   - security.txt
-#   - HTTP -> HTTPS redirect
+#   - HTTP -> HTTPS redirect (storefront, wholesale and staging wholesale)
 #   - Direct-origin access is blocked
 #   - Stripe/Faire webhook path is not blocked by the IP allowlist, both
 #     publicly and when the origin is hit directly
@@ -34,8 +34,10 @@
 set -euo pipefail
 
 STORE_BASE="${STORE_BASE:-https://guiruimatcha.com}"
+WHOLESALE_BASE="${WHOLESALE_BASE:-https://wholesale.guiruimatcha.com}"
 BACKEND_BASE="${BACKEND_BASE:-https://backend.guiruimatcha.com}"
 STAGING_BASE="${STAGING_BASE:-https://staging.guiruimatcha.com}"
+STAGING_WHOLESALE_BASE="${STAGING_WHOLESALE_BASE:-https://staging-wholesale.guiruimatcha.com}"
 ORIGIN_IP="${ORIGIN_IP:-51.81.203.43}"
 OTHER_SERVICE="${OTHER_SERVICE:-https://coolify.easterlies.consulting}"
 
@@ -173,6 +175,18 @@ check_storefront() {
   fi
 }
 
+check_wholesale() {
+  local headers="$WORK_DIR/wholesale.hdr" body="$WORK_DIR/wholesale.body" code
+  code="$(fetch "$WHOLESALE_BASE/us" "$headers" "$body")"
+  if [ "$code" = "200" ]; then
+    pass "wholesale /us returned 200"
+    require_security_headers "$headers" "wholesale /us"
+    require_header "$headers" "Content-Security-Policy" "default-src" "wholesale /us"
+  else
+    fail_check "wholesale /us returned $code (expected 200)"
+  fi
+}
+
 check_backend_health() {
   local headers="$WORK_DIR/backend-health.hdr" body="$WORK_DIR/backend-health.body" code
   code="$(fetch "$BACKEND_BASE/health" "$headers" "$body")"
@@ -245,6 +259,24 @@ check_staging() {
   fi
 }
 
+check_staging_wholesale() {
+  local headers="$WORK_DIR/staging-wholesale.hdr" body="$WORK_DIR/staging-wholesale.body" code www
+  code="$(fetch "$STAGING_WHOLESALE_BASE/" "$headers" "$body")"
+  www="$(header_value "$headers" "WWW-Authenticate")"
+  if [ "$code" = "401" ]; then
+    case "$www" in
+      [Bb][Aa][Ss][Ii][Cc]*)
+        pass "staging wholesale / returned 401 with Basic auth"
+        ;;
+      *)
+        fail_check "staging wholesale / returned 401 but WWW-Authenticate was '$www'"
+        ;;
+    esac
+  else
+    fail_check "staging wholesale / returned $code (expected 401; Traefik basic auth not active)"
+  fi
+}
+
 check_security_txt() {
   local headers="$WORK_DIR/security-txt.hdr" body="$WORK_DIR/security-txt.body" code content_type
   code="$(fetch "$STORE_BASE/.well-known/security.txt" "$headers" "$body")"
@@ -264,21 +296,27 @@ check_security_txt() {
 }
 
 check_http_redirect() {
-  local headers="$WORK_DIR/http.hdr" body="$WORK_DIR/http.body" code location
-  code="$(fetch "http://${STORE_BASE#https://}/" "$headers" "$body")"
-  location="$(header_value "$headers" "Location")"
-  if [ "$code" = "301" ] || [ "$code" = "308" ]; then
-    case "$(printf '%s' "$location" | tr '[:upper:]' '[:lower:]')" in
-      https://*)
-        pass "HTTP redirect returned $code to $location"
-        ;;
-      *)
-        fail_check "HTTP redirect returned $code but Location was '$location'"
-        ;;
-    esac
-  else
-    fail_check "HTTP request returned $code (expected 301 or 308)"
-  fi
+  local base host headers body code location idx=0
+  for base in "$STORE_BASE" "$WHOLESALE_BASE" "$STAGING_WHOLESALE_BASE"; do
+    idx=$((idx + 1))
+    host="${base#https://}"
+    headers="$WORK_DIR/http-${idx}.hdr"
+    body="$WORK_DIR/http-${idx}.body"
+    code="$(fetch "http://${host}/" "$headers" "$body")"
+    location="$(header_value "$headers" "Location")"
+    if [ "$code" = "301" ] || [ "$code" = "308" ]; then
+      case "$(printf '%s' "$location" | tr '[:upper:]' '[:lower:]')" in
+        https://*)
+          pass "HTTP redirect for $host returned $code to $location"
+          ;;
+        *)
+          fail_check "HTTP redirect for $host returned $code but Location was '$location'"
+          ;;
+      esac
+    else
+      fail_check "HTTP request for $host returned $code (expected 301 or 308)"
+    fi
+  done
 }
 
 check_direct_origin() {
@@ -565,11 +603,15 @@ main() {
   command -v curl >/dev/null 2>&1 || die "curl is required"
 
   printf 'Guirui security verification\n'
-  printf 'Storefront: %s\n' "$STORE_BASE"
-  printf 'Backend:    %s\n' "$BACKEND_BASE"
-  printf 'Staging:    %s\n\n' "$STAGING_BASE"
+  printf 'Storefront:        %s\n' "$STORE_BASE"
+  printf 'Wholesale:         %s\n' "$WHOLESALE_BASE"
+  printf 'Backend:           %s\n' "$BACKEND_BASE"
+  printf 'Staging:           %s\n' "$STAGING_BASE"
+  printf 'Staging wholesale: %s\n\n' "$STAGING_WHOLESALE_BASE"
 
   check_storefront
+  printf '\n'
+  check_wholesale
   printf '\n'
   check_backend_health
   printf '\n'
@@ -578,6 +620,8 @@ main() {
   check_admin_app_authenticated
   printf '\n'
   check_staging
+  printf '\n'
+  check_staging_wholesale
   printf '\n'
   check_security_txt
   printf '\n'

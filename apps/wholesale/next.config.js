@@ -1,0 +1,77 @@
+const createNextIntlPlugin = require("next-intl/plugin")
+const checkEnvVariables = require("./check-env-variables")
+
+checkEnvVariables()
+
+function getContentSecurityPolicy() {
+  const backendOrigin = new URL(process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL)
+    .origin
+
+  return [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "form-action 'self' https://checkout.stripe.com",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://*.stripe.com https://*.stripe.network",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data:",
+    `connect-src 'self' ${backendOrigin} https://api.stripe.com https://*.stripe.com https://*.stripe.network`,
+    "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://*.stripe.com https://*.stripe.network",
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+    "upgrade-insecure-requests",
+  ].join("; ")
+}
+
+/** @type {import("next").NextConfig} */
+const nextConfig = {
+  output: "standalone",
+  poweredByHeader: false,
+  reactStrictMode: true,
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "5mb",
+    },
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=31536000; includeSubDomains",
+          },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          {
+            key: "Referrer-Policy",
+            value: "strict-origin-when-cross-origin",
+          },
+          {
+            key: "Permissions-Policy",
+            value:
+              'camera=(), microphone=(), geolocation=(), payment=(self "https://js.stripe.com")',
+          },
+          {
+            key: "Content-Security-Policy",
+            value: getContentSecurityPolicy(),
+          },
+        ],
+      },
+    ]
+  },
+  images: {
+    unoptimized: true,
+    remotePatterns: [
+      { protocol: "http", hostname: "localhost" },
+      { protocol: "https", hostname: "media.guiruimatcha.com" },
+      { protocol: "https", hostname: "*.s3.*.amazonaws.com" },
+      { protocol: "https", hostname: "*.s3.amazonaws.com" },
+    ],
+  },
+}
+
+module.exports = createNextIntlPlugin("./src/i18n/request.ts")(nextConfig)

@@ -1,4 +1,5 @@
 import {
+  allowFields,
   authenticate,
   configureStoreSearch,
   defineMiddlewares,
@@ -18,6 +19,16 @@ import { AdminListReviewsQuery, AdminReviewAction } from './admin/reviews/valida
 import { StoreOrderHelp } from './store/order-help/validators'
 import { StoreOrderLinkReturn } from './store/order-links/[token]/returns/validators'
 import { AdminListOrderHelpQuery } from './admin/order-help/validators'
+import { adminApprovalsMiddlewares } from './admin/approvals/middlewares'
+import { adminCompaniesMiddlewares } from './admin/companies/middlewares'
+import { adminOrdersMiddlewares } from './admin/orders/middlewares'
+import { adminQuotesMiddlewares } from './admin/quotes/middlewares'
+import { storeApprovalsMiddlewares } from './store/approvals/middlewares'
+import { storeCartsMiddlewares } from './store/carts/middlewares'
+import { storeCompaniesMiddlewares } from './store/companies/middlewares'
+import { storeSafeCompanyFieldsAt } from './store/companies/query-config'
+import { storeQuotesMiddlewares } from './store/quotes/middlewares'
+import { storeWholesaleMiddlewares } from './store/wholesale/middlewares'
 import { stripReservedCartMetadata } from '../utils/cart-metadata-guard'
 import { guardStaffOnlyReturnFields } from '../utils/return-guard'
 
@@ -72,6 +83,15 @@ const getAuthRateLimitTier = (pathname: string): AuthRateLimitTier | null => {
   }
 
   if (normalized === '/auth' || normalized.startsWith('/auth/')) {
+    return 'auth'
+  }
+
+  // Each application notifies the internal inbox, so the form shares the
+  // auth limit (20 per 15 minutes per client) to keep it from being flooded.
+  if (
+    normalized === '/store/wholesale/applications' ||
+    normalized.startsWith('/store/wholesale/applications/')
+  ) {
     return 'auth'
   }
 
@@ -312,6 +332,31 @@ export default defineMiddlewares({
       method: ['POST'],
       matcher: '/admin/reviews/:id',
       middlewares: [validateAndTransformBody(AdminReviewAction)],
+    },
+    // B2B modules ported from medusajs/b2b-starter (company, quote, approval).
+    ...adminCompaniesMiddlewares,
+    ...adminOrdersMiddlewares,
+    ...adminQuotesMiddlewares,
+    ...adminApprovalsMiddlewares,
+    ...storeCartsMiddlewares,
+    ...storeCompaniesMiddlewares,
+    ...storeWholesaleMiddlewares,
+    ...storeQuotesMiddlewares,
+    ...storeApprovalsMiddlewares,
+    {
+      matcher: '/store/customers/me',
+      middlewares: [allowFields('employee')],
+    },
+    {
+      matcher: '/store/carts',
+      middlewares: [
+        allowFields(
+          ...storeSafeCompanyFieldsAt('company'),
+          'company.approval_settings',
+          'approvals',
+          'approval_status'
+        ),
+      ],
     },
   ],
 })

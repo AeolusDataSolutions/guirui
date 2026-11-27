@@ -2,6 +2,7 @@ import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { flightCreditCode, flightItems } from "../utils/flight-credit"
 import { dispatchKlaviyoEvent } from "../utils/klaviyo"
+import { filterRetailOrders, isWholesaleOrder } from "../utils/wholesale"
 import {
   buildOrderedProducts,
   buildPlacedOrder,
@@ -29,6 +30,10 @@ export default async function klaviyoOrderPlacedHandler({
       },
     })
 
+    if (isWholesaleOrder(order)) {
+      return
+    }
+
     if (!order || !order.email) {
       logger.warn(`[Klaviyo] Order ${data.id} not found or missing customer email`)
       return
@@ -37,14 +42,20 @@ export default async function klaviyoOrderPlacedHandler({
     const orderInput = order as OrderInput
     const { data: sameEmailOrders } = await query.graph({
       entity: "order",
-      fields: ["id", "created_at", "is_draft_order"],
+      fields: [
+        "id",
+        "created_at",
+        "is_draft_order",
+        "sales_channel.id",
+        "sales_channel.metadata",
+      ],
       filters: {
         email: order.email,
       },
     })
     const firstOrder = isFirstOrder(
       { id: order.id, created_at: orderInput.created_at },
-      sameEmailOrders as SameEmailOrder[]
+      filterRetailOrders(sameEmailOrders) as SameEmailOrder[]
     )
     const hasFlight = flightItems(orderInput.items ?? []).length > 0
 

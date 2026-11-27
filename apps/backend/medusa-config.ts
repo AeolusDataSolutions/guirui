@@ -5,6 +5,9 @@ loadEnv(process.env.NODE_ENV || 'development', process.cwd())
 
 const modules: any[] = [
   { resolve: "./src/modules/product-review" },
+  { resolve: "./src/modules/company" },
+  { resolve: "./src/modules/quote" },
+  { resolve: "./src/modules/approval" },
 ]
 
 if (process.env.REDIS_URL) {
@@ -135,9 +138,9 @@ module.exports = defineConfig({
     redisUrl: process.env.REDIS_URL,
     workerMode: (process.env.MEDUSA_WORKER_MODE as any) || "shared",
     http: {
-      storeCors: process.env.STORE_CORS || "http://localhost:8000,http://localhost:3000",
+      storeCors: process.env.STORE_CORS || "http://localhost:8000,http://localhost:8001,http://localhost:3000",
       adminCors: process.env.ADMIN_CORS || "http://localhost:5173,http://localhost:9000",
-      authCors: process.env.AUTH_CORS || "http://localhost:5173,http://localhost:9000,http://localhost:8000",
+      authCors: process.env.AUTH_CORS || "http://localhost:5173,http://localhost:9000,http://localhost:8000,http://localhost:8001",
       jwtSecret: process.env.JWT_SECRET || "supersecret_jwt_dtc_store_dev",
       cookieSecret: process.env.COOKIE_SECRET || "supersecret_cookie_dtc_store_dev",
     },

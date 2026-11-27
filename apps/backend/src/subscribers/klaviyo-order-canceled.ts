@@ -1,6 +1,7 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { dispatchKlaviyoEvent } from "../utils/klaviyo"
+import { isWholesaleOrder } from "../utils/wholesale"
 import {
   buildCanceledOrder,
   orderQueryFields,
@@ -22,6 +23,10 @@ export default async function klaviyoOrderCanceledHandler({
       fields: orderQueryFields,
       filters: { id: data.id },
     })
+
+    if (isWholesaleOrder(order)) {
+      return
+    }
 
     if (!order || !order.email) {
       logger.warn(`[Klaviyo] Order ${data.id} not found or missing customer email`)

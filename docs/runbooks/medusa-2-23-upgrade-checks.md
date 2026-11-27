@@ -55,8 +55,23 @@ Checked in headless Chromium (Playwright 1.61.0) at `1440x900` against `http://l
 
 ## Staging Rollout (Task 4)
 
-Pending Task 4 execution.
+Date: 2026-11-26. Staging diverges from `main`, so the three phase 1a commits were cherry-picked onto `origin/staging` (as `22bafe8`, `2176df6`, `df05eba`) and pushed as a fast-forward (`4591843..df05eba`).
+
+- **Cherry-pick conflict:** `apps/storefront/package.json` and `pnpm-lock.yaml`. Staging has storefront testing-library devDependencies that `main` lacks. Resolved by keeping them, setting `@medusajs/types` to `2.23.1`, and regenerating the lockfile with `pnpm install` (never hand-merged). A frozen install then succeeded and the reorder patch still applied.
+- **Pre-push checks on the staging tree:** lint, typecheck, backend unit tests (739 passed), HTTP integration tests (4 passed), storefront tests, deploy and smoke-test script tests, backend and storefront builds: all PASS.
+- **CI run 45913715810:** Lint, Typecheck & Build; Migrations, Catalog & Smoke Test; Deploy to Staging: all success.
+- **Containers (Task 4, step 2):** staging backend, worker and storefront all run image tag `df05eba`, healthy. No BullMQ, ioredis or error lines in the worker log.
+- **Retail regression (Task 4, steps 3 and 4), checked by the owner on `staging.guiruimatcha.com`:** all PASS. This covered single-tin card checkout, the Ritual Starter bundle, subscription signup, search, fr-CA copy, returns, a review submission, a draft order, and a forced subscription renewal producing exactly one order and one charge.
 
 ## Production Rollout (Task 4)
 
-Pending Task 4 execution.
+Date: 2026-11-27. Verified on the host over Tailscale (`root@100.108.164.107`) at about 15:15 UTC.
+
+- **The merge was the deploy.** Pushing merge commit `02298d2` (PR #36) to `main` ran CI `deploy-production` automatically (run 45918981554). The GitHub `production` environment has no required reviewers, so on this repo merging to `main` is a production deploy. Take backups **before merging**, not before a separate deploy step.
+- **Backups.** A production Postgres dump was taken one minute before the merge: `backups/dtc_prod_20261126_174906.sql.gz` (local, gitignored; `gzip -t` OK). No pre-deploy Redis `BGSAVE` is on record, and `dump.rdb` has been rewritten since, so the Redis state from before BullMQ 6 can't be restored. A post-upgrade dump was taken at 15:15 UTC: `backups/dtc_prod_20261127_081529.sql.gz` (173 tables; `gzip -t` OK).
+- **CI said "failed", but the deploy succeeded.** Coolify deployment `sb8523o8rvhm4vpmpwibappw` was marked `failed` after about 17 minutes. The host shows that Coolify itself restarted at 01:09:33 UTC on `coollabsio/coolify:4.7.9` while the app containers were coming up (they were created at 01:08:02). That restart most likely broke the deployment record. The CI "recent container logs" step also failed on a jq parse error, so the CI log doesn't show this.
+- **Containers.** Backend, worker and storefront all run image `02298d2` (Medusa 2.23.1), healthy for about 14 hours. Postgres 16 and Redis 7 are healthy. The migrator exited `0` at 01:08:57 UTC, ending with "Migration scripts completed" (including 2.23's `backfill-refund-status`, which marked 0 refunds).
+- **Logs.** No error, BullMQ, ioredis, unhandled or fatal lines in backend or worker logs over the last 15 hours.
+- **Smoke test (`SMOKE_MODE=readonly`).** /health OK, US and Canada regions exist, 10 published products, and storefront `/us` returns 200. All PASS.
+- **Checkout and refund (owner's call: on staging instead of production).** On 2026-11-27 at 15:25 UTC, with Stripe in **test mode** (`sk_test_`), one order was placed through the store API on `staging-api.guiruimatcha.com`: one 06 Ember 30g tin ($20) plus Standard Ground Shipping, total $25 USD, `order_01M8ESRCZH06191BTJ1419X3RN` (display #6). The PaymentIntent `pi_3UgR1IIU14oOngge2EL3e4lj` was confirmed with `pm_card_visa` and succeeded. The payment was captured, then refunded in full ($25) through the admin API. The order now shows `payment_status: refunded`, and Stripe shows the charge `refunded: true` (2500 cents). The worker processed `order.placed` (3 subscribers) and `payment.refunded` (2 subscribers), and the US sales tax subscriber logged "reversed tax for 1 refund(s)". A temporary QA admin (`qa-phase1a@guiruimatcha.test`, random password never printed) was used for the refund, then soft-deleted with its login removed. Script: run inside the staging backend container; the secrets never left it.
+- **Phase 1a is complete.**
