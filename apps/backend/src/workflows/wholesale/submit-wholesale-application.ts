@@ -1,4 +1,9 @@
-import { createCustomerAccountWorkflow, emitEventStep } from "@medusajs/medusa/core-flows"
+import {
+  acquireLockStep,
+  createCustomerAccountWorkflow,
+  emitEventStep,
+  releaseLockStep,
+} from "@medusajs/medusa/core-flows"
 import {
   createWorkflow,
   transform,
@@ -59,6 +64,16 @@ export type WholesaleApplicationResult = {
 export const submitWholesaleApplicationWorkflow = createWorkflow(
   "submit-wholesale-application",
   function (input: WholesaleApplicationInput) {
+    // Serialize submits per auth identity (stable across stale tokens), so a
+    // double click finds the first application instead of racing it. The
+    // default locking provider is in-process; with several backend instances a
+    // shared provider (Redis) is needed.
+    const lockKey = transform(
+      { input },
+      ({ input }) => `wholesale-application:${input.auth_identity_id}`,
+    )
+    acquireLockStep({ key: lockKey, timeout: 30, ttl: 60 })
+
     const applicant = resolveApplicantStep(
       transform({ input }, ({ input }) => ({
         auth_identity_id: input.auth_identity_id,
@@ -157,6 +172,8 @@ export const submitWholesaleApplicationWorkflow = createWorkflow(
         }),
       )
     })
+
+    releaseLockStep({ key: lockKey })
 
     const result = transform(
       { applicant, created },
