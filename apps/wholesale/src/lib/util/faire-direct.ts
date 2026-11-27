@@ -1,10 +1,15 @@
 export function faireDirectUrl(value: string | undefined): string | null {
-  if (!value) {
+  const trimmed = value?.trim()
+  if (!trimmed) {
     return null
   }
 
   try {
-    return new URL(value).protocol === "https:" ? value : null
+    const url = new URL(trimmed)
+    if (url.protocol !== "https:" || url.username || url.password) {
+      return null
+    }
+    return url.href
   } catch {
     return null
   }

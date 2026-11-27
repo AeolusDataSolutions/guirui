@@ -3,7 +3,7 @@
 import { isStripeLike } from "@/lib/constants"
 import { createCartApproval, placeOrder } from "@/lib/data/cart"
 import { features } from "@/lib/features"
-import { getPaymentErrorMessage } from "@/lib/util/payment-error"
+import { resolveConfirmPaymentOutcome } from "@/lib/util/payment-error"
 import ErrorMessage from "@/modules/checkout/components/error-message"
 import Button from "@/modules/common/components/button"
 import { B2BCart } from "@/types"
@@ -196,30 +196,21 @@ const StripePaymentButton = ({
         redirect: "if_required",
       })
 
-      if (error) {
-        const pi = error.payment_intent
-
-        if (
-          pi &&
-          (pi.status === "requires_capture" || pi.status === "succeeded")
-        ) {
-          await onPaymentCompleted()
-          return
+      const outcome = resolveConfirmPaymentOutcome(
+        { error, paymentIntent },
+        {
+          failed: t("failed"),
+          processing: t("processing"),
+          incomplete: t("incomplete"),
         }
+      )
 
-        setErrorMessage(getPaymentErrorMessage(error, t("failed")))
-        setSubmitting(false)
-        return
-      }
-
-      if (
-        paymentIntent?.status === "requires_capture" ||
-        paymentIntent?.status === "succeeded"
-      ) {
+      if (outcome.shouldComplete) {
         await onPaymentCompleted()
         return
       }
 
+      setErrorMessage(outcome.errorMessage)
       setSubmitting(false)
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : t("failed"))

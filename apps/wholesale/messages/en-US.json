@@ -58,7 +58,9 @@
     "initializeFailed": "Could not initialize card payment.",
     "loadFailed": "Could not load the payment methods.",
     "failed": "We couldn't process your payment. Please try again.",
-    "authorizationFailed": "Your card authorization was unsuccessful. Please try again."
+    "authorizationFailed": "Your card authorization was unsuccessful. Please try again.",
+    "processing": "Your payment is still processing. Please wait a moment and check your order, or try again.",
+    "incomplete": "Your payment wasn't completed. Please try again or use another card."
   },
   "AccountNav": {
     "account": "Account",

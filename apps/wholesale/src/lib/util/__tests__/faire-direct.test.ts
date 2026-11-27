@@ -8,12 +8,23 @@ it("returns an https url as-is", () => {
   assert.equal(faireDirectUrl(url), url)
 })
 
-it("rejects non-https and malformed values", () => {
+it("trims whitespace and returns the normalized href", () => {
+  assert.equal(
+    faireDirectUrl("  https://faire.com/direct/guirui  "),
+    "https://faire.com/direct/guirui"
+  )
+})
+
+it("rejects non-https, embedded credentials, and malformed values", () => {
   for (const bad of [
     undefined,
     "",
+    "   ",
     "javascript:alert(1)",
     "http://faire.com",
+    "https://user:pass@faire.com/x",
+    "https://user@faire.com/x",
+    "https://:pass@faire.com/x",
     "/direct/guirui",
     "not a url",
   ]) {
