@@ -112,7 +112,7 @@
     "submit": "Submit application",
     "submitting": "Submitting…",
     "receivedTitle": "Application received",
-    "reviewTimeline": "We aim to review applications within two business days and will email you when we’ve made a decision.",
+    "reviewTimeline": "We’ll review your application and email you when we’ve made a decision.",
     "countries": {
       "us": "United States",
       "ca": "Canada"
@@ -159,7 +159,7 @@
   "ApplicationStatus": {
     "pending": {
       "title": "Application under review",
-      "description": "We aim to review applications within two business days and will email you when we’ve made a decision."
+      "description": "We’ll review your application and email you when we’ve made a decision."
     },
     "approved": {
       "title": "Wholesale account approved",
