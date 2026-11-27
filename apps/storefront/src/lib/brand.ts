@@ -55,6 +55,10 @@ export const GRAMS_PER_SERVING = 2
 
 export const photos = {
   teaGarden: "/images/guirui/tea-garden.webp",
+  harvestLeaves: "/images/guirui/harvest-leaves-in-hand.webp",
+  harvestPickers: "/images/guirui/harvest-tea-pickers.webp",
+  shadedRows: "/images/guirui/tea-garden-shaded-rows.webp",
+  leavesUnderNetting: "/images/guirui/tea-leaves-under-netting.webp",
   sifting: "/images/guirui/sifting.webp",
   whisking: "/images/guirui/whisking.webp",
   icedLatte: "/images/guirui/iced-latte.webp",

@@ -59,17 +59,34 @@ export default function OriginPage() {
       </section>
 
       <ContentRow label="The farm" title={`A ${brand.farmDescriptor}`}>
-        <p>
-          We are one independent grower working one plot inside the protected
-          zone. There is no co-op blending and no buying in from other farms,
-          and we cannot clear more land, so the size of every harvest is set by
-          the mountain.
-        </p>
-        <p>
-          The tea bushes are shaded before the spring pick, the leaves are
-          picked by hand, steamed, dried and finely milled into powder.
-          {" "}{brand.farming}
-        </p>
+        <div className="grid items-start gap-5 xsmall:grid-cols-[3fr_2fr]">
+          <div className="flex flex-col gap-4">
+            <p>
+              We are one independent grower working one plot inside the protected
+              zone. There is no co-op blending and no buying in from other farms,
+              and we cannot clear more land, so the size of every harvest is set by
+              the mountain.
+            </p>
+            <p>
+              The tea bushes are shaded before the spring pick, the leaves are
+              picked by hand, steamed, dried and finely milled into powder.
+              {" "}{brand.farming}
+            </p>
+          </div>
+          <figure className="w-full max-w-xs">
+            <Image
+              src={photos.harvestPickers}
+              alt="Tea pickers gathering leaves among the rows in the Guirui garden"
+              width={958}
+              height={1440}
+              sizes="(min-width: 512px) 25vw, 80vw"
+              className="h-auto w-full border-rule border-ink"
+            />
+            <figcaption className="mt-2 text-sm text-ink-muted">
+              Picking tea in the Guirui garden.
+            </figcaption>
+          </figure>
+        </div>
       </ContentRow>
 
       <ContentRow label="The tradition" title="Back where it began">

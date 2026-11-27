@@ -1,4 +1,6 @@
-import { brand } from "@lib/brand"
+import Image from "next/image"
+
+import { brand, photos } from "@lib/brand"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { DisplayHeading, Eyebrow } from "@modules/common/components/label"
 
@@ -19,8 +21,16 @@ export default function ProofAndCafes() {
         <LocalizedClientLink href="/quality" className="btn-outline self-start">
           See how it&apos;s made
         </LocalizedClientLink>
+        <Image
+          src={photos.harvestLeaves}
+          alt="Hands holding freshly picked tea leaves in the Guirui garden"
+          width={1260}
+          height={840}
+          sizes="(min-width: 1024px) 32vw, 85vw"
+          className="h-auto w-full max-w-lg border-rule border-ink"
+        />
       </div>
-      <div className="bg-matcha-pale p-8 small:p-12 flex flex-col gap-5">
+      <div className="bg-matcha-pale p-8 small:p-12 flex flex-col gap-5 small:justify-center">
         <Eyebrow>For cafés & tea bars</Eyebrow>
         <DisplayHeading className="text-4xl small:text-5xl">
           Pour a matcha nobody else has
