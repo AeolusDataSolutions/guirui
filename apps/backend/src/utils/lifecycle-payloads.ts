@@ -12,6 +12,7 @@ import {
   signHelpLink,
   signReviewLink,
   storefrontUrl,
+  wholesaleUrl,
 } from "./order-links"
 
 /**
@@ -160,6 +161,15 @@ function pageUrl(path: string, countryCode: string, label: string): string | und
     return storefrontUrl(path, countryCode)
   } catch {
     warnOnce(`storefront-url:${label}`, `${label} omitted: STOREFRONT_URL is not set`)
+    return undefined
+  }
+}
+
+export function wholesalePageUrl(path: string, countryCode: string, label: string): string | undefined {
+  try {
+    return wholesaleUrl(path, countryCode)
+  } catch {
+    warnOnce(`wholesale-url:${label}`, `${label} omitted: WHOLESALE_URL is not set`)
     return undefined
   }
 }
@@ -640,13 +650,14 @@ export function buildPasswordReset(input: {
   email: string
   token: string
   countryCode?: string | null
+  audience?: "retail" | "wholesale"
 }): KlaviyoEventPayload {
   const countryCode = normalizeCountry(input.countryCode)
-  const resetUrl = pageUrl(
-    `/reset-password?token=${encodeURIComponent(input.token)}`,
-    countryCode,
-    "ResetURL"
-  )
+  const resetPath = `/reset-password?token=${encodeURIComponent(input.token)}`
+  const resetUrl =
+    input.audience === "wholesale"
+      ? wholesalePageUrl(resetPath, countryCode, "ResetURL")
+      : pageUrl(resetPath, countryCode, "ResetURL")
   const tokenHash = createHash("sha256").update(input.token).digest("hex").slice(0, 16)
 
   return {
@@ -710,6 +721,8 @@ export const orderQueryFields = [
   "tax_total",
   "discount_total",
   "canceled_at",
+  "sales_channel.id",
+  "sales_channel.metadata",
   "items.*",
   "shipping_address.*",
   "billing_address.*",

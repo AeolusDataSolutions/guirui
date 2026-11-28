@@ -1,6 +1,6 @@
 # Guirui security configuration (Traefik + Cloudflare)
 
-This directory contains the per-host security layer for the six guirui
+This directory contains the per-host security layer for the eight guirui
 hostnames. It is additive: it creates one Traefik dynamic file and does not
 edit `coolify-deploy.yaml`, `default_redirect_503.yaml`, any Docker Compose
 file, or any other service.
@@ -10,8 +10,10 @@ Affected hosts:
 - `guiruimatcha.com`
 - `www.guiruimatcha.com`
 - `store.guiruimatcha.com`
+- `wholesale.guiruimatcha.com`
 - `backend.guiruimatcha.com`
 - `staging.guiruimatcha.com`
+- `staging-wholesale.guiruimatcha.com`
 - `staging-api.guiruimatcha.com`
 
 All other Coolify services are untouched.
@@ -35,18 +37,20 @@ routers only match the hostnames above.
 | Router | Rule | Service | Middlewares | Priority |
 | --- | --- | --- | --- | --- |
 | `guirui-storefront-https` | apex / www / store | `dtc-storefront@docker` | IP allowlist, common headers | 1000 |
+| `guirui-wholesale-https` | wholesale | `dtc-wholesale@docker` | IP allowlist, common headers | 1000 |
 | `guirui-backend-api-https` | backend | `dtc-backend@docker` | IP allowlist, common headers | 900 |
 | `guirui-backend-webhooks` | backend + `/hooks` | `dtc-backend@docker` | common headers only | 1400 |
 | `guirui-backend-admin` | backend + `/app` or `/admin` | `dtc-backend@docker` | IP allowlist, common headers, basic auth, admin CSP | 1100 |
 | `guirui-backend-admin-auth` | backend + `/auth/user` or `/admin/auth` | `dtc-backend@docker` | IP allowlist, common headers, basic auth, admin rate limit | 1300 |
 | `guirui-backend-customer-auth` | backend + `/auth/customer` | `dtc-backend@docker` | IP allowlist, common headers, auth rate limit | 1300 |
 | `guirui-staging-storefront` | staging | `dtc-staging-storefront@docker` | IP allowlist, common headers, basic auth | 1000 |
+| `guirui-staging-wholesale` | staging-wholesale | `dtc-staging-wholesale@docker` | IP allowlist, common headers, basic auth | 1000 |
 | `guirui-staging-api` | staging-api | `dtc-staging-backend@docker` | IP allowlist, common headers | 900 |
 | `guirui-staging-api-webhooks` | staging-api + `/hooks` | `dtc-staging-backend@docker` | common headers only | 1400 |
 | `guirui-staging-api-admin` | staging-api + `/app` or `/admin` | `dtc-staging-backend@docker` | IP allowlist, common headers, basic auth, admin CSP | 1100 |
 | `guirui-staging-api-admin-auth` | staging-api + `/auth/user` or `/admin/auth` | `dtc-staging-backend@docker` | IP allowlist, common headers, basic auth, admin rate limit | 1300 |
 | `guirui-staging-api-customer-auth` | staging-api + `/auth/customer` | `dtc-staging-backend@docker` | IP allowlist, common headers, auth rate limit | 1300 |
-| `guirui-http-redirect` | all six hosts on `http` | `guirui-noop` | HTTPS redirect | 1000 |
+| `guirui-http-redirect` | all eight hosts on `http` | `guirui-noop` | HTTPS redirect | 1000 |
 
 The IP allowlist contains all current Cloudflare IPv4/IPv6 ranges from
 `https://www.cloudflare.com/ips-v4` and `https://www.cloudflare.com/ips-v6`,

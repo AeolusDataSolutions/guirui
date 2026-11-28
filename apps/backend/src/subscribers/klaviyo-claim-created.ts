@@ -1,6 +1,7 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { dispatchKlaviyoEvent } from "../utils/klaviyo"
+import { isWholesaleOrder } from "../utils/wholesale"
 import {
   buildClaimCreated,
   orderQueryFields,
@@ -30,6 +31,10 @@ export default async function klaviyoClaimCreatedHandler({
       fields: ["id", "type", "claim_items.*", "claim_items.item.*"],
       filters: { id: data.claim_id },
     })
+
+    if (isWholesaleOrder(order)) {
+      return
+    }
 
     if (!order || !order.email || !claim) {
       logger.warn(`[Klaviyo] Claim ${data.claim_id} or its order not found; skipping event`)

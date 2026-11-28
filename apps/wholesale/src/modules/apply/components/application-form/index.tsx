@@ -1,0 +1,282 @@
+"use client"
+
+import { submitApplication } from "@/lib/data/wholesale"
+import {
+  applicationCountries,
+  businessTypes,
+  certificateTypes,
+  getCertificateError,
+  requiredApplicationFields,
+} from "@/lib/util/application-input"
+import LocalizedClientLink from "@/modules/common/components/localized-client-link"
+import { useTranslations } from "next-intl"
+import {
+  type ComponentProps,
+  type ReactNode,
+  useActionState,
+  useState,
+} from "react"
+
+type Contact = Record<"first_name" | "last_name" | "email" | "phone", string>
+type FieldName =
+  | keyof typeof requiredApplicationFields
+  | "password"
+  | "country"
+  | "business_type"
+  | "company_phone"
+  | "us_ein"
+  | "ca_gst_hst_number"
+  | "resale_certificate"
+
+type ErrorCode =
+  | "required"
+  | "tooLong"
+  | "email"
+  | "country"
+  | "businessType"
+  | "ein"
+  | "gstHst"
+  | "fileType"
+  | "fileSize"
+  | "fileInvalid"
+  | "password"
+
+const fieldClass =
+  "min-w-0 w-full rounded-soft border border-ink/40 bg-paper-light px-3 py-2 text-ink"
+
+export default function ApplicationForm({
+  countryCode,
+  contact,
+}: {
+  countryCode: string
+  contact: Contact | null
+}) {
+  const t = useTranslations("Application")
+  const [state, action, pending] = useActionState(
+    submitApplication.bind(null, countryCode),
+    null
+  )
+  const [country, setCountry] = useState(countryCode === "ca" ? "ca" : "us")
+  const [businessType, setBusinessType] = useState("")
+  const errors = state && "errors" in state ? state.errors : {}
+  const message = state && "message" in state ? state.message : null
+
+  if (message === "received") {
+    return (
+      <div role="status" className="space-y-4 border-rule border-ink p-6">
+        <h2 className="display text-3xl">{t("receivedTitle")}</h2>
+        <p>{t("reviewTimeline")}</p>
+        <LocalizedClientLink href="/account" className="underline">
+          {t("signIn")}
+        </LocalizedClientLink>
+      </div>
+    )
+  }
+
+  const renderField = (
+    name: FieldName,
+    control: (props: {
+      id: string
+      name: FieldName
+      "aria-invalid": boolean
+      "aria-describedby": string | undefined
+    }) => ReactNode,
+    help?: string
+  ) => {
+    const error = errors[name] as ErrorCode | undefined
+    const id = `application-${name}`
+    const describedBy = [help && `${id}-help`, error && `${id}-error`]
+      .filter(Boolean)
+      .join(" ")
+    return (
+      <div className="min-w-0 space-y-1.5">
+        <label htmlFor={id} className="block text-sm font-medium">
+          {t(`fields.${name}`)}
+        </label>
+        {control({
+          id,
+          name,
+          "aria-invalid": Boolean(error),
+          "aria-describedby": describedBy || undefined,
+        })}
+        {help && (
+          <p id={`${id}-help`} className="text-xs text-ink-muted">
+            {help}
+          </p>
+        )}
+        {error && (
+          <p id={`${id}-error`} className="text-sm text-ember">
+            {t(`errors.${error}`)}
+          </p>
+        )}
+      </div>
+    )
+  }
+
+  const input = (
+    name: FieldName,
+    options: ComponentProps<"input"> = {},
+    help?: string
+  ) => {
+    const maxLength =
+      requiredApplicationFields[name as keyof typeof requiredApplicationFields]
+    return renderField(
+      name,
+      (props) => (
+        <input
+          className={fieldClass}
+          required={Boolean(maxLength)}
+          maxLength={maxLength}
+          {...props}
+          {...options}
+        />
+      ),
+      help
+    )
+  }
+
+  return (
+    <form
+      action={action}
+      onReset={(event) => event.preventDefault()}
+      className="space-y-8"
+    >
+      <fieldset
+        disabled={pending}
+        className="min-w-0 border-t border-mist pt-4"
+      >
+        <legend className="pr-3 font-mono text-xs uppercase tracking-label">
+          {t("contact")}
+        </legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {input("first_name", {
+            autoComplete: "given-name",
+            defaultValue: contact?.first_name,
+          })}
+          {input("last_name", {
+            autoComplete: "family-name",
+            defaultValue: contact?.last_name,
+          })}
+          {input("email", {
+            type: "email",
+            autoComplete: "email",
+            defaultValue: contact?.email,
+            readOnly: Boolean(contact),
+          })}
+          {input("phone", {
+            type: "tel",
+            autoComplete: "tel",
+            defaultValue: contact?.phone,
+          })}
+          {!contact &&
+            input(
+              "password",
+              {
+                type: "password",
+                autoComplete: "new-password",
+                minLength: 8,
+                required: true,
+              },
+              t("passwordHelp")
+            )}
+        </div>
+      </fieldset>
+
+      <fieldset
+        disabled={pending}
+        className="min-w-0 border-t border-mist pt-4"
+      >
+        <legend className="pr-3 font-mono text-xs uppercase tracking-label">
+          {t("business")}
+        </legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {input("name", { autoComplete: "organization" })}
+          {renderField("business_type", (props) => (
+            <select
+              {...props}
+              className={fieldClass}
+              value={businessType}
+              onChange={(event) => setBusinessType(event.target.value)}
+              required
+            >
+              <option value="" disabled>
+                {t("selectBusiness")}
+              </option>
+              {businessTypes.map((type) => (
+                <option key={type} value={type}>
+                  {t(`types.${type}`)}
+                </option>
+              ))}
+            </select>
+          ))}
+          {renderField("country", (props) => (
+            <select
+              {...props}
+              className={fieldClass}
+              autoComplete="country"
+              value={country}
+              onChange={(event) => setCountry(event.target.value)}
+              required
+            >
+              {applicationCountries.map((code) => (
+                <option key={code} value={code}>
+                  {t(`countries.${code}`)}
+                </option>
+              ))}
+            </select>
+          ))}
+          {input("company_phone", {
+            type: "tel",
+            maxLength: 40,
+            autoComplete: "work tel",
+          })}
+          {input("address", { autoComplete: "street-address" })}
+          {input("city", { autoComplete: "address-level2" })}
+          {input("state", { autoComplete: "address-level1" })}
+          {input("zip", { autoComplete: "postal-code" })}
+          {input("website_or_social", {}, t("websiteHelp"))}
+          {input("expected_monthly_volume", {}, t("volumeHelp"))}
+          {country === "us" && input("us_ein", { maxLength: 20 }, t("einHelp"))}
+          {country === "ca" &&
+            input("ca_gst_hst_number", { maxLength: 30 }, t("gstHstHelp"))}
+          {country === "us" &&
+            businessType === "shop" &&
+            input(
+              "resale_certificate",
+              {
+                type: "file",
+                accept: certificateTypes.join(","),
+                onChange: ({ currentTarget }) => {
+                  const file = currentTarget.files?.[0]
+                  const error = file && getCertificateError(file)
+                  currentTarget.setCustomValidity(
+                    error ? t(`errors.${error}`) : ""
+                  )
+                  if (error) currentTarget.reportValidity()
+                },
+              },
+              t("certificateHelp")
+            )}
+        </div>
+      </fieldset>
+      {Object.keys(errors).length > 0 && (
+        <p role="alert" className="text-sm text-ember">
+          {t("checkFields")}
+        </p>
+      )}
+      {message && (
+        <p role="alert" className="text-sm text-ember">
+          {t(message)}{" "}
+          {message === "signInFirst" && (
+            <LocalizedClientLink href="/account" className="underline">
+              {t("signIn")}
+            </LocalizedClientLink>
+          )}
+        </p>
+      )}
+      <button type="submit" disabled={pending} className="btn-ink">
+        {t(pending ? "submitting" : "submit")}
+      </button>
+    </form>
+  )
+}

@@ -189,6 +189,8 @@ The functional reference is Shopify B2B and Faire, trimmed to what a brand with 
 
 ### 6.5 Minimums and quantity rules
 
+> **Owner decision, 2026-11-27: no MOQ on the wholesale portal.** There's no opening or reorder minimum and no case minimum. Buyers can order any quantity of any wholesale variant. Keep the settings described below at zero/off (or skip building them), and don't show a "to go" message in the cart. The rules below are kept only in case minimums come back later.
+
 - **Order minimums** are subtotals before tax and shipping, set per currency:
   - **opening minimum** for a company's first order
   - **reorder minimum** for every later order
@@ -212,7 +214,7 @@ The functional reference is Shopify B2B and Faire, trimmed to what a brand with 
   - **Builder to check.** Confirm against the installed Medusa Stripe provider exactly when the order is created: at cart completion with a pending payment, or by the webhook when the payment succeeds. Then make the admin and the emails reflect that state.
   - **Fulfillment guard, either way.** The server refuses fulfillment of a Wholesale-channel order whose payment isn't captured, so "don't ship unpaid orders" doesn't depend on admin habit. Medusa 2.23.1's `createOrderFulfillmentWorkflow` has no validate hook, so the guard is a middleware on `POST /admin/orders/:id/fulfillments`, the only API path that fulfills orders. Revisit it if a later phase adds another fulfillment path.
   - **Stock while a debit is processing.** If the order is only created once the payment succeeds, stock isn't reserved during the clearing window. At current volumes that's acceptable. The builder should note it, and the guard above still covers shipping.
-- **Shipping.** Shipping options for the Wholesale channel are flat-rate or free above a threshold. Values come from the owner and placeholders are fine. Every wholesale variant has a shipping profile (2.23.1 requires a shipping method).
+- **Shipping.** **Owner decision, 2026-11-27: free shipping on every wholesale order**, with no threshold. The Wholesale channel gets one free shipping option per region. Every wholesale variant has a shipping profile (2.23.1 requires a shipping method).
 - **Faire Direct.** On the cart, checkout and account pages, the site says "Need net 60 terms? Order through our Faire shop", linked to `NEXT_PUBLIC_FAIRE_DIRECT_URL`.
 - **Quotes.** The starter's "Request a quote" stays available for unusual orders, such as larger volumes or custom formats. The owner answers quotes in the admin.
   - **Quotes must be paid upfront too.** The starter's accept flow (`customer-accept-quote.ts`) turns the draft order into a real order with no payment, which breaks pay-upfront. Change it so that accepting a quote opens a payment step: Payment Element against the draft order's payment collection. The draft becomes an order only once that payment authorizes (card) or succeeds (bank debit). The fulfillment guard applies as well.
@@ -365,7 +367,7 @@ Each phase is deployable on its own and goes through staging first.
 ## 9. Still open for the owner (not blocking the plan)
 
 - **Faire pricing rules.** Check whether Faire forbids offering lower wholesale prices or different MSRPs elsewhere, before setting portal prices.
-- **Business numbers.** Wholesale prices, opening and reorder minimums, case sizes, the 1kg Barista Bag specification, and wholesale shipping rates and free-shipping threshold.
+- **Business numbers.** Wholesale prices: **confirmed 2026-11-27 for 1 kg bags only, in USD**, the same as Faire: 01 Mist $115, 02 Dew $149, 03 Grove $195, 04 Ridge $239, 05 Summit $299, 07 Ember $115. **Grade line-up (owner, 2026-11-27):** 01 Mist is bakery grade, 02 Dew, 03 Grove and 04 Ridge are latte grade, 05 Summit is premium ceremonial grade, and 07 Ember is hojicha (corrected by the owner the same day). **06 isn't available:** list it as out of stock, with no price. 30g tins and the Flight stay off the portal for now. CAD prices are proposed as round numbers at the current exchange rate and are waiting on the owner. Also still open: case sizes, and the 1kg Barista Bag specification. Settled 2026-11-27: no minimums, and free shipping on all wholesale orders.
 
 ## 10. Calls made by Claude, for the owner to check
 

@@ -1,5 +1,9 @@
 import { FLIGHT } from "../../scripts/guirui-catalog"
-import { flightCreditCode, flightItems } from "../flight-credit"
+import {
+  buildFlightCreditPromotion,
+  flightCreditCode,
+  flightItems,
+} from "../flight-credit"
 
 describe("flightCreditCode", () => {
   it("pins the code for a known order id to the value the subscriber has always produced", () => {
@@ -52,5 +56,44 @@ describe("flightItems", () => {
     const second = { id: "item_flight_2", variant_sku: FLIGHT.sku }
 
     expect(flightItems([flight, tin, second])).toEqual([flight, second])
+  })
+})
+
+describe("buildFlightCreditPromotion", () => {
+  it("creates a promotion with no channel or customer rules, so the wholesale channel can redeem it", () => {
+    const promotion = buildFlightCreditPromotion(
+      { id: "order_1", email: "a@b.co", currency_code: "usd" },
+      38,
+      "FLIGHT-ABCD"
+    )
+    expect(promotion).toMatchObject({
+      code: "FLIGHT-ABCD",
+      type: "standard",
+      status: "active",
+      limit: 1,
+    })
+    expect(promotion).not.toHaveProperty("rules")
+    expect(promotion.application_method).not.toHaveProperty("target_rules")
+    expect(promotion.application_method).not.toHaveProperty("buy_rules")
+  })
+
+  it("keeps the amount, currency and order metadata the subscriber always wrote", () => {
+    const promotion = buildFlightCreditPromotion(
+      { id: "order_1", email: "a@b.co", currency_code: "cad" },
+      38,
+      "FLIGHT-ABCD"
+    )
+    expect(promotion.application_method).toEqual({
+      type: "fixed",
+      target_type: "order",
+      allocation: "across",
+      value: 38,
+      currency_code: "cad",
+    })
+    expect(promotion.metadata).toEqual({
+      source: "flight-credit",
+      order_id: "order_1",
+      email: "a@b.co",
+    })
   })
 })

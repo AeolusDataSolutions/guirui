@@ -59,9 +59,9 @@ services:
       REDIS_URL: redis://dtc-redis:6379
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
       COOKIE_SECRET: ${COOKIE_SECRET:?COOKIE_SECRET must be set}
-      STORE_CORS: ${STORE_CORS:-https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com}
+      STORE_CORS: ${STORE_CORS:-https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com,https://wholesale.guiruimatcha.com}
       ADMIN_CORS: ${ADMIN_CORS:-https://backend.guiruimatcha.com}
-      AUTH_CORS: ${AUTH_CORS:-https://backend.guiruimatcha.com,https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com}
+      AUTH_CORS: ${AUTH_CORS:-https://backend.guiruimatcha.com,https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com,https://wholesale.guiruimatcha.com}
       # Needed by the migration scripts: regions get the Stripe provider, product
       # images point at the storefront, and a new database gets the publishable
       # key the storefront was built with.
@@ -69,6 +69,7 @@ services:
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       STOREFRONT_URL: ${NEXT_PUBLIC_BASE_URL:-https://guiruimatcha.com}
       MEDUSA_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY:-pk_c862e348dcd623c2b73fc08dd7e9f75df7f1f0f07b744c1c63862b6a05fcaaa2}
+      WHOLESALE_PUBLISHABLE_KEY: ${WHOLESALE_PUBLISHABLE_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -93,9 +94,9 @@ services:
       REDIS_URL: redis://dtc-redis:6379
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
       COOKIE_SECRET: ${COOKIE_SECRET:?COOKIE_SECRET must be set}
-      STORE_CORS: ${STORE_CORS:-https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com}
+      STORE_CORS: ${STORE_CORS:-https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com,https://wholesale.guiruimatcha.com}
       ADMIN_CORS: ${ADMIN_CORS:-https://backend.guiruimatcha.com}
-      AUTH_CORS: ${AUTH_CORS:-https://backend.guiruimatcha.com,https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com}
+      AUTH_CORS: ${AUTH_CORS:-https://backend.guiruimatcha.com,https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com,https://wholesale.guiruimatcha.com}
       DISABLE_MEDUSA_ADMIN: ${DISABLE_MEDUSA_ADMIN:-false}
       # S3 / Cloudflare R2 object storage
       S3_FILE_URL: ${S3_FILE_URL:-https://media.guiruimatcha.com}
@@ -114,6 +115,9 @@ services:
       KLAVIYO_NEWSLETTER_LIST_ID: ${KLAVIYO_NEWSLETTER_LIST_ID:-}
       KLAVIYO_CAFE_LIST_ID: ${KLAVIYO_CAFE_LIST_ID:-}
       STOREFRONT_URL: ${NEXT_PUBLIC_BASE_URL:-https://guiruimatcha.com}
+      WHOLESALE_URL: ${WHOLESALE_URL:-https://wholesale.guiruimatcha.com}
+      WHOLESALE_NOTIFY_EMAIL: ${WHOLESALE_NOTIFY_EMAIL:-cafes@guiruimatcha.com}
+      FAIRE_DIRECT_URL: ${FAIRE_DIRECT_URL:-}
       ORDER_LINK_SECRET: ${ORDER_LINK_SECRET:-}
       SHIPPING_CARRIER: ${SHIPPING_CARRIER:-}
     depends_on:
@@ -161,9 +165,9 @@ services:
       REDIS_URL: redis://dtc-redis:6379
       JWT_SECRET: ${JWT_SECRET}
       COOKIE_SECRET: ${COOKIE_SECRET}
-      STORE_CORS: ${STORE_CORS:-https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com}
+      STORE_CORS: ${STORE_CORS:-https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com,https://wholesale.guiruimatcha.com}
       ADMIN_CORS: ${ADMIN_CORS:-https://backend.guiruimatcha.com}
-      AUTH_CORS: ${AUTH_CORS:-https://backend.guiruimatcha.com,https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com}
+      AUTH_CORS: ${AUTH_CORS:-https://backend.guiruimatcha.com,https://guiruimatcha.com,https://www.guiruimatcha.com,https://store.guiruimatcha.com,https://wholesale.guiruimatcha.com}
       S3_FILE_URL: ${S3_FILE_URL:-https://media.guiruimatcha.com}
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
@@ -178,6 +182,9 @@ services:
       KLAVIYO_NEWSLETTER_LIST_ID: ${KLAVIYO_NEWSLETTER_LIST_ID:-}
       KLAVIYO_CAFE_LIST_ID: ${KLAVIYO_CAFE_LIST_ID:-}
       STOREFRONT_URL: ${NEXT_PUBLIC_BASE_URL:-https://guiruimatcha.com}
+      WHOLESALE_URL: ${WHOLESALE_URL:-https://wholesale.guiruimatcha.com}
+      WHOLESALE_NOTIFY_EMAIL: ${WHOLESALE_NOTIFY_EMAIL:-cafes@guiruimatcha.com}
+      FAIRE_DIRECT_URL: ${FAIRE_DIRECT_URL:-}
       ORDER_LINK_SECRET: ${ORDER_LINK_SECRET:-}
       SHIPPING_CARRIER: ${SHIPPING_CARRIER:-}
     depends_on:
@@ -209,6 +216,7 @@ services:
         NEXT_PUBLIC_ORGANIC_CERTIFIED: ${NEXT_PUBLIC_ORGANIC_CERTIFIED:-false}
         NEXT_PUBLIC_ORGANIC_CERTIFIER: ${NEXT_PUBLIC_ORGANIC_CERTIFIER:-}
         NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID: ${NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID:-}
+        NEXT_PUBLIC_WHOLESALE_URL: ${WHOLESALE_URL:-https://wholesale.guiruimatcha.com}
         NEXT_PUBLIC_DEPLOY_ENV: production
     container_name: dtc-prod-storefront
     restart: unless-stopped
@@ -225,6 +233,7 @@ services:
       NEXT_PUBLIC_ORGANIC_CERTIFIED: ${NEXT_PUBLIC_ORGANIC_CERTIFIED:-false}
       NEXT_PUBLIC_ORGANIC_CERTIFIER: ${NEXT_PUBLIC_ORGANIC_CERTIFIER:-}
       NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID: ${NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID:-}
+      NEXT_PUBLIC_WHOLESALE_URL: ${WHOLESALE_URL:-https://wholesale.guiruimatcha.com}
       NEXT_PUBLIC_DEPLOY_ENV: production
     depends_on:
       backend:
@@ -249,6 +258,60 @@ services:
       - "traefik.http.routers.dtc-storefront.tls=true"
       - "traefik.http.routers.dtc-storefront.tls.certresolver=letsencrypt"
       - "traefik.http.services.dtc-storefront.loadbalancer.server.port=8000"
+    networks:
+      - dtc-prod-net
+      - coolify
+
+  wholesale:
+    build:
+      context: .
+      dockerfile: apps/wholesale/Dockerfile
+      args:
+        NEXT_PUBLIC_MEDUSA_BACKEND_URL: ${NEXT_PUBLIC_MEDUSA_BACKEND_URL:-https://backend.guiruimatcha.com}
+        NEXT_PUBLIC_BASE_URL: ${WHOLESALE_URL:-https://wholesale.guiruimatcha.com}
+        NEXT_PUBLIC_DEFAULT_REGION: ${NEXT_PUBLIC_DEFAULT_REGION:-us}
+        NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${WHOLESALE_PUBLISHABLE_KEY:?WHOLESALE_PUBLISHABLE_KEY must be set (any new pk_ value)}
+        NEXT_PUBLIC_STRIPE_KEY: ${NEXT_PUBLIC_STRIPE_KEY:-}
+        NEXT_PUBLIC_FAIRE_DIRECT_URL: ${NEXT_PUBLIC_FAIRE_DIRECT_URL:-}
+        NEXT_PUBLIC_RETAIL_URL: ${NEXT_PUBLIC_RETAIL_URL:-https://guiruimatcha.com}
+        NEXT_PUBLIC_DEPLOY_ENV: production
+    container_name: dtc-prod-wholesale
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 8001
+      MEDUSA_INTERNAL_BACKEND_URL: http://backend:9000
+      NEXT_PUBLIC_MEDUSA_BACKEND_URL: ${NEXT_PUBLIC_MEDUSA_BACKEND_URL:-https://backend.guiruimatcha.com}
+      NEXT_PUBLIC_BASE_URL: ${WHOLESALE_URL:-https://wholesale.guiruimatcha.com}
+      NEXT_PUBLIC_DEFAULT_REGION: ${NEXT_PUBLIC_DEFAULT_REGION:-us}
+      NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${WHOLESALE_PUBLISHABLE_KEY:?WHOLESALE_PUBLISHABLE_KEY must be set (any new pk_ value)}
+      NEXT_PUBLIC_STRIPE_KEY: ${NEXT_PUBLIC_STRIPE_KEY:-}
+      NEXT_PUBLIC_FAIRE_DIRECT_URL: ${NEXT_PUBLIC_FAIRE_DIRECT_URL:-}
+      NEXT_PUBLIC_RETAIL_URL: ${NEXT_PUBLIC_RETAIL_URL:-https://guiruimatcha.com}
+      NEXT_PUBLIC_DEPLOY_ENV: production
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fL", "http://localhost:8001/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    labels:
+      - "coolify.managed=true"
+      - "traefik.enable=true"
+      - "traefik.docker.network=coolify"
+      - "traefik.http.routers.dtc-wholesale.rule=Host(`wholesale.guiruimatcha.com`)"
+      - "traefik.http.routers.dtc-wholesale.entrypoints=https"
+      - "traefik.http.routers.dtc-wholesale.tls=true"
+      - "traefik.http.routers.dtc-wholesale.tls.certresolver=letsencrypt"
+      - "traefik.http.services.dtc-wholesale.loadbalancer.server.port=8001"
     networks:
       - dtc-prod-net
       - coolify

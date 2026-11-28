@@ -1,6 +1,7 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { dispatchKlaviyoEvent } from "../utils/klaviyo"
+import { isWholesaleOrder } from "../utils/wholesale"
 import { buildOrderHelpRequestedEvent, type OrderHelpReason } from "../utils/order-help-event"
 import { orderQueryFields, type OrderInput } from "../utils/lifecycle-payloads"
 
@@ -41,6 +42,9 @@ export default async function klaviyoOrderHelpHandler({
       fields: orderQueryFields,
       filters: { id: record.order_id },
     })
+    if (isWholesaleOrder(order)) {
+      return
+    }
     if (!order || !order.email) {
       logger.warn(`[Klaviyo] Order ${record.order_id} not found for order help ${requestId}`)
       return

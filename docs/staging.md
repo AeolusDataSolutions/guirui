@@ -11,15 +11,19 @@ An agent with Cloudflare, Coolify and GitHub CLI access can follow the step-by-s
 
 ### 1. DNS (Cloudflare)
 
-Add two proxied records in the `guiruimatcha.com` zone, like the production ones:
+Proxied A records in the `guiruimatcha.com` zone, like the production ones:
 
-| Type | Name | Target | Proxy |
-| --- | --- | --- | --- |
-| A | `staging` | `51.81.203.43` | Proxied |
-| A | `staging-api` | `51.81.203.43` | Proxied |
+| Type | Name | Target | Proxy | Status |
+| --- | --- | --- | --- | --- |
+| A | `staging` | `51.81.203.43` | Proxied | Done |
+| A | `staging-api` | `51.81.203.43` | Proxied | Done |
+| A | `wholesale` | `51.81.203.43` | Proxied | Done |
+| A | `staging-wholesale` | `51.81.203.43` | Proxied | Done |
 
-Use single-level names like these (`staging-api`, not `api.staging`):
-Cloudflare's free certificate only covers one level below the domain.
+Use single-level names like these (`staging-api`, `staging-wholesale`, not
+`api.staging`): Cloudflare's free certificate only covers one level below the
+domain. `wholesale` and `staging-wholesale` were created ahead of the wholesale
+portal rollout.
 
 ### 2. Coolify resource
 
@@ -32,7 +36,12 @@ Cloudflare's free certificate only covers one level below the domain.
      (`openssl rand -hex 32`); never reuse production values;
    - `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`: any new value starting with `pk_`,
      for example `echo "pk_$(openssl rand -hex 32)"`;
-   - Stripe **test** keys.
+   - `WHOLESALE_PUBLISHABLE_KEY`: a second, distinct value starting with `pk_`
+     for the Wholesale sales channel (registered by the migrator);
+   - Stripe **test** keys;
+   - optional `WHOLESALE_NOTIFY_EMAIL` (defaults to `cafes@guiruimatcha.com`),
+     `FAIRE_DIRECT_URL` and `NEXT_PUBLIC_FAIRE_DIRECT_URL` (build-time for the
+     wholesale app).
    The staging compose file gives every service, container, network, volume
    and router its own staging name, so nothing collides with production on
    the shared server. Klaviyo and S3 are switched off in that file, so staging
@@ -54,10 +63,11 @@ In the repository's **Settings → Secrets and variables → Actions**:
 | --- | --- | --- |
 | Secret | `STAGING_COOLIFY_APP_UUID` | UUID from step 2.3 |
 | Variable | `STAGING_PUBLISHABLE_KEY` | the same `pk_...` as `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` |
+| Variable | `STAGING_WHOLESALE_PUBLISHABLE_KEY` | the same `pk_...` as `WHOLESALE_PUBLISHABLE_KEY` |
 
 `COOLIFY_URL` and `COOLIFY_TOKEN` are shared with production. If staging uses
-other domains, also set the variables `STAGING_BACKEND_URL` and
-`STAGING_STOREFRONT_URL`.
+other domains, also set the variables `STAGING_BACKEND_URL`,
+`STAGING_STOREFRONT_URL` and `STAGING_WHOLESALE_URL`.
 
 Then push (or merge a PR) to `staging`. The **Deploy to Staging** job deploys
 and smoke-tests it.
@@ -144,3 +154,120 @@ By default the script is a dry run that prints what it would do. Run
 `docker-disk-guard.sh` to preview and `docker-disk-guard.sh --apply --force` to
 clean up now, whatever the usage. The timer runs it with `--apply`. Read its log
 with `journalctl -u docker-disk-guard.service`.
+
+## Wholesale portal rollout
+
+Manual rollout checklist for phase 1b (staging first, then production). Phase 1a
+must already be live in the target environment, and nothing is pushed, merged,
+or deployed without the owner's go-ahead.
+
+### Pre-flight
+
+- [ ] Run local checks and confirm all pass: `pnpm lint && pnpm typecheck`,
+  `cd apps/backend && pnpm run test:unit && pnpm run test:integration:http`,
+  `pnpm --filter @dtc/wholesale test`, `pnpm --filter @dtc/storefront test`,
+  and `node --test scripts/tests/smoke-test.test.mjs`.
+- [ ] Open the PR to `main` and wait for CI (`validate` and `e2e`, including
+  the "Migrate again (must be a no-op)" step) to pass.
+
+### Owner prerequisites
+
+- [x] Cloudflare DNS: proxied, single-level A records `wholesale` and
+  `staging-wholesale` -> `51.81.203.43` (done 2026-11-27).
+- [ ] Generate two new publishable key values (`echo "pk_$(openssl rand -hex 32)"`),
+  one for staging and one for production.
+- [ ] Coolify, staging resource: set `WHOLESALE_PUBLISHABLE_KEY`,
+  `FAIRE_DIRECT_URL` and `NEXT_PUBLIC_FAIRE_DIRECT_URL`,
+  `WHOLESALE_NOTIFY_EMAIL` (leave unset to use `cafes@guiruimatcha.com`), and
+  Stripe test keys (including `NEXT_PUBLIC_STRIPE_KEY`). If `STORE_CORS` or
+  `AUTH_CORS` is set explicitly, add `https://staging-wholesale.guiruimatcha.com`.
+- [ ] Coolify, production resource: set the production `WHOLESALE_PUBLISHABLE_KEY`,
+  `FAIRE_DIRECT_URL` and `NEXT_PUBLIC_FAIRE_DIRECT_URL`,
+  `WHOLESALE_NOTIFY_EMAIL` (leave unset to use `cafes@guiruimatcha.com`), and
+  live Stripe keys (including `NEXT_PUBLIC_STRIPE_KEY`). If `STORE_CORS` or
+  `AUTH_CORS` is set explicitly, add `https://wholesale.guiruimatcha.com`. Keep
+  ACH and PAD disabled in the Stripe Dashboard until phase 2.
+- [ ] GitHub: set variables `STAGING_WHOLESALE_PUBLISHABLE_KEY` and (optionally)
+  `STAGING_WHOLESALE_URL`, and secret `WHOLESALE_PUBLISHABLE_KEY`.
+- [ ] Traefik: re-run `infra/traefik/apply-guirui-security.sh` on the Coolify
+  host so the new routers and redirect rule are installed.
+
+### Staging deploy
+
+- [ ] Cherry-pick the phase 1b commits onto `origin/staging` (do not force-push),
+  push, and let **Deploy to Staging** run.
+- [ ] Confirm the staging migrator logs `release-2026-12-01-wholesale-setup` and
+  the staging smoke test passes, including the wholesale checks.
+
+### Staging checks
+
+- [ ] Run `GUIRUI_ADMIN_USER=... GUIRUI_ADMIN_PASSWORD=... infra/verify-security.sh`
+  with the staging bases exported (`STORE_BASE`, `WHOLESALE_BASE`,
+  `BACKEND_BASE`) and confirm all checks pass for the wholesale hosts.
+- [ ] Create a hand-made test product in the Wholesale channel in the staging
+  admin (MSRP 100, a price on the "Wholesale prices" list, shipping profile
+  set), and make sure the wholesale region has a shipping option.
+- [ ] Apply on `https://staging-wholesale.guiruimatcha.com` as a new applicant,
+  confirm the "application received" state, and check the backend log for the
+  would-send Klaviyo events (Klaviyo is off on staging).
+- [ ] Confirm the approval and checkout flow: the pending account sees
+  "Application under review" and cannot add to cart. Approve in the staging
+  admin, confirm the buyer sees the wholesale price beside MSRP and can check
+  out with `4242 4242 4242 4242`, confirm the order shows paid and fulfilling
+  is allowed, then sign out and back in to confirm no stale prices remain.
+- [ ] Apply using an existing retail account email and confirm no second
+  customer is created and the retail site still shows retail prices for that
+  customer.
+- [ ] Suspend the company, confirm prices revert to MSRP and cart completion is
+  blocked, then reinstate it.
+- [ ] Retail regression: verify a card checkout on staging retail still works
+  and emits its normal events, and searching staging retail for the test
+  wholesale product returns nothing.
+- [ ] Confirm the `/cafes` Apply button and the three mega-menu links open
+  `staging-wholesale` (staging builds set `NEXT_PUBLIC_WHOLESALE_URL`).
+- [ ] Reject a second application and confirm the Faire link appears in the
+  rejection event.
+
+### Production deploy
+
+Merging to `main` automatically deploys production in this repository (there is no
+reviewer gate on the GitHub `production` environment).
+
+- [ ] Wait for the owner's go-ahead before touching `main`.
+- [ ] Take a production Postgres backup (`scripts/backup-db.sh prod-remote`) and
+  a Redis `BGSAVE` immediately BEFORE merging, because the merge itself is the
+  deploy.
+- [ ] Merge the PR to `main` and wait for **Deploy to Production** and its
+  read-only smoke test to pass.
+- [ ] Confirm the production migrator runs `release-2026-12-01-wholesale-setup`
+  once (creating the "Wholesale" channel, publishable key matching
+  `WHOLESALE_PUBLISHABLE_KEY`, "Wholesale – approved" group, and "Wholesale
+  prices" list).
+
+### Production checks
+
+- [ ] Run `infra/verify-security.sh` against production and confirm all pass.
+- [ ] Open `https://wholesale.guiruimatcha.com` and `/us/apply` and confirm both
+  render.
+- [ ] In the production admin, confirm the "Wholesale" channel, the "Wholesale –
+  approved" group, an empty "Wholesale prices" list, and that the Companies page
+  lists applications.
+- [ ] Submit one real application with the owner's email, approve it, confirm the
+  approved email event (when Klaviyo templates exist), then suspend and
+  reinstate it (or delete it if it was a test).
+- [ ] Verify no product is orderable yet (catalog is phase 2) and the store page
+  says "Catalog coming soon".
+
+### Owner follow-ups
+
+Non-blocking items after phase 1b is live:
+
+- [ ] Build the Klaviyo flows for the five new metrics (`Wholesale Application
+  Received`, `Wholesale Application Internal Notice`, `Wholesale Application
+  Approved`, `Wholesale Application Rejected`, `Wholesale Order Placed`).
+- [ ] Phase 2 seed pricing and terms: 1 kg bag prices in USD are decided
+  (01 Mist $115, 02 Dew $149, 03 Grove $195, 04 Ridge $239, 05 Summit $299,
+  07 Ember $115; 06 out of stock), with no minimum order and free shipping on
+  all wholesale orders. Confirm CAD prices and case sizes for the phase 2 seed.
+- [ ] Check Faire's pricing rules before publishing wholesale prices.
+
