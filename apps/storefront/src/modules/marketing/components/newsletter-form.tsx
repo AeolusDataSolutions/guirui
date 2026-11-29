@@ -53,8 +53,10 @@ export default function NewsletterForm({
       ))}
       <div
         className={clx(
-          "flex border-rule",
-          dark ? "border-paper" : "border-ink"
+          "flex border transition-colors",
+          dark
+            ? "border-paper/35 bg-paper/5"
+            : "border-mist-strong bg-paper-light"
         )}
       >
         <label htmlFor={`newsletter-${source}`} className="sr-only">
@@ -69,7 +71,9 @@ export default function NewsletterForm({
           placeholder="Email address"
           className={clx(
             "flex-1 min-w-0 bg-transparent px-4 py-3 font-mono text-sm outline-none",
-            dark ? "placeholder:text-paper/60 text-paper" : "placeholder:text-ink-muted"
+            dark
+              ? "placeholder:text-paper/55 text-paper-light"
+              : "placeholder:text-ink-muted text-ink"
           )}
           data-testid="newsletter-email"
         />
@@ -77,10 +81,10 @@ export default function NewsletterForm({
           type="submit"
           disabled={pending}
           className={clx(
-            "px-5 font-mono text-xs uppercase tracking-label border-l-[1.5px] transition-colors disabled:opacity-50",
+            "px-5 font-mono text-xs uppercase tracking-label border-l transition-colors disabled:opacity-50",
             dark
-              ? "border-paper bg-paper text-ink hover:bg-matcha-pale"
-              : "border-ink bg-ink text-paper hover:bg-matcha-dark"
+              ? "border-paper/35 bg-paper-light text-ink hover:bg-matcha-pale"
+              : "border-matcha bg-matcha text-paper-light hover:bg-matcha-dark"
           )}
           data-testid="newsletter-submit"
         >

@@ -5,7 +5,7 @@ import { Fragment, useMemo } from "react"
 
 import compareAddresses from "@lib/util/compare-addresses"
 import { HttpTypes } from "@medusajs/types"
-import Radio from "@modules/common/components/radio"
+import { EditorialRadioDot } from "@modules/checkout/components/editorial-controls"
 
 type AddressSelectProps = {
   addresses: HttpTypes.StoreCustomerAddress[]
@@ -36,7 +36,7 @@ const AddressSelect = ({
     <Listbox onChange={handleSelect} value={selectedAddress?.id}>
       <div className="relative">
         <Listbox.Button
-          className="relative w-full flex justify-between items-center px-4 py-[10px] text-left bg-ui-bg-base cursor-default focus:outline-none border rounded-none focus-visible:ring-2 focus-visible:ring-opacity-75 focus-visible:ring-white focus-visible:ring-offset-gray-300 focus-visible:ring-offset-2 focus-visible:border-gray-300 text-base-regular"
+          className="relative w-full min-h-[48px] flex justify-between items-center px-4 py-2.5 text-left bg-paper-light cursor-pointer border border-mist-strong hover:border-ink/60 rounded-none font-sans text-base text-ink transition-colors focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha"
           data-testid="shipping-address-select"
         >
           {({ open }) => (
@@ -47,7 +47,7 @@ const AddressSelect = ({
                   : "Choose an address"}
               </span>
               <ChevronUpDown
-                className={clx("transition-rotate duration-200", {
+                className={clx("transition-transform duration-200 text-ink-soft shrink-0", {
                   "transform rotate-180": open,
                 })}
               />
@@ -61,7 +61,7 @@ const AddressSelect = ({
           leaveTo="opacity-0"
         >
           <Listbox.Options
-            className="absolute z-20 w-full overflow-auto text-small-regular bg-ui-bg-base border border-top-0 max-h-60 focus:outline-none sm:text-sm"
+            className="absolute z-20 w-full overflow-auto text-sm bg-paper-light border border-mist-strong border-t-0 max-h-60 focus:outline-none"
             data-testid="shipping-address-options"
           >
             {addresses.map((address) => {
@@ -69,24 +69,24 @@ const AddressSelect = ({
                 <Listbox.Option
                   key={address.id}
                   value={address.id}
-                  className="cursor-default select-none relative pl-6 pr-10 hover:bg-gray-50 py-4"
+                  className="cursor-pointer select-none relative min-h-[44px] px-5 py-4 border-b border-mist/60 last:border-b-0 hover:bg-paper-deep/60 data-[focus]:bg-paper-deep/60 transition-colors"
                   data-testid="shipping-address-option"
                 >
                   <div className="flex gap-x-4 items-start">
-                    <Radio
+                    <EditorialRadioDot
                       checked={selectedAddress?.id === address.id}
                       data-testid="shipping-address-radio"
                     />
-                    <div className="flex flex-col">
-                      <span className="text-left text-base-semi">
+                    <div className="flex flex-col text-ink">
+                      <span className="text-left font-medium text-sm text-ink">
                         {address.first_name} {address.last_name}
                       </span>
                       {address.company && (
-                        <span className="text-small-regular text-ui-fg-base">
+                        <span className="text-xs text-ink-muted">
                           {address.company}
                         </span>
                       )}
-                      <div className="flex flex-col text-left text-base-regular mt-2">
+                      <div className="flex flex-col text-left text-sm text-ink-soft mt-1.5">
                         <span>
                           {address.address_1}
                           {address.address_2 && (

@@ -86,14 +86,14 @@ export default function ChangeAddressForm({
       subscriptionId={subscriptionId}
       label="Save address"
       pendingLabel="Saving…"
-      variant="ink"
+      variant="matcha"
       data-testid="change-address-submit"
     >
       {saved.length > 0 && (
-        <label className="flex flex-col gap-1 text-small-regular">
+        <label className="flex flex-col gap-1.5 label-eyebrow">
           Use a saved address
           <select
-            className="border border-rule bg-paper p-3 text-base-regular"
+            className="border border-mist-strong bg-paper-light p-3 font-sans text-sm text-ink normal-case tracking-normal focus:border-matcha focus:outline-none"
             defaultValue=""
             onChange={(event) => fillFromSaved(event.target.value)}
             data-testid="saved-address-select"

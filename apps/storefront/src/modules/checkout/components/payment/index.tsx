@@ -7,19 +7,16 @@ import {
   prepareSubscriptionPayment,
 } from "@lib/data/subscriptions"
 import { isSubscriptionCart } from "@lib/util/subscriptions"
-import { CheckCircleSolid, CreditCard } from "@medusajs/icons"
+import { CreditCard } from "@medusajs/icons"
+import {
+  EditorialButton,
+  EditorialDivider,
+  EditorialStepHeader,
+} from "@modules/checkout/components/editorial-controls"
 import ErrorMessage from "@modules/checkout/components/error-message"
 import PaymentContainer, {
   StripePaymentContainer,
 } from "@modules/checkout/components/payment-container"
-import Divider from "@modules/common/components/divider"
-import {
-  Button,
-  Container,
-  Heading,
-  Text,
-  clx,
-} from "@modules/common/components/ui"
 import { HttpTypes } from "@medusajs/types"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -152,33 +149,15 @@ const Payment = ({
   }, [isOpen])
 
   return (
-    <div className="bg-ui-bg-base">
-      <div className="flex flex-row items-center justify-between mb-6">
-        <Heading
-          level="h2"
-          className={clx(
-            "flex flex-row text-3xl-regular gap-x-2 items-baseline",
-            {
-              "opacity-50 pointer-events-none select-none":
-                !isOpen && !paymentReady,
-            }
-          )}
-        >
-          Payment
-          {!isOpen && paymentReady && <CheckCircleSolid />}
-        </Heading>
-        {!isOpen && paymentReady && (
-          <Text>
-            <button
-              onClick={handleEdit}
-              className="text-ui-fg-interactive hover:text-ui-fg-interactive-hover"
-              data-testid="edit-payment-button"
-            >
-              Edit
-            </button>
-          </Text>
-        )}
-      </div>
+    <section className="bg-paper">
+      <EditorialStepHeader
+        title="Payment"
+        isComplete={!isOpen && !!paymentReady}
+        isInactive={!isOpen && !paymentReady}
+        showEdit={!isOpen && !!paymentReady}
+        onEdit={handleEdit}
+        editTestId="edit-payment-button"
+      />
       <div>
         <div className={isOpen ? "block" : "hidden"}>
           {!paidByGiftcard && availablePaymentMethods?.length && (
@@ -211,16 +190,9 @@ const Payment = ({
           )}
 
           {paidByGiftcard && (
-            <div className="flex flex-col w-1/3">
-              <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                Payment method
-              </Text>
-              <Text
-                className="txt-medium text-ui-fg-subtle"
-                data-testid="payment-method-summary"
-              >
-                Gift card
-              </Text>
+            <div className="flex flex-col font-sans text-sm text-ink-soft">
+              <p className="label-eyebrow mb-1.5">Payment method</p>
+              <p data-testid="payment-method-summary">Gift card</p>
             </div>
           )}
 
@@ -229,7 +201,7 @@ const Payment = ({
             data-testid="payment-method-error-message"
           />
 
-          <Button
+          <EditorialButton
             size="large"
             className="mt-6"
             onClick={handleSubmit}
@@ -243,58 +215,47 @@ const Payment = ({
             {!activeSession && isStripeLike(selectedPaymentMethod)
               ? "Enter payment details"
               : "Continue to review"}
-          </Button>
+          </EditorialButton>
         </div>
 
         <div className={isOpen ? "hidden" : "block"}>
           {cart && paymentReady && activeSession ? (
-            <div className="flex items-start gap-x-1 w-full">
-              <div className="flex flex-col w-1/3">
-                <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                  Payment method
-                </Text>
-                <Text
-                  className="txt-medium text-ui-fg-subtle"
+            <div className="grid grid-cols-1 xsmall:grid-cols-2 gap-6 w-full font-sans text-sm text-ink-soft">
+              <div className="flex flex-col">
+                <p className="label-eyebrow mb-1.5">Payment method</p>
+                <p
+                  className="font-medium text-ink"
                   data-testid="payment-method-summary"
                 >
                   {paymentInfoMap[activeSession?.provider_id]?.title ||
                     activeSession?.provider_id}
-                </Text>
+                </p>
               </div>
-              <div className="flex flex-col w-1/3">
-                <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                  Payment details
-                </Text>
+              <div className="flex flex-col">
+                <p className="label-eyebrow mb-1.5">Payment details</p>
                 <div
-                  className="flex gap-2 txt-medium text-ui-fg-subtle items-center"
+                  className="flex gap-2.5 items-center text-ink-soft"
                   data-testid="payment-details-summary"
                 >
-                  <Container className="flex items-center h-7 w-fit p-2 bg-ui-button-neutral-hover">
+                  <span className="flex items-center justify-center h-8 w-fit px-2.5 border border-mist bg-paper-light text-ink">
                     {paymentInfoMap[selectedPaymentMethod]?.icon || (
                       <CreditCard />
                     )}
-                  </Container>
-                  <Text>Another step will appear</Text>
+                  </span>
+                  <span>Another step will appear</span>
                 </div>
               </div>
             </div>
           ) : paidByGiftcard ? (
-            <div className="flex flex-col w-1/3">
-              <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                Payment method
-              </Text>
-              <Text
-                className="txt-medium text-ui-fg-subtle"
-                data-testid="payment-method-summary"
-              >
-                Gift card
-              </Text>
+            <div className="flex flex-col font-sans text-sm text-ink-soft">
+              <p className="label-eyebrow mb-1.5">Payment method</p>
+              <p data-testid="payment-method-summary">Gift card</p>
             </div>
           ) : null}
         </div>
       </div>
-      <Divider className="mt-8" />
-    </div>
+      <EditorialDivider className="mt-8" />
+    </section>
   )
 }
 

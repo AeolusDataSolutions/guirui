@@ -9,6 +9,7 @@ import {
   resolveSubscriptionLine,
 } from "@lib/util/subscriptions"
 import { HttpTypes } from "@medusajs/types"
+import { EditorialCheckbox } from "@modules/checkout/components/editorial-controls"
 import { useState } from "react"
 
 type SubscriptionDisclosureProps = {
@@ -58,29 +59,23 @@ export default function SubscriptionDisclosure({
 
   return (
     <div
-      className="label-box flex flex-col gap-y-3 p-4 mb-6"
+      className="label-box bg-paper-light flex flex-col gap-y-3 p-5 mb-6"
       data-testid="subscription-disclosure"
     >
       <p className="label-eyebrow">Auto-renewal</p>
       <p
-        className="text-base-regular"
+        className="font-sans text-sm leading-relaxed text-ink"
         data-testid="subscription-disclosure-text"
       >
         {text}
       </p>
-      <label className="flex items-start gap-x-3 text-base-regular cursor-pointer">
-        <input
-          type="checkbox"
-          className="mt-1 h-4 w-4 shrink-0 accent-ink"
-          checked={acknowledged}
-          onChange={(event) => onAcknowledge(event.target.checked)}
-          data-testid="subscription-acknowledge"
-        />
-        <span>
-          I understand this subscription renews automatically and my card will
-          be charged as described above until I cancel.
-        </span>
-      </label>
+      <EditorialCheckbox
+        align="start"
+        checked={acknowledged}
+        onChange={(event) => onAcknowledge(event.target.checked)}
+        label="I understand this subscription renews automatically and my card will be charged as described above until I cancel."
+        data-testid="subscription-acknowledge"
+      />
     </div>
   )
 }

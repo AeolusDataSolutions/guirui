@@ -23,7 +23,7 @@ type ActionFormProps = {
   subscriptionId: string
   label: string
   pendingLabel?: string
-  variant?: "ink" | "outline"
+  variant?: "ink" | "outline" | "matcha"
   /** Extra fields (reason, card id, ...) rendered above the button. */
   children?: React.ReactNode
   className?: string
@@ -38,7 +38,7 @@ function SubmitButton({
 }: {
   label: string
   pendingLabel: string
-  variant: "ink" | "outline"
+  variant: "ink" | "outline" | "matcha"
   testId?: string
 }) {
   const { pending } = useFormStatus()
@@ -47,7 +47,14 @@ function SubmitButton({
     <button
       type="submit"
       disabled={pending}
-      className={clx(variant === "ink" ? "btn-ink" : "btn-outline", "w-fit")}
+      className={clx(
+        variant === "matcha"
+          ? "btn-matcha"
+          : variant === "ink"
+          ? "btn-ink"
+          : "btn-outline",
+        "w-fit"
+      )}
       data-testid={testId}
     >
       {pending ? pendingLabel : label}

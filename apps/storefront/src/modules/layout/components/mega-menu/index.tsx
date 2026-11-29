@@ -100,19 +100,18 @@ export default function MegaMenu() {
             >
               <LocalizedClientLink
                 href={item.href}
-                className={`relative py-5 tracking-label transition-colors focus:outline-none focus-visible:outline-none ${
+                className={`relative py-5 whitespace-nowrap font-serif text-lg normal-case tracking-normal transition-colors ${
                   isActive
-                    ? "text-ink font-semibold"
-                    : "text-ink hover:text-matcha-dark"
+                    ? "text-matcha font-medium"
+                    : "text-ink hover:text-matcha"
                 }`}
                 aria-expanded={isActive}
                 aria-haspopup="true"
               >
                 {item.label}
 
-                {/* Tight Active Underline Indicator matching Le Labo */}
                 {isActive && (
-                  <span className="absolute bottom-2.5 inset-x-0 h-[2px] bg-ink pointer-events-none" />
+                  <span className="absolute bottom-3 inset-x-0 h-[1.5px] bg-matcha pointer-events-none" />
                 )}
               </LocalizedClientLink>
             </li>
@@ -127,16 +126,15 @@ export default function MegaMenu() {
           aria-label={`${activeItem.label} sub-navigation`}
           onMouseEnter={handleMouseEnterPanel}
           onMouseLeave={handleMouseLeavePanel}
-          className="absolute top-full left-0 right-0 w-full bg-paper border-b border-ink/15 shadow-2xl z-50 animate-fade-in-top transition-all duration-150"
+          className="absolute top-full left-0 right-0 w-full bg-paper-light border-b border-mist shadow-[0_24px_48px_-16px_rgba(38,33,29,0.16)] z-50 animate-fade-in-top transition-all duration-150"
         >
-          <div className="content-container py-8">
+          <div className="content-container py-9">
             <div className="flex items-start">
-              {/* Left Column: Borderless Photo Card with bottom title overlay (Le Labo Papyrus 20 / Violette 30 style) */}
               <div className="w-[220px] shrink-0 mr-12">
                 <LocalizedClientLink
                   href={activeItem.featuredCard.href}
                   onClick={handleClose}
-                  className="group block relative w-full overflow-hidden bg-paper-deep focus:outline-none"
+                  className="group block relative w-full overflow-hidden bg-paper border border-mist focus:outline-none"
                 >
                   <div className="relative aspect-[4/3] w-full overflow-hidden">
                     <Image
@@ -146,9 +144,8 @@ export default function MegaMenu() {
                       sizes="220px"
                       className="object-cover transition-transform duration-500 group-hover:scale-105"
                     />
-                    {/* Subtle dark gradient + Bold uppercase single-line title overlay at bottom */}
-                    <div className="absolute inset-x-0 bottom-0 px-3.5 py-2.5 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex items-end">
-                      <span className="font-sans text-[11px] md:text-xs uppercase tracking-widest text-paper font-bold leading-none drop-shadow-sm group-hover:text-matcha-pale transition-colors">
+                    <div className="absolute inset-x-0 bottom-0 px-3.5 py-2.5 bg-gradient-to-t from-[#1E1A16]/85 via-[#1E1A16]/45 to-transparent flex items-end">
+                      <span className="font-serif text-sm text-paper-light leading-tight group-hover:text-matcha-pale transition-colors">
                         {activeItem.featuredCard.title}
                       </span>
                     </div>
@@ -156,31 +153,28 @@ export default function MegaMenu() {
                 </LocalizedClientLink>
               </div>
 
-              {/* Right Sections: Parallel Sub-columns with Vertical Hairlines */}
               <div className="flex-1 flex items-start">
                 {activeItem.sections.map((section, secIdx) => (
                   <div
                     key={section.title}
                     className={`flex-1 flex flex-col ${
                       secIdx < activeItem.sections.length - 1
-                        ? "border-r border-ink/10 pr-12 mr-12"
+                        ? "border-r border-mist pr-12 mr-12"
                         : ""
                     }`}
                   >
-                    {/* Section Header: Sentence-case & Muted (Le Labo Style) */}
-                    <h5 className="font-sans text-xs text-ink-muted capitalize font-normal tracking-wide mb-3.5">
+                    <h5 className="font-mono text-[11px] text-ink-muted uppercase tracking-[0.14em] font-normal mb-4">
                       {section.title}
                     </h5>
 
-                    {/* Sub-columns container */}
                     <div className="flex gap-x-10 lg:gap-x-14">
                       {section.subColumns.map((colLinks, colIdx) => (
-                        <ul key={colIdx} className="flex-1 flex flex-col gap-y-2">
+                        <ul key={colIdx} className="flex-1 flex flex-col gap-y-2.5">
                           {colLinks.map((link) => {
                             const linkClassName =
                               "group/link block py-0.5 focus:outline-none"
                             const linkLabel = (
-                              <span className="font-sans text-[12px] uppercase font-bold tracking-wider text-ink group-hover/link:text-ink-muted transition-colors block leading-tight">
+                              <span className="font-sans text-[13px] normal-case tracking-normal font-normal text-ink group-hover/link:text-matcha transition-colors block leading-snug">
                                 {link.label}
                               </span>
                             )

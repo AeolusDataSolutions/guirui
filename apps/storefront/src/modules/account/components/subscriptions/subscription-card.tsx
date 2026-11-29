@@ -34,14 +34,14 @@ export default function SubscriptionCard({
 
   return (
     <li
-      className="border border-rule p-5 flex flex-col gap-4"
+      className="bg-paper-light border border-mist p-6 flex flex-col gap-5"
       data-testid="subscription-card"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-mist">
         <div className="flex flex-col gap-1">
-          <h2 className="text-large-semi">{title}</h2>
+          <h2 className="editorial-heading text-xl small:text-2xl">{title}</h2>
           {summary.variant_title && (
-            <span className="text-small-regular text-ink-muted">
+            <span className="font-mono text-xs text-ink-muted">
               {summary.variant_title}
             </span>
           )}
@@ -49,14 +49,16 @@ export default function SubscriptionCard({
         <StateBadge subscription={summary} />
       </div>
 
-      <dl className="grid grid-cols-1 small:grid-cols-3 gap-3 text-base-regular">
+      <dl className="grid grid-cols-1 small:grid-cols-3 gap-4 text-sm">
         <div>
           <dt className="label-eyebrow">Delivered</dt>
-          <dd>{detail ? formatCadence(detail) : "On a schedule"}</dd>
+          <dd className="mt-1 text-ink">
+            {detail ? formatCadence(detail) : "On a schedule"}
+          </dd>
         </div>
         <div>
           <dt className="label-eyebrow">Next renewal</dt>
-          <dd>
+          <dd className="mt-1 text-ink">
             {showRenewal && nextRenewal
               ? nextRenewal
               : state === "paused"
@@ -66,7 +68,7 @@ export default function SubscriptionCard({
         </div>
         <div>
           <dt className="label-eyebrow">Last order total</dt>
-          <dd>
+          <dd className="mt-1 font-mono tabular-nums text-ink">
             {latestOrder && latestOrder.total !== null
               ? convertToLocale({
                   amount: latestOrder.total,
@@ -77,11 +79,11 @@ export default function SubscriptionCard({
         </div>
       </dl>
 
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4 pt-1">
         {state === "past_due" && (
           <LocalizedClientLink
             href={`${detailHref}#payment`}
-            className="btn-ink"
+            className="btn-matcha"
             data-testid="fix-payment-link"
           >
             Fix payment
@@ -89,7 +91,7 @@ export default function SubscriptionCard({
         )}
         <LocalizedClientLink
           href={detailHref}
-          className={state === "past_due" ? "btn-outline" : "btn-ink"}
+          className={state === "past_due" ? "btn-outline" : "btn-matcha"}
           data-testid="manage-subscription-link"
         >
           Manage subscription

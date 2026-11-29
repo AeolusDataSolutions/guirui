@@ -17,7 +17,7 @@ export default async function ResetPasswordPage(props: {
   const cleanToken = typeof token === "string" && token.trim() ? token.trim() : null
 
   return (
-    <div className="flex justify-center px-8 py-12 small:py-16">
+    <div className="bg-paper flex justify-center px-6 py-12 small:py-20">
       <ResetPasswordForm token={cleanToken} countryCode={countryCode} />
     </div>
   )

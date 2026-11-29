@@ -24,7 +24,9 @@ export default function SubscriptionCartNote({
   return (
     <p
       className={
-        issue ? "txt-medium text-rose-500" : "txt-medium text-ui-fg-subtle"
+        issue
+          ? "bg-ember/10 border border-ember/30 text-ember px-4 py-3 font-sans text-sm leading-relaxed"
+          : "bg-paper-light border border-mist text-ink-soft px-4 py-3 font-sans text-sm leading-relaxed"
       }
       role={issue ? "alert" : undefined}
       data-testid="subscription-cart-note"

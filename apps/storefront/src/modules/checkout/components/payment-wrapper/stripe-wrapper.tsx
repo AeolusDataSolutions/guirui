@@ -26,20 +26,20 @@ const StripeWrapper: React.FC<StripeWrapperProps> = ({
     appearance: {
       theme: "flat",
       variables: {
-        colorPrimary: "#111111",
+        colorPrimary: "#3f5a17",
         colorBackground: "#fbf9f4",
-        colorText: "#111111",
-        colorTextSecondary: "#3a3a36",
-        colorDanger: "#b42318",
+        colorText: "#26211d",
+        colorTextSecondary: "#4f4840",
+        colorDanger: "#8a4b2a",
         fontFamily:
           '"Inter Variable", Inter, -apple-system, BlinkMacSystemFont, sans-serif',
         borderRadius: "0px",
         spacingUnit: "4px",
       },
       rules: {
-        ".Input": { border: "1px solid rgba(17, 17, 17, 0.4)" },
-        ".Input:focus": { border: "1px solid #111111", boxShadow: "none" },
-        ".AccordionItem": { border: "1px solid rgba(17, 17, 17, 0.16)" },
+        ".Input": { border: "1px solid #c7bfb0" },
+        ".Input:focus": { border: "1px solid #26211d", boxShadow: "none" },
+        ".AccordionItem": { border: "1px solid #ddd6c7" },
       },
     },
   }

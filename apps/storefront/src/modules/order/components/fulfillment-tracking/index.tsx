@@ -44,7 +44,7 @@ const FulfillmentTracking = ({
       aria-labelledby="tracking-heading"
     >
       <Eyebrow>Shipping</Eyebrow>
-      <h2 id="tracking-heading" className="text-base-semi">
+      <h2 id="tracking-heading" className="editorial-heading text-2xl">
         Tracking
       </h2>
       <ol className="flex flex-col gap-y-3">
@@ -56,9 +56,11 @@ const FulfillmentTracking = ({
           return (
             <li
               key={fulfillment.id}
-              className="label-box p-4 flex flex-col gap-y-2 text-base-regular"
+              className="bg-paper border border-mist p-4 flex flex-col gap-y-2 font-sans text-sm text-ink-soft"
             >
-              <span className="font-semibold">Parcel {index + 1}</span>
+              <span className="font-serif text-base text-ink">
+                Parcel {index + 1}
+              </span>
               <span>
                 Shipped{" "}
                 <time dateTime={toIso(fulfillment.shipped_at!)}>
@@ -76,10 +78,10 @@ const FulfillmentTracking = ({
               {labels.map((label, labelIndex) => (
                 <span
                   key={`${fulfillment.id}-${labelIndex}`}
-                  className="flex flex-wrap gap-x-2"
+                  className="flex flex-wrap gap-x-3 items-baseline"
                 >
                   {label.tracking_number ? (
-                    <span className="font-mono">
+                    <span className="font-mono text-xs text-ink">
                       Tracking number {label.tracking_number}
                     </span>
                   ) : null}
@@ -88,7 +90,7 @@ const FulfillmentTracking = ({
                       href={label.tracking_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="underline"
+                      className="underline underline-offset-4 text-matcha hover:text-matcha-dark transition-colors"
                       data-testid="tracking-link"
                     >
                       Track your parcel

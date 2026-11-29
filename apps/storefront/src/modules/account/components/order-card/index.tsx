@@ -1,4 +1,3 @@
-import { Button } from "@modules/common/components/ui"
 import { useMemo } from "react"
 
 import Thumbnail from "@modules/products/components/thumbnail"
@@ -24,25 +23,30 @@ const OrderCard = ({ order }: OrderCardProps) => {
   }, [order])
 
   return (
-    <div className="bg-ui-bg-base flex flex-col" data-testid="order-card">
-      <div className="uppercase text-large-semi mb-1">
-        #<span data-testid="order-display-id">{order.display_id}</span>
+    <div
+      className="bg-paper-light border border-mist p-5 small:p-6 flex flex-col gap-4"
+      data-testid="order-card"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-mist">
+        <div className="font-serif text-xl text-ink">
+          #<span data-testid="order-display-id">{order.display_id}</span>
+        </div>
+        <div className="flex items-center divide-x divide-mist font-mono text-xs text-ink-muted tabular-nums">
+          <span className="pr-3" data-testid="order-created-at">
+            {new Date(order.created_at).toDateString()}
+          </span>
+          <span className="px-3 text-ink" data-testid="order-amount">
+            {convertToLocale({
+              amount: order.total,
+              currency_code: order.currency_code,
+            })}
+          </span>
+          <span className="pl-3">{`${numberOfLines} ${
+            numberOfLines > 1 ? "items" : "item"
+          }`}</span>
+        </div>
       </div>
-      <div className="flex items-center divide-x divide-gray-200 text-small-regular text-ui-fg-base">
-        <span className="pr-2" data-testid="order-created-at">
-          {new Date(order.created_at).toDateString()}
-        </span>
-        <span className="px-2" data-testid="order-amount">
-          {convertToLocale({
-            amount: order.total,
-            currency_code: order.currency_code,
-          })}
-        </span>
-        <span className="pl-2">{`${numberOfLines} ${
-          numberOfLines > 1 ? "items" : "item"
-        }`}</span>
-      </div>
-      <div className="grid grid-cols-2 small:grid-cols-4 gap-4 my-4">
+      <div className="grid grid-cols-2 small:grid-cols-4 gap-4">
         {order.items?.slice(0, 3).map((i) => {
           return (
             <div
@@ -50,34 +54,39 @@ const OrderCard = ({ order }: OrderCardProps) => {
               className="flex flex-col gap-y-2"
               data-testid="order-item"
             >
-              <Thumbnail thumbnail={i.thumbnail} images={[]} size="full" />
-              <div className="flex items-center text-small-regular text-ui-fg-base">
+              <div className="border border-mist bg-paper">
+                <Thumbnail thumbnail={i.thumbnail} images={[]} size="full" />
+              </div>
+              <div className="flex items-baseline justify-between gap-2 text-xs text-ink-soft">
                 <span
-                  className="text-ui-fg-base font-semibold"
+                  className="font-serif text-sm text-ink"
                   data-testid="item-title"
                 >
                   {i.title}
                 </span>
-                <span className="ml-2">x</span>
-                <span data-testid="item-quantity">{i.quantity}</span>
+                <span className="font-mono text-ink-muted shrink-0">
+                  x<span data-testid="item-quantity">{i.quantity}</span>
+                </span>
               </div>
             </div>
           )
         })}
         {numberOfProducts > 4 && (
-          <div className="w-full h-full flex flex-col items-center justify-center">
-            <span className="text-small-regular text-ui-fg-base">
-              + {numberOfLines - 4}
-            </span>
-            <span className="text-small-regular text-ui-fg-base">more</span>
+          <div className="w-full h-full min-h-[120px] border border-mist bg-paper flex flex-col items-center justify-center font-mono text-xs text-ink-muted">
+            <span>+ {numberOfLines - 4}</span>
+            <span>more</span>
           </div>
         )}
       </div>
-      <div className="flex justify-end">
+      <div className="flex justify-end pt-2">
         <LocalizedClientLink href={`/account/orders/details/${order.id}`}>
-          <Button data-testid="order-details-link" variant="secondary">
+          <button
+            type="button"
+            className="btn-outline"
+            data-testid="order-details-link"
+          >
             See details
-          </Button>
+          </button>
         </LocalizedClientLink>
       </div>
     </div>

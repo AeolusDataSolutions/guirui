@@ -3,6 +3,7 @@
 import Image from "next/image"
 import type { Hit as HitType } from "instantsearch.js"
 
+import { getEditorialProductImage, resolveProductImage } from "@lib/editorial-images"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PlaceholderImage from "@modules/common/icons/placeholder-image"
 import { Text } from "@modules/common/components/ui"
@@ -23,18 +24,20 @@ const SearchHit = ({ hit, onNavigate }: SearchHitProps) => {
     return null
   }
 
+  const image = getEditorialProductImage(hit.handle) || resolveProductImage(hit.thumbnail)
+
   return (
     <li>
       <LocalizedClientLink
         href={`/products/${hit.handle}`}
         onClick={onNavigate}
-        className="flex items-center gap-x-4 px-4 py-3 hover:bg-ui-bg-base-hover"
+        className="flex items-center gap-x-4 px-5 py-3 hover:bg-paper transition-colors"
         data-testid="search-hit-link"
       >
-        <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-rounded bg-ui-bg-subtle">
-          {hit.thumbnail ? (
+        <div className="relative h-16 w-14 shrink-0 overflow-hidden border border-mist bg-paper">
+          {image ? (
             <Image
-              src={hit.thumbnail}
+              src={image}
               alt=""
               fill
               sizes="56px"
@@ -42,12 +45,12 @@ const SearchHit = ({ hit, onNavigate }: SearchHitProps) => {
               draggable={false}
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center text-ui-fg-muted">
+            <div className="flex h-full w-full items-center justify-center text-ink-muted">
               <PlaceholderImage size={20} />
             </div>
           )}
         </div>
-        <Text className="txt-medium text-ui-fg-base line-clamp-2">
+        <Text className="txt-medium text-ink line-clamp-2">
           {hit.title}
         </Text>
       </LocalizedClientLink>

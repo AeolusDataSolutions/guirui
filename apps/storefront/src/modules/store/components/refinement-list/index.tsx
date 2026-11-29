@@ -64,7 +64,10 @@ const RefinementList = ({
     })
 
   return (
-    <div className="flex flex-col gap-12 py-4 mb-8 small:px-0 pl-6 small:min-w-[250px] small:ml-[1.675rem]">
+    <aside
+      aria-label="Sort and filter"
+      className="flex flex-col gap-7 pb-6 small:pb-0 small:w-[220px] small:shrink-0 border-b small:border-b-0 border-mist"
+    >
       <SortProducts
         sortBy={sortBy}
         setQueryParams={setQueryParams}
@@ -76,7 +79,7 @@ const RefinementList = ({
           setOptionValueIds={setOptionValueIds}
         />
       )}
-    </div>
+    </aside>
   )
 }
 

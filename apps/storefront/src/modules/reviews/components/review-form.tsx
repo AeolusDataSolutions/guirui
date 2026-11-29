@@ -38,12 +38,15 @@ export default function ReviewForm({
   if (state.status === "success") {
     return (
       <div
-        className={clx("label-box p-6 bg-matcha-pale flex flex-col gap-3", className)}
+        className={clx(
+          "border border-matcha/30 p-6 bg-matcha-pale flex flex-col gap-3",
+          className
+        )}
         role="status"
         data-testid="review-form-success"
       >
-        <p className="display text-3xl text-ink">Thank you.</p>
-        <p className="text-base leading-relaxed text-ink-soft">
+        <p className="editorial-heading text-2xl small:text-3xl">Thank you.</p>
+        <p className="font-sans text-sm leading-relaxed text-ink-soft">
           Reviews are checked before they appear on the product page. Every
           genuine review is published, whatever its rating, so we can learn
           from the ones that did not go as hoped.
@@ -74,7 +77,7 @@ export default function ReviewForm({
         name="rating"
         label="Your rating"
         defaultValue={state.values?.rating ?? defaultRating}
-        />
+      />
 
       <Input
         label="Title (optional)"
@@ -94,7 +97,7 @@ export default function ReviewForm({
           rows={5}
           maxLength={4000}
           defaultValue={state.values?.body ?? ""}
-          className="label-box bg-paper px-4 py-3 text-base text-ink focus:outline focus:outline-2 focus:outline-matcha"
+          className="border border-mist-strong bg-paper-light px-4 py-3 font-sans text-sm text-ink focus:border-matcha focus:outline-none"
         />
       </div>
 
@@ -118,7 +121,7 @@ export default function ReviewForm({
           rows={3}
           maxLength={2000}
           defaultValue={state.values?.private_feedback ?? ""}
-          className="label-box bg-paper px-4 py-3 text-base text-ink focus:outline focus:outline-2 focus:outline-matcha"
+          className="border border-mist-strong bg-paper-light px-4 py-3 font-sans text-sm text-ink focus:border-matcha focus:outline-none"
         />
       </div>
 
@@ -132,7 +135,10 @@ export default function ReviewForm({
           className="mt-1 h-5 w-5 accent-matcha"
           data-testid="review-consent-checkbox"
         />
-        <label htmlFor="review-consent" className="text-sm leading-relaxed text-ink-soft">
+        <label
+          htmlFor="review-consent"
+          className="font-sans text-sm leading-relaxed text-ink-soft"
+        >
           {CONSENT_LABEL}
         </label>
       </div>
@@ -141,7 +147,7 @@ export default function ReviewForm({
         <p
           id="review-form-error"
           role="alert"
-          className="font-mono text-sm text-ember"
+          className="bg-ember/10 border border-ember/30 px-4 py-3 font-sans text-sm text-ember"
           data-testid="review-form-error"
         >
           {state.message}
