@@ -13,16 +13,19 @@ type ItemProps = {
 
 const Item = ({ item, currencyCode }: ItemProps) => {
   return (
-    <Table.Row className="w-full" data-testid="product-row">
-      <Table.Cell className="!pl-0 p-4 w-24">
-        <div className="flex w-16">
+    <Table.Row
+      className="w-full border-b border-mist hover:bg-paper-deep/35 transition-colors"
+      data-testid="product-row"
+    >
+      <Table.Cell className="!pl-0 py-4 pr-4 w-20 small:w-24">
+        <div className="flex w-16 border border-mist bg-paper">
           <Thumbnail thumbnail={item.thumbnail} size="square" />
         </div>
       </Table.Cell>
 
-      <Table.Cell className="text-left">
+      <Table.Cell className="text-left py-4">
         <Text
-          className="txt-medium-plus text-ui-fg-base"
+          className="font-serif text-base text-ink leading-snug"
           data-testid="product-name"
         >
           {item.product_title}
@@ -30,10 +33,10 @@ const Item = ({ item, currencyCode }: ItemProps) => {
         <LineItemOptions variant={item.variant} data-testid="product-variant" />
       </Table.Cell>
 
-      <Table.Cell className="!pr-0">
+      <Table.Cell className="!pr-0 py-4 font-mono text-sm tabular-nums">
         <span className="!pr-0 flex flex-col items-end h-full justify-center">
-          <span className="flex gap-x-1 ">
-            <Text className="text-ui-fg-muted">
+          <span className="flex gap-x-1 text-xs text-ink-muted">
+            <Text className="text-ink-muted">
               <span data-testid="product-quantity">{item.quantity}</span>x{" "}
             </Text>
             <LineItemUnitPrice

@@ -2,6 +2,7 @@
 
 import { useActionState } from "react"
 import Input from "@modules/common/components/input"
+import { Eyebrow } from "@modules/common/components/label"
 import { LOGIN_VIEW } from "@modules/account/templates/login-template"
 import ErrorMessage from "@modules/checkout/components/error-message"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
@@ -18,18 +19,20 @@ const Register = ({ setCurrentView }: Props) => {
 
   return (
     <div
-      className="max-w-sm flex flex-col items-center"
+      className="bg-paper-light border border-mist p-7 small:p-10 max-w-md w-full flex flex-col"
       data-testid="register-page"
     >
-      <h1 className="text-large-semi uppercase mb-6">
+      <Eyebrow>Tea Circle</Eyebrow>
+      <h1 className="editorial-heading text-3xl small:text-4xl mt-2 mb-2">
         Join the Guirui Tea Circle
       </h1>
-      <p className="text-center text-base-regular text-ui-fg-base mb-4">
-        Create your Guirui profile to access exclusive single-origin harvest releases, seasonal flights, and private tea reserve allocations.
+      <p className="font-sans text-sm leading-relaxed text-ink-soft mb-6">
+        Create your Guirui profile to access exclusive single-origin harvest
+        releases, seasonal flights, and private tea reserve allocations.
       </p>
       {message?.state === "verification_required" && (
         <div
-          className="w-full mb-4 text-center text-base-regular text-ui-fg-base bg-ui-bg-subtle border border-ui-border-base rounded-rounded p-4"
+          className="w-full mb-6 font-sans text-sm text-ink bg-matcha-pale border border-matcha/30 p-4"
           data-testid="register-verification-message"
         >
           We sent a verification link to <strong>{message.email}</strong>.
@@ -37,7 +40,7 @@ const Register = ({ setCurrentView }: Props) => {
         </div>
       )}
       <form className="w-full flex flex-col" action={formAction}>
-        <div className="flex flex-col w-full gap-y-2">
+        <div className="flex flex-col w-full gap-y-3">
           <Input
             label="First name"
             name="first_name"
@@ -80,18 +83,18 @@ const Register = ({ setCurrentView }: Props) => {
           error={message?.state === "error" ? message.error : null}
           data-testid="register-error"
         />
-        <span className="text-center text-ui-fg-base text-small-regular mt-6">
+        <span className="text-center font-sans text-xs text-ink-soft mt-5 leading-relaxed">
           By creating an account, you agree to Guirui Matcha&apos;s{" "}
           <LocalizedClientLink
             href={policyPaths.privacy}
-            className="underline"
+            className="underline underline-offset-4 text-ink hover:text-matcha transition-colors"
           >
             Privacy
           </LocalizedClientLink>{" "}
           and{" "}
           <LocalizedClientLink
             href={policyPaths.terms}
-            className="underline"
+            className="underline underline-offset-4 text-ink hover:text-matcha transition-colors"
           >
             Terms
           </LocalizedClientLink>
@@ -101,11 +104,12 @@ const Register = ({ setCurrentView }: Props) => {
           Join
         </SubmitButton>
       </form>
-      <span className="text-center text-ui-fg-base text-small-regular mt-6">
+      <span className="text-center font-sans text-xs text-ink-soft mt-6 pt-4 border-t border-mist">
         Already a member?{" "}
         <button
+          type="button"
           onClick={() => setCurrentView(LOGIN_VIEW.SIGN_IN)}
-          className="underline"
+          className="underline underline-offset-4 text-ink hover:text-matcha transition-colors"
         >
           Sign in
         </button>

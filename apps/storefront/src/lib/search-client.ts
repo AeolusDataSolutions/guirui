@@ -34,14 +34,27 @@ export const indexedCurrency = (currencyCode: string) => {
 export const priceAttribute = (field: PriceField, currencyCode: string) =>
   `${field}_${indexedCurrency(currencyCode)}`
 
+const localBrowserOrigin =
+  typeof window !== "undefined" &&
+  ["localhost", "127.0.0.1"].includes(window.location.hostname)
+    ? window.location.origin
+    : undefined
+
 /**
  * Shared by the navbar search drawer and the store listing. An empty query
  * searches rather than short-circuiting, which is what the listing needs to
  * show every product before anything is refined.
  */
 export const { searchClient } = createInstantSearchAdapter({
-  sdk: sdk as unknown as MedusaSdkLike,
-  path: "/store/search",
+  ...(localBrowserOrigin
+    ? {
+        baseUrl: localBrowserOrigin,
+        path: "/api/local-catalog-search",
+        headers: {
+          "x-publishable-api-key": process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || "",
+        },
+      }
+    : { sdk: sdk as unknown as MedusaSdkLike, path: "/store/search" }),
   additionalSearchParameters: {
     search_options: {
       match_strategy: "last",

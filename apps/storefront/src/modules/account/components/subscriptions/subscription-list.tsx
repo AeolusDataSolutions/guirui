@@ -22,14 +22,14 @@ export default function SubscriptionList({
   if (items.length === 0) {
     return (
       <div
-        className="flex flex-col items-start gap-4"
+        className="bg-paper-light border border-mist p-8 flex flex-col items-start gap-4"
         data-testid="no-subscriptions"
       >
-        <p className="text-base-regular">
+        <p className="font-sans text-sm leading-relaxed text-ink-soft max-w-md">
           You do not have a subscription yet. Choose Subscribe on a product page
           to get it on a schedule.
         </p>
-        <LocalizedClientLink href="/store" className="btn-ink">
+        <LocalizedClientLink href="/store" className="btn-matcha">
           Shop the range
         </LocalizedClientLink>
       </div>

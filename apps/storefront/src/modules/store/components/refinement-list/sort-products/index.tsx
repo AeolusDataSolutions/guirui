@@ -1,6 +1,6 @@
 "use client"
 
-import FilterRadioGroup from "@modules/common/components/filter-radio-group"
+import EditorialSortRadio from "@modules/store/components/editorial-sort-radio"
 
 export type SortOptions = "price_asc" | "price_desc" | "created_at"
 
@@ -13,15 +13,15 @@ type SortProductsProps = {
 const sortOptions = [
   {
     value: "created_at",
-    label: "Latest Arrivals",
+    label: "Latest arrivals",
   },
   {
     value: "price_asc",
-    label: "Price: Low -> High",
+    label: "Price: low to high",
   },
   {
     value: "price_desc",
-    label: "Price: High -> Low",
+    label: "Price: high to low",
   },
 ]
 
@@ -35,7 +35,7 @@ const SortProducts = ({
   }
 
   return (
-    <FilterRadioGroup
+    <EditorialSortRadio
       title="Sort by"
       items={sortOptions}
       value={sortBy}

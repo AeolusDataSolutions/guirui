@@ -23,7 +23,10 @@ export default function SubscriptionLineLabel({
 
   return (
     <span
-      className={className ?? "txt-medium text-ui-fg-subtle block"}
+      className={
+        className ??
+        "font-mono text-[11px] uppercase tracking-[0.12em] text-matcha mt-1 block"
+      }
       data-testid="subscription-line-label"
     >
       Subscription{cadence ? ` · ${formatCadence(cadence)}` : ""}

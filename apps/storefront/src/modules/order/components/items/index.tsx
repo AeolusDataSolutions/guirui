@@ -2,7 +2,6 @@ import repeat from "@lib/util/repeat"
 import { HttpTypes } from "@medusajs/types"
 import { Table } from "@modules/common/components/ui"
 
-import Divider from "@modules/common/components/divider"
 import Item from "@modules/order/components/item"
 import SkeletonLineItem from "@modules/skeletons/components/skeleton-line-item"
 
@@ -15,9 +14,9 @@ const Items = ({ order }: ItemsProps) => {
 
   return (
     <div className="flex flex-col">
-      <Divider className="!mb-0" />
+      <div className="h-px w-full bg-mist" />
       <Table>
-        <Table.Body data-testid="products-table">
+        <Table.Body className="[&_tr]:border-mist" data-testid="products-table">
           {items?.length
             ? items
                 .sort((a, b) => {

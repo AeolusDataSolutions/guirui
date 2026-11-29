@@ -18,7 +18,7 @@ export const formatReviewDate = (iso: string): string =>
 export default function ReviewCard({ review }: ReviewCardProps) {
   return (
     <article
-      className="label-box p-5 flex flex-col gap-3 bg-paper"
+      className="bg-paper-light border border-mist p-6 flex flex-col gap-3"
       data-testid="review-card"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -30,10 +30,10 @@ export default function ReviewCard({ review }: ReviewCardProps) {
         </p>
       </div>
       {review.title && (
-        <h3 className="display text-xl text-ink">{review.title}</h3>
+        <h3 className="editorial-heading text-xl">{review.title}</h3>
       )}
       {review.body && (
-        <p className="text-base leading-relaxed text-ink-soft whitespace-pre-line">
+        <p className="font-sans text-sm leading-relaxed text-ink-soft whitespace-pre-line">
           {review.body}
         </p>
       )}
@@ -42,7 +42,7 @@ export default function ReviewCard({ review }: ReviewCardProps) {
         {review.verified_purchase && (
           <span
             className={clx(
-              "border-rule border-matcha px-2 py-0.5 text-matcha-dark"
+              "border border-matcha/40 bg-matcha-pale px-2 py-0.5 text-matcha-dark"
             )}
           >
             Verified buyer
@@ -50,7 +50,7 @@ export default function ReviewCard({ review }: ReviewCardProps) {
         )}
       </div>
       {review.reply_body && (
-        <div className="border-t-rule border-ink pt-3 flex flex-col gap-1">
+        <div className="border-t border-mist pt-3 flex flex-col gap-1">
           <p className="label-eyebrow">
             Reply from Guirui
             {review.replied_at && (
@@ -62,7 +62,7 @@ export default function ReviewCard({ review }: ReviewCardProps) {
               </>
             )}
           </p>
-          <p className="text-sm leading-relaxed text-ink-soft whitespace-pre-line">
+          <p className="font-sans text-sm leading-relaxed text-ink-soft whitespace-pre-line">
             {review.reply_body}
           </p>
         </div>

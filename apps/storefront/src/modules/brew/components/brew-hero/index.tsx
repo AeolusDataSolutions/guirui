@@ -1,5 +1,5 @@
 import { PREP_ILLUSTRATIONS } from "@lib/preparation"
-import { DisplayHeading, Eyebrow } from "@modules/common/components/label"
+import { Eyebrow } from "@modules/common/components/label"
 import Image from "next/image"
 
 const INTRO =
@@ -13,7 +13,7 @@ export default function BrewHero() {
   const { src, alt } = PREP_ILLUSTRATIONS.hero
 
   return (
-    <header className="relative border-b-rule border-ink">
+    <header className="relative border-b border-mist bg-paper">
       <div className="relative aspect-[4/3] max-h-[78vh] w-full small:aspect-video">
         <Image
           src={src}
@@ -27,9 +27,9 @@ export default function BrewHero() {
       <div className="content-container flex flex-col gap-3 py-10 small:absolute small:inset-x-0 small:top-0 small:py-14">
         <div className="flex max-w-md flex-col gap-3">
           <Eyebrow className="text-ink">Brew</Eyebrow>
-          <DisplayHeading as="h1" className="text-6xl small:text-7xl">
+          <h1 className="editorial-heading text-5xl small:text-7xl">
             Sift. Pour. Whisk.
-          </DisplayHeading>
+          </h1>
           <p className="max-w-sm leading-relaxed text-ink-soft small:text-ink">
             {INTRO}
           </p>

@@ -1,11 +1,14 @@
 "use client"
 
 import { Popover, PopoverPanel, Transition } from "@headlessui/react"
+import { brand } from "@lib/brand"
 import useToggleState from "@lib/hooks/use-toggle-state"
+import { isExternalHref } from "@lib/wholesale-url"
 import { ArrowRightMini, XMark } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Text, clx } from "@modules/common/components/ui"
+import Wordmark from "@modules/common/components/wordmark"
 import { Fragment, useState } from "react"
 import CountrySelect from "../country-select"
 import LanguageSelect from "../language-select"
@@ -36,7 +39,7 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
               <div className="relative flex h-full">
                 <Popover.Button
                   data-testid="nav-menu-button"
-                  className="relative h-full flex items-center transition-all ease-out duration-200 focus:outline-none hover:text-ui-fg-base"
+                  className="relative h-full flex items-center transition-colors ease-out duration-200 focus:outline-none hover:text-matcha"
                 >
                   Menu
                 </Popover.Button>
@@ -44,7 +47,7 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
 
               {open && (
                 <div
-                  className="fixed inset-0 z-[50] bg-black/0 pointer-events-auto"
+                  className="fixed inset-0 z-[50] bg-ink/35 pointer-events-auto"
                   onClick={close}
                   data-testid="side-menu-backdrop"
                 />
@@ -55,35 +58,38 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
                 as={Fragment}
                 enter="transition ease-out duration-150"
                 enterFrom="opacity-0"
-                enterTo="opacity-100 backdrop-blur-2xl"
+                enterTo="opacity-100"
                 leave="transition ease-in duration-150"
-                leaveFrom="opacity-100 backdrop-blur-2xl"
+                leaveFrom="opacity-100"
                 leaveTo="opacity-0"
               >
-                <PopoverPanel className="flex flex-col absolute w-full pr-4 sm:pr-0 sm:w-1/2 2xl:w-1/3 sm:min-w-min h-[calc(100vh-1rem)] z-[51] inset-x-0 text-sm text-ui-fg-on-color m-2 backdrop-blur-2xl">
+                <PopoverPanel className="flex flex-col absolute w-full pr-4 sm:pr-0 sm:w-1/2 2xl:w-1/3 sm:min-w-min h-[calc(100vh-1rem)] z-[51] inset-x-0 text-sm text-paper m-2">
                   <div
                     data-testid="nav-menu-popup"
-                    className="flex flex-col h-full bg-ink text-paper justify-between p-6 overflow-y-auto"
+                    className="flex flex-col h-full bg-ink text-paper border border-paper/15 justify-between p-6 overflow-y-auto"
                   >
                     <div>
-                      <div className="flex justify-end pb-4" id="xmark">
-                        <button data-testid="close-menu-button" onClick={close}>
+                      <div className="flex items-center justify-between gap-4 pb-4" id="xmark">
+                        <LocalizedClientLink
+                          href="/"
+                          onClick={close}
+                          data-testid="home-link"
+                          aria-label={`${brand.name} home`}
+                          className="inline-flex min-h-11 items-center"
+                        >
+                          <Wordmark inverse className="w-[116px]" />
+                        </LocalizedClientLink>
+                        <button
+                          data-testid="close-menu-button"
+                          onClick={close}
+                          aria-label="Close menu"
+                          className="text-paper/75 hover:text-paper transition-colors"
+                        >
                           <XMark />
                         </button>
                       </div>
 
-                      <ul className="flex flex-col gap-4 items-start justify-start">
-                        <li>
-                          <LocalizedClientLink
-                            href="/"
-                            className="display text-3xl sm:text-4xl hover:text-matcha-light"
-                            onClick={close}
-                            data-testid="home-link"
-                          >
-                            Home
-                          </LocalizedClientLink>
-                        </li>
-
+                      <ul className="flex flex-col gap-3.5 items-start justify-start">
                         {megaMenuItems.map((item) => {
                           const isExpanded = expandedSection === item.id
                           return (
@@ -91,7 +97,7 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
                               <div className="flex items-center justify-between w-full group">
                                 <LocalizedClientLink
                                   href={item.href}
-                                  className="display text-3xl sm:text-4xl hover:text-matcha-light flex-1"
+                                  className="font-serif text-2xl sm:text-3xl normal-case tracking-normal hover:text-matcha-pale transition-colors flex-1"
                                   onClick={close}
                                   data-testid={`${item.id}-link`}
                                 >
@@ -117,21 +123,26 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
                                 <div className="pl-4 py-3 border-l border-paper/20 flex flex-col gap-4 mt-2">
                                   {item.sections.map((section) => (
                                     <div key={section.title} className="flex flex-col gap-2">
-                                      <span className="font-mono text-[10px] uppercase tracking-widest text-paper/50">
+                                      <span className="font-mono text-[10px] uppercase tracking-widest text-paper/55">
                                         {section.title}
                                       </span>
                                       <ul className="flex flex-col gap-1.5 pl-1">
-                                        {section.subColumns.flat().map((link) => (
-                                          <li key={link.href + link.label}>
-                                            <LocalizedClientLink
-                                              href={link.href}
-                                              onClick={close}
-                                              className="font-sans text-xs tracking-wider uppercase text-paper/85 hover:text-matcha-light transition-colors block py-0.5"
-                                            >
-                                              {link.label}
-                                            </LocalizedClientLink>
-                                          </li>
-                                        ))}
+                                        {section.subColumns.flat().map((link) => {
+                                          const linkClassName = "block py-0.5 font-sans text-xs normal-case tracking-normal text-paper/85 transition-colors hover:text-matcha-pale"
+                                          return (
+                                            <li key={link.href + link.label}>
+                                              {isExternalHref(link.href) ? (
+                                                <a href={link.href} onClick={close} className={linkClassName}>
+                                                  {link.label}
+                                                </a>
+                                              ) : (
+                                                <LocalizedClientLink href={link.href} onClick={close} className={linkClassName}>
+                                                  {link.label}
+                                                </LocalizedClientLink>
+                                              )}
+                                            </li>
+                                          )
+                                        })}
                                       </ul>
                                     </div>
                                   ))}
@@ -141,10 +152,10 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
                           )
                         })}
 
-                        <li className="pt-2 border-t border-paper/10 w-full">
+                        <li className="pt-3 border-t border-paper/15 w-full">
                           <LocalizedClientLink
                             href="/account"
-                            className="display text-2xl hover:text-matcha-light block"
+                            className="font-serif text-xl normal-case tracking-normal hover:text-matcha-pale transition-colors block"
                             onClick={close}
                             data-testid="account-link"
                           >
@@ -154,7 +165,7 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
                         <li className="w-full">
                           <LocalizedClientLink
                             href="/cart"
-                            className="display text-2xl hover:text-matcha-light block"
+                            className="font-serif text-xl normal-case tracking-normal hover:text-matcha-pale transition-colors block"
                             onClick={close}
                             data-testid="cart-link"
                           >
@@ -164,7 +175,7 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
                       </ul>
                     </div>
 
-                    <div className="flex flex-col gap-y-4 pt-6 border-t border-paper/10 mt-6">
+                    <div className="flex flex-col gap-y-4 pt-6 border-t border-paper/15 mt-6 normal-case tracking-normal">
                       {!!locales?.length && (
                         <div
                           className="flex justify-between"

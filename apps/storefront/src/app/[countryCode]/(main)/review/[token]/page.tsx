@@ -47,15 +47,21 @@ export default async function ReviewPage(props: Props) {
   if (!result.ok) {
     const copy = FAILURE_COPY[result.reason]
     return (
-      <div
-        className="content-container py-16 small:py-24 max-w-2xl flex flex-col gap-6"
-        data-testid={`review-link-${result.reason}`}
-      >
-        <Eyebrow>Review</Eyebrow>
-        <h1 className="display text-5xl small:text-6xl text-ink">
-          {copy.heading}
-        </h1>
-        <p className="text-base leading-relaxed text-ink-soft">{copy.body}</p>
+      <div className="bg-paper py-16 small:py-24">
+        <div className="content-container">
+          <div
+            className="bg-paper-light border border-mist p-7 small:p-10 max-w-2xl flex flex-col gap-5"
+            data-testid={`review-link-${result.reason}`}
+          >
+            <Eyebrow>Review</Eyebrow>
+            <h1 className="editorial-heading text-3xl small:text-4xl">
+              {copy.heading}
+            </h1>
+            <p className="font-sans text-sm leading-relaxed text-ink-soft">
+              {copy.body}
+            </p>
+          </div>
+        </div>
       </div>
     )
   }
@@ -65,18 +71,25 @@ export default async function ReviewPage(props: Props) {
 
   if (!item) {
     return (
-      <div className="content-container py-16 small:py-24 max-w-2xl flex flex-col gap-6">
-        <Eyebrow>Review</Eyebrow>
-        <h1 className="display text-5xl small:text-6xl text-ink">
-          We could not find that product.
-        </h1>
-        <p className="text-base leading-relaxed text-ink-soft">
-          This product is not part of the order in this link. Email{" "}
-          <a href={`mailto:${supportEmail}`} className="underline">
-            {supportEmail}
-          </a>{" "}
-          if you think this is a mistake.
-        </p>
+      <div className="bg-paper py-16 small:py-24">
+        <div className="content-container">
+          <div className="bg-paper-light border border-mist p-7 small:p-10 max-w-2xl flex flex-col gap-5">
+            <Eyebrow>Review</Eyebrow>
+            <h1 className="editorial-heading text-3xl small:text-4xl">
+              We could not find that product.
+            </h1>
+            <p className="font-sans text-sm leading-relaxed text-ink-soft">
+              This product is not part of the order in this link. Email{" "}
+              <a
+                href={`mailto:${supportEmail}`}
+                className="underline underline-offset-4 text-ink hover:text-matcha transition-colors"
+              >
+                {supportEmail}
+              </a>{" "}
+              if you think this is a mistake.
+            </p>
+          </div>
+        </div>
       </div>
     )
   }
@@ -85,42 +98,48 @@ export default async function ReviewPage(props: Props) {
   const alreadyReviewed = order.reviewed_product_ids.includes(productId)
 
   return (
-    <div className="content-container py-12 small:py-16 grid grid-cols-1 small:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-10 small:gap-16">
-      <aside className="flex flex-col gap-4">
-        <Eyebrow>Order #{order.display_id}</Eyebrow>
-        {item.thumbnail && (
-          <Image
-            src={item.thumbnail}
-            alt={productTitle}
-            width={240}
-            height={300}
-            className="w-40 h-auto border-rule border-ink"
-          />
-        )}
-        <h1 className="display text-4xl text-ink">{productTitle}</h1>
-      </aside>
-
-      <div className="flex flex-col gap-6 max-w-2xl w-full">
-        {alreadyReviewed ? (
-          <div className="label-box p-6 bg-matcha-pale flex flex-col gap-3">
-            <p className="display text-3xl text-ink">
-              You&apos;ve already reviewed this.
-            </p>
-            <p className="text-base leading-relaxed text-ink-soft">
-              Thank you. Your review for {productTitle} is with us.
-            </p>
-          </div>
-        ) : (
-          <>
-            <h2 className="display text-3xl text-ink">Leave a review</h2>
-            <ReviewForm
-              token={token}
-              productId={productId}
-              productTitle={productTitle}
-              defaultRating={parsePrefilledRating(rating)}
+    <div className="bg-paper py-12 small:py-16">
+      <div className="content-container grid grid-cols-1 small:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-10 small:gap-16 items-start">
+        <aside className="bg-paper-light border border-mist p-6 flex flex-col gap-4">
+          <Eyebrow>Order #{order.display_id}</Eyebrow>
+          {item.thumbnail && (
+            <Image
+              src={item.thumbnail}
+              alt={productTitle}
+              width={240}
+              height={300}
+              className="w-40 h-auto border border-mist bg-paper"
             />
-          </>
-        )}
+          )}
+          <h1 className="editorial-heading text-2xl small:text-3xl">
+            {productTitle}
+          </h1>
+        </aside>
+
+        <div className="bg-paper-light border border-mist p-6 small:p-8 flex flex-col gap-6 max-w-2xl w-full">
+          {alreadyReviewed ? (
+            <div className="border border-matcha/30 p-6 bg-matcha-pale flex flex-col gap-3">
+              <p className="editorial-heading text-2xl small:text-3xl">
+                You&apos;ve already reviewed this.
+              </p>
+              <p className="font-sans text-sm leading-relaxed text-ink-soft">
+                Thank you. Your review for {productTitle} is with us.
+              </p>
+            </div>
+          ) : (
+            <>
+              <h2 className="editorial-heading text-2xl small:text-3xl">
+                Leave a review
+              </h2>
+              <ReviewForm
+                token={token}
+                productId={productId}
+                productTitle={productTitle}
+                defaultRating={parsePrefilledRating(rating)}
+              />
+            </>
+          )}
+        </div>
       </div>
     </div>
   )

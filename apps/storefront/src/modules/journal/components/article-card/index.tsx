@@ -15,9 +15,9 @@ export default function ArticleCard({
   return (
     <LocalizedClientLink
       href={`/journal/${article.slug}`}
-      className="group flex h-full flex-col border-rule border-ink"
+      className="group flex h-full flex-col border border-mist bg-paper-light"
     >
-      <div className="relative aspect-[3/2] w-full border-b-rule border-ink">
+      <div className="relative aspect-[3/2] w-full border-b border-mist">
         <Image
           src={article.hero.src}
           alt={article.hero.alt}
@@ -28,7 +28,7 @@ export default function ArticleCard({
       </div>
       <div className="flex flex-1 flex-col gap-2 p-5">
         <span className="label-eyebrow">{article.eyebrow}</span>
-        <Heading className="display text-2xl group-hover:underline group-hover:underline-offset-4">
+        <Heading className="editorial-heading text-2xl group-hover:underline group-hover:underline-offset-4">
           {article.title}
         </Heading>
         <p className="text-sm leading-relaxed text-ink-soft">{article.dek}</p>

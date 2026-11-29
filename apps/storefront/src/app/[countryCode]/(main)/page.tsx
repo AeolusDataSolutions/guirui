@@ -5,12 +5,10 @@ import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { canonicalUrl } from "@lib/util/seo"
 import Hero from "@modules/home/components/hero"
-import Ladder from "@modules/home/components/ladder"
+import Lineup from "@modules/home/components/lineup"
 import BrewSteps from "@modules/home/components/sections/brew-steps"
-import NewsletterBand from "@modules/home/components/sections/newsletter-band"
 import OriginTeaser from "@modules/home/components/sections/origin-teaser"
 import ProofAndCafes from "@modules/home/components/sections/proof-and-cafes"
-import ProofStrip from "@modules/home/components/sections/proof-strip"
 import StartHere from "@modules/home/components/start-here"
 
 export const metadata: Metadata = {
@@ -40,13 +38,11 @@ export default async function Home(props: {
   return (
     <>
       <Hero />
-      <ProofStrip />
-      <Ladder products={products} />
+      <Lineup products={products} region={region} />
       <StartHere products={products} />
       <OriginTeaser />
       <BrewSteps />
       <ProofAndCafes />
-      <NewsletterBand />
     </>
   )
 }
