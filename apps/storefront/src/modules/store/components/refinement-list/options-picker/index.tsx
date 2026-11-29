@@ -1,12 +1,10 @@
 "use client"
 
-import * as Accordion from "@radix-ui/react-accordion"
-import { useEffect, useState } from "react"
-
 import { ChevronDownMini } from "@medusajs/icons"
 import { sdk } from "@lib/config"
 import { HttpTypes } from "@medusajs/types"
 import clsx from "clsx"
+import { useEffect, useState } from "react"
 
 type OptionsPickerProps = {
   selectedValueIds: string[]
@@ -18,7 +16,6 @@ const OptionsPicker = ({
   setOptionValueIds,
 }: OptionsPickerProps) => {
   const [options, setOptions] = useState<HttpTypes.StoreProductOption[]>([])
-  const [openItems, setOpenItems] = useState<string[]>([])
 
   useEffect(() => {
     const fetchOptions = async () => {
@@ -44,117 +41,87 @@ const OptionsPicker = ({
     fetchOptions()
   }, [])
 
-  useEffect(() => {
-    if (options.length) {
-      setOpenItems(options.map((option) => option.id))
-    }
-  }, [options])
-
   if (!options.length) {
     return null
   }
 
   return (
-    <div className="flex flex-col gap-y-4">
-      <div className="flex items-center justify-between px-1">
-        <span className="txt-compact-small-plus text-ui-fg-subtle">
-          Options
-        </span>
-      </div>
-      <Accordion.Root
-        type="multiple"
-        value={openItems}
-        onValueChange={(values) => setOpenItems(values as string[])}
-        className="flex flex-col gap-y-3 pr-6"
-      >
-        {options.map((option) => {
-          const values =
-            option.values
-              ?.map((value) => ({
-                id: value.id,
-                label: value.value,
-              }))
-              .filter(
-                (value): value is { id: string; label: string } =>
-                  !!value.id && !!value.label
-              ) || []
+    <div className="flex flex-col border-t border-mist">
+      {options.map((option) => {
+        const values =
+          option.values
+            ?.map((value) => ({
+              id: value.id,
+              label: value.value,
+            }))
+            .filter(
+              (value): value is { id: string; label: string } =>
+                !!value.id && !!value.label
+            ) || []
 
-          if (!values.length) {
-            return null
-          }
+        if (!values.length) {
+          return null
+        }
 
-          const toggleValue = (valueId: string) => {
-            const isSelected = selectedValueIds.includes(valueId)
-            const nextSelections = isSelected
-              ? selectedValueIds.filter((id) => id !== valueId)
-              : [...selectedValueIds, valueId]
+        const toggleValue = (valueId: string) => {
+          const isSelected = selectedValueIds.includes(valueId)
+          const nextSelections = isSelected
+            ? selectedValueIds.filter((id) => id !== valueId)
+            : [...selectedValueIds, valueId]
 
-            setOptionValueIds(Array.from(new Set(nextSelections)))
-          }
+          setOptionValueIds(Array.from(new Set(nextSelections)))
+        }
 
-          const isOpen = openItems.includes(option.id)
-          const selectedCount = values.filter((value) =>
-            selectedValueIds.includes(value.id)
-          ).length
+        const selectedCount = values.filter((value) =>
+          selectedValueIds.includes(value.id)
+        ).length
 
-          return (
-            <Accordion.Item
-              key={option.id}
-              value={option.id}
-              className="overflow-hidden"
-            >
-              <Accordion.Header>
-                <Accordion.Trigger className="flex w-full items-center justify-between py-3 text-left">
-                  <div className="flex items-center gap-2">
-                    <span className="txt-compact-small-plus text-ui-fg-base">
-                      {option.title || "Option"}
-                    </span>
-                    <span className="txt-compact-small-plus text-ui-fg-muted">
-                      ({selectedCount})
-                    </span>
-                  </div>
-                  <span
+        return (
+          <details
+            key={option.id}
+            open
+            className="group border-b border-mist py-4"
+          >
+            <summary className="list-none [&::-webkit-details-marker]:hidden flex items-center gap-2 cursor-pointer select-none py-1">
+              <ChevronDownMini
+                aria-hidden="true"
+                className="text-ink-muted -rotate-90 group-open:rotate-0 transition-transform duration-150 shrink-0"
+              />
+              <span className="label-eyebrow text-ink">
+                {option.title || "Option"}
+              </span>
+              {selectedCount > 0 && (
+                <span className="font-mono text-[10px] text-matcha-dark tabular-nums">
+                  ({selectedCount})
+                </span>
+              )}
+            </summary>
+
+            <div className="pt-3 flex flex-wrap gap-2">
+              {values.map((value) => {
+                const isSelected = selectedValueIds.includes(value.id)
+
+                return (
+                  <button
+                    key={value.id}
+                    type="button"
+                    onClick={() => toggleValue(value.id)}
                     className={clsx(
-                      "flex h-7 w-7 items-center justify-center text-ui-fg-muted transition-transform duration-150",
-                      {
-                        "rotate-180": isOpen,
-                      }
+                      "border text-xs font-mono px-3 py-2 flex items-center transition-colors",
+                      isSelected
+                        ? "border-ink bg-ink text-paper-light"
+                        : "border-mist-strong bg-paper-light text-ink-soft hover:border-ink hover:text-ink"
                     )}
+                    aria-pressed={isSelected}
                   >
-                    <ChevronDownMini />
-                  </span>
-                </Accordion.Trigger>
-              </Accordion.Header>
-              <Accordion.Content className="pb-4 pt-1">
-                <div className="flex flex-wrap gap-2">
-                  {values.map((value) => {
-                    const isSelected = selectedValueIds.includes(value.id)
-
-                    return (
-                      <button
-                        key={value.id}
-                        onClick={() => toggleValue(value.id)}
-                        className={clsx(
-                          "border-ui-border-base border text-small-regular h-10 rounded-rounded px-3 flex items-center transition-colors duration-150",
-                          {
-                            "border-ui-border-interactive text-ui-fg-base":
-                              isSelected,
-                            "text-ui-fg-muted hover:text-ui-fg-base":
-                              !isSelected,
-                          }
-                        )}
-                        aria-pressed={isSelected}
-                      >
-                        {value.label}
-                      </button>
-                    )
-                  })}
-                </div>
-              </Accordion.Content>
-            </Accordion.Item>
-          )
-        })}
-      </Accordion.Root>
+                    {value.label}
+                  </button>
+                )
+              })}
+            </div>
+          </details>
+        )
+      })}
     </div>
   )
 }

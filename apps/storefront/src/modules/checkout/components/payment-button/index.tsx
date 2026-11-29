@@ -5,7 +5,7 @@ import { placeOrder } from "@lib/data/cart"
 import { placeSubscriptionOrder } from "@lib/data/subscriptions"
 import { isSubscriptionCart } from "@lib/util/subscriptions"
 import { HttpTypes } from "@medusajs/types"
-import { Button } from "@modules/common/components/ui"
+import { EditorialButton } from "@modules/checkout/components/editorial-controls"
 import { useElements, useStripe } from "@stripe/react-stripe-js"
 import { useParams } from "next/navigation"
 import React, { useState } from "react"
@@ -73,7 +73,11 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
         />
       )
     default:
-      return <Button disabled>Select a payment method</Button>
+      return (
+        <EditorialButton size="large" disabled>
+          Select a payment method
+        </EditorialButton>
+      )
   }
 }
 
@@ -169,7 +173,7 @@ const StripePaymentButton = ({
 
   return (
     <>
-      <Button
+      <EditorialButton
         disabled={disabled || notReady}
         onClick={handlePayment}
         size="large"
@@ -177,7 +181,7 @@ const StripePaymentButton = ({
         data-testid={dataTestId}
       >
         Place order
-      </Button>
+      </EditorialButton>
       <ErrorMessage
         error={errorMessage}
         data-testid="stripe-payment-error-message"
@@ -213,7 +217,7 @@ const ManualTestPaymentButton = ({
 
   return (
     <>
-      <Button
+      <EditorialButton
         disabled={notReady}
         isLoading={submitting}
         onClick={handlePayment}
@@ -221,7 +225,7 @@ const ManualTestPaymentButton = ({
         data-testid="submit-order-button"
       >
         Place order
-      </Button>
+      </EditorialButton>
       <ErrorMessage
         error={errorMessage}
         data-testid="manual-payment-error-message"

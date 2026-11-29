@@ -1,9 +1,8 @@
 import { getProductPrice } from "@lib/util/get-product-price"
 import { getGradeMeta } from "@lib/util/grade"
 import { HttpTypes } from "@medusajs/types"
-import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { DisplayHeading, Eyebrow } from "@modules/common/components/label"
-import Thumbnail from "@modules/products/components/thumbnail"
+import { Eyebrow } from "@modules/common/components/label"
+import EditorialProductCard from "@modules/products/components/editorial-product-card"
 
 /** Cross-sells chosen per product type rather than by collection. */
 function picksFor(product: HttpTypes.StoreProduct): string[] {
@@ -39,36 +38,53 @@ export default function CompleteTheRitual({
   }
 
   return (
-    <section className="border-t-rule border-ink" data-testid="complete-the-ritual">
-      <div className="content-container py-10 flex flex-col gap-2">
-        <Eyebrow>Complete the ritual</Eyebrow>
-        <DisplayHeading className="text-4xl">Goes well with</DisplayHeading>
+    <section
+      className="border-t border-mist bg-paper"
+      aria-labelledby="complete-the-ritual-heading"
+      data-testid="complete-the-ritual"
+    >
+      <div className="content-container py-12 small:py-16 flex flex-col gap-8">
+        <div className="flex flex-col gap-2">
+          <Eyebrow>Complete the ritual</Eyebrow>
+          <h2
+            id="complete-the-ritual-heading"
+            className="editorial-heading text-3xl small:text-4xl"
+          >
+            Goes well with
+          </h2>
+        </div>
+
+        <ul className="grid grid-cols-2 small:grid-cols-3 gap-x-4 gap-y-10 small:gap-x-8">
+          {picks.map((p) => {
+            const { cheapestPrice } = getProductPrice({ product: p })
+            const meta = getGradeMeta(p)
+            return (
+              <li key={p.id}>
+                <EditorialProductCard
+                  href={`/products/${p.handle}`}
+                  handle={p.handle}
+                  title={p.title}
+                  subtitle={p.subtitle}
+                  thumbnail={p.thumbnail}
+                  images={p.images}
+                  gradeLevel={meta?.level}
+                  gradeName={meta?.name}
+                  isHojicha={meta?.kind === "hojicha"}
+                  priceNode={
+                    cheapestPrice ? (
+                      <span>
+                        {(p.variants?.length ?? 0) > 1 ? "From " : ""}
+                        {cheapestPrice.calculated_price}
+                      </span>
+                    ) : null
+                  }
+                  compact
+                />
+              </li>
+            )
+          })}
+        </ul>
       </div>
-      <ul className="grid grid-cols-1 xsmall:grid-cols-3 gap-[1.5px] bg-ink border-t-rule border-ink">
-        {picks.map((p) => {
-          const { cheapestPrice } = getProductPrice({ product: p })
-          return (
-            <li key={p.id} className="bg-paper">
-              <LocalizedClientLink
-                href={`/products/${p.handle}`}
-                className="group grid grid-cols-[96px_1fr] gap-4 p-5 items-center"
-              >
-                <Thumbnail thumbnail={p.thumbnail} images={p.images} size="square" />
-                <div className="flex flex-col gap-1">
-                  <span className="display text-2xl">{p.title}</span>
-                  <span className="text-xs text-ink-muted">{p.subtitle}</span>
-                  {cheapestPrice && (
-                    <span className="font-mono text-xs mt-1">
-                      {(p.variants?.length ?? 0) > 1 ? "From " : ""}
-                      {cheapestPrice.calculated_price}
-                    </span>
-                  )}
-                </div>
-              </LocalizedClientLink>
-            </li>
-          )
-        })}
-      </ul>
     </section>
   )
 }

@@ -1,3 +1,4 @@
+import { resolveProductImage } from "@lib/editorial-images"
 import { Container, clx } from "@modules/common/components/ui"
 import Image from "next/image"
 import React from "react"
@@ -21,12 +22,12 @@ const Thumbnail: React.FC<ThumbnailProps> = ({
   className,
   "data-testid": dataTestid,
 }) => {
-  const initialImage = thumbnail || images?.[0]?.url
+  const initialImage = resolveProductImage(thumbnail || images?.[0]?.url)
 
   return (
     <Container
       className={clx(
-        "relative w-full overflow-hidden rounded-none bg-paper-deep border-rule border-ink transition-opacity ease-in-out duration-150 group-hover:opacity-90",
+        "relative w-full overflow-hidden rounded-none bg-paper-light border border-mist transition-opacity duration-150 group-hover:opacity-90",
         className,
         {
           "aspect-[11/14]": isFeatured,
@@ -55,7 +56,6 @@ const ImageOrPlaceholder = ({
       alt="Thumbnail"
       className="absolute inset-0 object-cover object-center"
       draggable={false}
-      quality={50}
       sizes="(max-width: 576px) 280px, (max-width: 768px) 360px, (max-width: 992px) 480px, 800px"
       fill
     />

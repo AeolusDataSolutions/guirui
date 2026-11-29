@@ -43,16 +43,18 @@ export default function PaymentMethods({
       className="flex flex-col gap-4 scroll-mt-24"
       data-testid="subscription-payment"
     >
-      <h2 className="text-large-semi">Payment method</h2>
+      <h2 className="editorial-heading text-2xl">Payment method</h2>
 
       {pastDue && (
         <div
-          className="border border-rose-600 p-4 flex flex-col gap-3"
+          className="bg-ember/10 border border-ember/40 p-5 flex flex-col gap-3"
           role="alert"
           data-testid="payment-recovery"
         >
-          <p className="text-base-semi">We could not take your last payment.</p>
-          <p className="text-base-regular">
+          <p className="font-serif text-lg text-ink">
+            We could not take your last payment.
+          </p>
+          <p className="font-sans text-sm text-ink-soft leading-relaxed">
             Your card may have been declined or may have expired. Choose a
             working card below, then retry the payment.
             {recovery?.last_error_message
@@ -60,7 +62,7 @@ export default function PaymentMethods({
               : ""}
           </p>
           {recovery && recovery.attempt_count !== null && (
-            <p className="text-small-regular text-ink-muted">
+            <p className="font-mono text-xs text-ink-muted">
               Attempt {recovery.attempt_count}
               {recovery.max_attempts !== null
                 ? ` of ${recovery.max_attempts}`
@@ -74,7 +76,7 @@ export default function PaymentMethods({
               subscriptionId={subscriptionId}
               label="Retry payment"
               pendingLabel="Retrying…"
-              variant="ink"
+              variant="matcha"
               data-testid="retry-payment-button"
             />
           )}
@@ -82,7 +84,7 @@ export default function PaymentMethods({
       )}
 
       {methods.length === 0 ? (
-        <p className="text-base-regular text-ink-muted">
+        <p className="bg-paper-light border border-mist p-5 font-sans text-sm text-ink-soft">
           No saved cards found for this subscription.
         </p>
       ) : (
@@ -92,19 +94,23 @@ export default function PaymentMethods({
             return (
               <li
                 key={method.id}
-                className="border border-rule p-4 flex flex-wrap items-center justify-between gap-3"
+                className="bg-paper-light border border-mist p-5 flex flex-wrap items-center justify-between gap-3"
                 data-testid="payment-method"
               >
-                <div className="flex flex-col">
-                  <span className="text-base-semi">{describeCard(method)}</span>
+                <div className="flex flex-col gap-0.5">
+                  <span className="font-sans text-sm font-medium text-ink">
+                    {describeCard(method)}
+                  </span>
                   {expiry && (
-                    <span className="text-small-regular text-ink-muted">
+                    <span className="font-mono text-xs text-ink-muted">
                       {expiry}
                     </span>
                   )}
                 </div>
                 {method.is_current ? (
-                  <span className="label-box">Current</span>
+                  <span className="font-mono text-[11px] uppercase tracking-label px-2.5 py-1 border border-matcha/40 bg-matcha-pale text-matcha-dark">
+                    Current
+                  </span>
                 ) : (
                   <ActionForm
                     action={selectPaymentMethod}
@@ -133,9 +139,12 @@ export default function PaymentMethods({
         </ul>
       )}
 
-      <p className="text-small-regular text-ink-muted">
+      <p className="font-sans text-xs text-ink-muted">
         A new card is saved when you subscribe. To add one, email{" "}
-        <a className="underline" href={`mailto:${supportEmail}`}>
+        <a
+          className="underline underline-offset-4 text-ink hover:text-matcha transition-colors"
+          href={`mailto:${supportEmail}`}
+        >
           {supportEmail}
         </a>
         .

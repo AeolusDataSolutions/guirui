@@ -73,7 +73,7 @@ const StartReturn = (props: StartReturnProps) => {
   const heading = (
     <>
       <Eyebrow>Returns</Eyebrow>
-      <h2 className="text-base-semi">Start a return</h2>
+      <h2 className="editorial-heading text-2xl">Start a return</h2>
     </>
   )
 
@@ -81,7 +81,7 @@ const StartReturn = (props: StartReturnProps) => {
     return (
       <section className="flex flex-col gap-y-3" data-testid="start-return">
         {heading}
-        <p className="text-base-regular">
+        <p className="font-sans text-sm text-ink-soft">
           You can start a return once your order has shipped.
         </p>
       </section>
@@ -92,7 +92,7 @@ const StartReturn = (props: StartReturnProps) => {
     return (
       <section className="flex flex-col gap-y-3" data-testid="start-return">
         {heading}
-        <p className="text-base-regular">
+        <p className="font-sans text-sm text-ink-soft leading-relaxed">
           The return window for this order has closed. Opened tea can&apos;t be
           returned. Something wrong with your order? Use &ldquo;Report a
           problem&rdquo; instead.
@@ -105,7 +105,7 @@ const StartReturn = (props: StartReturnProps) => {
     return (
       <section className="flex flex-col gap-y-3" data-testid="start-return">
         {heading}
-        <p className="text-base-regular">
+        <p className="font-sans text-sm text-ink-soft">
           Every item in this order has already been returned or has a return
           open.
         </p>
@@ -118,14 +118,19 @@ const StartReturn = (props: StartReturnProps) => {
   return (
     <section className="flex flex-col gap-y-3" data-testid="start-return">
       {heading}
-      <p className="text-base-regular">{returnsPolicy.openedNotReturnable}</p>
+      <p className="font-sans text-sm text-ink-soft leading-relaxed">
+        {returnsPolicy.openedNotReturnable}
+      </p>
       {win.estimated ? (
-        <p className="text-base-regular text-ink-muted" data-testid="return-window-estimate">
+        <p
+          className="font-sans text-xs text-ink-muted leading-relaxed"
+          data-testid="return-window-estimate"
+        >
           We have no delivery date for this order yet, so the return window
           runs from shipment plus 8 days, the longest transit time.
         </p>
       ) : (
-        <p className="text-base-regular text-ink-muted">
+        <p className="font-mono text-xs text-ink-muted">
           Window closes {formatDate(win.deadline)}.
         </p>
       )}
@@ -133,7 +138,7 @@ const StartReturn = (props: StartReturnProps) => {
       {!open ? (
         <button
           type="button"
-          className="btn-outline w-fit"
+          className="btn-outline w-fit mt-1"
           onClick={() => setOpen(true)}
           data-testid="start-return-button"
         >
@@ -142,7 +147,7 @@ const StartReturn = (props: StartReturnProps) => {
       ) : returnShippingOptionId ? (
         <form
           action={formAction}
-          className="flex flex-col gap-y-5 label-box p-5"
+          className="flex flex-col gap-y-5 bg-paper border border-mist p-5 small:p-6"
           data-testid="start-return-form"
         >
           {props.mode === "account" ? (
@@ -157,8 +162,8 @@ const StartReturn = (props: StartReturnProps) => {
             </>
           ) : null}
 
-          <fieldset className="flex flex-col gap-y-2">
-            <legend className="text-base-semi mb-2">
+          <fieldset className="flex flex-col gap-y-2.5">
+            <legend className="label-eyebrow mb-2">
               Which items are you returning?
             </legend>
             {returnable.map((item) => {
@@ -168,7 +173,7 @@ const StartReturn = (props: StartReturnProps) => {
               return (
                 <div
                   key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-3 text-base-regular"
+                  className="flex flex-wrap items-center justify-between gap-3 font-sans text-sm text-ink"
                 >
                   <label className="flex items-start gap-x-3">
                     <input
@@ -176,7 +181,7 @@ const StartReturn = (props: StartReturnProps) => {
                       name="item_id"
                       value={item.id}
                       defaultChecked={selected}
-                      className="mt-1 accent-ink"
+                      className="mt-1 accent-matcha"
                       data-testid="return-item-checkbox"
                     />
                     <span>
@@ -185,11 +190,13 @@ const StartReturn = (props: StartReturnProps) => {
                     </span>
                   </label>
                   <label className="flex items-center gap-x-2">
-                    <span className="text-ink-muted">Quantity</span>
+                    <span className="font-mono text-xs text-ink-muted">
+                      Quantity
+                    </span>
                     <select
                       name={`quantity_${item.id}`}
                       defaultValue={quantity}
-                      className="border-rule border-ink bg-paper px-2 py-1.5"
+                      className="border border-mist-strong bg-paper-light px-2.5 py-1.5 font-mono text-xs text-ink focus:border-matcha focus:outline-none"
                       data-testid="return-quantity"
                     >
                       {Array.from({ length: item.returnable }, (_, index) => (
@@ -204,12 +211,12 @@ const StartReturn = (props: StartReturnProps) => {
             })}
           </fieldset>
 
-          <p className="text-base-regular" data-testid="return-reason">
+          <p className="font-sans text-sm text-ink-soft" data-testid="return-reason">
             Reason: Unopened, changed my mind
           </p>
 
           <div className="flex flex-col gap-y-2">
-            <label htmlFor="return-note" className="text-base-semi">
+            <label htmlFor="return-note" className="label-eyebrow">
               Anything we should know (optional)
             </label>
             <textarea
@@ -218,16 +225,16 @@ const StartReturn = (props: StartReturnProps) => {
               rows={3}
               maxLength={2000}
               defaultValue={values?.note ?? ""}
-              className="border-rule border-ink bg-paper px-3 py-2.5 text-base-regular"
+              className="border border-mist-strong bg-paper-light px-3 py-2.5 font-sans text-sm text-ink focus:border-matcha focus:outline-none"
             />
           </div>
 
-          <label className="flex items-start gap-x-3 text-base-regular">
+          <label className="flex items-start gap-x-3 font-sans text-sm text-ink">
             <input
               type="checkbox"
               name="unopened_confirm"
               required
-              className="mt-1 accent-ink"
+              className="mt-1 accent-matcha"
               data-testid="return-unopened-confirm"
             />
             <span>
@@ -239,16 +246,22 @@ const StartReturn = (props: StartReturnProps) => {
             <SubmitButton data-testid="submit-return-button">
               Send return request
             </SubmitButton>
-            <p className="text-base-regular text-ink-muted">
+            <p className="font-sans text-xs text-ink-muted leading-relaxed">
               Return postage is paid by you. We refund the item price to your
               original payment method once we receive the return.
             </p>
           </div>
         </form>
       ) : (
-        <p className="text-base-regular" data-testid="start-return-unavailable">
+        <p
+          className="font-sans text-sm text-ink-soft leading-relaxed"
+          data-testid="start-return-unavailable"
+        >
           We cannot start this return online yet. Email{" "}
-          <a className="underline" href={`mailto:${supportEmail}`}>
+          <a
+            className="underline underline-offset-4 text-ink hover:text-matcha transition-colors"
+            href={`mailto:${supportEmail}`}
+          >
             {supportEmail}
           </a>{" "}
           with your order number and we will help.
@@ -258,7 +271,7 @@ const StartReturn = (props: StartReturnProps) => {
       {open && state.status === "error" && state.message ? (
         <p
           role="alert"
-          className="text-base-regular text-rose-600"
+          className="bg-ember/10 border border-ember/30 text-ember px-3 py-2.5 font-sans text-sm"
           data-testid="start-return-error"
         >
           {state.message}
@@ -267,7 +280,7 @@ const StartReturn = (props: StartReturnProps) => {
       {open && state.status === "success" && state.message ? (
         <p
           role="status"
-          className="text-base-regular"
+          className="bg-matcha-pale border border-matcha/30 text-ink px-4 py-3 font-sans text-sm"
           data-testid="start-return-success"
         >
           {state.message}

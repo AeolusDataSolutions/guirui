@@ -1,8 +1,7 @@
 import { Radio as RadioGroupOption } from "@headlessui/react"
-import { Text, clx } from "@modules/common/components/ui"
+import { EditorialRadioDot } from "@modules/checkout/components/editorial-controls"
+import { clx } from "@modules/common/components/ui"
 import React, { useContext, type JSX } from "react"
-
-import Radio from "@modules/common/components/radio"
 
 import { isManual } from "@lib/constants"
 import SkeletonCardDetails from "@modules/skeletons/components/skeleton-card-details"
@@ -26,6 +25,7 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
   children,
 }) => {
   const isDevelopment = process.env.NODE_ENV === "development"
+  const isSelected = selectedPaymentOptionId === paymentProviderId
 
   return (
     <RadioGroupOption
@@ -33,29 +33,30 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
       value={paymentProviderId}
       disabled={disabled}
       className={clx(
-        "flex flex-col gap-y-2 text-small-regular cursor-pointer py-4 border rounded-none px-8 mb-2 hover:shadow-borders-interactive-with-active",
-        {
-          "border-ui-border-interactive":
-            selectedPaymentOptionId === paymentProviderId,
-        }
+        "flex min-h-[56px] flex-col justify-center gap-y-2 cursor-pointer py-4 border bg-paper-light rounded-none px-5 mb-2.5 transition-colors focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha",
+        disabled
+          ? "border-mist-strong opacity-50 cursor-not-allowed"
+          : isSelected
+            ? "border-matcha ring-1 ring-inset ring-matcha"
+            : "border-mist-strong hover:border-ink/60"
       )}
     >
-      <div className="flex items-center justify-between ">
-        <div className="flex items-center gap-x-4">
-          <Radio checked={selectedPaymentOptionId === paymentProviderId} />
-          <Text className="text-base-regular">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-x-4 flex-wrap gap-y-1">
+          <EditorialRadioDot checked={isSelected} />
+          <span className="font-sans text-sm text-ink">
             {paymentInfoMap[paymentProviderId]?.title || paymentProviderId}
-          </Text>
+          </span>
           {isManual(paymentProviderId) && isDevelopment && (
-            <PaymentTest className="hidden small:block" />
+            <PaymentTest className="hidden small:inline-flex" />
           )}
         </div>
-        <span className="justify-self-end text-ui-fg-base">
+        <span className="justify-self-end text-ink shrink-0">
           {paymentInfoMap[paymentProviderId]?.icon}
         </span>
       </div>
       {isManual(paymentProviderId) && isDevelopment && (
-        <PaymentTest className="small:hidden text-[10px]" />
+        <PaymentTest className="small:hidden text-[10px] w-fit" />
       )}
       {children}
     </RadioGroupOption>
@@ -87,9 +88,9 @@ export const StripePaymentContainer = ({
       {selectedPaymentOptionId === paymentProviderId &&
         (stripeReady ? (
           <div className="my-4 transition-all duration-150 ease-in-out">
-            <Text className="txt-medium-plus text-ui-fg-base mb-1">
+            <span className="block font-sans text-sm font-medium text-ink mb-3">
               Enter your payment details:
-            </Text>
+            </span>
             <PaymentElement
               options={{ layout: "accordion" }}
               onChange={(e) => {

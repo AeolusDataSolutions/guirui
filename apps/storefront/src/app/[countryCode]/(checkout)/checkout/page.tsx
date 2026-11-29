@@ -62,7 +62,7 @@ export default async function Checkout(props: {
     isSubscriptionCart(cart) && !customer && !subscriptionNotice
 
   return (
-    <div className="grid grid-cols-1 small:grid-cols-[1fr_416px] content-container gap-x-40 py-12">
+    <div className="grid grid-cols-1 small:grid-cols-[minmax(0,1fr)_380px] large:grid-cols-[minmax(0,1fr)_416px] content-container gap-10 small:gap-x-12 large:gap-x-20 py-8 small:py-12">
       <TrackStartedCheckout
         cart={cart}
         checkoutUrl={`${getBaseURL()}/${countryCode}/checkout`}

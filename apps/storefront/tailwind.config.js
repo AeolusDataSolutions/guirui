@@ -20,24 +20,28 @@ module.exports = {
         padding: "padding-top padding-right padding-bottom padding-left",
       },
       colors: {
-        // Guirui label system: cream paper, black ink, one matcha accent.
+        // Guirui editorial palette: warm paper, charcoal brown ink, forest matcha green.
         paper: {
           DEFAULT: "#F2EEE3",
-          deep: "#E8E2D3",
-          // Fields and floating cards (cart popup) sit one step lighter.
+          deep: "#EAE4D6",
+          // Fields and floating surfaces sit one quiet step lighter.
           light: "#FBF9F4",
         },
         ink: {
-          DEFAULT: "#111111",
-          soft: "#3A3A36",
-          muted: "#6B675E",
+          DEFAULT: "#26211D",
+          soft: "#4F4840",
+          muted: "#6F665B",
         },
-        mist: "#D9D6CC",
+        mist: {
+          DEFAULT: "#DDD6C7",
+          soft: "#E7E1D4",
+          strong: "#C7BFB0",
+        },
         matcha: {
-          DEFAULT: "#5E7F2A",
-          light: "#7A9A3A",
-          pale: "#DCE5C4",
-          dark: "#3F5A17",
+          DEFAULT: "#3F5A17",
+          light: "#5E7F2A",
+          pale: "#E5EAD6",
+          dark: "#2E440F",
         },
         ember: "#8A4B2A",
         grey: {
@@ -78,12 +82,20 @@ module.exports = {
         "3xl": "2rem",
       },
       borderWidth: {
-        rule: "1.5px",
+        rule: "1px",
       },
       letterSpacing: {
         label: "0.12em",
       },
       fontFamily: {
+        serif: [
+          "Baskervville",
+          "Georgia",
+          "Cambria",
+          "Times New Roman",
+          "Times",
+          "serif",
+        ],
         display: [
           "Oswald Variable",
           "Oswald",

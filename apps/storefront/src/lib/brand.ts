@@ -22,7 +22,7 @@ export const isStaging = process.env.NEXT_PUBLIC_DEPLOY_ENV === "staging"
 
 export const brand = {
   name: "Guirui Matcha",
-  wordmark: "GUIRUI",
+  wordmarkPath: "/images/brand/guirui-wordmark.svg",
   domain: "guiruimatcha.com",
   email: "hello@guiruimatcha.com",
   wholesaleEmail: "cafes@guiruimatcha.com",

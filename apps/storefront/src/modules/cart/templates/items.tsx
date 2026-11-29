@@ -1,6 +1,7 @@
 import repeat from "@lib/util/repeat"
 import { HttpTypes } from "@medusajs/types"
-import { Heading, Table } from "@modules/common/components/ui"
+import { Eyebrow } from "@modules/common/components/label"
+import { Table } from "@modules/common/components/ui"
 
 import Item from "@modules/cart/components/item"
 import SkeletonLineItem from "@modules/skeletons/components/skeleton-line-item"
@@ -13,24 +14,29 @@ const ItemsTemplate = ({ cart }: ItemsTemplateProps) => {
   const items = cart?.items
   return (
     <div>
-      <div className="pb-3 flex items-center">
-        <Heading className="text-[2rem] leading-[2.75rem]">Cart</Heading>
+      <div className="pb-6 border-b border-mist flex flex-col gap-2">
+        <Eyebrow>Shopping Bag</Eyebrow>
+        <h1 className="editorial-heading text-3xl small:text-4xl">Cart</h1>
       </div>
       <Table>
-        <Table.Header className="border-t-0">
-          <Table.Row className="text-ui-fg-subtle txt-medium-plus">
-            <Table.HeaderCell className="!pl-0">Item</Table.HeaderCell>
-            <Table.HeaderCell></Table.HeaderCell>
-            <Table.HeaderCell>Quantity</Table.HeaderCell>
-            <Table.HeaderCell className="hidden small:table-cell">
+        <Table.Header className="border-t-0 [&_tr]:border-b [&_tr]:border-mist">
+          <Table.Row className="hover:bg-transparent">
+            <Table.HeaderCell className="!pl-0 label-eyebrow font-normal h-11">
+              Item
+            </Table.HeaderCell>
+            <Table.HeaderCell className="h-11"></Table.HeaderCell>
+            <Table.HeaderCell className="label-eyebrow font-normal h-11">
+              Quantity
+            </Table.HeaderCell>
+            <Table.HeaderCell className="hidden small:table-cell label-eyebrow font-normal h-11">
               Price
             </Table.HeaderCell>
-            <Table.HeaderCell className="!pr-0 text-right">
+            <Table.HeaderCell className="!pr-0 text-right label-eyebrow font-normal h-11">
               Total
             </Table.HeaderCell>
           </Table.Row>
         </Table.Header>
-        <Table.Body>
+        <Table.Body className="[&_tr]:border-mist">
           {items
             ? items
                 .sort((a, b) => {

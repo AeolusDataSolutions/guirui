@@ -2,6 +2,7 @@
 
 import { XMark } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
+import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Help from "@modules/order/components/help"
 import Items from "@modules/order/components/items"
@@ -82,29 +83,38 @@ const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
   }))
 
   return (
-    <div className="flex flex-col justify-center gap-y-4">
-      <div className="flex gap-2 justify-between items-center">
-        <h1 className="text-2xl-semi">Order details</h1>
+    <div className="flex flex-col justify-center gap-y-6">
+      <div className="flex flex-wrap gap-3 justify-between items-end pb-5 border-b border-mist">
+        <div>
+          <Eyebrow>Order</Eyebrow>
+          <h1 className="editorial-heading text-3xl small:text-4xl mt-1">
+            Order details
+          </h1>
+        </div>
         <LocalizedClientLink
           href="/account/orders"
-          className="flex gap-2 items-center text-ui-fg-subtle hover:text-ui-fg-base"
+          className="inline-flex gap-2 items-center font-mono text-xs uppercase tracking-label text-ink-soft hover:text-ink transition-colors"
           data-testid="back-to-overview-button"
         >
           <XMark /> Back to overview
         </LocalizedClientLink>
       </div>
       <div
-        className="flex flex-col gap-10 h-full bg-ui-bg-base w-full"
+        className="flex flex-col gap-8 h-full w-full"
         data-testid="order-details-container"
       >
-        <div className="flex flex-col gap-4">
+        <div className="bg-paper-light border border-mist p-5 small:p-6 flex flex-col gap-6">
           <OrderDetails order={order} showStatus />
           <FulfillmentTracking fulfillments={fulfillments} />
         </div>
-        <Items order={order} />
-        <ShippingDetails order={order} />
-        <OrderSummary order={order} />
-        <div className="flex flex-col gap-10">
+        <div className="bg-paper-light border border-mist px-5 small:px-6">
+          <Items order={order} />
+        </div>
+        <div className="bg-paper-light border border-mist p-5 small:p-6 flex flex-col gap-6">
+          <ShippingDetails order={order} />
+          <OrderSummary order={order} />
+        </div>
+        <div className="bg-paper-light border border-mist p-5 small:p-6 flex flex-col gap-8">
           <StartReturn
             mode="account"
             orderId={order.id}

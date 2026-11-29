@@ -1,7 +1,6 @@
 "use client"
 
 import LoginTemplate from "@modules/account/templates/login-template"
-import { Heading, Text } from "@modules/common/components/ui"
 
 /**
  * Shown in place of the checkout form when a subscription cart has no signed
@@ -12,17 +11,17 @@ import { Heading, Text } from "@modules/common/components/ui"
 export default function SubscriptionGate() {
   return (
     <div
-      className="flex flex-col gap-y-4 bg-ui-bg-base"
+      className="flex flex-col gap-y-4 border border-mist bg-paper-light p-6 h-fit"
       data-testid="subscription-gate"
     >
-      <Heading level="h2" className="text-3xl-regular">
+      <h2 className="editorial-heading font-serif text-2xl small:text-3xl text-ink">
         Sign in to subscribe
-      </Heading>
-      <Text className="txt-medium text-ui-fg-subtle">
+      </h2>
+      <p className="font-sans text-sm leading-relaxed text-ink-soft">
         A subscription is tied to your account, so you can skip, pause or cancel
         deliveries and choose the card it renews with. Sign in or create an
         account to continue with the same cart.
-      </Text>
+      </p>
       <LoginTemplate />
     </div>
   )

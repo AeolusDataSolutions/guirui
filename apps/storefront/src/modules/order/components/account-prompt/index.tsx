@@ -12,11 +12,11 @@ const AccountPrompt = ({ guest }: { guest: boolean }) => {
 
   return (
     <section
-      className="label-box p-5 flex flex-col gap-y-3"
+      className="bg-paper border border-mist p-5 small:p-6 flex flex-col gap-y-3"
       data-testid="account-prompt"
     >
       <Eyebrow>Your order</Eyebrow>
-      <p className="text-base-regular">
+      <p className="font-sans text-sm text-ink-soft leading-relaxed">
         Create an account to track this order, start returns and write reviews
         in one place.
       </p>

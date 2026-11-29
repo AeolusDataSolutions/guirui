@@ -2,6 +2,7 @@ import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import AddressBook from "@modules/account/components/address-book"
+import { Eyebrow } from "@modules/common/components/label"
 
 import { getRegion } from "@lib/data/regions"
 import { retrieveCustomer } from "@lib/data/customer"
@@ -25,9 +26,12 @@ export default async function Addresses(props: {
 
   return (
     <div className="w-full" data-testid="addresses-page-wrapper">
-      <div className="mb-8 flex flex-col gap-y-4">
-        <h1 className="text-2xl-semi">Shipping Addresses</h1>
-        <p className="text-base-regular">
+      <div className="mb-8 pb-6 border-b border-mist flex flex-col gap-y-2">
+        <Eyebrow>Account</Eyebrow>
+        <h1 className="editorial-heading text-3xl small:text-4xl">
+          Shipping Addresses
+        </h1>
+        <p className="font-sans text-sm leading-relaxed text-ink-soft max-w-2xl mt-1">
           View and update your shipping addresses, you can add as many as you
           like. Saving your addresses will make them available during checkout.
         </p>

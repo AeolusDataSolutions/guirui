@@ -69,20 +69,23 @@ const GuestOrderView = ({ token, view }: GuestOrderViewProps) => {
 
   return (
     <div
-      className="flex flex-col gap-y-10 max-w-3xl w-full"
+      className="flex flex-col gap-y-8 max-w-3xl w-full"
       data-testid="guest-order-view"
     >
-      <header className="flex flex-col gap-y-2">
+      <header className="bg-paper-light border border-mist p-6 flex flex-col gap-y-2">
         <Eyebrow>Order help</Eyebrow>
-        <h1 className="text-2xl-semi" data-testid="guest-order-number">
+        <h1
+          className="editorial-heading text-3xl small:text-4xl mt-1"
+          data-testid="guest-order-number"
+        >
           Order #{order.display_id}
         </h1>
-        <p className="text-base-regular">
+        <p className="font-sans text-sm text-ink-soft">
           Placed {formatOrderDate(order.created_at)}. Status:{" "}
           {order.fulfillment_status.split("_").join(" ")}.
         </p>
         {addressLine ? (
-          <p className="text-base-regular text-ink-muted">
+          <p className="font-mono text-xs text-ink-muted mt-1">
             Shipping to {addressLine}
           </p>
         ) : null}
@@ -90,17 +93,23 @@ const GuestOrderView = ({ token, view }: GuestOrderViewProps) => {
 
       <section className="flex flex-col gap-y-3">
         <Eyebrow>Items</Eyebrow>
-        <ul className="flex flex-col divide-y divide-ink border-y border-ink">
+        <ul className="bg-paper-light border border-mist flex flex-col divide-y divide-mist px-5">
           {order.items.map((item) => (
             <li
               key={item.id}
-              className="flex justify-between gap-x-4 py-3 text-base-regular"
+              className="flex justify-between gap-x-4 py-3.5 font-sans text-sm text-ink"
             >
               <span>
-                {item.product_title}
-                {item.variant_title ? `, ${item.variant_title}` : ""}
+                <span className="font-serif text-base">{item.product_title}</span>
+                {item.variant_title ? (
+                  <span className="text-ink-soft">, {item.variant_title}</span>
+                ) : (
+                  ""
+                )}
               </span>
-              <span className="tabular-nums">{item.quantity} x</span>
+              <span className="font-mono text-xs text-ink-muted tabular-nums shrink-0">
+                {item.quantity} x
+              </span>
             </li>
           ))}
         </ul>
@@ -108,7 +117,7 @@ const GuestOrderView = ({ token, view }: GuestOrderViewProps) => {
 
       <FulfillmentTracking fulfillments={order.fulfillments} />
 
-      <div className="flex flex-col gap-y-10">
+      <div className="bg-paper-light border border-mist p-6 flex flex-col gap-y-8">
         <StartReturn
           mode="guest"
           token={token}
@@ -120,9 +129,15 @@ const GuestOrderView = ({ token, view }: GuestOrderViewProps) => {
         <ReviewLinks enabled={shipped} links={reviewLinks} />
       </div>
 
-      <p className="text-base-regular text-ink-muted">
-        Questions about this order? Write to {supportEmail} with your order
-        number.
+      <p className="font-sans text-sm text-ink-muted">
+        Questions about this order? Write to{" "}
+        <a
+          className="underline underline-offset-4 text-ink hover:text-matcha transition-colors"
+          href={`mailto:${supportEmail}`}
+        >
+          {supportEmail}
+        </a>{" "}
+        with your order number.
       </p>
     </div>
   )

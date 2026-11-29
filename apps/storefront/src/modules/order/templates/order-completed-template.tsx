@@ -1,7 +1,7 @@
-import { Heading } from "@modules/common/components/ui"
 import { cookies as nextCookies } from "next/headers"
 
 import CartTotals from "@modules/common/components/cart-totals"
+import { Eyebrow } from "@modules/common/components/label"
 import Help from "@modules/order/components/help"
 import Items from "@modules/order/components/items"
 import OnboardingCta from "@modules/order/components/onboarding-cta"
@@ -42,20 +42,20 @@ export default async function OrderCompletedTemplate({
   const isOnboarding = cookies.get("_medusa_onboarding")?.value === "true"
 
   return (
-    <div className="py-6 min-h-[calc(100vh-64px)]">
-      <div className="content-container flex flex-col justify-center items-center gap-y-10 max-w-4xl h-full w-full">
+    <div className="bg-paper py-10 small:py-16 min-h-[calc(100vh-120px)]">
+      <div className="content-container flex flex-col justify-center items-center gap-y-8 max-w-4xl h-full w-full">
         {isOnboarding && <OnboardingCta orderId={order.id} />}
         <div
-          className="flex flex-col gap-4 max-w-4xl h-full bg-ui-bg-base w-full py-10"
+          className="bg-paper-light border border-mist flex flex-col gap-8 max-w-4xl h-full w-full p-6 small:p-10"
           data-testid="order-complete-container"
         >
-          <Heading
-            level="h1"
-            className="flex flex-col gap-y-3 text-ui-fg-base text-3xl mb-4"
-          >
-            <span>Thank you!</span>
-            <span>Your order was placed successfully.</span>
-          </Heading>
+          <div className="pb-6 border-b border-mist">
+            <Eyebrow>Order Confirmed</Eyebrow>
+            <h1 className="editorial-heading text-3xl small:text-5xl mt-2 flex flex-col gap-y-1">
+              <span>Thank you!</span>
+              <span>Your order was placed successfully.</span>
+            </h1>
+          </div>
           <SubscriptionConfirmation
             order={order}
             subscriptionId={subscriptionId}
@@ -65,24 +65,24 @@ export default async function OrderCompletedTemplate({
           <FlightCredit items={order.items} code={flightCreditCode} />
           <FulfillmentTracking fulfillments={fulfillments} />
           <OrderDetails order={order} />
-          <Heading level="h2" className="flex flex-row text-3xl-regular">
-            Summary
-          </Heading>
-          <Items order={order} />
-          <CartTotals totals={order} />
+          <div className="flex flex-col gap-4">
+            <h2 className="editorial-heading text-2xl small:text-3xl">
+              Summary
+            </h2>
+            <Items order={order} />
+            <CartTotals totals={order} />
+          </div>
           <ShippingDetails order={order} />
           <PaymentDetails order={order} />
           <section
-            className="flex flex-col gap-y-2 text-base-regular"
+            className="flex flex-col gap-y-2 text-sm text-ink-soft pt-2"
             data-testid="returns-summary"
           >
-            <Heading level="h2" className="text-base-semi">
-              Returns
-            </Heading>
-            <p>{returnsPolicy.summary}</p>
+            <h2 className="editorial-heading text-xl">Returns</h2>
+            <p className="leading-relaxed">{returnsPolicy.summary}</p>
             <LocalizedClientLink
               href={returnsPolicy.path}
-              className="underline w-fit"
+              className="underline underline-offset-4 text-ink hover:text-matcha w-fit transition-colors"
             >
               Read the Guirui Promise
             </LocalizedClientLink>
