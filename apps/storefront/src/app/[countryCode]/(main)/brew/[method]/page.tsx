@@ -4,7 +4,6 @@ import { notFound } from "next/navigation"
 
 import { brand } from "@lib/brand"
 import {
-  PREP_METHOD_ORDER,
   PREP_METHODS,
   isPrepMethodId,
   methodPath,
@@ -21,12 +20,6 @@ import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 type Props = { params: Promise<{ countryCode: string; method: string }> }
-
-export const dynamicParams = false
-
-export function generateStaticParams() {
-  return PREP_METHOD_ORDER.map((method) => ({ method }))
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { method: id } = await params
@@ -90,7 +83,7 @@ export default async function BrewMethodPage({ params }: Props) {
             </LocalizedClientLink>
             <div className="flex flex-col gap-2">
               <Eyebrow>{TEMPERATURE_LABELS[method.temperature]}</Eyebrow>
-              <h1 className="display text-4xl small:text-6xl">{method.name}</h1>
+              <h1 className="editorial-heading text-4xl small:text-6xl">{method.name}</h1>
               <p className="font-mono text-xs uppercase tracking-label text-ink-muted">
                 {method.gloss}
               </p>

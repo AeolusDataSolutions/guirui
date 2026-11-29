@@ -42,7 +42,7 @@ const storefront = (warmupRequests) => {
       return res.end("warming up")
     }
     res.writeHead(200, { "content-type": "text/html" })
-    res.end("<html>GUIRUI</html>")
+    res.end("<html>Guirui Matcha /images/brand/guirui-wordmark.svg</html>")
   })
 }
 
