@@ -13,12 +13,6 @@ import ArticleCard from "@modules/journal/components/article-card"
 
 type Props = { params: Promise<{ slug: string }> }
 
-export const dynamicParams = false
-
-export function generateStaticParams() {
-  return JOURNAL_ARTICLES.map(({ slug }) => ({ slug }))
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const article = getArticle(slug)
@@ -68,7 +62,7 @@ export default async function JournalArticlePage({ params }: Props) {
       <article>
         <header className="content-container flex max-w-3xl flex-col gap-4 py-10 small:py-14">
           <Eyebrow>{article.eyebrow}</Eyebrow>
-          <h1 className="display text-4xl small:text-6xl">{article.title}</h1>
+          <h1 className="editorial-heading text-4xl small:text-6xl">{article.title}</h1>
           <p className="text-lg leading-relaxed text-ink-soft">{article.dek}</p>
           <p className="font-mono text-xs uppercase tracking-label text-ink-muted">
             <time dateTime={article.publishedAt}>{formatDate(article.publishedAt)}</time>

@@ -163,7 +163,7 @@ async function storefrontChecks() {
   if (!STOREFRONT_URL) return
   console.log(`Storefront ${STOREFRONT_URL}`)
   const pages = [
-    ["/us", "GUIRUI"],
+    ["/us", "Guirui Matcha", "guirui-wordmark.svg"],
     ["/us/products/03-grove-matcha", "Grove"],
     ["/us/find-your-matcha", "Find your matcha"],
     ["/us/policies/returns", "Guirui Promise"],
@@ -181,6 +181,8 @@ async function storefrontChecks() {
           "Finely milled into powder",
         ],
         [`/${country}/brew`, "whisking-matcha.mp4"],
+        [`/${country}/brew/usucha`, "Step by step"],
+        [`/${country}/journal/whisk-without-lumps`, "How to whisk matcha without lumps"],
         [`/${country}/cafes`, "iced-matcha-pour.mp4", "finely milled in small batches"],
       )
     }
