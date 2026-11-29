@@ -36,16 +36,16 @@ export default function FaqPage() {
       />
 
       <ContentRow label="Questions" title="Shipping, returns and more">
-        <div className="flex flex-col divide-y-[1.5px] divide-ink border-y-[1.5px] border-ink">
+        <div className="flex flex-col divide-y divide-mist border-y border-mist">
           {faq.map((item) => (
-            <details key={item.question} className="group py-4">
-              <summary className="cursor-pointer list-none flex items-start justify-between gap-6 font-mono text-sm uppercase tracking-label text-ink">
+            <details key={item.question} className="group">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-6 py-3 text-sm font-medium text-ink hover:text-matcha">
                 <span>{item.question}</span>
                 <span aria-hidden="true" className="group-open:rotate-45 transition-transform text-lg leading-none">
                   +
                 </span>
               </summary>
-              <p className="pt-3 text-sm leading-relaxed text-ink-soft">{item.answer}</p>
+              <p className="pb-4 text-sm leading-relaxed text-ink-soft">{item.answer}</p>
             </details>
           ))}
         </div>

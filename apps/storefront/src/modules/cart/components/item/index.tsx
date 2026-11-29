@@ -49,13 +49,16 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
   const quantityEditable = canChangeQuantity(item)
 
   return (
-    <Table.Row className="w-full" data-testid="product-row">
-      <Table.Cell className="!pl-0 w-14 small:w-24">
+    <Table.Row
+      className="w-full border-b border-mist hover:bg-paper-deep/35 transition-colors"
+      data-testid="product-row"
+    >
+      <Table.Cell className="!pl-0 w-14 small:w-24 py-4">
         <LocalizedClientLink
           href={`/products/${item.product_handle}`}
-          className={clx("flex", {
+          className={clx("flex border border-mist bg-paper-light", {
             "w-16": type === "preview",
-            "small:w-24 w-12": type === "full",
+            "small:w-24 w-14": type === "full",
           })}
         >
           <Thumbnail
@@ -66,9 +69,9 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
         </LocalizedClientLink>
       </Table.Cell>
 
-      <Table.Cell className="text-left">
+      <Table.Cell className="text-left py-4">
         <Text
-          className="txt-medium-plus text-ui-fg-base"
+          className="font-serif text-base small:text-lg text-ink leading-snug"
           data-testid="product-title"
         >
           {item.product_title}
@@ -78,8 +81,8 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
       </Table.Cell>
 
       {type === "full" && (
-        <Table.Cell>
-          <div className="flex gap-1 small:gap-2 items-center small:w-28">
+        <Table.Cell className="py-4">
+          <div className="flex gap-2 items-center small:w-28">
             <DeleteButton id={item.id} data-testid="product-delete-button" />
             {quantityEditable ? (
               <CartItemSelect
@@ -87,7 +90,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
                 onChange={(value) =>
                   changeQuantity(parseInt(value.target.value))
                 }
-                className="w-14 h-10 p-4"
+                className="w-16 h-10"
                 data-testid="product-select-button"
               >
                 {/* TODO: Update this with the v2 way of managing inventory */}
@@ -108,7 +111,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
               </CartItemSelect>
             ) : (
               <span
-                className="w-14 text-center txt-medium text-ui-fg-subtle"
+                className="w-16 h-10 inline-flex items-center justify-center border border-mist bg-paper-deep/50 font-mono text-xs text-ink-soft tabular-nums"
                 data-testid="subscription-fixed-quantity"
               >
                 1
@@ -121,7 +124,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
       )}
 
       {type === "full" && (
-        <Table.Cell className="hidden small:table-cell">
+        <Table.Cell className="hidden small:table-cell py-4 font-mono text-sm tabular-nums">
           <LineItemUnitPrice
             item={item}
             style="tight"
@@ -130,15 +133,15 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
         </Table.Cell>
       )}
 
-      <Table.Cell className="!pr-0">
+      <Table.Cell className="!pr-0 py-4 font-mono text-sm tabular-nums">
         <span
           className={clx("!pr-0", {
             "flex flex-col items-end h-full justify-center": type === "preview",
           })}
         >
           {type === "preview" && item.quantity > 1 && (
-            <span className="flex gap-x-1 ">
-              <Text className="text-ui-fg-muted">{item.quantity}x </Text>
+            <span className="flex gap-x-1 font-mono text-xs text-ink-muted">
+              <Text className="text-ink-muted">{item.quantity}x </Text>
               <LineItemUnitPrice
                 item={item}
                 style="tight"

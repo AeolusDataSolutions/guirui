@@ -1,15 +1,11 @@
+"use client"
+
 import { ChevronUpDown } from "@medusajs/icons"
 import { clx } from "@modules/common/components/ui"
-import {
-  SelectHTMLAttributes,
-  forwardRef,
-  useEffect,
-  useImperativeHandle,
-  useRef,
-  useState,
-} from "react"
+import { SelectHTMLAttributes, forwardRef, useId } from "react"
 
 export type NativeSelectProps = {
+  label?: string
   placeholder?: string
   errors?: Record<string, unknown>
   touched?: Record<string, unknown>
@@ -17,50 +13,33 @@ export type NativeSelectProps = {
 
 const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(
   (
-    { placeholder = "Select...", defaultValue, className, children, ...props },
+    { label, placeholder = "Select...", className, children, id, errors: _errors, touched: _touched, ...props },
     ref
   ) => {
-    const innerRef = useRef<HTMLSelectElement>(null)
-    const [isPlaceholder, setIsPlaceholder] = useState(false)
-
-    useImperativeHandle<HTMLSelectElement | null, HTMLSelectElement | null>(
-      ref,
-      () => innerRef.current
-    )
-
-    useEffect(() => {
-      if (innerRef.current && innerRef.current.value === "") {
-        setIsPlaceholder(true)
-      } else {
-        setIsPlaceholder(false)
-      }
-    }, [innerRef.current?.value])
+    const generatedId = useId()
+    const selectId = id ?? generatedId
 
     return (
-      <div>
-        <div
-          onFocus={() => innerRef.current?.focus()}
-          onBlur={() => innerRef.current?.blur()}
-          className={clx(
-            "relative flex items-center text-base-regular border border-ui-border-base bg-ui-bg-field rounded-none hover:bg-ui-bg-field-hover",
-            className,
-            {
-              "text-ui-fg-muted": isPlaceholder,
-            }
-          )}
-        >
+      <div className="flex w-full flex-col gap-1.5">
+        {label && (
+          <label htmlFor={selectId} className="text-sm font-medium text-ink">
+            {label}
+            {props.required && (
+              <span aria-hidden="true" className="ml-0.5 text-ember">*</span>
+            )}
+          </label>
+        )}
+        <div className={clx("relative flex items-center", className)}>
           <select
-            ref={innerRef}
-            defaultValue={defaultValue}
             {...props}
-            className="appearance-none flex-1 bg-transparent border-none px-4 py-2.5 transition-colors duration-150 outline-none "
+            id={selectId}
+            ref={ref}
+            className="min-h-12 w-full appearance-none rounded-none border border-mist-strong bg-paper-light py-2.5 pl-3.5 pr-10 text-base text-ink transition-colors hover:border-ink/60 disabled:opacity-50"
           >
-            <option disabled value="">
-              {placeholder}
-            </option>
+            <option disabled value="">{placeholder}</option>
             {children}
           </select>
-          <span className="absolute right-4 inset-y-0 flex items-center pointer-events-none ">
+          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-ink-soft">
             <ChevronUpDown />
           </span>
         </div>

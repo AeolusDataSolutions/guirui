@@ -1,6 +1,7 @@
 import { Metadata } from "next"
 
-import InteractiveLink from "@modules/common/components/interactive-link"
+import { Eyebrow } from "@modules/common/components/label"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 export const metadata: Metadata = {
   title: "404",
@@ -9,13 +10,20 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-[calc(100vh-64px)]">
-      <h1 className="text-2xl-semi text-ui-fg-base">Page not found</h1>
-      <p className="text-small-regular text-ui-fg-base">
-        The cart you tried to access does not exist. Clear your cookies and try
-        again.
-      </p>
-      <InteractiveLink href="/">Go to frontpage</InteractiveLink>
+    <div className="bg-paper">
+      <div className="content-container flex flex-col gap-5 items-start justify-center min-h-[calc(100vh-120px)] max-w-xl py-16">
+        <Eyebrow>404</Eyebrow>
+        <h1 className="editorial-heading text-3xl small:text-4xl">
+          Page not found
+        </h1>
+        <p className="font-sans text-base leading-relaxed text-ink-soft">
+          The cart you tried to access does not exist. Clear your cookies and
+          try again.
+        </p>
+        <LocalizedClientLink href="/" className="btn-matcha">
+          Go to frontpage
+        </LocalizedClientLink>
+      </div>
     </div>
   )
 }

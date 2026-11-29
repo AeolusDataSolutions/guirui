@@ -1,7 +1,6 @@
 "use client"
 
-import { Heading, Text, clx } from "@modules/common/components/ui"
-
+import { EditorialStepHeader } from "@modules/checkout/components/editorial-controls"
 import PaymentButton from "../payment-button"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { useSearchParams } from "next/navigation"
@@ -36,52 +35,40 @@ const Review = ({
     (cart.payment_collection || paidByGiftcard)
 
   return (
-    <div className="bg-ui-bg-base">
-      <div className="flex flex-row items-center justify-between mb-6">
-        <Heading
-          level="h2"
-          className={clx(
-            "flex flex-row text-3xl-regular gap-x-2 items-baseline",
-            {
-              "opacity-50 pointer-events-none select-none": !isOpen,
-            }
-          )}
-        >
-          Review
-        </Heading>
-      </div>
+    <section className="bg-paper">
+      <EditorialStepHeader title="Review" isInactive={!isOpen} />
       {isOpen && previousStepsCompleted && (
         <>
           <div className="flex items-start gap-x-1 w-full mb-6">
-            <div className="w-full">
-              <Text className="txt-medium-plus text-ui-fg-base mb-1">
+            <div className="w-full space-y-2 font-sans text-sm leading-relaxed">
+              <p className="text-ink">
                 By clicking the Place Order button, you confirm that you have
                 read, understand and accept our{" "}
                 <LocalizedClientLink
                   href={policyPaths.terms}
-                  className="underline"
+                  className="underline underline-offset-4 hover:text-matcha transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha"
                 >
                   Terms
                 </LocalizedClientLink>{" "}
                 and{" "}
                 <LocalizedClientLink
                   href={policyPaths.returns}
-                  className="underline"
+                  className="underline underline-offset-4 hover:text-matcha transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha"
                 >
                   {returnsPolicy.name}
                 </LocalizedClientLink>
                 , and acknowledge our{" "}
                 <LocalizedClientLink
                   href={policyPaths.privacy}
-                  className="underline"
+                  className="underline underline-offset-4 hover:text-matcha transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha"
                 >
                   Privacy
                 </LocalizedClientLink>{" "}
                 policy.
-              </Text>
-              <Text className="txt-medium text-ui-fg-subtle mb-6">
+              </p>
+              <p className="text-ink-soft mb-4">
                 {returnsPolicy.openedNotReturnable}
-              </Text>
+              </p>
             </div>
           </div>
           {subscribing && subscriptionOffer && (
@@ -99,7 +86,7 @@ const Review = ({
           />
         </>
       )}
-    </div>
+    </section>
   )
 }
 

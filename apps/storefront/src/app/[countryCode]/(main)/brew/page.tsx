@@ -36,8 +36,8 @@ export const metadata: Metadata = {
 
 const METHODS = PREP_METHOD_ORDER.map((id) => PREP_METHODS[id])
 
-const SECTION = "border-b-rule border-ink"
-const INNER = "content-container flex flex-col gap-8 py-10 small:py-14"
+const SECTION = "border-b border-mist"
+const INNER = "content-container flex flex-col gap-8 py-12 small:py-16"
 
 export default function BrewPage() {
   return (
@@ -48,7 +48,7 @@ export default function BrewPage() {
         <div className={INNER}>
           <div className="flex max-w-2xl flex-col gap-2">
             <Eyebrow>Start here</Eyebrow>
-            <h2 id="first-bowl-heading" className="display text-4xl">
+            <h2 id="first-bowl-heading" className="editorial-heading text-4xl">
               Your first bowl
             </h2>
             <p className="leading-relaxed text-ink-soft">
@@ -71,7 +71,7 @@ export default function BrewPage() {
         <div className={INNER}>
           <div className="flex flex-col gap-2">
             <Eyebrow>Methods</Eyebrow>
-            <h2 id="ways-heading" className="display text-4xl">
+            <h2 id="ways-heading" className="editorial-heading text-4xl">
               Ways to prepare
             </h2>
           </div>
@@ -97,7 +97,7 @@ export default function BrewPage() {
           <div className="flex flex-col gap-5">
             <div className="flex flex-col gap-2">
               <Eyebrow>Tools</Eyebrow>
-              <h2 id="tools-heading" className="display text-4xl">
+              <h2 id="tools-heading" className="editorial-heading text-4xl">
                 The tools
               </h2>
             </div>
@@ -131,7 +131,7 @@ export default function BrewPage() {
         <div className="content-container grid gap-8 py-10 small:grid-cols-[1fr_2fr] small:py-14">
           <div className="flex flex-col gap-2">
             <Eyebrow>Troubleshooting</Eyebrow>
-            <h2 id="trouble-heading" className="display text-4xl">
+            <h2 id="trouble-heading" className="editorial-heading text-4xl">
               If it goes wrong
             </h2>
           </div>

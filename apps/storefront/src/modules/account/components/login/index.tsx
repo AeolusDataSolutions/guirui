@@ -3,6 +3,7 @@ import { LOGIN_VIEW } from "@modules/account/templates/login-template"
 import ErrorMessage from "@modules/checkout/components/error-message"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
 import Input from "@modules/common/components/input"
+import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { useActionState } from "react"
 
@@ -15,16 +16,19 @@ const Login = ({ setCurrentView }: Props) => {
 
   return (
     <div
-      className="max-w-sm w-full flex flex-col items-center"
+      className="bg-paper-light border border-mist p-7 small:p-10 max-w-md w-full flex flex-col"
       data-testid="login-page"
     >
-      <h1 className="text-large-semi uppercase mb-6">Welcome back</h1>
-      <p className="text-center text-base-regular text-ui-fg-base mb-8">
+      <Eyebrow>Member Access</Eyebrow>
+      <h1 className="editorial-heading text-3xl small:text-4xl mt-2 mb-2">
+        Welcome back
+      </h1>
+      <p className="font-sans text-sm leading-relaxed text-ink-soft mb-7">
         Sign in to access an enhanced shopping experience.
       </p>
       {message?.state === "verification_required" && (
         <div
-          className="w-full mb-6 text-center text-base-regular text-ui-fg-base bg-ui-bg-subtle border border-ui-border-base rounded-rounded p-4"
+          className="w-full mb-6 font-sans text-sm text-ink bg-matcha-pale border border-matcha/30 p-4"
           data-testid="login-verification-message"
         >
           We sent a verification link to <strong>{message.email}</strong>.
@@ -32,7 +36,7 @@ const Login = ({ setCurrentView }: Props) => {
         </div>
       )}
       <form className="w-full" action={formAction}>
-        <div className="flex flex-col w-full gap-y-2">
+        <div className="flex flex-col w-full gap-y-3">
           <Input
             label="Email"
             name="email"
@@ -59,16 +63,20 @@ const Login = ({ setCurrentView }: Props) => {
           Sign in
         </SubmitButton>
       </form>
-      <span className="text-center text-ui-fg-base text-small-regular mt-4">
-        <LocalizedClientLink href="/reset-password" className="underline">
+      <span className="text-center font-sans text-xs text-ink-soft mt-5">
+        <LocalizedClientLink
+          href="/reset-password"
+          className="underline underline-offset-4 hover:text-matcha transition-colors"
+        >
           Forgot password?
         </LocalizedClientLink>
       </span>
-      <span className="text-center text-ui-fg-base text-small-regular mt-6">
+      <span className="text-center font-sans text-xs text-ink-soft mt-4 pt-4 border-t border-mist">
         Not a member?{" "}
         <button
+          type="button"
           onClick={() => setCurrentView(LOGIN_VIEW.REGISTER)}
-          className="underline"
+          className="underline underline-offset-4 text-ink hover:text-matcha transition-colors"
           data-testid="register-button"
         >
           Join us

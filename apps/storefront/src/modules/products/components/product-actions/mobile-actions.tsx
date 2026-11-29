@@ -1,5 +1,5 @@
 import { Dialog, Transition } from "@headlessui/react"
-import { Button, clx } from "@modules/common/components/ui"
+import { clx } from "@modules/common/components/ui"
 import React, { Fragment, useMemo } from "react"
 
 import useToggleState from "@lib/hooks/use-toggle-state"
@@ -7,9 +7,9 @@ import ChevronDown from "@modules/common/icons/chevron-down"
 import X from "@modules/common/icons/x"
 
 import { getProductPrice } from "@lib/util/get-product-price"
-import OptionSelect from "./option-select"
-import { HttpTypes } from "@medusajs/types"
 import { isSimpleProduct } from "@lib/util/product"
+import { HttpTypes } from "@medusajs/types"
+import OptionSelect from "./option-select"
 
 type MobileActionsProps = {
   product: HttpTypes.StoreProduct
@@ -40,7 +40,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
   const { state, open, close } = useToggleState()
 
   const price = getProductPrice({
-    product: product,
+    product,
     variantId: variant?.id,
   })
 
@@ -58,152 +58,152 @@ const MobileActions: React.FC<MobileActionsProps> = ({
   return (
     <>
       <div
-        className={clx("lg:hidden inset-x-0 bottom-0 fixed z-50", {
+        className={clx("small:hidden inset-x-0 bottom-0 fixed z-40", {
           "pointer-events-none": !show,
         })}
       >
         <Transition
           as={Fragment}
           show={show}
-          enter="ease-in-out duration-300"
-          enterFrom="opacity-0"
-          enterTo="opacity-100"
-          leave="ease-in duration-300"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
+          enter="ease-out duration-200"
+          enterFrom="opacity-0 translate-y-2"
+          enterTo="opacity-100 translate-y-0"
+          leave="ease-in duration-150"
+          leaveFrom="opacity-100 translate-y-0"
+          leaveTo="opacity-0 translate-y-2"
         >
           <div
-            className="bg-paper flex flex-col gap-y-3 justify-center items-center text-large-regular p-4 h-full w-full border-t-rule border-ink"
+            className="bg-paper-light/95 backdrop-blur-md border-t border-mist-strong px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] w-full"
             data-testid="mobile-actions"
           >
-            <div className="flex items-center gap-x-2">
-              <span data-testid="mobile-title">{product.title}</span>
-              <span>—</span>
-              {subscription ? (
-                <div className="flex items-end gap-x-2 text-ui-fg-base">
-                  {subscription.originalPrice && (
-                    <span className="line-through text-small-regular">
-                      {subscription.originalPrice}
-                    </span>
-                  )}
-                  <span>{subscription.price}</span>
-                </div>
-              ) : selectedPrice ? (
-                <div className="flex items-end gap-x-2 text-ui-fg-base">
-                  {selectedPrice.price_type === "sale" && (
-                    <p>
-                      <span className="line-through text-small-regular">
-                        {selectedPrice.original_price}
-                      </span>
-                    </p>
-                  )}
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0 flex flex-col gap-0.5">
+                <div className="flex items-baseline gap-2 min-w-0">
                   <span
-                    className={clx({
-                      "text-ui-fg-interactive":
-                        selectedPrice.price_type === "sale",
-                    })}
+                    className="font-serif text-sm text-ink truncate"
+                    data-testid="mobile-title"
                   >
-                    {selectedPrice.calculated_price}
+                    {product.title}
                   </span>
+                  {subscription ? (
+                    <span className="font-mono text-xs text-ink tabular-nums shrink-0">
+                      {subscription.price}
+                    </span>
+                  ) : selectedPrice ? (
+                    <span
+                      className={clx(
+                        "font-mono text-xs tabular-nums shrink-0",
+                        selectedPrice.price_type === "sale"
+                          ? "text-matcha-dark"
+                          : "text-ink"
+                      )}
+                    >
+                      {selectedPrice.calculated_price}
+                    </span>
+                  ) : null}
                 </div>
-              ) : (
-                <div></div>
-              )}
-            </div>
-            <div className={clx("grid grid-cols-2 w-full gap-x-4", {
-              "!grid-cols-1": isSimple
-            })}>
-              {!isSimple && <Button
-                onClick={open}
-                variant="secondary"
-                className="w-full"
-                data-testid="mobile-actions-button"
-              >
-                <div className="flex items-center justify-between w-full">
-                  <span>
-                    {variant
-                      ? Object.values(options).join(" / ")
-                      : "Select Options"}
-                  </span>
-                  <ChevronDown />
-                </div>
-              </Button>}
-              <Button
+
+                {!isSimple && (
+                  <button
+                    type="button"
+                    onClick={open}
+                    className="inline-flex items-center gap-1 self-start font-mono text-[11px] uppercase tracking-[0.1em] text-ink-soft hover:text-ink"
+                    data-testid="mobile-actions-button"
+                  >
+                    <span className="truncate max-w-[180px]">
+                      {variant
+                        ? Object.values(options).filter(Boolean).join(" / ")
+                        : "Select format"}
+                    </span>
+                    <ChevronDown size={14} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="button"
                 onClick={handleAddToCart}
-                disabled={!inStock || !variant}
-                className="w-full"
-                isLoading={isAdding}
+                disabled={!inStock || !variant || isAdding}
+                className="btn-matcha py-2.5 px-4 text-[11px] shrink-0"
                 data-testid="mobile-cart-button"
               >
-                {!variant
-                  ? "Select variant"
+                {isAdding
+                  ? "Adding…"
+                  : !variant
+                  ? "Select"
                   : !inStock
                   ? "Out of stock"
                   : subscription
                   ? "Subscribe"
                   : "Add to cart"}
-              </Button>
+              </button>
             </div>
           </div>
         </Transition>
       </div>
+
       <Transition appear show={state} as={Fragment}>
         <Dialog as="div" className="relative z-[75]" onClose={close}>
           <Transition.Child
             as={Fragment}
-            enter="ease-out duration-300"
+            enter="ease-out duration-200"
             enterFrom="opacity-0"
             enterTo="opacity-100"
-            leave="ease-in duration-200"
+            leave="ease-in duration-150"
             leaveFrom="opacity-100"
             leaveTo="opacity-0"
           >
-            <div className="fixed inset-0 bg-gray-700 bg-opacity-75 backdrop-blur-sm" />
+            <div className="fixed inset-0 bg-ink/50 backdrop-blur-sm" />
           </Transition.Child>
 
           <div className="fixed bottom-0 inset-x-0">
-            <div className="flex min-h-full h-full items-center justify-center text-center">
+            <div className="flex min-h-full items-end justify-center">
               <Transition.Child
                 as={Fragment}
-                enter="ease-out duration-300"
-                enterFrom="opacity-0"
-                enterTo="opacity-100"
-                leave="ease-in duration-200"
-                leaveFrom="opacity-100"
-                leaveTo="opacity-0"
+                enter="ease-out duration-200"
+                enterFrom="opacity-0 translate-y-4"
+                enterTo="opacity-100 translate-y-0"
+                leave="ease-in duration-150"
+                leaveFrom="opacity-100 translate-y-0"
+                leaveTo="opacity-0 translate-y-4"
               >
                 <Dialog.Panel
-                  className="w-full h-full transform overflow-hidden text-left flex flex-col gap-y-3"
+                  className="w-full bg-paper border-t border-mist-strong text-left flex flex-col gap-y-4 px-5 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
                   data-testid="mobile-actions-modal"
                 >
-                  <div className="w-full flex justify-end pr-6">
+                  <div className="flex items-center justify-between">
+                    <span className="font-serif text-lg text-ink">
+                      {product.title}
+                    </span>
                     <button
+                      type="button"
                       onClick={close}
-                      className="bg-ui-bg-base w-12 h-12 rounded-full text-ui-fg-base flex justify-center items-center"
+                      aria-label="Close options"
+                      className="w-9 h-9 border border-mist-strong bg-paper-light text-ink flex justify-center items-center hover:border-ink transition-colors"
                       data-testid="close-modal-button"
                     >
                       <X />
                     </button>
                   </div>
-                  <div className="bg-ui-bg-base px-6 py-12">
-                    {(product.variants?.length ?? 0) > 1 && (
-                      <div className="flex flex-col gap-y-6">
-                        {(product.options || []).map((option) => {
-                          return (
-                            <div key={option.id}>
-                              <OptionSelect
-                                option={option}
-                                current={options[option.id]}
-                                updateOption={updateOptions}
-                                title={option.title ?? ""}
-                                disabled={optionsDisabled}
-                              />
-                            </div>
-                          )
-                        })}
-                      </div>
-                    )}
-                  </div>
+
+                  {(product.variants?.length ?? 0) > 1 && (
+                    <div className="flex flex-col gap-y-5">
+                      {(product.options || []).map((option) => (
+                        <div key={option.id}>
+                          <OptionSelect
+                            option={option}
+                            current={options[option.id]}
+                            updateOption={(id, val) => {
+                              updateOptions(id, val)
+                              close()
+                            }}
+                            title={option.title ?? ""}
+                            disabled={optionsDisabled}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </Dialog.Panel>
               </Transition.Child>
             </div>

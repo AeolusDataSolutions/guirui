@@ -1,9 +1,7 @@
 "use client"
 
-import { Button, Heading } from "@modules/common/components/ui"
-
 import CartTotals from "@modules/common/components/cart-totals"
-import Divider from "@modules/common/components/divider"
+import { Eyebrow } from "@modules/common/components/label"
 import DiscountCode from "@modules/checkout/components/discount-code"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { HttpTypes } from "@medusajs/types"
@@ -33,23 +31,30 @@ const Summary = ({ cart }: SummaryProps) => {
   const blocked = validateSubscriptionCart(cart) !== null
 
   return (
-    <div className="flex flex-col gap-y-4">
-      <Heading level="h2" className="text-[2rem] leading-[2.75rem]">
-        Summary
-      </Heading>
+    <div className="flex flex-col gap-y-5">
+      <div className="flex flex-col gap-1 pb-4 border-b border-mist">
+        <Eyebrow>Order Overview</Eyebrow>
+        <h2 className="editorial-heading text-2xl small:text-3xl">Summary</h2>
+      </div>
       <DiscountCode cart={cart} />
-      <Divider />
+      <div className="h-px w-full bg-mist" />
       <CartTotals totals={cart} discountLabel={getCartDiscountLabel(cart)} />
       {blocked ? (
-        <Button className="w-full h-10" disabled data-testid="checkout-button">
+        <button
+          type="button"
+          className="btn-matcha w-full cursor-not-allowed"
+          disabled
+          data-testid="checkout-button"
+        >
           Go to checkout
-        </Button>
+        </button>
       ) : (
         <LocalizedClientLink
           href={"/checkout?step=" + step}
+          className="btn-matcha w-full"
           data-testid="checkout-button"
         >
-          <Button className="w-full h-10">Go to checkout</Button>
+          Go to checkout
         </LocalizedClientLink>
       )}
     </div>

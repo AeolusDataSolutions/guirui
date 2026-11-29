@@ -87,7 +87,7 @@ const CartDropdown = ({
       <Popover className="relative h-full">
         <PopoverButton className="h-full">
           <LocalizedClientLink
-            className="hover:text-ui-fg-base"
+            className="hover:text-matcha transition-colors whitespace-nowrap"
             href="/cart"
             data-testid="nav-cart-link"
           >{`Cart (${totalItems})`}</LocalizedClientLink>
@@ -104,15 +104,18 @@ const CartDropdown = ({
         >
           <PopoverPanel
             static
-            className="hidden small:block absolute top-[calc(100%+1px)] right-0 bg-paper-light border-rule border-ink shadow-[0_18px_40px_-12px_rgba(17,17,17,0.35)] w-[420px] text-ui-fg-base"
+            className="hidden small:block absolute top-[calc(100%+1px)] right-0 bg-paper-light border border-mist-strong shadow-[0_24px_48px_-14px_rgba(38,33,29,0.22)] w-[420px] text-ink normal-case tracking-normal"
             data-testid="nav-cart-dropdown"
           >
-            <div className="p-4 mb-4 flex items-center justify-center border-b border-ink/15">
-              <h3 className="text-large-semi">Cart</h3>
+            <div className="px-5 py-4 mb-4 flex items-center justify-between border-b border-mist">
+              <h3 className="font-serif text-lg font-normal text-ink">Cart</h3>
+              <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">
+                {totalItems} {totalItems === 1 ? "item" : "items"}
+              </span>
             </div>
             {cartState && cartState.items?.length ? (
               <>
-                <div className="overflow-y-scroll max-h-[402px] px-4 grid grid-cols-1 gap-y-8 no-scrollbar p-px">
+                <div className="overflow-y-scroll max-h-[402px] px-5 grid grid-cols-1 gap-y-6 no-scrollbar py-1">
                   {cartState.items
                     .sort((a, b) => {
                       return (a.created_at ?? "") > (b.created_at ?? "")
@@ -183,14 +186,14 @@ const CartDropdown = ({
                       </div>
                     ))}
                 </div>
-                <div className="p-4 mt-4 flex flex-col gap-y-4 text-small-regular border-t border-ink/15">
+                <div className="p-5 mt-4 flex flex-col gap-y-4 text-small-regular border-t border-mist">
                   <div className="flex items-center justify-between">
-                    <span className="text-ui-fg-base font-semibold">
+                    <span className="text-ink font-medium">
                       Subtotal{" "}
-                      <span className="font-normal">(excl. taxes)</span>
+                      <span className="font-normal text-ink-muted">(excl. taxes)</span>
                     </span>
                     <span
-                      className="text-large-semi"
+                      className="font-mono text-sm text-ink tabular-nums"
                       data-testid="cart-subtotal"
                       data-value={subtotal}
                     >
@@ -214,10 +217,10 @@ const CartDropdown = ({
             ) : (
               <div>
                 <div className="flex py-16 flex-col gap-y-4 items-center justify-center">
-                  <div className="bg-gray-900 text-small-regular flex items-center justify-center w-6 h-6 rounded-full text-white">
+                  <div className="bg-ink text-paper-light font-mono text-xs flex items-center justify-center w-7 h-7 rounded-full">
                     <span>0</span>
                   </div>
-                  <span>Your shopping bag is empty.</span>
+                  <span className="text-sm text-ink-soft">Your shopping bag is empty.</span>
                   <div>
                     <LocalizedClientLink href="/store">
                       <>

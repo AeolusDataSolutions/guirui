@@ -1,7 +1,7 @@
 "use client"
 
 import { acceptTransferRequest, declineTransferRequest } from "@lib/data/orders"
-import { Button, Text } from "@modules/common/components/ui"
+import { Text } from "@modules/common/components/ui"
 import { useState } from "react"
 
 type TransferStatus = "pending" | "success" | "error"
@@ -39,41 +39,49 @@ const TransferActions = ({ id, token }: { id: string; token: string }) => {
   return (
     <div className="flex flex-col gap-y-4">
       {status?.accept === "success" && (
-        <Text className="text-emerald-500">
+        <Text className="bg-matcha-pale border border-matcha/30 text-matcha-dark p-4 text-sm">
           Order transferred successfully!
         </Text>
       )}
       {status?.decline === "success" && (
-        <Text className="text-emerald-500">
+        <Text className="bg-matcha-pale border border-matcha/30 text-matcha-dark p-4 text-sm">
           Order transfer declined successfully!
         </Text>
       )}
       {status?.accept !== "success" && status?.decline !== "success" && (
-        <div className="flex gap-x-4">
-          <Button
-            size="large"
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            className="btn-matcha"
             onClick={acceptTransfer}
-            isLoading={status?.accept === "pending"}
             disabled={
               status?.accept === "pending" || status?.decline === "pending"
             }
           >
-            Accept transfer
-          </Button>
-          <Button
-            size="large"
-            variant="secondary"
+            {status?.accept === "pending" ? "Accepting…" : "Accept transfer"}
+          </button>
+          <button
+            type="button"
+            className="btn-outline"
             onClick={declineTransfer}
-            isLoading={status?.decline === "pending"}
             disabled={
               status?.accept === "pending" || status?.decline === "pending"
             }
           >
-            Decline transfer
-          </Button>
+            {status?.decline === "pending"
+              ? "Declining…"
+              : "Decline transfer"}
+          </button>
         </div>
       )}
-      {errorMessage && <Text className="text-red-500">{errorMessage}</Text>}
+      {errorMessage && (
+        <Text
+          role="alert"
+          className="bg-ember/10 border border-ember/30 text-ember p-3 text-sm"
+        >
+          {errorMessage}
+        </Text>
+      )}
     </div>
   )
 }

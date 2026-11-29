@@ -7,11 +7,11 @@ import type { SubscriptionSummary } from "@lib/util/subscription-types"
 import { clx } from "@modules/common/components/ui"
 
 const TONES: Record<SubscriptionDisplayState, string> = {
-  active: "bg-matcha text-paper border-matcha",
-  paused: "bg-paper-deep text-ink border-ink",
-  past_due: "bg-rose-600 text-paper border-rose-600",
+  active: "bg-matcha text-paper-light border-matcha",
+  paused: "bg-paper-deep text-ink border-mist-strong",
+  past_due: "bg-ember text-paper-light border-ember",
   cancellation_requested: "bg-paper text-ink border-ink",
-  cancelled: "bg-paper text-ink-muted border-ink-muted",
+  cancelled: "bg-paper text-ink-muted border-mist-strong",
 }
 
 export default function StateBadge({

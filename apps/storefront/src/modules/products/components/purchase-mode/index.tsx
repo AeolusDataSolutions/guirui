@@ -26,8 +26,10 @@ type PurchaseModeProps = {
 
 const optionClass = (selected: boolean) =>
   clx(
-    "flex items-start justify-between gap-4 px-3 py-3 text-left transition-colors disabled:opacity-50",
-    selected ? "bg-ink text-paper" : "bg-paper hover:bg-paper-deep"
+    "flex items-start justify-between gap-4 px-3.5 py-3 text-left transition-colors disabled:opacity-50",
+    selected
+      ? "bg-ink text-paper-light"
+      : "bg-paper-light text-ink hover:bg-paper-deep"
   )
 
 /**
@@ -62,11 +64,11 @@ export default function PurchaseMode({
 
   return (
     <fieldset className="flex flex-col gap-y-2" data-testid="purchase-mode">
-      <legend className="label-eyebrow mb-2">Purchase</legend>
+      <legend className="label-eyebrow mb-1.5">Purchase</legend>
       <div
         role="radiogroup"
         aria-label="Purchase"
-        className="grid grid-cols-1 gap-[1.5px] bg-ink border-rule border-ink"
+        className="grid grid-cols-1 divide-y divide-mist border border-mist-strong"
       >
         <button
           type="button"
@@ -77,10 +79,12 @@ export default function PurchaseMode({
           className={optionClass(selected === ONE_TIME_KEY)}
           data-testid="purchase-one-time"
         >
-          <span className="font-mono text-xs uppercase tracking-label">
+          <span className="font-mono text-xs uppercase tracking-[0.12em]">
             One-time purchase
           </span>
-          <span className="font-mono text-xs">{money(grossAmount)}</span>
+          <span className="font-mono text-xs tabular-nums">
+            {money(grossAmount)}
+          </span>
         </button>
 
         {offer.allowed_frequencies.map((frequency) => {
@@ -103,24 +107,24 @@ export default function PurchaseMode({
               data-testid="purchase-subscribe"
             >
               <span className="flex flex-col gap-0.5">
-                <span className="font-mono text-xs uppercase tracking-label">
+                <span className="font-mono text-xs uppercase tracking-[0.12em]">
                   {discount ? `Subscribe & save ${discount}` : "Subscribe"}
                 </span>
                 <span
                   className={clx(
                     "text-[11px]",
-                    isSelected ? "text-paper/70" : "text-ink-muted"
+                    isSelected ? "text-paper-light/75" : "text-ink-muted"
                   )}
                 >
                   {formatCadence(frequency)}
                 </span>
               </span>
-              <span className="flex items-baseline gap-2 font-mono text-xs">
+              <span className="flex items-baseline gap-2 font-mono text-xs tabular-nums">
                 {price !== null && price !== grossAmount && (
                   <span
                     className={clx(
                       "line-through",
-                      isSelected ? "text-paper/60" : "text-ink-muted"
+                      isSelected ? "text-paper-light/60" : "text-ink-muted"
                     )}
                   >
                     {money(grossAmount)}

@@ -3,7 +3,6 @@
 import { publishCart } from "@lib/cart-store"
 import { addToCart } from "@lib/data/cart"
 import { useIntersection } from "@lib/hooks/use-in-view"
-import { HttpTypes } from "@medusajs/types"
 import { track } from "@lib/klaviyo"
 import { servingsFor, variantGrams } from "@lib/util/grade"
 import { convertToLocale } from "@lib/util/money"
@@ -13,14 +12,15 @@ import type {
   SubscriptionOffer,
 } from "@lib/util/subscription-types"
 import { cadenceKey } from "@lib/util/subscriptions"
+import { HttpTypes } from "@medusajs/types"
+import OptionSelect from "@modules/products/components/product-actions/option-select"
 import PurchaseMode, {
   ONE_TIME_KEY,
   frequencyPrice,
 } from "@modules/products/components/purchase-mode"
 import CartConflict from "@modules/products/components/purchase-mode/cart-conflict"
-import OptionSelect from "@modules/products/components/product-actions/option-select"
-import { isEqual } from "lodash"
 import { useSelectedVariant } from "@modules/products/context/selected-variant"
+import { isEqual } from "lodash"
 import { useParams, useSearchParams } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
 import ProductPrice from "../product-price"
@@ -56,27 +56,35 @@ export default function ProductActions({
   const searchParams = useSearchParams()
   const { setVariantId } = useSelectedVariant()
 
-  const [options, setOptions] = useState<Record<string, string | undefined>>({})
+  const [options, setOptions] = useState<Record<string, string | undefined>>(
+    () => {
+      const fromUrl = product.variants?.find(
+        (v) => v.id === searchParams.get("v_id")
+      )
+      const initial = fromUrl ?? product.variants?.[0]
+      return initial ? optionsAsKeymap(initial.options) ?? {} : {}
+    }
+  )
   const [isAdding, setIsAdding] = useState(false)
   const [purchaseKey, setPurchaseKey] = useState<string>(ONE_TIME_KEY)
   const [conflict, setConflict] = useState<CartConflictState | null>(null)
   const countryCode = useParams().countryCode as string
 
-  // Preselect the variant from ?v_id=, otherwise the first one (the tin),
-  // so the price, servings and add-to-cart button are live on first view.
   useEffect(() => {
     const fromUrl = product.variants?.find(
       (v) => v.id === searchParams.get("v_id")
     )
     const initial = fromUrl ?? product.variants?.[0]
     if (initial) {
-      setOptions(optionsAsKeymap(initial.options) ?? {})
+      setOptions((prev) =>
+        Object.keys(prev).length > 0
+          ? prev
+          : optionsAsKeymap(initial.options) ?? {}
+      )
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product.variants])
 
-  // Caption each option value with servings and the per-gram saving, which
-  // is what makes the 100g pouch the obvious refill.
   const captions = useMemo(() => {
     const perGram = (v: HttpTypes.StoreProductVariant) => {
       const grams = variantGrams(v)
@@ -100,7 +108,9 @@ export default function ProductActions({
         rate && highest && rate < highest
           ? Math.round((1 - rate / highest) * 100)
           : 0
-      result[value] = `~${servings} bowls${saving ? ` · save ${saving}% per gram` : ""}`
+      result[value] = `~${servings} bowls${
+        saving ? ` · save ${saving}% per gram` : ""
+      }`
     }
     return result
   }, [product.variants])
@@ -116,7 +126,6 @@ export default function ProductActions({
     })
   }, [product.variants, options])
 
-  // update the options when a variant is selected
   const setOptionValue = (optionId: string, value: string) => {
     setOptions((prev) => ({
       ...prev,
@@ -124,7 +133,6 @@ export default function ProductActions({
     }))
   }
 
-  //check if the selected options produce a valid variant
   const isValidVariant = useMemo(() => {
     return product.variants?.some((v) => {
       const variantOptions = optionsAsKeymap(v.options)
@@ -132,7 +140,6 @@ export default function ProductActions({
     })
   }, [product.variants, options])
 
-  // The offer is product level, so it applies to whichever variant is picked.
   const selectedFrequency =
     offer?.allowed_frequencies.find((f) => cadenceKey(f) === purchaseKey) ??
     null
@@ -140,17 +147,10 @@ export default function ProductActions({
   const currencyCode = selectedVariant?.calculated_price?.currency_code ?? null
   const subscribing = selectedFrequency !== null
 
-  // A conflict message belongs to the selection that caused it.
   useEffect(() => {
     setConflict(null)
   }, [purchaseKey, selectedVariant?.id])
 
-  // Publish the selection to the gallery (client side, no server round trip)
-  // and mirror it into ?v_id= so a variant link can be shared. The URL is
-  // written with history.replaceState, which Next.js syncs into
-  // useSearchParams, instead of router.replace(): that would start an RSC
-  // navigation of the whole product page on every format change just to swap
-  // gallery images, and runs alongside the add-to-cart server action.
   useEffect(() => {
     const value = isValidVariant ? selectedVariant?.id ?? null : null
     setVariantId(value)
@@ -170,19 +170,15 @@ export default function ProductActions({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedVariant, isValidVariant])
 
-  // check if the selected variant is in stock
   const inStock = useMemo(() => {
-    // If we don't manage inventory, we can always add to cart
     if (selectedVariant && !selectedVariant.manage_inventory) {
       return true
     }
 
-    // If we allow back orders on the variant, we can add to cart
     if (selectedVariant?.allow_backorder) {
       return true
     }
 
-    // If there is inventory available, we can add to cart
     if (
       selectedVariant?.manage_inventory &&
       (selectedVariant?.inventory_quantity || 0) > 0
@@ -190,15 +186,12 @@ export default function ProductActions({
       return true
     }
 
-    // Otherwise, we can't add to cart
     return false
   }, [selectedVariant])
 
   const actionsRef = useRef<HTMLDivElement>(null)
-
   const inView = useIntersection(actionsRef, "0px")
 
-  // add the selected variant to the cart
   const handleAddToCart = async (replaceCart = false) => {
     if (!selectedVariant?.id) return null
 
@@ -265,88 +258,87 @@ export default function ProductActions({
       : null
 
   return (
-    <>
-      <div className="flex flex-col gap-y-5" ref={actionsRef}>
-        <div>
-          {(product.variants?.length ?? 0) > 1 && (
-            <div className="flex flex-col gap-y-4">
-              {(product.options || []).map((option) => {
-                return (
-                  <div key={option.id}>
-                    <OptionSelect
-                      option={option}
-                      current={options[option.id]}
-                      updateOption={setOptionValue}
-                      title={option.title ?? ""}
-                      captions={captions}
-                      data-testid="product-options"
-                      disabled={!!disabled || isAdding}
-                    />
-                  </div>
-                )
-              })}
+    <div
+      className="flex flex-col gap-y-4 small:gap-y-5 pt-2 border-t border-mist"
+      ref={actionsRef}
+    >
+      {(product.variants?.length ?? 0) > 1 && (
+        <div className="flex flex-col gap-y-4">
+          {(product.options || []).map((option) => (
+            <div key={option.id}>
+              <OptionSelect
+                option={option}
+                current={options[option.id]}
+                updateOption={setOptionValue}
+                title={option.title ?? ""}
+                captions={captions}
+                data-testid="product-options"
+                disabled={!!disabled || isAdding}
+              />
             </div>
-          )}
+          ))}
         </div>
+      )}
 
-        <ProductPrice product={product} variant={selectedVariant} />
+      <ProductPrice product={product} variant={selectedVariant} />
 
-        {offer && (
-          <PurchaseMode
-            offer={offer}
-            grossAmount={grossAmount}
-            currencyCode={currencyCode}
-            selected={purchaseKey}
-            onSelect={setPurchaseKey}
-            disabled={!!disabled || isAdding}
-          />
-        )}
-
-        <button
-          type="button"
-          onClick={() => handleAddToCart()}
-          disabled={
-            !inStock ||
-            !selectedVariant ||
-            !!disabled ||
-            isAdding ||
-            !isValidVariant
-          }
-          className="btn-ink w-full"
-          data-testid="add-product-button"
-        >
-          {isAdding
-            ? "Adding…"
-            : !selectedVariant
-            ? "Select an option"
-            : !inStock || !isValidVariant
-            ? "Out of stock"
-            : subscribing
-            ? "Subscribe"
-            : "Add to cart"}
-        </button>
-        {conflict && (
-          <CartConflict
-            adding={conflict.adding}
-            reason={conflict.reason}
-            busy={isAdding}
-            onReplace={() => handleAddToCart(true)}
-            onKeep={() => setConflict(null)}
-          />
-        )}
-        <MobileActions
-          product={product}
-          variant={selectedVariant}
-          options={options}
-          updateOptions={setOptionValue}
-          inStock={inStock}
-          handleAddToCart={() => handleAddToCart()}
-          isAdding={isAdding}
-          subscription={mobileSubscription}
-          show={!inView}
-          optionsDisabled={!!disabled || isAdding}
+      {offer && (
+        <PurchaseMode
+          offer={offer}
+          grossAmount={grossAmount}
+          currencyCode={currencyCode}
+          selected={purchaseKey}
+          onSelect={setPurchaseKey}
+          disabled={!!disabled || isAdding}
         />
-      </div>
-    </>
+      )}
+
+      <button
+        type="button"
+        onClick={() => handleAddToCart()}
+        disabled={
+          !inStock ||
+          !selectedVariant ||
+          !!disabled ||
+          isAdding ||
+          !isValidVariant
+        }
+        className="btn-matcha w-full"
+        data-testid="add-product-button"
+      >
+        {isAdding
+          ? "Adding…"
+          : !selectedVariant
+          ? "Select an option"
+          : !inStock || !isValidVariant
+          ? "Out of stock"
+          : subscribing
+          ? "Subscribe"
+          : "Add to cart"}
+      </button>
+
+      {conflict && (
+        <CartConflict
+          adding={conflict.adding}
+          reason={conflict.reason}
+          busy={isAdding}
+          onReplace={() => handleAddToCart(true)}
+          onKeep={() => setConflict(null)}
+        />
+      )}
+
+      <MobileActions
+        product={product}
+        variant={selectedVariant}
+        options={options}
+        updateOptions={setOptionValue}
+        inStock={inStock}
+        handleAddToCart={() => handleAddToCart()}
+        isAdding={isAdding}
+        subscription={mobileSubscription}
+        show={!inView}
+        optionsDisabled={!!disabled || isAdding}
+      />
+    </div>
   )
 }

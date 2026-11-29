@@ -7,6 +7,7 @@ import { useParams, usePathname } from "next/navigation"
 import { signout } from "@lib/data/customer"
 import { isSubscriptionsEnabled } from "@lib/util/subscriptions"
 import { HttpTypes } from "@medusajs/types"
+import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import ChevronDown from "@modules/common/icons/chevron-down"
 import MapPin from "@modules/common/icons/map-pin"
@@ -34,7 +35,7 @@ const AccountNav = ({
         {route !== `/${countryCode}/account` ? (
           <LocalizedClientLink
             href="/account"
-            className="flex items-center gap-x-2 text-small-regular py-2"
+            className="inline-flex items-center gap-x-2 font-mono text-xs uppercase tracking-label text-ink-soft hover:text-ink py-2 transition-colors"
             data-testid="account-main-link"
           >
             <>
@@ -44,94 +45,97 @@ const AccountNav = ({
           </LocalizedClientLink>
         ) : (
           <>
-            <div className="text-xl-semi mb-4 px-8">
-              Hello {customer?.first_name}
+            <div className="mb-5">
+              <Eyebrow>Account</Eyebrow>
+              <div className="editorial-heading text-2xl mt-1">
+                Hello {customer?.first_name}
+              </div>
             </div>
-            <div className="text-base-regular">
-              <ul>
+            <div className="bg-paper-light border border-mist">
+              <ul className="divide-y divide-mist">
                 <li>
                   <LocalizedClientLink
                     href="/account/profile"
-                    className="flex items-center justify-between py-4 border-b border-gray-200 px-8"
+                    className="flex items-center justify-between py-4 px-5 text-sm text-ink hover:bg-paper-deep/40 transition-colors"
                     data-testid="profile-link"
                   >
                     <>
-                      <div className="flex items-center gap-x-2">
-                        <User size={20} />
-                        <span>Profile</span>
+                      <div className="flex items-center gap-x-3 text-ink-soft">
+                        <User size={18} />
+                        <span className="text-ink">Profile</span>
                       </div>
-                      <ChevronDown className="transform -rotate-90" />
+                      <ChevronDown className="transform -rotate-90 text-ink-muted" />
                     </>
                   </LocalizedClientLink>
                 </li>
                 <li>
                   <LocalizedClientLink
                     href="/account/addresses"
-                    className="flex items-center justify-between py-4 border-b border-gray-200 px-8"
+                    className="flex items-center justify-between py-4 px-5 text-sm text-ink hover:bg-paper-deep/40 transition-colors"
                     data-testid="addresses-link"
                   >
                     <>
-                      <div className="flex items-center gap-x-2">
-                        <MapPin size={20} />
-                        <span>Addresses</span>
+                      <div className="flex items-center gap-x-3 text-ink-soft">
+                        <MapPin size={18} />
+                        <span className="text-ink">Addresses</span>
                       </div>
-                      <ChevronDown className="transform -rotate-90" />
+                      <ChevronDown className="transform -rotate-90 text-ink-muted" />
                     </>
                   </LocalizedClientLink>
                 </li>
                 <li>
                   <LocalizedClientLink
                     href="/account/orders"
-                    className="flex items-center justify-between py-4 border-b border-gray-200 px-8"
+                    className="flex items-center justify-between py-4 px-5 text-sm text-ink hover:bg-paper-deep/40 transition-colors"
                     data-testid="orders-link"
                   >
-                    <div className="flex items-center gap-x-2">
-                      <Package size={20} />
-                      <span>Orders</span>
+                    <div className="flex items-center gap-x-3 text-ink-soft">
+                      <Package size={18} />
+                      <span className="text-ink">Orders</span>
                     </div>
-                    <ChevronDown className="transform -rotate-90" />
+                    <ChevronDown className="transform -rotate-90 text-ink-muted" />
                   </LocalizedClientLink>
                 </li>
                 {subscriptionsEnabled && (
                   <li>
                     <LocalizedClientLink
                       href="/account/subscriptions"
-                      className="flex items-center justify-between py-4 border-b border-gray-200 px-8"
+                      className="flex items-center justify-between py-4 px-5 text-sm text-ink hover:bg-paper-deep/40 transition-colors"
                       data-testid="subscriptions-link"
                     >
-                      <div className="flex items-center gap-x-2">
-                        <Refresh size={20} />
-                        <span>Subscriptions</span>
+                      <div className="flex items-center gap-x-3 text-ink-soft">
+                        <Refresh size={18} />
+                        <span className="text-ink">Subscriptions</span>
                       </div>
-                      <ChevronDown className="transform -rotate-90" />
+                      <ChevronDown className="transform -rotate-90 text-ink-muted" />
                     </LocalizedClientLink>
                   </li>
                 )}
                 <li>
                   <LocalizedClientLink
                     href="/account/returns"
-                    className="flex items-center justify-between py-4 border-b border-gray-200 px-8"
+                    className="flex items-center justify-between py-4 px-5 text-sm text-ink hover:bg-paper-deep/40 transition-colors"
                     data-testid="returns-link"
                   >
-                    <div className="flex items-center gap-x-2">
-                      <Refresh size={20} />
-                      <span>Returns & help</span>
+                    <div className="flex items-center gap-x-3 text-ink-soft">
+                      <Refresh size={18} />
+                      <span className="text-ink">Returns & help</span>
                     </div>
-                    <ChevronDown className="transform -rotate-90" />
+                    <ChevronDown className="transform -rotate-90 text-ink-muted" />
                   </LocalizedClientLink>
                 </li>
                 <li>
                   <button
                     type="button"
-                    className="flex items-center justify-between py-4 border-b border-gray-200 px-8 w-full"
+                    className="flex items-center justify-between py-4 px-5 w-full text-sm text-ink-soft hover:text-ink hover:bg-paper-deep/40 transition-colors"
                     onClick={handleLogout}
                     data-testid="logout-button"
                   >
-                    <div className="flex items-center gap-x-2">
+                    <div className="flex items-center gap-x-3">
                       <ArrowRightOnRectangle />
                       <span>Log out</span>
                     </div>
-                    <ChevronDown className="transform -rotate-90" />
+                    <ChevronDown className="transform -rotate-90 text-ink-muted" />
                   </button>
                 </li>
               </ul>
@@ -140,13 +144,14 @@ const AccountNav = ({
         )}
       </div>
       <div className="hidden small:block" data-testid="account-nav">
-        <div>
-          <div className="pb-4">
-            <h3 className="text-base-semi">Account</h3>
+        <div className="bg-paper-light border border-mist p-6">
+          <div className="pb-4 mb-4 border-b border-mist">
+            <Eyebrow>Member</Eyebrow>
+            <h3 className="editorial-heading text-xl mt-1">Account</h3>
           </div>
-          <div className="text-base-regular">
-            <ul className="flex mb-0 justify-start items-start flex-col gap-y-4">
-              <li>
+          <nav aria-label="Account navigation">
+            <ul className="flex mb-0 justify-start items-start flex-col gap-y-3 text-sm">
+              <li className="w-full">
                 <AccountNavLink
                   href="/account"
                   route={route!}
@@ -155,7 +160,7 @@ const AccountNav = ({
                   Overview
                 </AccountNavLink>
               </li>
-              <li>
+              <li className="w-full">
                 <AccountNavLink
                   href="/account/profile"
                   route={route!}
@@ -164,7 +169,7 @@ const AccountNav = ({
                   Profile
                 </AccountNavLink>
               </li>
-              <li>
+              <li className="w-full">
                 <AccountNavLink
                   href="/account/addresses"
                   route={route!}
@@ -173,7 +178,7 @@ const AccountNav = ({
                   Addresses
                 </AccountNavLink>
               </li>
-              <li>
+              <li className="w-full">
                 <AccountNavLink
                   href="/account/orders"
                   route={route!}
@@ -183,7 +188,7 @@ const AccountNav = ({
                 </AccountNavLink>
               </li>
               {subscriptionsEnabled && (
-                <li>
+                <li className="w-full">
                   <AccountNavLink
                     href="/account/subscriptions"
                     route={route!}
@@ -193,7 +198,7 @@ const AccountNav = ({
                   </AccountNavLink>
                 </li>
               )}
-              <li>
+              <li className="w-full">
                 <AccountNavLink
                   href="/account/returns"
                   route={route!}
@@ -202,17 +207,18 @@ const AccountNav = ({
                   Returns & help
                 </AccountNavLink>
               </li>
-              <li className="text-grey-700">
+              <li className="w-full pt-3 mt-1 border-t border-mist">
                 <button
                   type="button"
                   onClick={handleLogout}
+                  className="font-mono text-[11px] uppercase tracking-label text-ink-muted hover:text-ink transition-colors"
                   data-testid="logout-button"
                 >
                   Log out
                 </button>
               </li>
             </ul>
-          </div>
+          </nav>
         </div>
       </div>
     </div>
@@ -238,9 +244,12 @@ const AccountNavLink = ({
   return (
     <LocalizedClientLink
       href={href}
-      className={clx("text-ui-fg-subtle hover:text-ui-fg-base", {
-        "text-ui-fg-base font-semibold": active,
-      })}
+      className={clx(
+        "block py-1 text-ink-soft hover:text-ink transition-colors",
+        {
+          "text-matcha font-medium border-l-2 border-matcha pl-3 -ml-3": active,
+        }
+      )}
       data-testid={dataTestId}
     >
       {children}
