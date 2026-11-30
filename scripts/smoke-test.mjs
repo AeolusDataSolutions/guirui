@@ -232,11 +232,14 @@ async function wholesaleChecks() {
     `anonymous wholesale products do not expose price list prices${leaked.length ? ` (${leaked.length} leaked)` : ""}`
   )
 
-  for (const [path, text] of [
-    ["/us", "Wholesale"],
+  // These read the built site, not the API: the key and site URL are fixed at
+  // build time, so a wrong build shows retail products or a retail canonical.
+  for (const [path, ...texts] of [
+    ["/us", "Wholesale", `rel="canonical" href="${WHOLESALE_URL}/us"`],
+    ["/us/store", "/products/mist-matcha-1kg"],
     ["/us/apply", "Apply"],
   ]) {
-    const { ok, detail } = await waitForPage(path, [text], WHOLESALE_URL)
+    const { ok, detail } = await waitForPage(path, texts, WHOLESALE_URL)
     check(ok, `${path} renders (${detail})`)
   }
 }
