@@ -108,7 +108,7 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
         "Creamy and rounded with a long, sweet finish. Whisk with water for a frothy bowl of usucha.",
       // Cut-out tin first (composited over the packshot background), then the bowl photo.
       images: [TIN_AND_REFILL_CUTOUT, WHISK_BOWL_SET.images[1]],
-      packshotBackground: "/images/guirui/tea-garden-shaded-rows.webp",
+      packshotBackground: "/images/guirui/tea-rows-in-mist.webp",
     },
     "03-grove-matcha",
     [TRIO_TIN_SKUS[0], "GR-CM-S12"],

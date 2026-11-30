@@ -68,6 +68,12 @@ variants. Retarget it to the two new 30g tin variants.
 - Label metadata: "For cafés".
 - Categories: the five matcha bags go under `matcha` and Ember under `hojicha`, the same
   categories retail uses. Each site's category pages list only its own channel's products.
+- Images: cut-outs of the 1 kg packshots in the Easterlies media library
+  (`output/faire-wholesale`), each over a garden or mountain photo
+  (`packshot_background`). URLs use `STOREFRONT_URL`; the wholesale app serves its own copies.
+- Descriptions and specifications follow `docs/brand-claims.md`. Grade, origin,
+  ingredients and storage match the printed label. Tasting notes are the notes already
+  published on retail and still need the farm's confirmation.
 
 ## How it ships
 

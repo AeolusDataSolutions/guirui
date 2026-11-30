@@ -1,5 +1,3 @@
-import CircleMinus from "@/modules/common/icons/circle-minus"
-import CirclePlus from "@/modules/common/icons/circle-plus"
 import {
   Disclosure,
   DisclosureButton,
@@ -16,17 +14,25 @@ export default function Accordion({
   children: React.ReactNode
 }) {
   return (
-    <Disclosure as="div" defaultOpen={defaultOpen} className="border-b border-mist">
+    <Disclosure as="div" defaultOpen={defaultOpen} className="group border-b border-mist py-3">
       <h3>
-        <DisclosureButton className="group flex min-h-control w-full items-center gap-3 py-2 text-left font-sans text-sm font-medium">
-          <span aria-hidden="true" className="relative size-[18px] shrink-0">
-            <CircleMinus className="absolute inset-0 hidden group-data-[open]:block" />
-            <CirclePlus className="absolute inset-0 group-data-[open]:hidden" />
-          </span>
+        <DisclosureButton className="flex min-h-control w-full items-center gap-2.5 py-1 text-left font-sans text-sm font-medium text-ink focus:outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ink">
+          <svg
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className="size-3.5 shrink-0 -rotate-90 text-ink-muted group-data-[open]:rotate-0 motion-safe:transition-transform motion-safe:duration-200"
+          >
+            <polyline points="4 6 8 10 12 6" />
+          </svg>
           {title}
         </DisclosureButton>
       </h3>
-      <DisclosurePanel className="pl-7 text-storefront-small text-ink-muted">
+      <DisclosurePanel className="pl-6 text-storefront-small text-ink-muted">
         {children}
       </DisclosurePanel>
     </Disclosure>

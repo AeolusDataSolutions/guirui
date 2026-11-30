@@ -2,6 +2,7 @@ import { clx } from "@medusajs/ui"
 import Image from "next/image"
 import React from "react"
 
+import { isCutoutImage, resolveProductImage } from "@/lib/util/packshot"
 import PlaceholderImage from "@/modules/common/icons/placeholder-image"
 
 type ThumbnailProps = {
@@ -57,15 +58,19 @@ const ImageOrPlaceholder = ({
   type,
   alt,
 }: Pick<ThumbnailProps, "size" | "type" | "alt"> & {
-  image?: string
+  image?: string | null
 }) => {
-  return image ? (
+  const src = resolveProductImage(image)
+  const isCutout = isCutoutImage(src)
+
+  return src ? (
     <Image
-      src={image}
+      src={src}
       alt={alt ?? ""}
       className={clx("absolute inset-0 object-contain", {
-        "p-4": type === "full",
-        "p-2": type === "preview",
+        "bg-paper-deep p-[12%]": isCutout,
+        "p-4": !isCutout && type === "full",
+        "p-2": !isCutout && type === "preview",
       })}
       draggable={false}
       quality={50}

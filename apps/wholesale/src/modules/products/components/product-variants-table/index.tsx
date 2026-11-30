@@ -98,10 +98,10 @@ const ProductVariantsTable = ({
       className="flex flex-col gap-4"
     >
       <div className="overflow-x-auto">
-        <Table className="w-full border-0 text-storefront-small small:min-w-max">
+        <Table className="w-full border-0 text-storefront-small">
           <Table.Header className="border-t-0 [&_tr]:border-b [&_tr]:border-mist">
             <Table.Row className="border-mist hover:!bg-transparent">
-              <Table.HeaderCell className="hidden small:table-cell whitespace-nowrap px-2 py-2 text-xs font-normal text-ink-muted !pl-0">{t("sku")}</Table.HeaderCell>
+              <Table.HeaderCell className="hidden xlarge:table-cell whitespace-nowrap px-2 py-2 text-xs font-normal text-ink-muted !pl-0">{t("sku")}</Table.HeaderCell>
               {product.options?.map((option) => {
                 if (option.title === "Default option") {
                   return null
@@ -115,7 +115,7 @@ const ProductVariantsTable = ({
               <Table.HeaderCell className="whitespace-nowrap px-2 py-2 text-xs font-normal text-ink-muted">
                 {t("price")}
               </Table.HeaderCell>
-              <Table.HeaderCell className="hidden small:table-cell whitespace-nowrap px-2 py-2 text-xs font-normal text-ink-muted">
+              <Table.HeaderCell className="hidden xlarge:table-cell whitespace-nowrap px-2 py-2 text-xs font-normal text-ink-muted">
                 {t("availability")}
               </Table.HeaderCell>
               <Table.HeaderCell className="whitespace-nowrap px-2 py-2 text-xs font-normal text-ink-muted !pr-0">
@@ -132,7 +132,7 @@ const ProductVariantsTable = ({
                     "border-b-0": index === product.variants?.length! - 1,
                   })}
                 >
-                  <Table.Cell className="hidden small:table-cell whitespace-nowrap !pl-0 pr-2 py-2">{variant.sku}</Table.Cell>
+                  <Table.Cell className="hidden xlarge:table-cell whitespace-nowrap !pl-0 pr-2 py-2">{variant.sku}</Table.Cell>
                   {variant.options?.map((option, index) => {
                     if (option.value === "Default option value") {
                       return null
@@ -143,7 +143,7 @@ const ProductVariantsTable = ({
                       </Table.Cell>
                     )
                   })}
-                  <Table.Cell className="px-2 py-2 small:whitespace-nowrap">
+                  <Table.Cell className="px-2 py-2">
                     <WholesalePrice
                       access="approved"
                       currencyCode={region.currency_code}
@@ -153,7 +153,7 @@ const ProductVariantsTable = ({
                       }
                     />
                   </Table.Cell>
-                  <Table.Cell className="hidden small:table-cell whitespace-nowrap px-2 py-2">
+                  <Table.Cell className="hidden xlarge:table-cell whitespace-nowrap px-2 py-2">
                     {t(isVariantInStock(variant) ? "inStock" : "outOfStock")}
                   </Table.Cell>
                   <Table.Cell className="py-2 pl-1 !pr-0">

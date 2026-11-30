@@ -152,7 +152,7 @@ describe("tea packshots", () => {
       expect(tea.metadata).not.toHaveProperty("image_note")
     }
     expect(teas.map((tea) => tea.metadata.packshot_background)).toEqual([
-      "/images/guirui/tea-garden-shaded-rows.webp",
+      "/images/guirui/tea-rows-in-mist.webp",
       "/images/guirui/harvest-leaves-in-hand.webp",
     ])
   })
@@ -162,5 +162,25 @@ describe("tea packshots", () => {
     expect(productInput(matcha, "sc", "sp").thumbnail).toBe(matcha.thumbnail)
     const { thumbnail: _omit, ...withoutThumbnail } = matcha
     expect(productInput(withoutThumbnail, "sc", "sp").thumbnail).toBe(matcha.images?.[0])
+  })
+})
+
+describe("wholesale catalog details", () => {
+  it("gives every bag its own cut-out, a background, a description and label facts", () => {
+    for (const { handle, images, description, metadata, variants } of WHOLESALE_CATALOG) {
+      expect(images).toHaveLength(1)
+      expect(images[0]).toMatch(new RegExp(`/images/products/${handle}-cutout\\.webp$`))
+      expect(description.split("\n\n")).toHaveLength(2)
+      expect(metadata.packshot_background).toMatch(/^\/images\/guirui\/[a-z-]+\.webp$/)
+      expect(metadata.origin).toContain("Guizhou")
+      expect(variants[0].metadata).toMatchObject({ net_grams: 1000, servings: 500 })
+    }
+    expect(new Set(WHOLESALE_CATALOG.map(({ metadata }) => metadata.packshot_background)).size).toBe(6)
+  })
+
+  it("keeps to the brand claims policy", () => {
+    const copy = WHOLESALE_CATALOG.map(({ description, metadata }) =>
+      `${description} ${JSON.stringify(metadata)}`).join(" ")
+    expect(copy).not.toMatch(/organic|stone|tested|pesticide|heavy.metal|detox|health|uji|japan|mesh|caffeine/i)
   })
 })
