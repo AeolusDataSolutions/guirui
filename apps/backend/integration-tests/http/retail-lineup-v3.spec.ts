@@ -1,0 +1,219 @@
+import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+import { ContainerRegistrationKeys, Modules, ProductStatus } from "@medusajs/framework/utils"
+import {
+  createProductsWorkflow,
+  createPromotionsWorkflow,
+  createShippingProfilesWorkflow,
+  createStockLocationsWorkflow,
+} from "@medusajs/medusa/core-flows"
+import releaseRetailLineupV3 from "../../src/migration-scripts/release-2026-12-02-retail-lineup-v3"
+import { setupWholesale } from "../../src/scripts/wholesale-setup"
+
+jest.setTimeout(120 * 1000)
+
+const legacyHandles = [
+  "01-mist-matcha", "02-dew-matcha", "03-grove-matcha", "04-ridge-matcha",
+  "05-summit-matcha", "06-ember-hojicha", "fanjingshan-flight",
+  "whisk-and-bowl-set", "ritual-starter", "tin-and-refill",
+]
+const retail = {
+  "ceremonial-matcha": { "GR-CM-T30": [32, 44], "GR-CM-S12": [26, 36] },
+  "roasted-hojicha": { "GR-HJ-T30": [22, 30], "GR-HJ-S12": [18, 25] },
+  "ritual-preparation-set": { "GR-SET-RP": [72, 99] },
+  "bamboo-whisk": { "GR-WHISK": [24, 33] },
+}
+const wholesale = {
+  "mist-matcha-1kg": { sku: "GR-M01-1KG", base: [230, 320], list: [115, 160] },
+  "dew-matcha-1kg": { sku: "GR-M02-1KG", base: [298, 420], list: [149, 210] },
+  "grove-matcha-1kg": { sku: "GR-M03-1KG", base: [390, 550], list: [195, 275] },
+  "ridge-matcha-1kg": { sku: "GR-M04-1KG", base: [478, 670], list: [239, 335] },
+  "summit-matcha-1kg": { sku: "GR-M05-1KG", base: [598, 840], list: [299, 420] },
+  "ember-hojicha-1kg": { sku: "GR-E07-1KG", base: [230, 320], list: [115, 160] },
+}
+
+medusaIntegrationTestRunner({
+  testSuite: ({ getContainer }) => {
+    const query = () => getContainer().resolve(ContainerRegistrationKeys.QUERY)
+    let retailChannelId: string
+    let wholesaleChannelId: string
+    let priceListId: string
+    let warehouseId: string
+    let profileId: string
+    let legacyProducts: { id: string; handle: string }[]
+
+    beforeAll(async () => {
+      const container = getContainer()
+      const { data: [store] } = await query().graph({
+        entity: "store", fields: ["default_sales_channel_id"],
+      })
+      retailChannelId = store.default_sales_channel_id!
+
+      const { data: [existingProfile] } = await query().graph({
+        entity: "shipping_profile", fields: ["id"], filters: { type: "default" },
+      })
+      const profile = existingProfile ?? (await createShippingProfilesWorkflow(container).run({
+        input: { data: [{ name: "Default shipping profile", type: "default" }] },
+      })).result[0]
+      profileId = profile.id
+      const { result: [warehouse] } = await createStockLocationsWorkflow(container).run({
+        input: { locations: [{ name: "North America Warehouse" }] },
+      })
+      warehouseId = warehouse.id
+
+      const { result } = await createProductsWorkflow(container).run({
+        input: {
+          products: legacyHandles.map((handle) => ({
+            handle,
+            title: handle,
+            status: ProductStatus.PUBLISHED,
+            shipping_profile_id: profileId,
+            sales_channels: [{ id: retailChannelId }],
+            options: [{ title: "Format", values: ["30g Tin"] }],
+            variants: [{
+              title: "30g Tin",
+              options: { Format: "30g Tin" },
+              manage_inventory: false,
+              prices: [{ currency_code: "usd", amount: 30 }],
+            }],
+          })),
+        },
+      })
+      legacyProducts = result.map(({ id, handle }) => ({ id, handle }))
+      const legacyTinId = result[0].variants[0].id
+      const rule = { attribute: "items.variant_id", operator: "in" as const, values: [legacyTinId] }
+      await createPromotionsWorkflow(container).run({
+        input: {
+          promotionsData: [{
+            code: "TRIO",
+            type: "buyget",
+            status: "active",
+            is_automatic: true,
+            application_method: {
+              type: "percentage", target_type: "items", allocation: "each", value: 50,
+              max_quantity: 1, buy_rules_min_quantity: 2, apply_to_quantity: 1,
+              buy_rules: [rule], target_rules: [rule],
+            },
+          }],
+        },
+      })
+
+      const setup = await setupWholesale(container)
+      wholesaleChannelId = setup.salesChannelId
+      priceListId = setup.priceListId
+    })
+
+    const readCatalog = async () => {
+      const { data } = await query().graph({
+        entity: "product",
+        fields: [
+          "id", "handle", "status", "metadata", "sales_channels.id", "shipping_profile.id",
+          "variants.id", "variants.sku", "variants.inventory_items.inventory_item_id",
+          "variants.price_set.id", "variants.price_set.prices.id", "variants.price_set.prices.currency_code",
+          "variants.price_set.prices.amount", "variants.price_set.prices.price_list.id",
+        ],
+        filters: { handle: [...legacyHandles, ...Object.keys(retail), ...Object.keys(wholesale)] },
+      })
+      return new Map(data.map((product) => [product.handle, product]))
+    }
+
+    it("migrates the catalog, inventory, pricing and TRIO and preserves them on rerun", async () => {
+      const args = { container: getContainer() }
+      await releaseRetailLineupV3(args)
+      const catalog = await readCatalog()
+      expect(catalog.size).toBe(20)
+
+      const expectedPrices = ([usd, cad]: number[]) => ({ usd, cad })
+      const readPrices = (
+        variant: NonNullable<NonNullable<ReturnType<typeof catalog.get>>["variants"]>[number] | undefined,
+        listId?: string,
+      ) => Object.fromEntries((variant?.price_set?.prices ?? [])
+        .filter((price) => price && (price.price_list?.id ?? undefined) === listId)
+        .map((price) => [price!.currency_code, Number(price!.amount)]))
+
+      for (const [handle, prices] of Object.entries(retail)) {
+        const product = catalog.get(handle)!
+        expect(product.status).toBe("published")
+        expect(product.sales_channels?.map((channel) => channel?.id)).toEqual([retailChannelId])
+        expect(product.shipping_profile?.id).toBe(profileId)
+        expect(product.variants).toHaveLength(Object.keys(prices).length)
+        for (const [sku, amounts] of Object.entries(prices)) {
+          const variant = product.variants?.find((entry) => entry?.sku === sku)
+          expect(variant?.price_set?.prices).toHaveLength(2)
+          expect(readPrices(variant)).toEqual(expectedPrices(amounts))
+          expect(readPrices(variant, priceListId)).toEqual({})
+        }
+      }
+      // Query doesn't return price-list prices through price_set.prices, so read
+      // the list's prices from the pricing module.
+      const listPrices = await getContainer().resolve(Modules.PRICING).listPrices(
+        { price_list_id: [priceListId] },
+      )
+      expect(listPrices).toHaveLength(12)
+      const listPricesFor = (priceSetId?: string) => Object.fromEntries(listPrices
+        .filter((price) => price.price_set_id === priceSetId)
+        .map((price) => [price.currency_code, Number(price.amount)]))
+      for (const [handle, expected] of Object.entries(wholesale)) {
+        const product = catalog.get(handle)!
+        expect(product.status).toBe("published")
+        expect(product.sales_channels?.map((channel) => channel?.id)).toEqual([wholesaleChannelId])
+        expect(product.shipping_profile?.id).toBe(profileId)
+        expect(product.metadata?.label).toBe("For cafés")
+        expect(product.variants).toHaveLength(1)
+        const [variant] = product.variants!
+        expect(variant?.sku).toBe(expected.sku)
+        expect(readPrices(variant)).toEqual(expectedPrices(expected.base))
+        expect(listPricesFor(variant?.price_set?.id)).toEqual(expectedPrices(expected.list))
+      }
+      for (const { id, handle } of legacyProducts) {
+        expect(catalog.get(handle)).toMatchObject({ id, status: "draft" })
+      }
+
+      const inventoryItemIds = [...Object.keys(retail), ...Object.keys(wholesale)].flatMap(
+        (handle) => catalog.get(handle)!.variants!.map((variant) => {
+          expect(variant?.inventory_items).toHaveLength(1)
+          return variant!.inventory_items![0]!.inventory_item_id!
+        }),
+      )
+      expect(new Set(inventoryItemIds).size).toBe(12)
+      const { data: levels } = await query().graph({
+        entity: "inventory_level",
+        fields: ["inventory_item_id", "stocked_quantity"],
+        filters: { inventory_item_id: inventoryItemIds, location_id: warehouseId },
+      })
+      expect(levels).toHaveLength(12)
+      expect(levels.every((level) => Number(level.stocked_quantity) === 1000)).toBe(true)
+
+      const [trio] = await getContainer().resolve(Modules.PROMOTION).listPromotions({ code: "TRIO" }, {
+        relations: ["application_method.buy_rules.values", "application_method.target_rules.values"],
+      })
+      expect(trio).toMatchObject({
+        status: "active", is_automatic: true, type: "buyget",
+        application_method: { value: 50, buy_rules_min_quantity: 2, apply_to_quantity: 1 },
+      })
+      const tinIds = [
+        catalog.get("ceremonial-matcha")!.variants!.find((variant) => variant?.sku === "GR-CM-T30")!.id,
+        catalog.get("roasted-hojicha")!.variants!.find((variant) => variant?.sku === "GR-HJ-T30")!.id,
+      ].sort()
+      for (const rules of [trio.application_method?.buy_rules, trio.application_method?.target_rules]) {
+        expect(rules).toHaveLength(1)
+        expect(rules![0].values.map(({ value }) => value).sort()).toEqual(tinIds)
+      }
+
+      await releaseRetailLineupV3(args)
+      const snapshot = (products: typeof catalog) => [...products.values()]
+        .flatMap((product) => [
+          `${product.id}:${product.status}`,
+          ...(product.variants ?? []).flatMap((variant) => [
+            variant?.id,
+            ...(variant?.price_set?.prices ?? []).map((price) => price?.id),
+          ]),
+        ]).sort()
+      expect(snapshot(await readCatalog())).toEqual(snapshot(catalog))
+      const listPricesAfterRerun = await getContainer().resolve(Modules.PRICING).listPrices(
+        { price_list_id: [priceListId] },
+      )
+      expect(listPricesAfterRerun.map((price) => price.id).sort())
+        .toEqual(listPrices.map((price) => price.id).sort())
+    })
+  },
+})

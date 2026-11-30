@@ -1,0 +1,108 @@
+import { LEGACY_RETAIL_HANDLES, RETAIL_CATALOG_V3 } from "../retail-catalog-v3"
+import {
+  planRetailLineupV3,
+  planTrioRuleUpdates,
+  planWholesalePrices,
+} from "../retail-lineup-v3"
+import { WHOLESALE_CATALOG } from "../wholesale-catalog"
+
+const product = (handle: string, status = "published") => ({ id: handle, handle, status })
+
+describe("planRetailLineupV3", () => {
+  it("creates both catalogs when absent and drafts the legacy retail products", () => {
+    const legacy = LEGACY_RETAIL_HANDLES.map((handle) => product(handle))
+    const plan = planRetailLineupV3([...legacy, product("custom-product")])
+
+    expect(plan.retailToCreate.map(({ handle }) => handle)).toEqual([
+      "ceremonial-matcha", "roasted-hojicha", "ritual-preparation-set", "bamboo-whisk",
+    ])
+    expect(plan.wholesaleToCreate.map(({ handle }) => handle)).toEqual([
+      "mist-matcha-1kg", "dew-matcha-1kg", "grove-matcha-1kg",
+      "ridge-matcha-1kg", "summit-matcha-1kg", "ember-hojicha-1kg",
+    ])
+    expect(plan.legacyToDraft).toEqual(legacy)
+  })
+
+  it("keeps existing products and only drafts legacy handles that need it", () => {
+    const legacy = product("tin-and-refill", "proposed")
+    const plan = planRetailLineupV3([
+      product("roasted-hojicha", "draft"),
+      product("ember-hojicha-1kg"),
+      product("fanjingshan-flight", "draft"),
+      legacy,
+    ])
+
+    expect(plan.retailToCreate).toHaveLength(3)
+    expect(plan.retailToCreate.map(({ handle }) => handle)).not.toContain("roasted-hojicha")
+    expect(plan.wholesaleToCreate).toHaveLength(5)
+    expect(plan.wholesaleToCreate.map(({ handle }) => handle)).not.toContain("ember-hojicha-1kg")
+    expect(plan.legacyToDraft).toEqual([legacy])
+  })
+
+  it("plans no changes after the migration", () => {
+    expect(planRetailLineupV3([
+      ...[...RETAIL_CATALOG_V3, ...WHOLESALE_CATALOG].map(({ handle }) => product(handle)),
+      ...LEGACY_RETAIL_HANDLES.map((handle) => product(handle, "draft")),
+    ])).toEqual({ retailToCreate: [], wholesaleToCreate: [], legacyToDraft: [] })
+  })
+})
+
+describe("planWholesalePrices", () => {
+  const variants = new Map(WHOLESALE_CATALOG.map(({ variants: [{ sku }] }) => [
+    sku, { id: sku, priceSetId: `ps_${sku}` },
+  ]))
+
+  it("adds just the missing unrestricted currency prices", () => {
+    const prices = planWholesalePrices(variants, [
+      { price_set_id: "ps_GR-M01-1KG", currency_code: "usd" },
+      { price_set_id: "ps_GR-M01-1KG", currency_code: "cad", min_quantity: 10 },
+      { price_set_id: "ps_GR-M02-1KG", currency_code: "usd", price_rules: [{ id: "rule" }] },
+    ])
+    expect(prices).toHaveLength(11)
+    expect(prices.filter(({ variant_id }) => variant_id === "GR-M01-1KG")).toEqual([
+      { variant_id: "GR-M01-1KG", currency_code: "cad", amount: 160 },
+    ])
+    expect(prices).toContainEqual({ variant_id: "GR-M02-1KG", currency_code: "usd", amount: 149 })
+  })
+
+  it("plans no prices once both currencies are already present for each variant", () => {
+    const listed = planWholesalePrices(variants, []).map(({ variant_id, currency_code }) => ({
+      price_set_id: variants.get(variant_id)!.priceSetId,
+      currency_code,
+    }))
+    expect(planWholesalePrices(variants, listed)).toEqual([])
+  })
+
+  it("fails if an expected variant or price set is missing", () => {
+    expect(() => planWholesalePrices(new Map(), [])).toThrow("GR-M01-1KG")
+  })
+})
+
+describe("planTrioRuleUpdates", () => {
+  const tins = ["matcha-tin", "hojicha-tin"]
+  const variantRule = (id: string, values: string[]) => ({
+    id, attribute: "items.variant_id", operator: "in", values: values.map((value) => ({ value })),
+  })
+
+  it("retargets both variant rules and preserves unrelated rules", () => {
+    expect(planTrioRuleUpdates(
+      [variantRule("buy", ["old-tin"]), { id: "other", attribute: "items.product.id", values: [] }],
+      [variantRule("target", ["old-tin"])],
+      tins,
+    )).toEqual([
+      { id: "buy", operator: "in", values: tins },
+      { id: "target", operator: "in", values: tins },
+    ])
+  })
+
+  it("leaves matching rules alone regardless of value order", () => {
+    expect(planTrioRuleUpdates(
+      [variantRule("buy", [...tins].reverse())], [variantRule("target", tins)], tins,
+    )).toEqual([])
+  })
+
+  it("rejects ambiguous variant rules", () => {
+    expect(() => planTrioRuleUpdates([], [variantRule("target", tins)], tins))
+      .toThrow("TRIO must have one variant rule each")
+  })
+})
