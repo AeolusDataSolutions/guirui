@@ -43,7 +43,7 @@ export default function PaymentMethods({
       className="flex flex-col gap-4 scroll-mt-24"
       data-testid="subscription-payment"
     >
-      <h2 className="editorial-heading text-2xl">Payment method</h2>
+      <h2 className="editorial-heading text-storefront-mobile-heading">Payment method</h2>
 
       {pastDue && (
         <div
@@ -62,7 +62,7 @@ export default function PaymentMethods({
               : ""}
           </p>
           {recovery && recovery.attempt_count !== null && (
-            <p className="font-mono text-xs text-ink-muted">
+            <p className="label-eyebrow">
               Attempt {recovery.attempt_count}
               {recovery.max_attempts !== null
                 ? ` of ${recovery.max_attempts}`
@@ -84,7 +84,7 @@ export default function PaymentMethods({
       )}
 
       {methods.length === 0 ? (
-        <p className="bg-paper-light border border-mist p-5 font-sans text-sm text-ink-soft">
+        <p className="border-t border-mist pt-5 font-sans text-sm text-ink-soft">
           No saved cards found for this subscription.
         </p>
       ) : (
@@ -94,7 +94,7 @@ export default function PaymentMethods({
             return (
               <li
                 key={method.id}
-                className="bg-paper-light border border-mist p-5 flex flex-wrap items-center justify-between gap-3"
+                className="border-t border-mist pt-5 flex flex-wrap items-center justify-between gap-3"
                 data-testid="payment-method"
               >
                 <div className="flex flex-col gap-0.5">
@@ -102,13 +102,13 @@ export default function PaymentMethods({
                     {describeCard(method)}
                   </span>
                   {expiry && (
-                    <span className="font-mono text-xs text-ink-muted">
+                    <span className="label-eyebrow">
                       {expiry}
                     </span>
                   )}
                 </div>
                 {method.is_current ? (
-                  <span className="font-mono text-[11px] uppercase tracking-label px-2.5 py-1 border border-matcha/40 bg-matcha-pale text-matcha-dark">
+                  <span className="px-2.5 py-1 bg-paper-deep text-storefront-small text-ink">
                     Current
                   </span>
                 ) : (

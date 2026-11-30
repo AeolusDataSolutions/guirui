@@ -22,7 +22,7 @@ export default function CancelSubscription({
     return (
       <button
         type="button"
-        className="font-mono text-xs uppercase tracking-label text-ink-muted hover:text-ember underline underline-offset-4 w-fit transition-colors"
+        className="hover:text-ember underline underline-offset-4 w-fit transition-colors label-eyebrow"
         onClick={() => setOpen(true)}
         data-testid="cancel-subscription-open"
       >
@@ -33,7 +33,7 @@ export default function CancelSubscription({
 
   return (
     <div
-      className="bg-paper-light border border-mist p-6 flex flex-col gap-5"
+      className="border-t border-mist pt-6 flex flex-col gap-5"
       data-testid="cancel-subscription-panel"
     >
       {canPause && (
@@ -80,7 +80,7 @@ export default function CancelSubscription({
           maxLength={500}
           aria-label="Anything else you would like us to know"
           placeholder="Anything else you would like us to know"
-          className="w-full border border-mist-strong bg-paper-light p-3 font-sans text-sm text-ink focus:border-matcha focus:outline-none"
+          className="w-full storefront-field px-3 py-2 text-base"
           data-testid="cancellation-notes"
         />
         <p className="font-sans text-xs text-ink-muted leading-relaxed">
@@ -91,7 +91,7 @@ export default function CancelSubscription({
 
       <button
         type="button"
-        className="font-mono text-xs uppercase tracking-label text-ink-muted hover:text-ink underline underline-offset-4 w-fit transition-colors"
+        className="hover:text-ink underline underline-offset-4 w-fit transition-colors label-eyebrow"
         onClick={() => setOpen(false)}
       >
         Keep my subscription

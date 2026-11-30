@@ -33,11 +33,11 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
       value={paymentProviderId}
       disabled={disabled}
       className={clx(
-        "flex min-h-[56px] flex-col justify-center gap-y-2 cursor-pointer py-4 border bg-paper-light rounded-none px-5 mb-2.5 transition-colors focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha",
+        "flex min-h-[56px] flex-col justify-center gap-y-2 cursor-pointer py-4 border rounded-none px-5 mb-2.5 transition-colors focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
         disabled
           ? "border-mist-strong opacity-50 cursor-not-allowed"
           : isSelected
-            ? "border-matcha ring-1 ring-inset ring-matcha"
+            ? "border-ink/60 bg-paper-deep"
             : "border-mist-strong hover:border-ink/60"
       )}
     >

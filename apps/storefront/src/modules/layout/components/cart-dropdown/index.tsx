@@ -112,15 +112,15 @@ const CartDropdown = ({
           data-cart-preview={cartDropdownOpen || undefined}
           data-testid="nav-cart-dropdown"
         >
-          <div className="px-5 py-4 mb-4 flex items-center justify-between border-b border-mist">
-            <h3 className="font-serif text-lg font-normal text-ink">Cart</h3>
+          <div className="mb-5 flex items-center justify-between border-b border-mist px-5 py-4">
+            <p className="editorial-heading text-storefront-mobile-heading">Cart</p>
             <span className="text-storefront-small text-ink-muted">
               {totalItems} {totalItems === 1 ? "item" : "items"}
             </span>
           </div>
           {cartState && cartState.items?.length ? (
             <>
-              <div className="overflow-y-scroll max-h-[402px] px-5 grid grid-cols-1 gap-y-6 no-scrollbar py-1">
+              <div className="grid max-h-[402px] grid-cols-1 gap-y-6 overflow-y-auto px-5 py-1">
                 {[...cartState.items]
                   .sort((a, b) => {
                     return (a.created_at ?? "") > (b.created_at ?? "")
@@ -129,7 +129,7 @@ const CartDropdown = ({
                   })
                   .map((item) => (
                     <div
-                      className="grid grid-cols-[122px_1fr] gap-x-4"
+                      className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-4"
                       key={item.id}
                       data-testid="cart-item"
                     >
@@ -146,15 +146,16 @@ const CartDropdown = ({
                       <div className="flex flex-col justify-between flex-1">
                         <div className="flex flex-col flex-1">
                           <div className="flex items-start justify-between">
-                            <div className="flex flex-col overflow-ellipsis whitespace-nowrap mr-4 w-[180px]">
-                              <h3 className="text-base-regular overflow-hidden text-ellipsis">
+                            <div className="mr-4 flex min-w-0 flex-col gap-1">
+                              <p className="font-serif text-storefront-card">
                                 <LocalizedClientLink
                                   href={`/products/${item.product_handle}`}
+                                  className="hover:underline hover:underline-offset-4"
                                   data-testid="product-link"
                                 >
                                   {item.title}
                                 </LocalizedClientLink>
-                              </h3>
+                              </p>
                               <LineItemOptions
                                 variant={item.variant}
                                 data-testid="cart-item-variant"
@@ -165,13 +166,14 @@ const CartDropdown = ({
                                 className="block"
                               />
                               <span
+                                className="label-eyebrow"
                                 data-testid="cart-item-quantity"
                                 data-value={item.quantity}
                               >
                                 Quantity: {item.quantity}
                               </span>
                             </div>
-                            <div className="flex justify-end">
+                            <div className="flex shrink-0 justify-end">
                               <LineItemPrice
                                 item={item}
                                 style="tight"
@@ -191,7 +193,7 @@ const CartDropdown = ({
                     </div>
                   ))}
               </div>
-              <div className="p-5 mt-4 flex flex-col gap-y-4 text-small-regular border-t border-mist">
+              <div className="mt-5 flex flex-col gap-y-4 border-t border-mist p-5 text-storefront-small">
                 <div className="flex items-center justify-between">
                   <span className="text-ink font-medium">
                     Subtotal{" "}

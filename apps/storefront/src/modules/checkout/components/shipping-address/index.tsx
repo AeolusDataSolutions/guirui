@@ -96,7 +96,7 @@ const ShippingAddress = ({
   return (
     <>
       {customer && (addressesInRegion?.length || 0) > 0 && (
-        <div className="mb-6 flex flex-col gap-y-3 p-5 border border-mist bg-paper-deep/40">
+        <div className="mb-6 flex flex-col gap-y-3 p-5 bg-paper-deep">
           <p className="font-sans text-sm text-ink">
             {`Hi ${customer.first_name}, do you want to use one of your saved addresses?`}
           </p>

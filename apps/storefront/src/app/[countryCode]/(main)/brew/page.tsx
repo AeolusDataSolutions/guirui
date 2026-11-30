@@ -48,7 +48,7 @@ export default function BrewPage() {
         <div className={INNER}>
           <div className="flex max-w-2xl flex-col gap-2">
             <Eyebrow>Start here</Eyebrow>
-            <h2 id="first-bowl-heading" className="editorial-heading text-4xl">
+            <h2 id="first-bowl-heading" className="editorial-heading">
               Your first bowl
             </h2>
             <p className="leading-relaxed text-ink-soft">
@@ -71,7 +71,7 @@ export default function BrewPage() {
         <div className={INNER}>
           <div className="flex flex-col gap-2">
             <Eyebrow>Methods</Eyebrow>
-            <h2 id="ways-heading" className="editorial-heading text-4xl">
+            <h2 id="ways-heading" className="editorial-heading">
               Ways to prepare
             </h2>
           </div>
@@ -84,8 +84,8 @@ export default function BrewPage() {
       ))}
 
       <section id="tools" aria-labelledby="tools-heading" className={`${SECTION} scroll-mt-24 small:scroll-mt-32`}>
-        <div className="content-container grid gap-8 py-10 small:grid-cols-2 small:gap-12 small:py-14">
-          <div className="relative aspect-[3/2] w-full self-start border-rule border-ink">
+        <div className="content-container grid gap-8 py-12 small:grid-cols-2 small:gap-6 small:py-16">
+          <div className="relative aspect-[3/2] w-full self-start bg-paper-deep">
             <Image
               src={PREP_ILLUSTRATIONS.tools.src}
               alt={PREP_ILLUSTRATIONS.tools.alt}
@@ -97,11 +97,11 @@ export default function BrewPage() {
           <div className="flex flex-col gap-5">
             <div className="flex flex-col gap-2">
               <Eyebrow>Tools</Eyebrow>
-              <h2 id="tools-heading" className="editorial-heading text-4xl">
+              <h2 id="tools-heading" className="editorial-heading">
                 The tools
               </h2>
             </div>
-            <ul className="divide-y divide-ink/20 border-y-rule border-ink">
+            <ul className="divide-y divide-mist border-y border-mist">
               {PREP_TOOLS.map(({ id, name, purpose }) => (
                 <li key={id} className="flex flex-col gap-1 py-3 small:flex-row small:gap-4">
                   <span className="label-eyebrow shrink-0 text-ink small:w-52">{name}</span>
@@ -118,7 +118,7 @@ export default function BrewPage() {
             </div>
             <LocalizedClientLink
               href="/brew/tools"
-              className="self-start font-mono text-xs uppercase tracking-label text-ink underline underline-offset-4 hover:text-matcha-dark"
+              className="self-start text-storefront-small underline underline-offset-4 hover:text-matcha"
             >
               All about the tools →
             </LocalizedClientLink>
@@ -128,17 +128,17 @@ export default function BrewPage() {
       </section>
 
       <section aria-labelledby="trouble-heading" className={SECTION}>
-        <div className="content-container grid gap-8 py-10 small:grid-cols-[1fr_2fr] small:py-14">
+        <div className="content-container grid gap-8 py-12 small:grid-cols-[1fr_2fr] small:py-16">
           <div className="flex flex-col gap-2">
             <Eyebrow>Troubleshooting</Eyebrow>
-            <h2 id="trouble-heading" className="editorial-heading text-4xl">
+            <h2 id="trouble-heading" className="editorial-heading">
               If it goes wrong
             </h2>
           </div>
-          <div className="max-w-2xl border-t-rule border-ink">
+          <div className="max-w-2xl border-t border-mist">
             {TROUBLESHOOTING.map(({ q, a }) => (
-              <details key={q} className="group border-b-rule border-ink">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-mono text-xs uppercase tracking-label text-ink [&::-webkit-details-marker]:hidden">
+              <details key={q} className="group border-b border-mist">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-ink [&::-webkit-details-marker]:hidden text-storefront-small">
                   {q}
                   <span aria-hidden className="group-open:hidden">+</span>
                   <span aria-hidden className="hidden group-open:inline">–</span>
@@ -150,7 +150,7 @@ export default function BrewPage() {
         </div>
       </section>
 
-      <section className="content-container py-10 small:py-14">
+      <section className="content-container py-12 small:py-16">
         <LocalizedClientLink href="/store" className="btn-ink">
           Shop matcha and hojicha
         </LocalizedClientLink>

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function VerifyAccountPage() {
   return (
-    <div className="bg-paper w-full flex justify-center px-6 py-12 small:py-20">
+    <div className="bg-paper w-full flex justify-center px-6 py-16 small:py-24">
       <Suspense
         fallback={
           <p className="font-sans text-sm text-ink-soft">

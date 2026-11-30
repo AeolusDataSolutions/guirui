@@ -39,13 +39,13 @@ export default function FaqPage() {
         <div className="flex flex-col divide-y divide-mist border-y border-mist">
           {faq.map((item) => (
             <details key={item.question} className="group">
-              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-6 py-3 text-sm font-medium text-ink hover:text-matcha">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-6 py-4 text-storefront-small font-medium text-ink hover:text-matcha">
                 <span>{item.question}</span>
-                <span aria-hidden="true" className="group-open:rotate-45 transition-transform text-lg leading-none">
+                <span aria-hidden="true" className="group-open:rotate-45 motion-safe:transition-transform text-lg leading-none">
                   +
                 </span>
               </summary>
-              <p className="pb-4 text-sm leading-relaxed text-ink-soft">{item.answer}</p>
+              <p className="pb-5 text-storefront-small text-ink-soft">{item.answer}</p>
             </details>
           ))}
         </div>

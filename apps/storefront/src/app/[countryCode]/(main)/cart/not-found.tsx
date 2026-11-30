@@ -13,14 +13,14 @@ export default function NotFound() {
     <div className="bg-paper">
       <div className="content-container flex flex-col gap-5 items-start justify-center min-h-[calc(100vh-120px)] max-w-xl py-16">
         <Eyebrow>404</Eyebrow>
-        <h1 className="editorial-heading text-3xl small:text-4xl">
+        <h1 className="display text-storefront-section small:text-storefront-display">
           Page not found
         </h1>
         <p className="font-sans text-base leading-relaxed text-ink-soft">
           The cart you tried to access does not exist. Clear your cookies and
           try again.
         </p>
-        <LocalizedClientLink href="/" className="btn-matcha">
+        <LocalizedClientLink href="/" className="btn-ink">
           Go to frontpage
         </LocalizedClientLink>
       </div>

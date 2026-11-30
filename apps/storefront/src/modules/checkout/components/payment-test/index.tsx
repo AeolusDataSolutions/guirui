@@ -4,7 +4,7 @@ const PaymentTest = ({ className }: { className?: string }) => {
   return (
     <span
       className={clx(
-        "inline-flex items-center border border-ember/40 bg-paper-deep px-2.5 py-0.5 font-mono text-[11px] text-ember rounded-none",
+        "inline-flex items-center border border-ember/40 bg-paper-deep px-2.5 py-0.5 text-ember rounded-none text-storefront-small",
         className
       )}
     >

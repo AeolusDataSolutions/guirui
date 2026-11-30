@@ -30,20 +30,20 @@ export const metadata: Metadata = {
   },
 }
 
-const SECTION = "border-b-rule border-ink"
+const SECTION = "border-b border-mist"
 const LINK =
-  "font-mono text-xs uppercase tracking-label text-ink underline underline-offset-4 hover:text-matcha-dark"
+  "text-ink underline underline-offset-4 hover:text-matcha-dark text-storefront-small"
 
 export default function BrewToolsPage() {
   return (
     <>
       <section className={SECTION}>
-        <div className="content-container flex max-w-3xl flex-col gap-4 py-10 small:py-14">
+        <div className="content-container flex max-w-reading flex-col gap-4 py-12 small:py-16">
           <LocalizedClientLink href="/brew" className={LINK}>
             How to brew
           </LocalizedClientLink>
           <Eyebrow>Tools</Eyebrow>
-          <h1 className="display text-5xl small:text-6xl">The tools</h1>
+          <h1 className="display text-storefront-section small:text-storefront-display">The tools</h1>
           <p className="leading-relaxed text-ink-soft">
             Five simple tools. A bowl, a whisk and a sieve are the ones that
             matter most.
@@ -52,8 +52,8 @@ export default function BrewToolsPage() {
       </section>
 
       <section aria-labelledby="tools-list-heading" className={SECTION}>
-        <div className="content-container grid gap-8 py-10 small:grid-cols-2 small:gap-12 small:py-14">
-          <div className="relative aspect-[3/2] w-full self-start border-rule border-ink">
+        <div className="content-container grid gap-8 py-12 small:grid-cols-2 small:gap-6 small:py-16">
+          <div className="relative aspect-[3/2] w-full self-start bg-paper-deep">
             <Image
               src={PREP_ILLUSTRATIONS.tools.src}
               alt={PREP_ILLUSTRATIONS.tools.alt}
@@ -64,7 +64,7 @@ export default function BrewToolsPage() {
             />
           </div>
           <div className="flex flex-col gap-5">
-            <h2 id="tools-list-heading" className="display text-4xl">
+            <h2 id="tools-list-heading" className="editorial-heading">
               What you need
             </h2>
             <ToolsList tools={PREP_TOOLS} />
@@ -73,11 +73,11 @@ export default function BrewToolsPage() {
       </section>
 
       <section aria-labelledby="substitutes-heading" className={SECTION}>
-        <div className="content-container flex max-w-3xl flex-col gap-5 py-10 small:py-14">
-          <h2 id="substitutes-heading" className="display text-4xl">
+        <div className="content-container flex max-w-reading flex-col gap-5 py-12 small:py-16">
+          <h2 id="substitutes-heading" className="editorial-heading">
             No tools yet?
           </h2>
-          <dl className="flex flex-col divide-y divide-ink/20 border-y-rule border-ink">
+          <dl className="flex flex-col divide-y divide-mist border-y border-mist">
             {TOOL_SUBSTITUTES.map(({ q, a }) => (
               <div key={q} className="flex flex-col gap-1 py-4">
                 <dt className="label-eyebrow text-ink">{q}</dt>
@@ -93,8 +93,8 @@ export default function BrewToolsPage() {
         aria-labelledby="care-heading"
         className={`${SECTION} scroll-mt-24 small:scroll-mt-32`}
       >
-        <div className="content-container grid gap-8 py-10 small:grid-cols-2 small:gap-12 small:py-14">
-          <div className="relative aspect-square w-full self-start border-rule border-ink">
+        <div className="content-container grid gap-8 py-12 small:grid-cols-2 small:gap-6 small:py-16">
+          <div className="relative aspect-square w-full self-start bg-paper-deep">
             <Image
               src={PREP_ILLUSTRATIONS.toolsCare.src}
               alt={PREP_ILLUSTRATIONS.toolsCare.alt}
@@ -104,7 +104,7 @@ export default function BrewToolsPage() {
             />
           </div>
           <div className="flex flex-col gap-5">
-            <h2 id="care-heading" className="display text-4xl">
+            <h2 id="care-heading" className="editorial-heading">
               Whisk care
             </h2>
             <WhiskCare steps={WHISK_CARE} />
@@ -112,7 +112,7 @@ export default function BrewToolsPage() {
         </div>
       </section>
 
-      <section className="content-container flex flex-col gap-4 py-10 small:py-14">
+      <section className="content-container flex flex-col gap-4 py-12 small:py-16">
         <PrepToolsRow />
         <div className="flex flex-wrap gap-x-6 gap-y-2">
           <LocalizedClientLink href="/brew" className={LINK}>

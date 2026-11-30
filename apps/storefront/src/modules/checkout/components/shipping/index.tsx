@@ -200,9 +200,9 @@ const Shipping: React.FC<ShippingProps> = ({
                       value={PICKUP_OPTION_ON}
                       data-testid="delivery-option-radio"
                       className={clx(
-                        "flex min-h-[56px] items-center justify-between gap-4 cursor-pointer py-4 px-5 mb-2.5 border bg-paper-light rounded-none transition-colors focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha",
+                        "flex min-h-[56px] items-center justify-between gap-4 cursor-pointer py-4 px-5 mb-2.5 border rounded-none transition-colors focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
                         showPickupOptions === PICKUP_OPTION_ON
-                          ? "border-matcha ring-1 ring-inset ring-matcha"
+                          ? "border-ink/60 bg-paper-deep"
                           : "border-mist-strong hover:border-ink/60"
                       )}
                     >
@@ -214,7 +214,7 @@ const Shipping: React.FC<ShippingProps> = ({
                           Pick up your order
                         </span>
                       </div>
-                      <span className="font-mono text-sm text-ink-soft tabular-nums">
+                      <span className="text-sm text-ink-soft tabular-nums">
                         -
                       </span>
                     </Radio>
@@ -241,11 +241,11 @@ const Shipping: React.FC<ShippingProps> = ({
                         data-testid="delivery-option-radio"
                         disabled={isDisabled}
                         className={clx(
-                          "flex min-h-[56px] items-center justify-between gap-4 py-4 px-5 mb-2.5 border bg-paper-light rounded-none transition-colors focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha",
+                          "flex min-h-[56px] items-center justify-between gap-4 py-4 px-5 mb-2.5 border rounded-none transition-colors focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
                           isDisabled
                             ? "border-mist-strong opacity-50 cursor-not-allowed"
                             : option.id === shippingMethodId
-                              ? "border-matcha ring-1 ring-inset ring-matcha cursor-pointer"
+                              ? "border-ink/60 cursor-pointer bg-paper-deep"
                               : "border-mist-strong hover:border-ink/60 cursor-pointer"
                         )}
                       >
@@ -257,7 +257,7 @@ const Shipping: React.FC<ShippingProps> = ({
                             {option.name}
                           </span>
                         </div>
-                        <span className="font-mono text-sm text-ink tabular-nums">
+                        <span className="text-sm text-ink tabular-nums">
                           {option.price_type === "flat" ? (
                             convertToLocale({
                               amount: option.amount!,
@@ -310,11 +310,11 @@ const Shipping: React.FC<ShippingProps> = ({
                           disabled={option.insufficient_inventory}
                           data-testid="delivery-option-radio"
                           className={clx(
-                            "flex min-h-[56px] items-center justify-between gap-4 py-4 px-5 mb-2.5 border bg-paper-light rounded-none transition-colors focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha",
+                            "flex min-h-[56px] items-center justify-between gap-4 py-4 px-5 mb-2.5 border rounded-none transition-colors focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
                             option.insufficient_inventory
                               ? "border-mist-strong opacity-50 cursor-not-allowed"
                               : option.id === shippingMethodId
-                                ? "border-matcha ring-1 ring-inset ring-matcha cursor-pointer"
+                                ? "border-ink/60 cursor-pointer bg-paper-deep"
                                 : "border-mist-strong hover:border-ink/60 cursor-pointer"
                           )}
                         >
@@ -334,7 +334,7 @@ const Shipping: React.FC<ShippingProps> = ({
                               </span>
                             </div>
                           </div>
-                          <span className="font-mono text-sm text-ink tabular-nums">
+                          <span className="text-sm text-ink tabular-nums">
                             {convertToLocale({
                               amount: option.amount!,
                               currency_code: cart?.currency_code,
@@ -373,7 +373,7 @@ const Shipping: React.FC<ShippingProps> = ({
               <p className="label-eyebrow mb-1.5">Method</p>
               <p>
                 {cart.shipping_methods!.at(-1)!.name}{" "}
-                <span className="font-mono text-ink">
+                <span className="text-ink">
                   {convertToLocale({
                     amount: cart.shipping_methods!.at(-1)!.amount!,
                     currency_code: cart?.currency_code,

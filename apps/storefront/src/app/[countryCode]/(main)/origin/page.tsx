@@ -94,21 +94,21 @@ export default function OriginPage() {
         aria-label="Photographs from Fanjing Mountain and the tea garden"
         className="border-b border-mist bg-paper-light"
       >
-        <div className="content-container py-12 small:py-20 flex flex-col gap-8">
+        <div className="content-container py-12 small:py-16 flex flex-col gap-8">
           <div className="flex flex-col small:flex-row small:items-end justify-between gap-4">
             <div className="flex flex-col gap-2 max-w-[480px]">
               <Eyebrow>Field notes · Real terrain</Eyebrow>
-              <h2 className="editorial-heading text-3xl xsmall:text-4xl leading-[1.1]">
+              <h2 className="editorial-heading">
                 One tea garden inside a protected mountain
               </h2>
             </div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">
+            <p className="label-eyebrow">
               {fanjingshan.province} · {fanjingshan.heritageLine}
             </p>
           </div>
 
           <figure>
-            <div className="relative w-full aspect-[16/9] small:aspect-[21/10] overflow-hidden border border-mist bg-paper-deep">
+            <div className="relative w-full aspect-[16/9] small:aspect-[21/10] overflow-hidden bg-paper-deep">
               <Image
                 src={photos.teaGarden}
                 alt="Terraced rows of tea bushes among forest and farm buildings on the slopes of Fanjing Mountain"
@@ -118,7 +118,7 @@ export default function OriginPage() {
                 className="object-cover object-center"
               />
             </div>
-            <figcaption className="mt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">
+            <figcaption className="mt-3 label-eyebrow">
               The Guirui tea garden and farm buildings nestled among forest rows
             </figcaption>
           </figure>
@@ -126,7 +126,7 @@ export default function OriginPage() {
           <div className="grid small:grid-cols-3 gap-6">
             {MOUNTAIN_GALLERY.map((photo) => (
               <figure key={photo.src} className="flex flex-col gap-2.5">
-                <div className="relative aspect-[3/2] overflow-hidden border border-mist bg-paper-deep">
+                <div className="relative aspect-[3/2] overflow-hidden bg-paper-deep">
                   <Image
                     src={photo.src}
                     alt={photo.alt}
@@ -136,7 +136,7 @@ export default function OriginPage() {
                     className="object-cover object-center"
                   />
                 </div>
-                <figcaption className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">
+                <figcaption className="label-eyebrow">
                   {photo.caption}
                 </figcaption>
               </figure>
@@ -219,7 +219,7 @@ export default function OriginPage() {
           </LocalizedClientLink>
           <LocalizedClientLink
             href="/quality"
-            className="font-mono text-xs uppercase tracking-[0.14em] text-ink border-b border-mist-strong pb-1.5 transition-colors hover:text-matcha hover:border-matcha"
+            className="text-ink underline underline-offset-4 hover:text-matcha text-storefront-small"
           >
             How it&apos;s made →
           </LocalizedClientLink>

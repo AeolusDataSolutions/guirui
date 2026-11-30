@@ -27,26 +27,26 @@ const OrderDetails = ({ order, showStatus }: OrderDetailsProps) => {
       </Text>
       <Text>
         Order date:{" "}
-        <span className="font-mono text-xs text-ink" data-testid="order-date">
+        <span className="text-ink text-storefront-small" data-testid="order-date">
           {new Date(order.created_at).toDateString()}
         </span>
       </Text>
       <Text className="text-matcha font-medium">
         Order number:{" "}
-        <span className="font-mono tabular-nums" data-testid="order-id">
+        <span className="tabular-nums" data-testid="order-id">
           {order.display_id}
         </span>
       </Text>
 
       {showStatus && (
         <div className="flex flex-wrap items-center gap-3 mt-3 pt-3 border-t border-mist">
-          <Text className="bg-paper border border-mist px-3 py-1.5 font-mono text-xs text-ink-soft">
+          <Text className="label-eyebrow">
             Order status:{" "}
             <span className="text-ink" data-testid="order-status">
               {formatStatus(order.fulfillment_status)}
             </span>
           </Text>
-          <Text className="bg-paper border border-mist px-3 py-1.5 font-mono text-xs text-ink-soft">
+          <Text className="label-eyebrow">
             Payment status:{" "}
             <span
               className="text-ink"

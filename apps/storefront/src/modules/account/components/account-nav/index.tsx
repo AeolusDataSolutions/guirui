@@ -35,7 +35,7 @@ const AccountNav = ({
         {route !== `/${countryCode}/account` ? (
           <LocalizedClientLink
             href="/account"
-            className="inline-flex items-center gap-x-2 font-mono text-xs uppercase tracking-label text-ink-soft hover:text-ink py-2 transition-colors"
+            className="inline-flex items-center gap-x-2 text-ink-soft hover:text-ink py-2 transition-colors text-storefront-small"
             data-testid="account-main-link"
           >
             <>
@@ -47,16 +47,16 @@ const AccountNav = ({
           <>
             <div className="mb-5">
               <Eyebrow>Account</Eyebrow>
-              <div className="editorial-heading text-2xl mt-1">
+              <h1 className="display mt-1 text-storefront-section">
                 Hello {customer?.first_name}
-              </div>
+              </h1>
             </div>
-            <div className="bg-paper-light border border-mist">
+            <div className="border-y border-mist">
               <ul className="divide-y divide-mist">
                 <li>
                   <LocalizedClientLink
                     href="/account/profile"
-                    className="flex items-center justify-between py-4 px-5 text-sm text-ink hover:bg-paper-deep/40 transition-colors"
+                    className="flex items-center justify-between py-4 px-2 text-sm text-ink hover:bg-paper-deep/40 transition-colors"
                     data-testid="profile-link"
                   >
                     <>
@@ -71,7 +71,7 @@ const AccountNav = ({
                 <li>
                   <LocalizedClientLink
                     href="/account/addresses"
-                    className="flex items-center justify-between py-4 px-5 text-sm text-ink hover:bg-paper-deep/40 transition-colors"
+                    className="flex items-center justify-between py-4 px-2 text-sm text-ink hover:bg-paper-deep/40 transition-colors"
                     data-testid="addresses-link"
                   >
                     <>
@@ -86,7 +86,7 @@ const AccountNav = ({
                 <li>
                   <LocalizedClientLink
                     href="/account/orders"
-                    className="flex items-center justify-between py-4 px-5 text-sm text-ink hover:bg-paper-deep/40 transition-colors"
+                    className="flex items-center justify-between py-4 px-2 text-sm text-ink hover:bg-paper-deep/40 transition-colors"
                     data-testid="orders-link"
                   >
                     <div className="flex items-center gap-x-3 text-ink-soft">
@@ -100,7 +100,7 @@ const AccountNav = ({
                   <li>
                     <LocalizedClientLink
                       href="/account/subscriptions"
-                      className="flex items-center justify-between py-4 px-5 text-sm text-ink hover:bg-paper-deep/40 transition-colors"
+                      className="flex items-center justify-between py-4 px-2 text-sm text-ink hover:bg-paper-deep/40 transition-colors"
                       data-testid="subscriptions-link"
                     >
                       <div className="flex items-center gap-x-3 text-ink-soft">
@@ -114,7 +114,7 @@ const AccountNav = ({
                 <li>
                   <LocalizedClientLink
                     href="/account/returns"
-                    className="flex items-center justify-between py-4 px-5 text-sm text-ink hover:bg-paper-deep/40 transition-colors"
+                    className="flex items-center justify-between py-4 px-2 text-sm text-ink hover:bg-paper-deep/40 transition-colors"
                     data-testid="returns-link"
                   >
                     <div className="flex items-center gap-x-3 text-ink-soft">
@@ -127,7 +127,7 @@ const AccountNav = ({
                 <li>
                   <button
                     type="button"
-                    className="flex items-center justify-between py-4 px-5 w-full text-sm text-ink-soft hover:text-ink hover:bg-paper-deep/40 transition-colors"
+                    className="flex items-center justify-between py-4 px-2 w-full text-sm text-ink-soft hover:text-ink hover:bg-paper-deep/40 transition-colors"
                     onClick={handleLogout}
                     data-testid="logout-button"
                   >
@@ -144,10 +144,10 @@ const AccountNav = ({
         )}
       </div>
       <div className="hidden small:block" data-testid="account-nav">
-        <div className="bg-paper-light border border-mist p-6">
+        <div className="border-t border-mist py-5">
           <div className="pb-4 mb-4 border-b border-mist">
             <Eyebrow>Member</Eyebrow>
-            <h3 className="editorial-heading text-xl mt-1">Account</h3>
+            <p className="editorial-heading mt-1 text-storefront-mobile-heading">Account</p>
           </div>
           <nav aria-label="Account navigation">
             <ul className="flex mb-0 justify-start items-start flex-col gap-y-3 text-sm">
@@ -211,7 +211,7 @@ const AccountNav = ({
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="font-mono text-[11px] uppercase tracking-label text-ink-muted hover:text-ink transition-colors"
+                  className="hover:text-ink transition-colors label-eyebrow"
                   data-testid="logout-button"
                 >
                   Log out

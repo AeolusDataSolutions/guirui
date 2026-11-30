@@ -34,10 +34,10 @@ export function Pagination({
       key={p}
       type="button"
       className={clx(
-        "min-h-[36px] min-w-[36px] px-2 font-mono text-xs tabular-nums transition-colors",
+        "min-h-11 min-w-8 px-2 text-storefront-small tabular-nums motion-safe:transition-colors xsmall:min-w-11",
         isCurrent
-          ? "text-ink border-b border-ink"
-          : "text-ink-muted hover:text-ink"
+          ? "bg-paper-deep text-ink"
+          : "text-ink-muted hover:bg-paper-deep hover:text-ink"
       )}
       disabled={isCurrent}
       aria-current={isCurrent ? "page" : undefined}
@@ -51,7 +51,7 @@ export function Pagination({
     <span
       key={key}
       aria-hidden="true"
-      className="px-1 font-mono text-xs text-ink-muted select-none"
+      className="px-1 select-none label-eyebrow"
     >
       …
     </span>
@@ -100,8 +100,8 @@ export function Pagination({
   }
 
   return (
-    <nav aria-label="Pagination" className="flex justify-center w-full mt-12">
-      <div className="flex gap-2 items-center" data-testid={dataTestid}>
+    <nav aria-label="Pagination" className="mt-12 flex w-full justify-center">
+      <div className="flex flex-wrap items-center justify-center gap-1" data-testid={dataTestid}>
         {renderPageButtons()}
       </div>
     </nav>

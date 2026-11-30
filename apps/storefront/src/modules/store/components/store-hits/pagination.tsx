@@ -16,10 +16,15 @@ const SearchPagination = () => {
   const renderPage = (page: number) => (
     <button
       key={page}
-      className={clx("txt-xlarge-plus text-ui-fg-muted", {
-        "text-ui-fg-base hover:text-ui-fg-subtle": page === currentRefinement,
-      })}
+      type="button"
+      className={clx(
+        "min-h-11 min-w-8 px-2 text-storefront-small tabular-nums motion-safe:transition-colors xsmall:min-w-11",
+        page === currentRefinement
+          ? "bg-paper-deep text-ink"
+          : "text-ink-muted hover:bg-paper-deep hover:text-ink"
+      )}
       disabled={page === currentRefinement}
+      aria-current={page === currentRefinement ? "page" : undefined}
       onClick={() => refine(page)}
     >
       {page + 1}
@@ -29,17 +34,18 @@ const SearchPagination = () => {
   const renderEllipsis = (key: string) => (
     <span
       key={key}
-      className="txt-xlarge-plus text-ui-fg-muted items-center cursor-default"
+      aria-hidden="true"
+      className="label-eyebrow select-none px-1"
     >
-      ...
+      …
     </span>
   )
 
   const lastPage = nbPages - 1
 
   return (
-    <div className="flex justify-center w-full mt-12">
-      <div className="flex gap-3 items-end" data-testid="product-pagination">
+    <nav aria-label="Pagination" className="mt-12 flex w-full justify-center">
+      <div className="flex flex-wrap items-center justify-center gap-1" data-testid="product-pagination">
         {!pages.includes(0) && renderPage(0)}
         {!pages.includes(0) && !pages.includes(1) && renderEllipsis("start")}
         {pages.map(renderPage)}
@@ -48,7 +54,7 @@ const SearchPagination = () => {
           renderEllipsis("end")}
         {!pages.includes(lastPage) && renderPage(lastPage)}
       </div>
-    </div>
+    </nav>
   )
 }
 

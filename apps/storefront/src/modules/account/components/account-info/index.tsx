@@ -58,7 +58,7 @@ const AccountInfo = ({
         </div>
         <div>
           <button
-            className="btn-outline px-4 py-2 min-w-[92px] text-[11px]"
+            className="btn-secondary px-4 py-2 min-w-[92px] text-[11px]"
             onClick={handleToggle}
             type={state ? "reset" : "button"}
             data-testid="edit-button"
@@ -82,7 +82,7 @@ const AccountInfo = ({
           )}
           data-testid="success-message"
         >
-          <div className="bg-matcha-pale border border-matcha/30 text-matcha-dark font-sans text-xs px-3 py-2.5 my-3">
+          <div className="bg-paper-deep font-sans text-xs px-3 py-2.5 my-3 text-ink">
             <span>{label} updated succesfully</span>
           </div>
         </Disclosure.Panel>
@@ -126,7 +126,7 @@ const AccountInfo = ({
             <div className="flex items-center justify-end mt-2">
               <button
                 disabled={pending}
-                className="btn-matcha w-full small:w-auto"
+                className="btn-ink w-full small:w-auto"
                 type="submit"
                 data-testid="save-button"
               >

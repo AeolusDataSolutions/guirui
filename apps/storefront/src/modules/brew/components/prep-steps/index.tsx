@@ -35,7 +35,7 @@ export default function PrepSteps({
             className={`flex flex-col gap-3${anchorClass}`}
           >
             {step.illustration && (
-              <div className="relative aspect-square w-full overflow-hidden border-rule border-ink">
+              <div className="relative aspect-square w-full overflow-hidden">
                 <Image
                   src={step.illustration.src}
                   alt={step.illustration.alt}
@@ -46,7 +46,7 @@ export default function PrepSteps({
               </div>
             )}
             <div className="flex items-baseline gap-3">
-              <span className="font-mono text-xs text-ink-muted tabular-nums">
+              <span className="tabular-nums label-eyebrow">
                 {pad(i + 1)}
               </span>
               <span className="label-eyebrow text-ink">{step.title}</span>
@@ -60,14 +60,14 @@ export default function PrepSteps({
   }
 
   return (
-    <ol className="divide-y divide-ink/20">
+    <ol className="divide-y divide-mist">
       {steps.map((step, i) => (
         <li
           key={step.title}
           {...anchor(i)}
           className={`grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-x-3 py-4${anchorClass}`}
         >
-          <span className="font-mono text-xs text-ink-muted tabular-nums">
+          <span className="tabular-nums label-eyebrow">
             {pad(i + 1)}
           </span>
           <div className="flex flex-col gap-2">
@@ -81,7 +81,7 @@ export default function PrepSteps({
               alt={step.illustration.alt}
               width={64}
               height={64}
-              className="h-16 w-16 border-rule border-ink object-cover"
+              className="h-16 w-16 object-cover"
             />
           )}
         </li>

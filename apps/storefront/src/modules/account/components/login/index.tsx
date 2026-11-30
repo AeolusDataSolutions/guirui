@@ -16,11 +16,11 @@ const Login = ({ setCurrentView }: Props) => {
 
   return (
     <div
-      className="bg-paper-light border border-mist p-7 small:p-10 max-w-md w-full flex flex-col"
+      className="max-w-md w-full flex flex-col"
       data-testid="login-page"
     >
       <Eyebrow>Member Access</Eyebrow>
-      <h1 className="editorial-heading text-3xl small:text-4xl mt-2 mb-2">
+      <h1 className="display mt-2 mb-2 text-storefront-section small:text-storefront-display">
         Welcome back
       </h1>
       <p className="font-sans text-sm leading-relaxed text-ink-soft mb-7">
@@ -28,7 +28,7 @@ const Login = ({ setCurrentView }: Props) => {
       </p>
       {message?.state === "verification_required" && (
         <div
-          className="w-full mb-6 font-sans text-sm text-ink bg-matcha-pale border border-matcha/30 p-4"
+          className="w-full mb-6 font-sans text-sm text-ink bg-paper-deep p-4"
           data-testid="login-verification-message"
         >
           We sent a verification link to <strong>{message.email}</strong>.
@@ -36,7 +36,7 @@ const Login = ({ setCurrentView }: Props) => {
         </div>
       )}
       <form className="w-full" action={formAction}>
-        <div className="flex flex-col w-full gap-y-3">
+        <div className="flex flex-col w-full gap-y-4">
           <Input
             label="Email"
             name="email"

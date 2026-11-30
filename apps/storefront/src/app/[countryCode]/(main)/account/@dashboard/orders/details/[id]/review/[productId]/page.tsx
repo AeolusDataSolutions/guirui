@@ -34,17 +34,17 @@ export default async function AccountReviewPage(props: Props) {
     <div className="flex flex-col gap-8 max-w-2xl w-full">
       <div className="pb-5 border-b border-mist flex flex-col gap-3">
         <Eyebrow>Order #{order.display_id}</Eyebrow>
-        <h1 className="editorial-heading text-3xl small:text-4xl">
+        <h1 className="display text-storefront-section small:text-storefront-display">
           Review {productTitle}
         </h1>
         <LocalizedClientLink
           href={`/account/orders/details/${order.id}`}
-          className="font-mono text-xs uppercase tracking-label text-ink-soft hover:text-ink underline underline-offset-4 w-fit transition-colors"
+          className="text-ink-soft hover:text-ink underline underline-offset-4 w-fit transition-colors text-storefront-small"
         >
           Back to order
         </LocalizedClientLink>
       </div>
-      <div className="bg-paper-light border border-mist p-6 small:p-8">
+      <div className="max-w-reading">
         <ReviewForm
           orderId={order.id}
           productId={productId}

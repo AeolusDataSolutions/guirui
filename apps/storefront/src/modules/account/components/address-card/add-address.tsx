@@ -47,13 +47,13 @@ const AddAddress = ({
   return (
     <>
       <button
-        className="bg-paper-light border border-dashed border-mist-strong hover:border-ink transition-colors p-6 min-h-[220px] h-full w-full flex flex-col justify-between text-left"
+        className="flex h-full min-h-[220px] w-full flex-col justify-between bg-paper-deep p-6 text-left hover:bg-mist motion-safe:transition-colors"
         onClick={open}
         data-testid="add-address-button"
       >
         <div>
           <Eyebrow>Shipping</Eyebrow>
-          <span className="editorial-heading text-xl mt-1 block">
+          <span className="editorial-heading mt-1 block text-storefront-mobile-heading">
             New address
           </span>
         </div>
@@ -61,9 +61,7 @@ const AddAddress = ({
       </button>
 
       <Modal isOpen={state} close={close} data-testid="add-address-modal">
-        <Modal.Title>
-          <h2 className="editorial-heading text-2xl mb-3">Add address</h2>
-        </Modal.Title>
+        <Modal.Title>Add address</Modal.Title>
         <form action={formAction}>
           <Modal.Body>
             <div className="flex flex-col gap-y-2">
@@ -153,7 +151,7 @@ const AddAddress = ({
               <button
                 type="reset"
                 onClick={close}
-                className="btn-outline"
+                className="btn-secondary"
                 data-testid="cancel-button"
               >
                 Cancel

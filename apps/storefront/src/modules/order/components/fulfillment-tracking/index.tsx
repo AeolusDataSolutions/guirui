@@ -44,7 +44,7 @@ const FulfillmentTracking = ({
       aria-labelledby="tracking-heading"
     >
       <Eyebrow>Shipping</Eyebrow>
-      <h2 id="tracking-heading" className="editorial-heading text-2xl">
+      <h2 id="tracking-heading" className="editorial-heading text-storefront-mobile-heading">
         Tracking
       </h2>
       <ol className="flex flex-col gap-y-3">
@@ -56,7 +56,7 @@ const FulfillmentTracking = ({
           return (
             <li
               key={fulfillment.id}
-              className="bg-paper border border-mist p-4 flex flex-col gap-y-2 font-sans text-sm text-ink-soft"
+              className="border-t border-mist pt-4 flex flex-col gap-y-2 font-sans text-sm text-ink-soft"
             >
               <span className="font-serif text-base text-ink">
                 Parcel {index + 1}
@@ -81,7 +81,7 @@ const FulfillmentTracking = ({
                   className="flex flex-wrap gap-x-3 items-baseline"
                 >
                   {label.tracking_number ? (
-                    <span className="font-mono text-xs text-ink">
+                    <span className="text-ink text-storefront-small">
                       Tracking number {label.tracking_number}
                     </span>
                   ) : null}

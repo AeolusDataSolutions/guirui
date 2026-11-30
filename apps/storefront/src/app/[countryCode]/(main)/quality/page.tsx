@@ -49,7 +49,7 @@ export default function QualityPage() {
           matcha in small batches.
         </p>
         <div className="pt-2">
-          <LocalizedClientLink href="/origin" className="btn-outline">
+          <LocalizedClientLink href="/origin" className="btn-secondary">
             More about the mountain
           </LocalizedClientLink>
         </div>
@@ -73,7 +73,7 @@ export default function QualityPage() {
               width={1260}
               height={887}
               sizes="(min-width: 1024px) 260px, (min-width: 512px) 42vw, 90vw"
-              className="aspect-[4/3] w-full border border-mist object-cover"
+              className="aspect-[4/3] w-full object-cover"
             />
             <figcaption className="mt-2 text-sm text-ink-muted">
               Shade netting over the tea rows.
@@ -86,7 +86,7 @@ export default function QualityPage() {
               width={1260}
               height={944}
               sizes="(min-width: 1024px) 260px, (min-width: 512px) 42vw, 90vw"
-              className="aspect-[4/3] w-full border border-mist object-cover"
+              className="aspect-[4/3] w-full object-cover"
             />
             <figcaption className="mt-2 text-sm text-ink-muted">
               Tea shoots beneath the netting.

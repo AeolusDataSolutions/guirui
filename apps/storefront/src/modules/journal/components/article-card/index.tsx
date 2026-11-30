@@ -3,7 +3,7 @@ import Image from "next/image"
 import type { JournalArticle } from "@lib/journal/articles"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
-/** Ruled card linking to a journal article. */
+/** Image card linking to a journal article. */
 export default function ArticleCard({
   article,
   headingLevel = 2,
@@ -15,9 +15,9 @@ export default function ArticleCard({
   return (
     <LocalizedClientLink
       href={`/journal/${article.slug}`}
-      className="group flex h-full flex-col border border-mist bg-paper-light"
+      className="group flex h-full flex-col"
     >
-      <div className="relative aspect-[3/2] w-full border-b border-mist">
+      <div className="relative aspect-[3/2] w-full bg-paper-deep">
         <Image
           src={article.hero.src}
           alt={article.hero.alt}
@@ -26,9 +26,9 @@ export default function ArticleCard({
           className="object-cover"
         />
       </div>
-      <div className="flex flex-1 flex-col gap-2 p-5">
+      <div className="flex flex-1 flex-col gap-2 pt-4">
         <span className="label-eyebrow">{article.eyebrow}</span>
-        <Heading className="editorial-heading text-2xl group-hover:underline group-hover:underline-offset-4">
+        <Heading className="editorial-heading group-hover:underline group-hover:underline-offset-4 text-storefront-mobile-heading">
           {article.title}
         </Heading>
         <p className="text-sm leading-relaxed text-ink-soft">{article.dek}</p>

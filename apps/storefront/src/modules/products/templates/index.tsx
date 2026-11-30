@@ -73,7 +73,7 @@ const ProductTemplate = async ({
                   Home
                 </LocalizedClientLink>
               </li>
-              <li aria-hidden="true" className="text-mist-strong">
+              <li aria-hidden="true" className="text-ink-muted">
                 /
               </li>
               <li>
@@ -86,7 +86,7 @@ const ProductTemplate = async ({
               </li>
               {product.collection?.title && (
                 <>
-                  <li aria-hidden="true" className="text-mist-strong">
+                  <li aria-hidden="true" className="text-ink-muted">
                     /
                   </li>
                   <li>
@@ -99,7 +99,7 @@ const ProductTemplate = async ({
                   </li>
                 </>
               )}
-              <li aria-hidden="true" className="text-mist-strong">
+              <li aria-hidden="true" className="text-ink-muted">
                 /
               </li>
               <li className="text-ink" aria-current="page">

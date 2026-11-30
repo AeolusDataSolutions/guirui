@@ -27,14 +27,14 @@ const Modal = ({
       <Dialog as="div" className="relative z-[75]" onClose={close}>
         <Transition.Child
           as={Fragment}
-          enter="ease-out duration-300"
-          enterFrom="opacity-0"
+          enter="motion-safe:transition-opacity motion-safe:duration-150"
+          enterFrom="motion-safe:opacity-0"
           enterTo="opacity-100"
-          leave="ease-in duration-200"
+          leave="motion-safe:transition-opacity motion-safe:duration-150"
           leaveFrom="opacity-100"
-          leaveTo="opacity-0"
+          leaveTo="motion-safe:opacity-0"
         >
-          <div className="fixed inset-0 bg-opacity-75 backdrop-blur-md  h-screen" />
+          <div aria-hidden="true" className="fixed inset-0 bg-ink/50" />
         </Transition.Child>
 
         <div className="fixed inset-0 overflow-y-hidden">
@@ -49,23 +49,23 @@ const Modal = ({
           >
             <Transition.Child
               as={Fragment}
-              enter="ease-out duration-300"
-              enterFrom="opacity-0 scale-95"
-              enterTo="opacity-100 scale-100"
-              leave="ease-in duration-200"
-              leaveFrom="opacity-100 scale-100"
-              leaveTo="opacity-0 scale-95"
+              enter="motion-safe:transition-opacity motion-safe:duration-150"
+              enterFrom="motion-safe:opacity-0"
+              enterTo="opacity-100"
+              leave="motion-safe:transition-opacity motion-safe:duration-150"
+              leaveFrom="opacity-100"
+              leaveTo="motion-safe:opacity-0"
             >
               <Dialog.Panel
                 data-testid={dataTestId}
                 className={clx(
-                  "flex flex-col justify-start w-full transform p-5 text-left align-middle transition-all max-h-[75vh] h-fit",
+                  "flex h-fit max-h-[75vh] w-full flex-col justify-start p-5 text-left",
                   {
                     "max-w-md": size === "small",
                     "max-w-xl": size === "medium",
                     "max-w-3xl": size === "large",
-                    "bg-transparent shadow-none": search,
-                    "bg-ui-bg-base shadow-xl border rounded-none": !search,
+                    "bg-transparent": search,
+                    "border border-mist bg-paper": !search,
                   }
                 )}
               >
@@ -83,14 +83,20 @@ const Title: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { close } = useModal()
 
   return (
-    <Dialog.Title className="flex items-center justify-between">
-      <div className="text-large-semi">{children}</div>
-      <div>
-        <button onClick={close} data-testid="close-modal-button">
-          <X size={20} />
-        </button>
-      </div>
-    </Dialog.Title>
+    <div className="flex items-center justify-between gap-4">
+      <Dialog.Title className="editorial-heading text-storefront-mobile-heading">
+        {children}
+      </Dialog.Title>
+      <button
+        type="button"
+        aria-label="Close dialog"
+        className="nav-icon"
+        onClick={close}
+        data-testid="close-modal-button"
+      >
+        <X size={20} />
+      </button>
+    </div>
   )
 }
 

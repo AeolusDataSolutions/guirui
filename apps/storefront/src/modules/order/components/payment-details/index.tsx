@@ -13,7 +13,7 @@ const PaymentDetails = ({ order }: PaymentDetailsProps) => {
 
   return (
     <div className="border-b border-mist pb-8">
-      <h2 className="editorial-heading text-2xl mb-5">Payment</h2>
+      <h2 className="editorial-heading mb-5 text-storefront-mobile-heading">Payment</h2>
       <div>
         {payment && (
           <div className="grid grid-cols-1 small:grid-cols-3 gap-6 w-full">
@@ -32,7 +32,7 @@ const PaymentDetails = ({ order }: PaymentDetailsProps) => {
                 <Container className="flex items-center h-7 w-fit px-2.5 bg-paper border border-mist">
                   {paymentInfoMap[payment.provider_id].icon}
                 </Container>
-                <Text className="font-mono text-xs text-ink" data-testid="payment-amount">
+                <Text className="text-ink text-storefront-small" data-testid="payment-amount">
                   {isStripeLike(payment.provider_id) && payment.data?.card_last4
                     ? `**** **** **** ${payment.data.card_last4}`
                     : `${convertToLocale({

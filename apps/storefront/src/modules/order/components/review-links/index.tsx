@@ -28,7 +28,7 @@ const ReviewLinks = ({
   return (
     <section className="flex flex-col gap-y-3" data-testid="review-links">
       <Eyebrow>Reviews</Eyebrow>
-      <h2 className="editorial-heading text-2xl">How did it taste?</h2>
+      <h2 className="editorial-heading text-storefront-mobile-heading">How did it taste?</h2>
       <p className="font-sans text-sm text-ink-soft leading-relaxed">
         Tell other tea drinkers what you think. We check each review before it
         is published.
@@ -38,7 +38,7 @@ const ReviewLinks = ({
           <li key={link.productId} className="font-sans text-sm">
             {link.reviewed || !link.href ? (
               <span
-                className="font-mono text-xs text-matcha-dark bg-matcha-pale border border-matcha/30 px-2.5 py-1 inline-block"
+                className="inline-block text-storefront-small text-ink-muted"
                 data-testid="review-link-reviewed"
               >
                 Reviewed: {link.title}

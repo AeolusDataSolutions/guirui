@@ -93,7 +93,7 @@ export default function ChangeAddressForm({
         <label className="flex flex-col gap-1.5 label-eyebrow">
           Use a saved address
           <select
-            className="border border-mist-strong bg-paper-light p-3 font-sans text-sm text-ink normal-case tracking-normal focus:border-matcha focus:outline-none"
+            className="storefront-field px-3 text-base"
             defaultValue=""
             onChange={(event) => fillFromSaved(event.target.value)}
             data-testid="saved-address-select"

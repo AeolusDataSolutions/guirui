@@ -7,11 +7,11 @@ import type { SubscriptionSummary } from "@lib/util/subscription-types"
 import { clx } from "@modules/common/components/ui"
 
 const TONES: Record<SubscriptionDisplayState, string> = {
-  active: "bg-matcha text-paper-light border-matcha",
-  paused: "bg-paper-deep text-ink border-mist-strong",
-  past_due: "bg-ember text-paper-light border-ember",
-  cancellation_requested: "bg-paper text-ink border-ink",
-  cancelled: "bg-paper text-ink-muted border-mist-strong",
+  active: "text-ink",
+  paused: "text-ink-muted",
+  past_due: "text-ember",
+  cancellation_requested: "text-ink",
+  cancelled: "text-ink-muted",
 }
 
 export default function StateBadge({
@@ -24,7 +24,7 @@ export default function StateBadge({
   return (
     <span
       className={clx(
-        "inline-flex items-center border-rule px-2 py-1 font-mono text-[11px] uppercase tracking-label",
+        "inline-flex items-center bg-paper-deep px-2.5 py-1 text-storefront-small",
         TONES[state]
       )}
       data-testid="subscription-state"

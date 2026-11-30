@@ -42,17 +42,17 @@ const CartItemSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(
           onFocus={() => innerRef.current?.focus()}
           onBlur={() => innerRef.current?.blur()}
           className={clx(
-            "relative flex items-center font-mono text-xs border border-mist-strong bg-paper-light text-ink transition-colors hover:border-ink focus-within:border-matcha group",
-            className,
-            {
-              "text-ink-muted": isPlaceholder,
-            }
+            "group relative flex items-center text-storefront-small",
+            className
           )}
         >
           <select
             ref={innerRef}
             {...props}
-            className="appearance-none bg-transparent border-none pl-3 pr-7 w-full h-full outline-none cursor-pointer"
+            className={clx(
+              "storefront-field w-full cursor-pointer appearance-none pl-3 pr-7 hover:border-ink/60",
+              isPlaceholder && "text-ink-muted"
+            )}
           >
             <option disabled value="">
               {placeholder}

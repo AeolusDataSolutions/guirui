@@ -4,12 +4,10 @@ import { brand } from "@lib/brand"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { canonicalUrl } from "@lib/util/seo"
+import CategoryTiles from "@modules/home/components/category-tiles"
 import Hero from "@modules/home/components/hero"
 import Lineup from "@modules/home/components/lineup"
-import BrewSteps from "@modules/home/components/sections/brew-steps"
-import OriginTeaser from "@modules/home/components/sections/origin-teaser"
-import ProofAndCafes from "@modules/home/components/sections/proof-and-cafes"
-import StartHere from "@modules/home/components/start-here"
+import HomeStories from "@modules/home/components/sections/home-stories"
 
 export const metadata: Metadata = {
   title: `${brand.name} | Matcha from a UNESCO World Heritage mountain`,
@@ -38,11 +36,11 @@ export default async function Home(props: {
   return (
     <>
       <Hero />
-      <Lineup products={products} region={region} />
-      <StartHere products={products} />
-      <OriginTeaser />
-      <BrewSteps />
-      <ProofAndCafes />
+      <div className="space-y-16 py-16 small:space-y-28 small:py-28">
+        <Lineup products={products} region={region} />
+        <CategoryTiles />
+        <HomeStories />
+      </div>
     </>
   )
 }

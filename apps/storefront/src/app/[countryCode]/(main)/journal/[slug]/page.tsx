@@ -60,18 +60,18 @@ export default async function JournalArticlePage({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd as Parameters<typeof serializeJsonLd>[0]) }}
       />
       <article>
-        <header className="content-container flex max-w-3xl flex-col gap-4 py-10 small:py-14">
+        <header className="content-container flex max-w-reading flex-col gap-4 py-12 small:py-16">
           <Eyebrow>{article.eyebrow}</Eyebrow>
-          <h1 className="editorial-heading text-4xl small:text-6xl">{article.title}</h1>
+          <h1 className="display text-storefront-section small:text-storefront-display">{article.title}</h1>
           <p className="text-lg leading-relaxed text-ink-soft">{article.dek}</p>
-          <p className="font-mono text-xs uppercase tracking-label text-ink-muted">
+          <p className="label-eyebrow">
             <time dateTime={article.publishedAt}>{formatDate(article.publishedAt)}</time>
             {" · "}
             {article.readMinutes} min read
           </p>
         </header>
-        <div className="content-container pb-10">
-          <div className="relative aspect-[16/9] w-full border-rule border-ink">
+        <div className="content-container pb-12 small:pb-16">
+          <div className="relative aspect-[16/9] w-full bg-paper-deep">
             <Image
               src={article.hero.src}
               alt={article.hero.alt}
@@ -82,13 +82,13 @@ export default async function JournalArticlePage({ params }: Props) {
             />
           </div>
         </div>
-        <div className="content-container pb-14">
+        <div className="content-container max-w-reading pb-16 small:pb-24">
           <ArticleBody blocks={article.blocks} />
         </div>
       </article>
-      <section aria-labelledby="more-heading" className="border-t-rule border-ink">
-        <div className="content-container flex flex-col gap-6 py-10 small:py-14">
-          <h2 id="more-heading" className="display text-3xl">
+      <section aria-labelledby="more-heading" className="border-t border-mist">
+        <div className="content-container flex flex-col gap-6 py-12 small:py-16">
+          <h2 id="more-heading" className="editorial-heading">
             More from the journal
           </h2>
           <ul className="grid gap-6 small:grid-cols-2">
@@ -100,7 +100,7 @@ export default async function JournalArticlePage({ params }: Props) {
           </ul>
           <LocalizedClientLink
             href="/journal"
-            className="font-mono text-xs uppercase tracking-label text-ink hover:underline"
+            className="text-storefront-small underline underline-offset-4 hover:text-matcha"
           >
             <span aria-hidden="true">&larr; </span>Back to the journal
           </LocalizedClientLink>
