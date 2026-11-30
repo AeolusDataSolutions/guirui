@@ -95,6 +95,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
     )
   }
 
+  const imageAlt = count > 1 ? `${title}, frame ${safeIndex + 1} of ${count}` : title
   const formattedIndex = `${safeIndex + 1} / ${count}`
 
   return (
@@ -132,7 +133,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
                   src={activeImage.url}
                   priority={safeIndex === 0}
                   className="object-contain object-bottom"
-                  alt={`${title}, frame ${safeIndex + 1} of ${count}`}
+                  alt={imageAlt}
                   fill
                   sizes="(max-width: 1024px) 45vw, 30vw"
                 />
@@ -148,7 +149,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
                   "absolute inset-0 object-center motion-safe:transition-opacity motion-safe:duration-150",
                   isCutoutImage(activeImage.url) ? "object-contain p-[12%]" : "object-cover"
                 )}
-                alt={`${title}, frame ${safeIndex + 1} of ${count}`}
+                alt={imageAlt}
                 fill
                 sizes="(max-width: 1024px) 100vw, 55vw"
               />
@@ -159,7 +160,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
           <button
             type="button"
             onClick={() => setIsEnlarged(true)}
-            aria-label={`Enlarge image ${safeIndex + 1} of ${count}`}
+            aria-label={count > 1 ? `Enlarge image ${safeIndex + 1} of ${count}` : "Enlarge image"}
             className="absolute inset-0 z-10 cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink"
           >
             <span className="absolute top-2.5 right-2.5 bg-paper-light/90 backdrop-blur-sm group-hover:border-ink text-ink border border-mist-strong px-2.5 py-1 text-[13px] font-medium uppercase tracking-label flex items-center gap-1.5 transition-colors">

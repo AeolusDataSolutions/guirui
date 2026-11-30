@@ -147,7 +147,7 @@ describe("tea packshots", () => {
     expect(teas).toHaveLength(2)
     for (const tea of teas) {
       expect(tea.images?.[0]).toMatch(/\/images\/products\/guirui-tin-and-refill-cutout\.webp$/)
-      expect(tea.images).toHaveLength(3)
+      expect(tea.images).toHaveLength(2)
       expect(tea.thumbnail).toMatch(/\/images\/products\/guirui-tin-cutout\.webp$/)
       expect(tea.metadata.packshot_background).toMatch(/^\/images\/guirui\/.+\.webp$/)
       expect(tea.metadata).not.toHaveProperty("image_note")
