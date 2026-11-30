@@ -123,8 +123,15 @@ describe("categoryIdsFor", () => {
     expect(categoryIdsFor("bamboo-whisk", categories)).toEqual(["cat_teaware"])
   })
 
+  it("files the wholesale 1 kg bags under matcha and hojicha", () => {
+    for (const { handle } of WHOLESALE_CATALOG) {
+      const expected = handle === "ember-hojicha-1kg" ? ["cat_hojicha"] : ["cat_matcha"]
+      expect(categoryIdsFor(handle, categories)).toEqual(expected)
+    }
+  })
+
   it("skips categories that don't exist and products without a mapping", () => {
     expect(categoryIdsFor("ceremonial-matcha", [])).toEqual([])
-    expect(categoryIdsFor("mist-matcha-1kg", categories)).toEqual([])
+    expect(categoryIdsFor("custom-product", categories)).toEqual([])
   })
 })
