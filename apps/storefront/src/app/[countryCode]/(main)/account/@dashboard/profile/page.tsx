@@ -26,14 +26,14 @@ export default async function Profile() {
     <div className="w-full" data-testid="profile-page-wrapper">
       <div className="mb-8 pb-6 border-b border-mist flex flex-col gap-y-2">
         <Eyebrow>Account</Eyebrow>
-        <h1 className="editorial-heading text-3xl small:text-4xl">Profile</h1>
+        <h1 className="display text-storefront-section small:text-storefront-display">Profile</h1>
         <p className="font-sans text-sm leading-relaxed text-ink-soft max-w-2xl mt-1">
           View and update your profile information, including your name, email,
           and phone number. You can also update your billing address, or change
           your password.
         </p>
       </div>
-      <div className="bg-paper-light border border-mist p-6 small:p-8 flex flex-col gap-y-6 w-full">
+      <div className="flex flex-col gap-y-8 w-full">
         <ProfileName customer={customer} />
         <Divider />
         <ProfileEmail customer={customer} />

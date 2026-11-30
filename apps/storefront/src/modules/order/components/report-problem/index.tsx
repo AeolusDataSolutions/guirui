@@ -114,7 +114,7 @@ const ReportProblem = ({ orderId, token, items }: ReportProblemProps) => {
         <Eyebrow>Help</Eyebrow>
         <p
           role="status"
-          className="bg-matcha-pale border border-matcha/30 text-ink p-4 font-sans text-sm leading-relaxed"
+          className="bg-paper-deep text-ink p-4 font-sans text-sm leading-relaxed"
           data-testid="report-problem-success"
         >
           Thanks, we have your report
@@ -128,7 +128,7 @@ const ReportProblem = ({ orderId, token, items }: ReportProblemProps) => {
   return (
     <section className="flex flex-col gap-y-3" data-testid="report-problem">
       <Eyebrow>Help</Eyebrow>
-      <h2 className="editorial-heading text-2xl">Report a problem</h2>
+      <h2 className="editorial-heading text-storefront-mobile-heading">Report a problem</h2>
       <p className="font-sans text-sm text-ink-soft leading-relaxed">
         {problemCase.title}? {problemCase.remedy}
       </p>
@@ -136,7 +136,7 @@ const ReportProblem = ({ orderId, token, items }: ReportProblemProps) => {
       {!open ? (
         <button
           type="button"
-          className="btn-outline w-fit mt-1"
+          className="btn-secondary w-fit mt-1"
           onClick={() => setOpen(true)}
           data-testid="report-problem-button"
         >
@@ -145,7 +145,7 @@ const ReportProblem = ({ orderId, token, items }: ReportProblemProps) => {
       ) : (
         <form
           onSubmit={handleSubmit}
-          className="flex flex-col gap-y-5 bg-paper border border-mist p-5 small:p-6"
+          className="flex flex-col gap-y-5 bg-paper-deep p-5 small:p-6"
           data-testid="report-problem-form"
         >
           {token ? <input type="hidden" name="token" value={token} /> : null}
@@ -165,7 +165,7 @@ const ReportProblem = ({ orderId, token, items }: ReportProblemProps) => {
                   name="reason"
                   value={reason}
                   required
-                  className="accent-matcha"
+                  className="accent-ink"
                   data-testid={`report-reason-${reason}`}
                 />
                 <span>{HELP_REASON_LABELS[reason]}</span>
@@ -184,7 +184,7 @@ const ReportProblem = ({ orderId, token, items }: ReportProblemProps) => {
                   type="checkbox"
                   name="item_id"
                   value={item.id}
-                  className="mt-1 accent-matcha"
+                  className="mt-1 accent-ink"
                   data-testid="report-item-checkbox"
                 />
                 <span>
@@ -205,7 +205,7 @@ const ReportProblem = ({ orderId, token, items }: ReportProblemProps) => {
               required
               rows={4}
               maxLength={MAX_HELP_NOTE_LENGTH}
-              className="border border-mist-strong bg-paper-light px-3 py-2.5 font-sans text-sm text-ink focus:border-matcha focus:outline-none"
+              className="storefront-field px-3 py-2.5 text-base"
               data-testid="report-note"
             />
           </div>
@@ -251,7 +251,7 @@ const ReportProblem = ({ orderId, token, items }: ReportProblemProps) => {
           <button
             type="submit"
             disabled={pending}
-            className="btn-matcha w-fit"
+            className="btn-ink w-fit"
             data-testid="submit-report-problem"
           >
             {pending ? "Sending…" : "Send report"}

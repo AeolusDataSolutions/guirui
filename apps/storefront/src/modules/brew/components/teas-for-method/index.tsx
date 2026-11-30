@@ -22,12 +22,12 @@ export function TeasForMethodView({
   return (
     <section
       aria-labelledby="teas-heading"
-      className="border-b-rule border-ink"
+      className="border-b border-mist"
     >
-      <div className="content-container flex flex-col gap-8 py-10 small:py-14">
+      <div className="content-container flex flex-col gap-8 py-12 small:py-16">
         <div className="flex flex-col gap-2">
           <Eyebrow>Best with</Eyebrow>
-          <h2 id="teas-heading" className="display text-4xl">
+          <h2 id="teas-heading" className="editorial-heading">
             Tea for {method.name}
           </h2>
         </div>

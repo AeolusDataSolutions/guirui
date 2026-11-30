@@ -83,17 +83,17 @@ const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
   }))
 
   return (
-    <div className="flex flex-col justify-center gap-y-6">
+    <div className="flex flex-col justify-center gap-y-10 small:gap-y-12">
       <div className="flex flex-wrap gap-3 justify-between items-end pb-5 border-b border-mist">
         <div>
           <Eyebrow>Order</Eyebrow>
-          <h1 className="editorial-heading text-3xl small:text-4xl mt-1">
+          <h1 className="display mt-1 text-storefront-section small:text-storefront-display">
             Order details
           </h1>
         </div>
         <LocalizedClientLink
           href="/account/orders"
-          className="inline-flex gap-2 items-center font-mono text-xs uppercase tracking-label text-ink-soft hover:text-ink transition-colors"
+          className="inline-flex gap-2 items-center text-ink-soft hover:text-ink transition-colors text-storefront-small"
           data-testid="back-to-overview-button"
         >
           <XMark /> Back to overview
@@ -103,18 +103,18 @@ const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
         className="flex flex-col gap-8 h-full w-full"
         data-testid="order-details-container"
       >
-        <div className="bg-paper-light border border-mist p-5 small:p-6 flex flex-col gap-6">
+        <div className="border-t border-mist pt-6 flex flex-col gap-6">
           <OrderDetails order={order} showStatus />
           <FulfillmentTracking fulfillments={fulfillments} />
         </div>
-        <div className="bg-paper-light border border-mist px-5 small:px-6">
+        <div className="border-t border-mist pt-6">
           <Items order={order} />
         </div>
-        <div className="bg-paper-light border border-mist p-5 small:p-6 flex flex-col gap-6">
+        <div className="border-t border-mist pt-6 flex flex-col gap-6">
           <ShippingDetails order={order} />
           <OrderSummary order={order} />
         </div>
-        <div className="bg-paper-light border border-mist p-5 small:p-6 flex flex-col gap-8">
+        <div className="border-t border-mist pt-6 flex flex-col gap-8">
           <StartReturn
             mode="account"
             orderId={order.id}

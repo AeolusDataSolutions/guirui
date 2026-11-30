@@ -42,16 +42,16 @@ export default async function OrderCompletedTemplate({
   const isOnboarding = cookies.get("_medusa_onboarding")?.value === "true"
 
   return (
-    <div className="bg-paper py-10 small:py-16 min-h-[calc(100vh-120px)]">
+    <div className="bg-paper py-16 small:py-24 min-h-[calc(100vh-120px)]">
       <div className="content-container flex flex-col justify-center items-center gap-y-8 max-w-4xl h-full w-full">
         {isOnboarding && <OnboardingCta orderId={order.id} />}
         <div
-          className="bg-paper-light border border-mist flex flex-col gap-8 max-w-4xl h-full w-full p-6 small:p-10"
+          className="flex w-full flex-col gap-10 small:gap-12"
           data-testid="order-complete-container"
         >
           <div className="pb-6 border-b border-mist">
-            <Eyebrow>Order Confirmed</Eyebrow>
-            <h1 className="editorial-heading text-3xl small:text-5xl mt-2 flex flex-col gap-y-1">
+            <Eyebrow>Order confirmed</Eyebrow>
+            <h1 className="display mt-2 flex flex-col gap-y-1 text-storefront-section small:text-storefront-display">
               <span>Thank you!</span>
               <span>Your order was placed successfully.</span>
             </h1>
@@ -66,7 +66,7 @@ export default async function OrderCompletedTemplate({
           <FulfillmentTracking fulfillments={fulfillments} />
           <OrderDetails order={order} />
           <div className="flex flex-col gap-4">
-            <h2 className="editorial-heading text-2xl small:text-3xl">
+            <h2 className="editorial-heading text-storefront-mobile-heading small:text-storefront-section">
               Summary
             </h2>
             <Items order={order} />
@@ -78,7 +78,7 @@ export default async function OrderCompletedTemplate({
             className="flex flex-col gap-y-2 text-sm text-ink-soft pt-2"
             data-testid="returns-summary"
           >
-            <h2 className="editorial-heading text-xl">Returns</h2>
+            <h2 className="editorial-heading text-storefront-mobile-heading">Returns</h2>
             <p className="leading-relaxed">{returnsPolicy.summary}</p>
             <LocalizedClientLink
               href={returnsPolicy.path}

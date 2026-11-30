@@ -23,10 +23,10 @@ export default function TransferRequestForm() {
   }, [state.success, state.order])
 
   return (
-    <div className="bg-paper-light border border-mist p-5 small:p-6 flex flex-col gap-y-4 w-full">
+    <div className="border-t border-mist pt-8 flex flex-col gap-y-4 w-full">
       <div className="grid sm:grid-cols-2 items-center gap-x-8 gap-y-4 w-full">
         <div className="flex flex-col gap-y-1.5">
-          <h3 className="editorial-heading text-xl">Order transfers</h3>
+          <h3 className="editorial-heading text-storefront-mobile-heading">Order transfers</h3>
           <p className="font-sans text-sm text-ink-soft leading-relaxed">
             Can&apos;t find the order you are looking for?
             <br /> Connect an order to your account.
@@ -54,7 +54,7 @@ export default function TransferRequestForm() {
         </Text>
       )}
       {showSuccess && (
-        <div className="flex justify-between p-4 bg-matcha-pale border border-matcha/30 w-full self-stretch items-center">
+        <div className="flex justify-between p-4 bg-paper-deep w-full self-stretch items-center text-ink">
           <div className="flex gap-x-3 items-center">
             <CheckCircleMiniSolid className="w-4 h-4 text-matcha shrink-0" />
             <div className="flex flex-col gap-y-1">

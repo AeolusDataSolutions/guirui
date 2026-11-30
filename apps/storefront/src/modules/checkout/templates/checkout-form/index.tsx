@@ -33,7 +33,7 @@ export default async function CheckoutForm({
   }
 
   return (
-    <div className="w-full flex flex-col gap-y-8 bg-paper text-ink">
+    <div className="w-full flex flex-col gap-y-12 small:gap-y-16 bg-paper text-ink">
       <Addresses cart={cart} customer={customer} />
 
       <Shipping cart={cart} availableShippingMethods={shippingMethods} />

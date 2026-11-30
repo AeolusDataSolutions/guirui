@@ -46,21 +46,21 @@ const Review = ({
                 read, understand and accept our{" "}
                 <LocalizedClientLink
                   href={policyPaths.terms}
-                  className="underline underline-offset-4 hover:text-matcha transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha"
+                  className="underline underline-offset-4 hover:text-matcha transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 >
                   Terms
                 </LocalizedClientLink>{" "}
                 and{" "}
                 <LocalizedClientLink
                   href={policyPaths.returns}
-                  className="underline underline-offset-4 hover:text-matcha transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha"
+                  className="underline underline-offset-4 hover:text-matcha transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 >
                   {returnsPolicy.name}
                 </LocalizedClientLink>
                 , and acknowledge our{" "}
                 <LocalizedClientLink
                   href={policyPaths.privacy}
-                  className="underline underline-offset-4 hover:text-matcha transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha"
+                  className="underline underline-offset-4 hover:text-matcha transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 >
                   Privacy
                 </LocalizedClientLink>{" "}

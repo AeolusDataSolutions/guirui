@@ -14,8 +14,8 @@ export default function PreparationClip({
   height: number
 }) {
   return (
-    <details className="w-full max-w-md border-y-rule border-ink">
-      <summary className="cursor-pointer py-3 font-mono text-xs uppercase tracking-label text-ink">
+    <details className="w-full max-w-md border-y border-mist">
+      <summary className="cursor-pointer py-3 text-ink text-storefront-small">
         {label}
       </summary>
       <figure className="pb-4">

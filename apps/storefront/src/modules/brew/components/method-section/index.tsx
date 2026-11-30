@@ -10,10 +10,10 @@ export default function MethodSection({ method }: { method: PrepMethod }) {
   return (
     <section
       id={method.id}
-      className="scroll-mt-24 border-b-rule border-ink small:scroll-mt-32"
+      className="scroll-mt-24 border-b border-mist small:scroll-mt-32"
     >
-      <div className="content-container grid gap-8 py-10 small:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] small:gap-12 small:py-14">
-        <div className="relative aspect-[4/5] w-full self-start border-rule border-ink">
+      <div className="content-container grid gap-8 py-12 small:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] small:gap-6 small:py-16">
+        <div className="relative aspect-[4/5] w-full self-start">
           <Image
             src={method.illustration.src}
             alt={method.illustration.alt}
@@ -25,12 +25,12 @@ export default function MethodSection({ method }: { method: PrepMethod }) {
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
             <Eyebrow>{TEMPERATURE_LABELS[method.temperature]}</Eyebrow>
-            <h2 className="display text-4xl">{`${method.name} · ${method.gloss}`}</h2>
+            <h2 className="editorial-heading">{`${method.name} · ${method.gloss}`}</h2>
           </div>
           <p className="leading-relaxed text-ink-soft">{method.summary}</p>
           <p className="text-sm leading-relaxed text-ink-muted">{method.whenToDrink}</p>
           <PrepSteps steps={method.steps} />
-          <ul className="flex flex-col gap-2 border-t-rule border-ink pt-4 text-sm leading-relaxed text-ink-soft">
+          <ul className="flex flex-col gap-2 border-t border-mist pt-4 text-sm leading-relaxed text-ink-soft">
             {method.tips.map((tip) => (
               <li key={tip} className="grid grid-cols-[1.25rem_1fr]">
                 <span aria-hidden className="text-ink-muted">–</span>
@@ -38,13 +38,13 @@ export default function MethodSection({ method }: { method: PrepMethod }) {
               </li>
             ))}
           </ul>
-          <p className="font-mono text-xs uppercase tracking-label text-ink">
+          <p className="text-ink text-storefront-small">
             Best with: {method.bestWith}
           </p>
           <p>
             <LocalizedClientLink
               href={methodPath(method.id)}
-              className="font-mono text-xs uppercase tracking-label text-ink underline underline-offset-4 hover:text-matcha-dark"
+              className="text-ink underline underline-offset-4 hover:text-matcha-dark text-storefront-small"
             >
               Full guide →
             </LocalizedClientLink>

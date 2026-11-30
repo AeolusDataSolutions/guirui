@@ -11,13 +11,13 @@ export default async function NotFound() {
   return (
     <div className="content-container flex flex-col gap-5 items-start justify-center min-h-[calc(100vh-64px)] max-w-xl py-16">
       <Eyebrow>404</Eyebrow>
-      <h1 className="editorial-heading font-serif text-3xl small:text-4xl text-ink">
+      <h1 className="display text-ink text-storefront-section small:text-storefront-display">
         Page not found
       </h1>
       <p className="font-sans text-base leading-relaxed text-ink-soft">
         The page you tried to access does not exist.
       </p>
-      <LocalizedClientLink href="/" className="btn-matcha min-h-[44px]">
+      <LocalizedClientLink href="/" className="btn-ink min-h-[44px]">
         Go to frontpage
       </LocalizedClientLink>
     </div>

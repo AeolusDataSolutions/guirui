@@ -4,10 +4,10 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 export default function SubscriptionBlocked({ message }: { message: string }) {
   return (
     <div
-      className="flex flex-col gap-y-4 border border-mist bg-paper-light p-6 h-fit"
+      className="flex flex-col gap-y-4 bg-paper-deep p-6 h-fit"
       data-testid="subscription-blocked"
     >
-      <h2 className="editorial-heading font-serif text-2xl small:text-3xl text-ink">
+      <h2 className="editorial-heading text-ink text-storefront-mobile-heading small:text-storefront-section">
         This subscription cannot be checked out yet
       </h2>
       <p className="font-sans text-sm leading-relaxed text-ember" role="alert">
@@ -15,7 +15,7 @@ export default function SubscriptionBlocked({ message }: { message: string }) {
       </p>
       <LocalizedClientLink
         href="/cart"
-        className="btn-outline min-h-[44px] w-fit"
+        className="btn-secondary min-h-[44px] w-fit"
       >
         Back to cart
       </LocalizedClientLink>

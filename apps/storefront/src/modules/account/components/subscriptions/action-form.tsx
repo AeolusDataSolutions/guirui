@@ -49,10 +49,10 @@ function SubmitButton({
       disabled={pending}
       className={clx(
         variant === "matcha"
-          ? "btn-matcha"
+          ? "btn-ink"
           : variant === "ink"
           ? "btn-ink"
-          : "btn-outline",
+          : "btn-secondary",
         "w-fit"
       )}
       data-testid={testId}

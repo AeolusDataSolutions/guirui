@@ -34,11 +34,11 @@ const VerifyAccount = () => {
 
   return (
     <div
-      className="bg-paper-light border border-mist p-7 small:p-10 max-w-md w-full flex flex-col items-center text-center gap-y-4"
+      className="max-w-md w-full flex flex-col items-center text-center gap-y-4"
       data-testid="verify-account-page"
     >
       <Eyebrow>Verification</Eyebrow>
-      <h1 className="editorial-heading text-3xl">Email verification</h1>
+      <h1 className="display text-storefront-section small:text-storefront-display">Email verification</h1>
 
       {state === "verifying" && (
         <p className="font-sans text-sm text-ink-soft">
@@ -48,10 +48,10 @@ const VerifyAccount = () => {
 
       {state === "success" && (
         <>
-          <p className="w-full font-sans text-sm text-ink bg-matcha-pale border border-matcha/30 p-4">
+          <p className="w-full font-sans text-sm text-ink bg-paper-deep p-4">
             Your email is verified. You can now sign in to your account.
           </p>
-          <LocalizedClientLink href="/account" className="btn-matcha mt-2">
+          <LocalizedClientLink href="/account" className="btn-ink mt-2">
             Go to sign in
           </LocalizedClientLink>
         </>
@@ -66,7 +66,7 @@ const VerifyAccount = () => {
             This verification link is invalid or has expired. Sign in to receive
             a new verification email.
           </p>
-          <LocalizedClientLink href="/account" className="btn-outline mt-2">
+          <LocalizedClientLink href="/account" className="btn-secondary mt-2">
             Go to sign in
           </LocalizedClientLink>
         </>

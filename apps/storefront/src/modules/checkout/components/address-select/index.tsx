@@ -36,7 +36,7 @@ const AddressSelect = ({
     <Listbox onChange={handleSelect} value={selectedAddress?.id}>
       <div className="relative">
         <Listbox.Button
-          className="relative w-full min-h-[48px] flex justify-between items-center px-4 py-2.5 text-left bg-paper-light cursor-pointer border border-mist-strong hover:border-ink/60 rounded-none font-sans text-base text-ink transition-colors focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha"
+          className="storefront-field relative flex w-full justify-between items-center px-4 py-2.5 cursor-pointer text-left text-base hover:border-ink/60 motion-safe:transition-colors"
           data-testid="shipping-address-select"
         >
           {({ open }) => (
@@ -61,7 +61,7 @@ const AddressSelect = ({
           leaveTo="opacity-0"
         >
           <Listbox.Options
-            className="absolute z-20 w-full overflow-auto text-sm bg-paper-light border border-mist-strong border-t-0 max-h-60 focus:outline-none"
+            className="absolute z-20 w-full overflow-auto text-sm bg-paper border border-mist border-t-0 max-h-60 focus:outline-none"
             data-testid="shipping-address-options"
           >
             {addresses.map((address) => {
@@ -69,7 +69,7 @@ const AddressSelect = ({
                 <Listbox.Option
                   key={address.id}
                   value={address.id}
-                  className="cursor-pointer select-none relative min-h-[44px] px-5 py-4 border-b border-mist/60 last:border-b-0 hover:bg-paper-deep/60 data-[focus]:bg-paper-deep/60 transition-colors"
+                  className="relative min-h-11 cursor-pointer select-none border-b border-mist px-5 py-4 last:border-b-0 hover:bg-paper-deep data-[focus]:bg-paper-deep data-[focus]:underline data-[focus]:underline-offset-4 motion-safe:transition-colors"
                   data-testid="shipping-address-option"
                 >
                   <div className="flex gap-x-4 items-start">

@@ -11,10 +11,10 @@ import LoginTemplate from "@modules/account/templates/login-template"
 export default function SubscriptionGate() {
   return (
     <div
-      className="flex flex-col gap-y-4 border border-mist bg-paper-light p-6 h-fit"
+      className="flex flex-col gap-y-4 bg-paper-deep p-6 h-fit"
       data-testid="subscription-gate"
     >
-      <h2 className="editorial-heading font-serif text-2xl small:text-3xl text-ink">
+      <h2 className="editorial-heading text-ink text-storefront-mobile-heading small:text-storefront-section">
         Sign in to subscribe
       </h2>
       <p className="font-sans text-sm leading-relaxed text-ink-soft">

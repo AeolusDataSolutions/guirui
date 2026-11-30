@@ -34,7 +34,7 @@ const Summary = ({ cart }: SummaryProps) => {
     <div className="flex flex-col gap-y-5">
       <div className="flex flex-col gap-1 pb-4 border-b border-mist">
         <Eyebrow>Order Overview</Eyebrow>
-        <h2 className="editorial-heading text-2xl small:text-3xl">Summary</h2>
+        <h2 className="editorial-heading text-storefront-mobile-heading small:text-storefront-section">Summary</h2>
       </div>
       <DiscountCode cart={cart} />
       <div className="h-px w-full bg-mist" />
@@ -42,7 +42,7 @@ const Summary = ({ cart }: SummaryProps) => {
       {blocked ? (
         <button
           type="button"
-          className="btn-matcha w-full cursor-not-allowed"
+          className="btn-ink w-full cursor-not-allowed"
           disabled
           data-testid="checkout-button"
         >
@@ -51,7 +51,7 @@ const Summary = ({ cart }: SummaryProps) => {
       ) : (
         <LocalizedClientLink
           href={"/checkout?step=" + step}
-          className="btn-matcha w-full"
+          className="btn-ink w-full"
           data-testid="checkout-button"
         >
           Go to checkout

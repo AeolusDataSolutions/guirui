@@ -45,7 +45,7 @@ export default function ReviewForm({
         role="status"
         data-testid="review-form-success"
       >
-        <p className="editorial-heading text-2xl small:text-3xl">Thank you.</p>
+        <p className="editorial-heading text-storefront-mobile-heading">Thank you.</p>
         <p className="font-sans text-sm leading-relaxed text-ink-soft">
           Reviews are checked before they appear on the product page. Every
           genuine review is published, whatever its rating, so we can learn
@@ -132,7 +132,7 @@ export default function ReviewForm({
           name="publish_consent"
           value="yes"
           required
-          className="mt-1 h-5 w-5 accent-matcha"
+          className="mt-1 h-5 w-5 accent-ink"
           data-testid="review-consent-checkbox"
         />
         <label

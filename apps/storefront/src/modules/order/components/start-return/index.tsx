@@ -73,7 +73,7 @@ const StartReturn = (props: StartReturnProps) => {
   const heading = (
     <>
       <Eyebrow>Returns</Eyebrow>
-      <h2 className="editorial-heading text-2xl">Start a return</h2>
+      <h2 className="editorial-heading text-storefront-mobile-heading">Start a return</h2>
     </>
   )
 
@@ -130,7 +130,7 @@ const StartReturn = (props: StartReturnProps) => {
           runs from shipment plus 8 days, the longest transit time.
         </p>
       ) : (
-        <p className="font-mono text-xs text-ink-muted">
+        <p className="label-eyebrow">
           Window closes {formatDate(win.deadline)}.
         </p>
       )}
@@ -138,7 +138,7 @@ const StartReturn = (props: StartReturnProps) => {
       {!open ? (
         <button
           type="button"
-          className="btn-outline w-fit mt-1"
+          className="btn-secondary w-fit mt-1"
           onClick={() => setOpen(true)}
           data-testid="start-return-button"
         >
@@ -147,7 +147,7 @@ const StartReturn = (props: StartReturnProps) => {
       ) : returnShippingOptionId ? (
         <form
           action={formAction}
-          className="flex flex-col gap-y-5 bg-paper border border-mist p-5 small:p-6"
+          className="flex flex-col gap-y-5 bg-paper-deep p-5 small:p-6"
           data-testid="start-return-form"
         >
           {props.mode === "account" ? (
@@ -181,7 +181,7 @@ const StartReturn = (props: StartReturnProps) => {
                       name="item_id"
                       value={item.id}
                       defaultChecked={selected}
-                      className="mt-1 accent-matcha"
+                      className="mt-1 accent-ink"
                       data-testid="return-item-checkbox"
                     />
                     <span>
@@ -190,13 +190,13 @@ const StartReturn = (props: StartReturnProps) => {
                     </span>
                   </label>
                   <label className="flex items-center gap-x-2">
-                    <span className="font-mono text-xs text-ink-muted">
+                    <span className="label-eyebrow">
                       Quantity
                     </span>
                     <select
                       name={`quantity_${item.id}`}
                       defaultValue={quantity}
-                      className="border border-mist-strong bg-paper-light px-2.5 py-1.5 font-mono text-xs text-ink focus:border-matcha focus:outline-none"
+                      className="storefront-field px-2.5 text-base"
                       data-testid="return-quantity"
                     >
                       {Array.from({ length: item.returnable }, (_, index) => (
@@ -225,7 +225,7 @@ const StartReturn = (props: StartReturnProps) => {
               rows={3}
               maxLength={2000}
               defaultValue={values?.note ?? ""}
-              className="border border-mist-strong bg-paper-light px-3 py-2.5 font-sans text-sm text-ink focus:border-matcha focus:outline-none"
+              className="storefront-field px-3 py-2.5 text-base"
             />
           </div>
 
@@ -234,7 +234,7 @@ const StartReturn = (props: StartReturnProps) => {
               type="checkbox"
               name="unopened_confirm"
               required
-              className="mt-1 accent-matcha"
+              className="mt-1 accent-ink"
               data-testid="return-unopened-confirm"
             />
             <span>
@@ -280,7 +280,7 @@ const StartReturn = (props: StartReturnProps) => {
       {open && state.status === "success" && state.message ? (
         <p
           role="status"
-          className="bg-matcha-pale border border-matcha/30 text-ink px-4 py-3 font-sans text-sm"
+          className="bg-paper-deep text-ink px-4 py-3 font-sans text-sm"
           data-testid="start-return-success"
         >
           {state.message}

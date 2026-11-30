@@ -29,7 +29,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="flex w-full flex-col gap-1.5">
         {topLabel && <span className="label-eyebrow">{topLabel}</span>}
-        <label htmlFor={inputId} className="text-sm font-medium text-ink">
+        <label htmlFor={inputId} className="label-eyebrow">
           {label}
           {required && <span aria-hidden="true" className="ml-0.5 text-ember">*</span>}
         </label>

@@ -13,15 +13,15 @@ export default async function TransferPage({
   const { success, error } = await declineTransferRequest(id, token)
 
   return (
-    <div className="bg-paper py-12 small:py-20">
+    <div className="bg-paper py-16 small:py-24">
       <div className="content-container max-w-xl">
-        <div className="bg-paper-light border border-mist p-7 small:p-10 flex flex-col gap-y-6 items-start">
+        <div className="flex flex-col gap-y-6 items-start">
           <TransferImage />
           <div className="flex flex-col gap-y-4 w-full">
             <Eyebrow>Order Transfer</Eyebrow>
             {success && (
               <>
-                <h1 className="editorial-heading text-2xl small:text-3xl">
+                <h1 className="display text-storefront-section small:text-storefront-display">
                   Order transfer declined!
                 </h1>
                 <Text className="font-sans text-sm text-ink-soft leading-relaxed">

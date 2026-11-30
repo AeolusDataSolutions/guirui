@@ -39,12 +39,12 @@ const TransferActions = ({ id, token }: { id: string; token: string }) => {
   return (
     <div className="flex flex-col gap-y-4">
       {status?.accept === "success" && (
-        <Text className="bg-matcha-pale border border-matcha/30 text-matcha-dark p-4 text-sm">
+        <Text className="bg-paper-deep p-4 text-sm text-ink">
           Order transferred successfully!
         </Text>
       )}
       {status?.decline === "success" && (
-        <Text className="bg-matcha-pale border border-matcha/30 text-matcha-dark p-4 text-sm">
+        <Text className="bg-paper-deep p-4 text-sm text-ink">
           Order transfer declined successfully!
         </Text>
       )}
@@ -52,7 +52,7 @@ const TransferActions = ({ id, token }: { id: string; token: string }) => {
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
-            className="btn-matcha"
+            className="btn-ink"
             onClick={acceptTransfer}
             disabled={
               status?.accept === "pending" || status?.decline === "pending"
@@ -62,7 +62,7 @@ const TransferActions = ({ id, token }: { id: string; token: string }) => {
           </button>
           <button
             type="button"
-            className="btn-outline"
+            className="btn-secondary"
             onClick={declineTransfer}
             disabled={
               status?.accept === "pending" || status?.decline === "pending"

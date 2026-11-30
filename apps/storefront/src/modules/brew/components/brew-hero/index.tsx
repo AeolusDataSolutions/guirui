@@ -24,13 +24,13 @@ export default function BrewHero() {
           className="object-cover"
         />
       </div>
-      <div className="content-container flex flex-col gap-3 py-10 small:absolute small:inset-x-0 small:top-0 small:py-14">
-        <div className="flex max-w-md flex-col gap-3">
-          <Eyebrow className="text-ink">Brew</Eyebrow>
-          <h1 className="editorial-heading text-5xl small:text-7xl">
+      <div className="content-container py-12 small:absolute small:inset-x-0 small:top-0 small:py-16">
+        <div className="flex max-w-md flex-col gap-3 small:bg-paper small:p-6">
+          <Eyebrow>Brew</Eyebrow>
+          <h1 className="display text-storefront-section small:text-storefront-display">
             Sift. Pour. Whisk.
           </h1>
-          <p className="max-w-sm leading-relaxed text-ink-soft small:text-ink">
+          <p className="max-w-sm text-ink-soft">
             {INTRO}
           </p>
         </div>

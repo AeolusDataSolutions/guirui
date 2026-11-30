@@ -25,7 +25,7 @@ export default function SubscriptionLineLabel({
     <span
       className={
         className ??
-        "font-mono text-[11px] uppercase tracking-[0.12em] text-matcha mt-1 block"
+        "text-matcha mt-1 block text-storefront-small"
       }
       data-testid="subscription-line-label"
     >

@@ -17,7 +17,7 @@ const Overview = ({ customer, orders }: OverviewProps) => {
           <div>
             <Eyebrow>Overview</Eyebrow>
             <h1
-              className="editorial-heading text-3xl small:text-4xl mt-1"
+              className="display mt-1"
               data-testid="welcome-message"
               data-value={customer?.first_name}
             >
@@ -27,7 +27,7 @@ const Overview = ({ customer, orders }: OverviewProps) => {
           <span className="font-sans text-xs text-ink-soft">
             Signed in as:{" "}
             <span
-              className="font-mono text-ink"
+              className="text-ink"
               data-testid="customer-email"
               data-value={customer?.email}
             >
@@ -36,9 +36,9 @@ const Overview = ({ customer, orders }: OverviewProps) => {
           </span>
         </div>
         <div className="flex flex-col py-8">
-          <div className="flex flex-col gap-y-8 flex-1">
+          <div className="flex flex-col gap-y-12 flex-1">
             <div className="grid grid-cols-2 gap-4 max-w-xl">
-              <div className="bg-paper-light border border-mist p-5 flex flex-col gap-y-2">
+              <div className="bg-paper-deep p-5 flex flex-col gap-y-2">
                 <h2 className="label-eyebrow">Profile</h2>
                 <div className="flex items-baseline gap-x-2">
                   <span
@@ -48,13 +48,13 @@ const Overview = ({ customer, orders }: OverviewProps) => {
                   >
                     {getProfileCompletion(customer)}%
                   </span>
-                  <span className="font-mono text-[11px] uppercase tracking-label text-ink-muted">
+                  <span className="label-eyebrow">
                     Completed
                   </span>
                 </div>
               </div>
 
-              <div className="bg-paper-light border border-mist p-5 flex flex-col gap-y-2">
+              <div className="bg-paper-deep p-5 flex flex-col gap-y-2">
                 <h2 className="label-eyebrow">Addresses</h2>
                 <div className="flex items-baseline gap-x-2">
                   <span
@@ -64,7 +64,7 @@ const Overview = ({ customer, orders }: OverviewProps) => {
                   >
                     {customer?.addresses?.length || 0}
                   </span>
-                  <span className="font-mono text-[11px] uppercase tracking-label text-ink-muted">
+                  <span className="label-eyebrow">
                     Saved
                   </span>
                 </div>
@@ -72,7 +72,7 @@ const Overview = ({ customer, orders }: OverviewProps) => {
             </div>
 
             <div className="flex flex-col gap-y-4">
-              <h2 className="editorial-heading text-2xl">Recent orders</h2>
+              <h2 className="editorial-heading text-storefront-mobile-heading">Recent orders</h2>
               <ul
                 className="flex flex-col gap-y-3"
                 data-testid="orders-wrapper"
@@ -87,7 +87,7 @@ const Overview = ({ customer, orders }: OverviewProps) => {
                       >
                         <LocalizedClientLink
                           href={`/account/orders/details/${order.id}`}
-                          className="block bg-paper-light border border-mist hover:border-ink transition-colors p-5"
+                          className="block border-b border-mist px-2 py-4 hover:bg-paper-deep motion-safe:transition-colors"
                         >
                           <div className="flex justify-between items-center gap-4">
                             <div className="grid grid-cols-3 gap-x-6 gap-y-1 flex-1 text-sm">
@@ -105,14 +105,14 @@ const Overview = ({ customer, orders }: OverviewProps) => {
                                 {new Date(order.created_at).toDateString()}
                               </span>
                               <span
-                                className="font-mono text-ink tabular-nums"
+                                className="text-ink tabular-nums"
                                 data-testid="order-id"
                                 data-value={order.display_id}
                               >
                                 #{order.display_id}
                               </span>
                               <span
-                                className="font-mono text-ink tabular-nums"
+                                className="text-ink tabular-nums"
                                 data-testid="order-amount"
                               >
                                 {convertToLocale({
@@ -136,7 +136,7 @@ const Overview = ({ customer, orders }: OverviewProps) => {
                     )
                   })
                 ) : (
-                  <li className="bg-paper-light border border-mist p-6 text-sm text-ink-soft">
+                  <li className="py-4 text-storefront-small text-ink-soft">
                     <span data-testid="no-orders-message">
                       No recent orders
                     </span>

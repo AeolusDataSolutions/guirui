@@ -28,7 +28,7 @@ export default function ReviewCard({ review }: ReviewCardProps) {
         </p>
       </div>
       {review.title && (
-        <h3 className="editorial-heading text-xl">{review.title}</h3>
+        <h3 className="editorial-heading text-storefront-mobile-heading">{review.title}</h3>
       )}
       {review.body && (
         <p className="font-sans text-sm leading-relaxed text-ink-soft whitespace-pre-line">

@@ -31,16 +31,16 @@ const RequestResetForm = ({ countryCode }: { countryCode: string }) => {
 
   return (
     <div
-      className="bg-paper-light border border-mist p-7 small:p-10 max-w-md w-full flex flex-col"
+      className="max-w-md w-full flex flex-col"
       data-testid="reset-password-request"
     >
       <Eyebrow>Account Recovery</Eyebrow>
-      <h1 className="editorial-heading text-3xl small:text-4xl mt-2 mb-3">
+      <h1 className="display mt-2 mb-3 text-storefront-section small:text-storefront-display">
         Reset your password
       </h1>
       {message?.state === "sent" ? (
         <p
-          className="font-sans text-sm leading-relaxed text-ink bg-matcha-pale border border-matcha/30 p-4"
+          className="font-sans text-sm leading-relaxed text-ink bg-paper-deep p-4"
           role="status"
         >
           If an account exists for that email, we&apos;ve sent a reset link. It
@@ -98,18 +98,18 @@ const NewPasswordForm = ({ token }: { token: string }) => {
   if (message?.state === "updated") {
     return (
       <div
-        className="bg-paper-light border border-mist p-7 small:p-10 max-w-md w-full flex flex-col gap-4"
+        className="max-w-md w-full flex flex-col gap-4"
         data-testid="reset-password-done"
       >
         <Eyebrow>Account Recovery</Eyebrow>
-        <h1 className="editorial-heading text-3xl">Password updated</h1>
+        <h1 className="display text-storefront-section small:text-storefront-display">Password updated</h1>
         <p
-          className="font-sans text-sm leading-relaxed text-ink bg-matcha-pale border border-matcha/30 p-4"
+          className="font-sans text-sm leading-relaxed text-ink bg-paper-deep p-4"
           role="status"
         >
           Your new password is saved. Sign in with it to see your orders.
         </p>
-        <LocalizedClientLink href="/account" className="btn-matcha w-fit mt-2">
+        <LocalizedClientLink href="/account" className="btn-ink w-fit mt-2">
           Go to sign in
         </LocalizedClientLink>
       </div>
@@ -118,11 +118,11 @@ const NewPasswordForm = ({ token }: { token: string }) => {
 
   return (
     <div
-      className="bg-paper-light border border-mist p-7 small:p-10 max-w-md w-full flex flex-col"
+      className="max-w-md w-full flex flex-col"
       data-testid="reset-password-new"
     >
       <Eyebrow>Account Recovery</Eyebrow>
-      <h1 className="editorial-heading text-3xl mt-2 mb-3">
+      <h1 className="display mt-2 mb-3 text-storefront-section small:text-storefront-display">
         Choose a new password
       </h1>
       <p className="font-sans text-sm leading-relaxed text-ink-soft mb-7">
@@ -131,7 +131,7 @@ const NewPasswordForm = ({ token }: { token: string }) => {
       </p>
       <form className="w-full flex flex-col" action={formAction}>
         <input type="hidden" name="token" value={token} />
-        <div className="flex flex-col w-full gap-y-3">
+        <div className="flex flex-col w-full gap-y-4">
           <Input
             label="Email"
             name="email"

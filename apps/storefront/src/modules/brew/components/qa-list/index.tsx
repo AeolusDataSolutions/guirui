@@ -7,10 +7,10 @@ export default function QaList({ items }: { items: PrepQA[] }) {
   }
 
   return (
-    <div className="max-w-2xl border-t-rule border-ink">
+    <div className="max-w-2xl border-t border-mist">
       {items.map(({ q, a }) => (
-        <details key={q} className="group border-b-rule border-ink">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-mono text-xs uppercase tracking-label text-ink [&::-webkit-details-marker]:hidden">
+        <details key={q} className="group border-b border-mist">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-ink [&::-webkit-details-marker]:hidden text-storefront-small">
             {q}
             <span aria-hidden className="group-open:hidden">+</span>
             <span aria-hidden className="hidden group-open:inline">–</span>

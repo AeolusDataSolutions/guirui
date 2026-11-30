@@ -37,7 +37,7 @@ export default function CafesPage() {
             <a href={wholesaleUrl("/apply")} className="btn-ink">
               Apply for a wholesale account
             </a>
-            <a href="#inquiry" className="btn-outline">
+            <a href="#inquiry" className="btn-secondary">
               Request wholesale pricing
             </a>
           </div>
@@ -104,7 +104,7 @@ export default function CafesPage() {
         <p>
           <a
             href="#inquiry"
-            className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.14em] text-ink border-b border-mist-strong pb-1.5 transition-colors hover:text-matcha hover:border-matcha"
+            className="inline-flex items-center gap-2 text-ink underline underline-offset-4 hover:text-matcha text-storefront-small"
           >
             Request samples →
           </a>
@@ -120,20 +120,20 @@ export default function CafesPage() {
       </EditorialRow>
 
       <section
-        className="scroll-mt-28 border-b border-mist bg-paper-deep/55"
+        className="scroll-mt-28 border-b border-mist bg-paper-deep"
         id="inquiry"
       >
-        <div className="content-container py-14 small:py-20 grid small:grid-cols-12 gap-10 small:gap-12 items-start">
+        <div className="content-container py-12 small:py-16 grid small:grid-cols-12 gap-10 small:gap-12 items-start">
           <div className="small:col-span-5 flex flex-col gap-3 max-w-[440px]">
             <Eyebrow>Wholesale inquiry</Eyebrow>
-            <h2 className="editorial-heading text-3xl xsmall:text-4xl leading-[1.1]">
+            <h2 className="editorial-heading">
               Request wholesale pricing
             </h2>
             <p className="text-base text-ink-soft leading-relaxed">
               Tell us about your bar and the drinks on your menu. We&apos;ll
               reply with wholesale pricing and sample availability.
             </p>
-            <p className="pt-2 font-mono text-xs text-ink-muted">
+            <p className="pt-2 label-eyebrow">
               Or email{" "}
               <a
                 href={`mailto:${brand.wholesaleEmail}`}

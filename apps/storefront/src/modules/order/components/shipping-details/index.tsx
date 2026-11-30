@@ -9,7 +9,7 @@ type ShippingDetailsProps = {
 const ShippingDetails = ({ order }: ShippingDetailsProps) => {
   return (
     <div className="border-b border-mist pb-8">
-      <h2 className="editorial-heading text-2xl mb-5">Delivery</h2>
+      <h2 className="editorial-heading mb-5 text-storefront-mobile-heading">Delivery</h2>
       <div className="grid grid-cols-1 small:grid-cols-3 gap-6">
         <div className="flex flex-col gap-1" data-testid="shipping-address-summary">
           <Text className="label-eyebrow mb-1">Shipping Address</Text>

@@ -33,7 +33,7 @@ const Item = ({ item, currencyCode }: ItemProps) => {
         <LineItemOptions variant={item.variant} data-testid="product-variant" />
       </Table.Cell>
 
-      <Table.Cell className="!pr-0 py-4 font-mono text-sm tabular-nums">
+      <Table.Cell className="!pr-0 py-4 text-sm tabular-nums">
         <span className="!pr-0 flex flex-col items-end h-full justify-center">
           <span className="flex gap-x-1 text-xs text-ink-muted">
             <Text className="text-ink-muted">

@@ -22,7 +22,7 @@ export default async function Orders() {
     <div className="w-full" data-testid="orders-page-wrapper">
       <div className="mb-8 pb-6 border-b border-mist flex flex-col gap-y-2">
         <Eyebrow>Account</Eyebrow>
-        <h1 className="editorial-heading text-3xl small:text-4xl">Orders</h1>
+        <h1 className="display text-storefront-section small:text-storefront-display">Orders</h1>
         <p className="font-sans text-sm leading-relaxed text-ink-soft max-w-2xl mt-1">
           View your previous orders and their status. Open an order to track it,
           report a problem or start a return for unopened items.

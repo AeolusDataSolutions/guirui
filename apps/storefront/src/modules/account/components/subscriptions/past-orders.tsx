@@ -13,13 +13,13 @@ type PastOrdersProps = {
 export default function PastOrders({ orders }: PastOrdersProps) {
   return (
     <section className="flex flex-col gap-4" data-testid="subscription-orders">
-      <h2 className="editorial-heading text-2xl">Past orders</h2>
+      <h2 className="editorial-heading text-storefront-mobile-heading">Past orders</h2>
       {orders.length === 0 ? (
-        <p className="bg-paper-light border border-mist p-6 font-sans text-sm text-ink-soft">
+        <p className="border-t border-mist pt-6 font-sans text-sm text-ink-soft">
           No orders yet. Renewal orders appear here after each delivery.
         </p>
       ) : (
-        <ul className="bg-paper-light border border-mist flex flex-col divide-y divide-mist">
+        <ul className="border-y border-mist flex flex-col divide-y divide-mist">
           {orders.map(({ order, kind }) => (
             <li key={order.id}>
               <LocalizedClientLink
@@ -33,13 +33,13 @@ export default function PastOrders({ orders }: PastOrdersProps) {
                       ? `Order #${order.display_id}`
                       : "Order"}
                   </span>
-                  <span className="font-mono text-xs text-ink-muted">
+                  <span className="label-eyebrow">
                     {formatRenewalDate(order.created_at) ?? "Date unavailable"}{" "}
                     · {kind === "first" ? "First order" : "Renewal"}
                   </span>
                 </span>
                 {order.total !== null && (
-                  <span className="font-mono text-sm text-ink tabular-nums">
+                  <span className="text-sm text-ink tabular-nums">
                     {convertToLocale({
                       amount: order.total,
                       currency_code: order.currency_code,

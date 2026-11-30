@@ -51,10 +51,10 @@ export default async function SubscriptionConfirmation({
 
   return (
     <section
-      className="flex flex-col gap-3 bg-matcha-pale/70 border border-matcha/30 p-5 small:p-6"
+      className="flex flex-col gap-3 bg-paper-deep p-5 small:p-6 text-ink"
       data-testid="subscription-confirmation"
     >
-      <p className="editorial-heading text-xl">Your subscription is set up.</p>
+      <p className="editorial-heading text-storefront-mobile-heading">Your subscription is set up.</p>
       <p className="font-sans text-sm text-ink-soft leading-relaxed">
         {nextDate ? `Next delivery on ${nextDate}. ` : ""}
         Manage it in your account.
@@ -65,7 +65,7 @@ export default async function SubscriptionConfirmation({
             ? `/account/subscriptions/${subscription.id}`
             : "/account/subscriptions"
         }
-        className="btn-matcha w-fit"
+        className="btn-ink w-fit"
         data-testid="manage-subscription-link"
       >
         Manage subscription

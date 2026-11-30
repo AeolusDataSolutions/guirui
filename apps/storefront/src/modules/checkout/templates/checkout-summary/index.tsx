@@ -11,9 +11,9 @@ const CheckoutSummary = ({ cart }: { cart: HttpTypes.StoreCart }) => {
       aria-label="Order summary"
       className="small:sticky small:top-8 flex flex-col gap-y-6 h-fit"
     >
-      <div className="w-full bg-paper border border-mist p-5 small:p-6 flex flex-col">
-        <h2 className="editorial-heading font-serif text-2xl small:text-3xl text-ink">
-          In your Cart
+      <div className="w-full bg-paper-deep p-5 small:p-6 flex flex-col">
+        <h2 className="editorial-heading text-ink text-storefront-mobile-heading small:text-storefront-section">
+          In your cart
         </h2>
         <EditorialDivider className="my-5" />
         <ItemsPreviewTemplate cart={cart} />

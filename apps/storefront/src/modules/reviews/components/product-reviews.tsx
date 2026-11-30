@@ -123,7 +123,7 @@ export default function ProductReviews({
                 type="button"
                 onClick={loadMore}
                 disabled={pending}
-                className="btn-outline"
+                className="btn-secondary"
               >
                 {pending ? "Loading" : "Load more"}
               </button>
