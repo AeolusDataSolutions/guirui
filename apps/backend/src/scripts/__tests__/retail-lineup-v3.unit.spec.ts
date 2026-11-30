@@ -3,6 +3,7 @@ import {
   categoryIdsFor,
   planRetailLineupV3,
   planTrioRuleUpdates,
+  planVariantImages,
   productInput,
   planWholesalePrices,
 } from "../retail-lineup-v3"
@@ -146,7 +147,7 @@ describe("tea packshots", () => {
     expect(teas).toHaveLength(2)
     for (const tea of teas) {
       expect(tea.images?.[0]).toMatch(/\/images\/products\/guirui-tin-and-refill-cutout\.webp$/)
-      expect(tea.images).toHaveLength(2)
+      expect(tea.images).toHaveLength(3)
       expect(tea.thumbnail).toMatch(/\/images\/products\/guirui-tin-cutout\.webp$/)
       expect(tea.metadata.packshot_background).toMatch(/^\/images\/guirui\/.+\.webp$/)
       expect(tea.metadata).not.toHaveProperty("image_note")
@@ -182,5 +183,27 @@ describe("wholesale catalog details", () => {
     const copy = WHOLESALE_CATALOG.map(({ description, metadata }) =>
       `${description} ${JSON.stringify(metadata)}`).join(" ")
     expect(copy).not.toMatch(/organic|stone|tested|pesticide|heavy.metal|detox|health|uji|japan|mesh|caffeine/i)
+  })
+})
+
+describe("planVariantImages", () => {
+  const images = [
+    { id: "img_tin", url: "tin.webp", variants: [{ id: "tin" }] },
+    { id: "img_sticks", url: "sticks.webp", variants: [] },
+    { id: "img_bowl", url: "bowl.webp" },
+  ]
+
+  it("links only the variant's own images that aren't linked yet", () => {
+    expect(planVariantImages("sticks", ["sticks.webp"], images)).toEqual(["img_sticks"])
+    expect(planVariantImages("tin", ["tin.webp"], images)).toEqual([])
+  })
+
+  it("gives each tea format its own cut-out from the product's images", () => {
+    for (const { images: productImages = [], variants } of RETAIL_CATALOG_V3.slice(0, 2)) {
+      const [tin, sticks] = variants.map((variant) => variant.images ?? [])
+      expect(tin).toHaveLength(1)
+      expect(sticks[0]).toMatch(/guirui-sticks-cutout\.webp$/)
+      expect(productImages).toEqual(expect.arrayContaining([...tin, ...sticks]))
+    }
   })
 })

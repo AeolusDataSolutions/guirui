@@ -27,7 +27,7 @@ its 1 kg catalog, which doesn't exist yet.
   "latte grade" on the retail site. The internal grade names are not marketing copy.
 - **30g Refillable Tin:** a brushed aluminium tin with a replaceable sealed inner
   cartridge, shipped in a square protective box. **12 Sticks:** single-serve 2 g
-  sticks in matte kraft with an aluminium-foil lining. Make no compostable or
+  sticks in matte white kraft with an aluminium-foil lining. Make no compostable or
   recyclable claims.
 - **Ritual Preparation Set:** five pieces: matcha bowl (chawan), bamboo whisk
   (chasen), whisk stand, bamboo spoon (chashaku), tea strainer. It's one SKU, not

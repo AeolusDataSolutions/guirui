@@ -23,6 +23,10 @@ export type CatalogProduct = {
     weight: number
     prices: CatalogPrices
     metadata?: Record<string, unknown>
+    /** Product images shown only for this variant; the rest are shared. */
+    images?: string[]
+    /** Shown for this variant in the cart and on orders. */
+    thumbnail?: string
   }[]
 }
 
@@ -42,9 +46,10 @@ export const LEGACY_RETAIL_HANDLES = [
 export const TRIO_TIN_SKUS = ["GR-CM-T30", "GR-HJ-T30"]
 
 const packaging =
-  "The 30g refillable tin is brushed aluminium with a replaceable sealed inner cartridge and ships in a square protective box. The 12 single-serve sticks hold 2 g each and use matte kraft with an aluminium-foil lining."
+  "The 30g refillable tin is brushed aluminium with a replaceable sealed inner cartridge and ships in a square protective box. The 12 single-serve sticks hold 2 g each and use matte white kraft paper with an aluminium-foil lining."
 const imageNote = "Product photos are placeholders."
 const TIN_AND_REFILL_CUTOUT = `${STOREFRONT_URL}/images/products/guirui-tin-and-refill-cutout.webp`
+const STICKS_CUTOUT = `${STOREFRONT_URL}/images/products/guirui-sticks-cutout.webp`
 const TIN_CUTOUT_THUMBNAIL = `${STOREFRONT_URL}/images/products/guirui-tin-cutout.webp`
 
 function teaProduct(
@@ -86,6 +91,7 @@ function teaProduct(
         weight: 120,
         prices: tinPrices,
         metadata: { net_grams: 30, servings: 15, format: "tin" },
+        images: [TIN_AND_REFILL_CUTOUT],
       },
       {
         title: "12 Sticks",
@@ -93,6 +99,8 @@ function teaProduct(
         weight: 60,
         prices: sticksPrices,
         metadata: { net_grams: 24, servings: 12, format: "sticks" },
+        images: [STICKS_CUTOUT],
+        thumbnail: STICKS_CUTOUT,
       },
     ],
   }
@@ -106,8 +114,8 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
       subtitle: "Ceremonial grade",
       description:
         "Creamy and rounded with a long, sweet finish. Whisk with water for a frothy bowl of usucha.",
-      // Cut-out tin first (composited over the packshot background), then the bowl photo.
-      images: [TIN_AND_REFILL_CUTOUT, WHISK_BOWL_SET.images[1]],
+      // Cut-outs first (composited over the packshot background), then the bowl photo.
+      images: [TIN_AND_REFILL_CUTOUT, STICKS_CUTOUT, WHISK_BOWL_SET.images[1]],
       packshotBackground: "/images/guirui/tea-rows-in-mist.webp",
     },
     "03-grove-matcha",
@@ -121,9 +129,10 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
       subtitle: "Roasted green tea powder",
       description:
         "Slow-roasted green tea with a toasty, caramel-sweet finish. Try it in an evening latte.",
-      // Cut-out tin first, then the photo that shows the tea without its label.
+      // Cut-outs first, then the photo that shows the tea without its label.
       images: [
         TIN_AND_REFILL_CUTOUT,
+        STICKS_CUTOUT,
         `${STOREFRONT_URL}/images/products/06-ember-hojicha-tin-5.webp`,
       ],
       packshotBackground: "/images/guirui/harvest-leaves-in-hand.webp",

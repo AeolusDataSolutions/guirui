@@ -105,7 +105,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
           className={clx(
             "relative w-full group select-none",
             isComposite
-              ? "bg-paper pb-[18%]"
+              ? "bg-paper pb-[16%]"
               : "aspect-[5/4] xsmall:aspect-square max-h-[380px] xsmall:max-h-[460px] small:max-h-none small:aspect-square overflow-hidden bg-paper-deep"
           )}
           onTouchStart={handleTouchStart}
@@ -121,15 +121,12 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
                 fill
                 sizes="(max-width: 1024px) 100vw, 55vw"
               />
-              {/* Cut-out: 46% of the photo height, about a third of it hanging below the photo */}
+              {/* Cut-outs share a 1200 x 1060 canvas with the contact shadow baked in at y = 1000,
+                  so about a third of the product hangs below the photo. */}
               <div
-                className="absolute left-1/2 h-[46%] -translate-x-1/2"
-                style={{ bottom: "-15%", aspectRatio: "1181 / 1178" }}
+                className="absolute left-1/2 h-[52%] -translate-x-1/2"
+                style={{ bottom: "-18%", aspectRatio: "1200 / 1060" }}
               >
-                <div
-                  aria-hidden="true"
-                  className="absolute bottom-[1%] left-1/2 h-[7%] w-[78%] -translate-x-1/2 rounded-[50%] bg-ink/15 blur-md"
-                />
                 <Image
                   key={activeImage.id}
                   src={activeImage.url}

@@ -6,6 +6,7 @@ import {
   ProductStatus,
 } from "@medusajs/framework/utils"
 import {
+  batchVariantImagesWorkflow,
   createInventoryLevelsWorkflow,
   createPriceListPricesWorkflow,
   createProductsWorkflow,
@@ -107,6 +108,20 @@ export function planTrioRuleUpdates(
   })
 }
 
+type ProductImageLinks = { id: string; url: string; variants?: ({ id: string } | null)[] | null }
+
+/** Images that should belong to a variant but aren't linked to it yet. */
+export function planVariantImages(
+  variantId: string,
+  urls: string[],
+  images: ProductImageLinks[],
+): string[] {
+  return images
+    .filter(({ url, variants }) =>
+      urls.includes(url) && !variants?.some((variant) => variant?.id === variantId))
+    .map(({ id }) => id)
+}
+
 /**
  * Existing v2 categories each new product belongs to. Retail and wholesale
  * share the categories; each site only lists products in its own channel.
@@ -153,7 +168,8 @@ export function productInput(
     shipping_profile_id: profileId,
     sales_channels: [{ id: channelId }],
     options: [{ title: optionTitle, values: variants.map((variant) => variant.title) }],
-    variants: variants.map((variant) => ({
+    // Variant images are linked after creation, once the images have ids.
+    variants: variants.map(({ images: _variantImages, ...variant }) => ({
       ...variant,
       manage_inventory: true,
       options: { [optionTitle]: variant.title },
@@ -238,7 +254,8 @@ export async function applyRetailLineupV3(container: ExecArgs["container"]) {
   const { data: products } = await query.graph({
     entity: "product",
     fields: [
-      "handle", "sales_channels.id", "variants.id", "variants.sku",
+      "handle", "sales_channels.id", "images.id", "images.url", "images.variants.id",
+      "variants.id", "variants.sku",
       "variants.price_set.id", "variants.inventory_items.inventory_item_id",
     ],
     filters: { handle: handles },
@@ -257,6 +274,17 @@ export async function applyRetailLineupV3(container: ExecArgs["container"]) {
         )
       }
       variantsBySku.set(sku, variant)
+    }
+  }
+
+  for (const product of catalog) {
+    const images = (productsByHandle.get(product.handle)?.images ?? []) as ProductImageLinks[]
+    for (const { sku, images: urls } of product.variants as CatalogProduct["variants"]) {
+      const variantId = variantsBySku.get(sku)!.id
+      const add = urls ? planVariantImages(variantId, urls, images) : []
+      if (add.length > 0) {
+        await batchVariantImagesWorkflow(container).run({ input: { variant_id: variantId, add } })
+      }
     }
   }
 
