@@ -110,7 +110,7 @@ medusaIntegrationTestRunner({
         entity: "product",
         fields: [
           "id", "handle", "status", "metadata", "categories.handle", "sales_channels.id", "shipping_profile.id",
-          "variants.id", "variants.sku", "variants.inventory_items.inventory_item_id",
+          "variants.id", "variants.sku", "variants.thumbnail", "variants.inventory_items.inventory_item_id",
           "variants.price_set.id", "variants.price_set.prices.id", "variants.price_set.prices.currency_code",
           "variants.price_set.prices.amount", "variants.price_set.prices.price_list.id",
         ],
@@ -151,6 +151,29 @@ medusaIntegrationTestRunner({
           expect(readPrices(variant)).toEqual(expectedPrices(amounts))
           expect(readPrices(variant, priceListId)).toEqual({})
         }
+      }
+      const imageLinks = async () => {
+        const { data } = await query().graph({
+          entity: "product", fields: ["handle", "images.url", "images.variants.sku"],
+          filters: { handle: ["ceremonial-matcha", "roasted-hojicha"] },
+        })
+        return Object.fromEntries(data.map(({ handle, images }) => [handle, (images ?? []).map((image) => [
+          image!.url!.split("/").pop(),
+          ((image as { variants?: { sku: string }[] }).variants ?? []).map(({ sku }) => sku),
+        ])]))
+      }
+      const linked = await imageLinks()
+      for (const [handle, tin, sticks] of [
+        ["ceremonial-matcha", "GR-CM-T30", "GR-CM-S12"], ["roasted-hojicha", "GR-HJ-T30", "GR-HJ-S12"],
+      ]) {
+        expect(linked[handle]).toHaveLength(3)
+        expect(linked[handle]).toEqual(expect.arrayContaining([
+          ["guirui-tin-and-refill-cutout.webp", [tin]], ["guirui-sticks-cutout.webp", [sticks]],
+        ]))
+      }
+      for (const handle of ["ceremonial-matcha", "roasted-hojicha"]) {
+        const sticks = catalog.get(handle)!.variants!.find((variant) => variant?.sku?.endsWith("S12"))
+        expect(sticks?.thumbnail).toMatch(/guirui-sticks-cutout\.webp$/)
       }
       // Query doesn't return price-list prices through price_set.prices, so read
       // the list's prices from the pricing module.
@@ -210,6 +233,7 @@ medusaIntegrationTestRunner({
       }
 
       await releaseRetailLineupV3(args)
+      expect(await imageLinks()).toEqual(linked)
       const snapshot = (products: typeof catalog) => [...products.values()]
         .flatMap((product) => [
           `${product.id}:${product.status}`,
