@@ -1,6 +1,4 @@
 // Run with: node --test scripts/tests/smoke-test.test.mjs
-// Checks that the smoke test rides out a storefront that is still warming up
-// after a deploy (503s) but still fails when the storefront never recovers.
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import http from "node:http"
@@ -25,7 +23,10 @@ const backend = (onProducts) =>
     if (req.url === "/health") return json(res, {})
     if (req.url.startsWith("/store/regions")) {
       return json(res, {
-        regions: [{ id: "reg_us", countries: [{ iso_2: "us" }, { iso_2: "ca" }] }],
+        regions: [
+          { id: "reg_us", countries: [{ iso_2: "us" }] },
+          { id: "reg_ca", countries: [{ iso_2: "ca" }] },
+        ],
       })
     }
     if (onProducts) return onProducts(req, res)
@@ -66,7 +67,7 @@ const runSmoke = (backendServer, storefrontServer, env = {}) =>
       env: {
         ...process.env,
         BACKEND_URL: url(backendServer),
-        STOREFRONT_URL: url(storefrontServer),
+        STOREFRONT_URL: storefrontServer ? url(storefrontServer) : "",
         PUBLISHABLE_KEY: "pk_test",
         WHOLESALE_URL: "",
         WHOLESALE_PUBLISHABLE_KEY: "",
@@ -193,5 +194,88 @@ test("skips the wholesale section when WHOLESALE_URL is unset", async () => {
   } finally {
     b.close()
     s.close()
+  }
+})
+
+const retailCatalog = {
+  "ceremonial-matcha": { "GR-CM-T30": [32, 44], "GR-CM-S12": [26, 36] },
+  "roasted-hojicha": { "GR-HJ-T30": [22, 30], "GR-HJ-S12": [18, 25] },
+  "ritual-preparation-set": { "GR-SET-RP": [72, 99] },
+  "bamboo-whisk": { "GR-WHISK": [24, 33] },
+}
+
+function retailBackend(lineItems, { wrongCadPrice = false, missingHandle } = {}) {
+  let couponApplied = false
+  return backend(async (req, res) => {
+    const { pathname, searchParams } = new URL(req.url, "http://smoke.test")
+    switch (pathname) {
+      case "/store/products": {
+        const isCad = searchParams.get("region_id") === "reg_ca"
+        const products = Object.entries(retailCatalog)
+          .filter(([handle]) => handle !== missingHandle)
+          .map(([handle, variants]) => ({
+            handle,
+            variants: Object.entries(variants).map(([sku, [usd, cad]]) => ({
+              sku,
+              id: sku,
+              calculated_price: {
+                currency_code: isCad ? "cad" : "usd",
+                calculated_amount: isCad
+                  ? (wrongCadPrice && sku === "GR-CM-S12" ? 37 : cad)
+                  : usd,
+              },
+            })),
+          }))
+        return json(res, { products })
+      }
+      case "/store/carts/cart_1/line-items": {
+        let body = ""
+        for await (const chunk of req) body += chunk
+        lineItems.push(JSON.parse(body))
+        return json(res, { cart: { id: "cart_1" } })
+      }
+      case "/store/carts/cart_1": {
+        if (req.method === "POST") {
+          let body = ""
+          for await (const chunk of req) body += chunk
+          couponApplied ||= JSON.parse(body).promo_codes?.includes("WELCOME10")
+        }
+        const promotions = [{ code: "TRIO" }]
+        if (couponApplied) promotions.push({ code: "WELCOME10" })
+        return json(res, { cart: { id: "cart_1", item_total: 86, discount_total: 11, promotions } })
+      }
+      case "/store/shipping-options":
+        return json(res, { shipping_options: [{ type: { code: "standard" }, amount: 0 }] })
+      default:
+        return json(res, { cart: { id: "cart_1" } })
+    }
+  })
+}
+
+test("checks all new retail SKUs in USD and CAD and adds three eligible tins for TRIO", async () => {
+  const lineItems = []
+  const b = await retailBackend(lineItems)
+  try {
+    const { code, output } = await runSmoke(b, null, { SMOKE_MODE: "full" })
+    assert.equal(code, 0, output)
+    assert.equal(output.match(/ok .*costs \d+ (USD|CAD)/g)?.length, 12)
+    assert.deepEqual(lineItems, [
+      { variant_id: "GR-CM-T30", quantity: 2 },
+      { variant_id: "GR-HJ-T30", quantity: 1 },
+    ])
+  } finally {
+    b.close()
+  }
+})
+
+test("fails on a missing retail handle and a wrong CAD price", async () => {
+  const b = await retailBackend([], { wrongCadPrice: true, missingHandle: "bamboo-whisk" })
+  try {
+    const { code, output } = await runSmoke(b, null, { SMOKE_MODE: "full" })
+    assert.equal(code, 1, output)
+    assert.match(output, /FAIL .*bamboo-whisk is published/)
+    assert.match(output, /FAIL .*GR-CM-S12 costs 36 CAD \(got 37\)/)
+  } finally {
+    b.close()
   }
 })
