@@ -1,6 +1,7 @@
 import Image from "next/image"
 import type { ReactNode } from "react"
 
+import { isCutoutImage } from "@lib/util/packshot"
 import { resolveProductImage } from "@lib/editorial-images"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PlaceholderImage from "@modules/common/icons/placeholder-image"
@@ -41,7 +42,7 @@ export default function EditorialProductCard({
               fill
               priority={priority}
               sizes={sizes}
-              className="object-contain object-center"
+              className={isCutoutImage(imageSrc) ? "object-contain object-center p-[12%]" : "object-contain object-center"}
               draggable={false}
             />
           ) : (

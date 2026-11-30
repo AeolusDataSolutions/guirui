@@ -5,11 +5,12 @@ import Image from "next/image"
 import { HttpTypes } from "@medusajs/types"
 import { clx } from "@modules/common/components/ui"
 import { getEditorialGalleryImages } from "@lib/editorial-images"
+import { getPackshotBackground, isCutoutImage } from "@lib/util/packshot"
 import { useSelectedVariant } from "@modules/products/context/selected-variant"
 import Lightbox from "./lightbox"
 
 type ImageGalleryProps = {
-  product: Pick<HttpTypes.StoreProduct, "images" | "variants">
+  product: Pick<HttpTypes.StoreProduct, "images" | "variants" | "metadata">
   title?: string
 }
 
@@ -27,6 +28,8 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
   const count = images.length
   const safeIndex = count > 0 ? Math.min(activeIndex, count - 1) : 0
   const activeImage = images[safeIndex]
+  const packshotBackground = getPackshotBackground(product)
+  const isComposite = !!packshotBackground && isCutoutImage(activeImage?.url)
 
   const handlePrev = useCallback(() => {
     if (count <= 1) return
@@ -99,20 +102,60 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
       <div className="flex flex-col gap-2.5 small:gap-3 w-full">
         {/* Primary editorial packshot / frame */}
         <div
-          className="relative aspect-[5/4] xsmall:aspect-square max-h-[380px] xsmall:max-h-[460px] small:max-h-none small:aspect-square w-full overflow-hidden bg-paper-deep group select-none"
+          className={clx(
+            "relative w-full group select-none",
+            isComposite
+              ? "bg-paper pb-[18%]"
+              : "aspect-[5/4] xsmall:aspect-square max-h-[380px] xsmall:max-h-[460px] small:max-h-none small:aspect-square overflow-hidden bg-paper-deep"
+          )}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
-          {!!activeImage.url && (
-            <Image
-              key={activeImage.id}
-              src={activeImage.url}
-              priority={safeIndex === 0}
-              className="absolute inset-0 object-cover object-center motion-safe:transition-opacity motion-safe:duration-150"
-              alt={`${title}, frame ${safeIndex + 1} of ${count}`}
-              fill
-              sizes="(max-width: 1024px) 100vw, 55vw"
-            />
+          {isComposite && !!activeImage.url ? (
+            <div className="relative aspect-[3/2] w-full">
+              <Image
+                src={packshotBackground}
+                priority={safeIndex === 0}
+                className="object-cover object-center"
+                alt=""
+                fill
+                sizes="(max-width: 1024px) 100vw, 55vw"
+              />
+              {/* Cut-out: 46% of the photo height, about a third of it hanging below the photo */}
+              <div
+                className="absolute left-1/2 h-[46%] -translate-x-1/2"
+                style={{ bottom: "-15%", aspectRatio: "1181 / 1178" }}
+              >
+                <div
+                  aria-hidden="true"
+                  className="absolute bottom-[1%] left-1/2 h-[7%] w-[78%] -translate-x-1/2 rounded-[50%] bg-ink/15 blur-md"
+                />
+                <Image
+                  key={activeImage.id}
+                  src={activeImage.url}
+                  priority={safeIndex === 0}
+                  className="object-contain object-bottom"
+                  alt={`${title}, frame ${safeIndex + 1} of ${count}`}
+                  fill
+                  sizes="(max-width: 1024px) 45vw, 30vw"
+                />
+              </div>
+            </div>
+          ) : (
+            !!activeImage.url && (
+              <Image
+                key={activeImage.id}
+                src={activeImage.url}
+                priority={safeIndex === 0}
+                className={clx(
+                  "absolute inset-0 object-center motion-safe:transition-opacity motion-safe:duration-150",
+                  isCutoutImage(activeImage.url) ? "object-contain p-[12%]" : "object-cover"
+                )}
+                alt={`${title}, frame ${safeIndex + 1} of ${count}`}
+                fill
+                sizes="(max-width: 1024px) 100vw, 55vw"
+              />
+            )
           )}
 
           {/* Single accessible zoom trigger covering the photo + corner badge */}
@@ -213,7 +256,8 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
                 >
                   <span
                     className={clx(
-                      "relative block aspect-square w-full overflow-hidden bg-paper-light border transition-all duration-150",
+                      "relative block aspect-square w-full overflow-hidden border transition-all duration-150",
+                      isCutoutImage(image.url) ? "bg-paper-deep" : "bg-paper-light",
                       isSelected
                         ? "border-ink opacity-100"
                         : "border-mist opacity-65 group-hover/thumb:opacity-100 group-hover/thumb:border-mist-strong"
@@ -225,7 +269,10 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
                         alt={`${title} frame ${index + 1}`}
                         fill
                         sizes="(max-width: 1024px) 48px, 120px"
-                        className="object-cover object-center"
+                        className={clx(
+                          "object-center",
+                          isCutoutImage(image.url) ? "object-contain p-[12%]" : "object-cover"
+                        )}
                       />
                     )}
                   </span>

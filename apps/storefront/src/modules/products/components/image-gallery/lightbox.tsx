@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import Image from "next/image"
+import { isCutoutImage } from "@lib/util/packshot"
 import { clx } from "@modules/common/components/ui"
 
 type LightboxImage = {
@@ -246,6 +247,7 @@ export default function Lightbox({
               onClick={toggleZoom}
               className={clx(
                 "relative max-h-[75dvh] max-w-[85vw] aspect-square w-full h-full overflow-hidden flex items-center justify-center",
+                isCutoutImage(activeImage.url) && "bg-paper-deep",
                 isZoomed ? "cursor-zoom-out" : "cursor-zoom-in"
               )}
             >
@@ -300,7 +302,8 @@ export default function Lightbox({
                       onSelectIndex(index)
                     }}
                     className={clx(
-                      "relative w-12 h-12 small:w-14 small:h-14 aspect-square shrink-0 overflow-hidden bg-ink transition-all",
+                      "relative w-12 h-12 small:w-14 small:h-14 aspect-square shrink-0 overflow-hidden transition-all",
+                      isCutoutImage(image.url) ? "bg-paper-deep" : "bg-ink",
                       isSelected
                         ? "ring-1 ring-paper-light border border-paper-light opacity-100"
                         : "opacity-40 hover:opacity-80 border border-paper-light/20"
@@ -312,7 +315,7 @@ export default function Lightbox({
                       alt={`Thumbnail ${index + 1}`}
                       fill
                       sizes="56px"
-                      className="object-cover"
+                      className={isCutoutImage(image.url) ? "object-contain p-[12%]" : "object-cover"}
                     />
                   </button>
                 )
