@@ -146,9 +146,11 @@ export default function Lightbox({
               <span className="font-serif font-normal text-base small:text-lg text-paper-light truncate">
                 {title}
               </span>
-              <span className="text-xs tabular-nums text-paper-light/60 border-l border-paper-light/20 pl-3 shrink-0">
-                {safeIndex + 1} / {count}
-              </span>
+              {count > 1 && (
+                <span className="text-xs tabular-nums text-paper-light/60 border-l border-paper-light/20 pl-3 shrink-0">
+                  {safeIndex + 1} / {count}
+                </span>
+              )}
             </div>
 
             <div className="flex items-center gap-2 small:gap-3 shrink-0">

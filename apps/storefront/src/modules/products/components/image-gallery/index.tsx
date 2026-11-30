@@ -156,32 +156,13 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
             )
           )}
 
-          {/* Single accessible zoom trigger covering the photo + corner badge */}
+          {/* Invisible enlarge trigger covering the photo: no badge, to keep the image clean */}
           <button
             type="button"
             onClick={() => setIsEnlarged(true)}
             aria-label={count > 1 ? `Enlarge image ${safeIndex + 1} of ${count}` : "Enlarge image"}
             className="absolute inset-0 z-10 cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink"
-          >
-            <span className="absolute top-2.5 right-2.5 bg-paper-light/90 backdrop-blur-sm group-hover:border-ink text-ink border border-mist-strong px-2.5 py-1 text-[13px] font-medium uppercase tracking-label flex items-center gap-1.5 transition-colors">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="w-3 h-3"
-                aria-hidden="true"
-              >
-                <polyline points="15 3 21 3 21 9" />
-                <polyline points="9 21 3 21 3 15" />
-                <line x1="21" y1="3" x2="14" y2="10" />
-                <line x1="3" y1="21" x2="10" y2="14" />
-              </svg>
-              <span className="hidden xsmall:inline">Zoom</span>
-            </span>
-          </button>
+          />
 
           {count > 1 && (
             <button
