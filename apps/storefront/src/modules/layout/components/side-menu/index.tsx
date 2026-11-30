@@ -4,7 +4,7 @@ import { Popover, PopoverPanel, Transition } from "@headlessui/react"
 import { brand } from "@lib/brand"
 import useToggleState from "@lib/hooks/use-toggle-state"
 import { isExternalHref } from "@lib/wholesale-url"
-import { ArrowRightMini, XMark } from "@medusajs/icons"
+import { ArrowRightMini, BarsThree, XMark } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Text, clx } from "@modules/common/components/ui"
@@ -39,9 +39,10 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
               <div className="relative flex h-full">
                 <Popover.Button
                   data-testid="nav-menu-button"
-                  className="relative h-full flex items-center transition-colors ease-out duration-200 focus:outline-none hover:text-matcha"
+                  className="nav-icon self-center"
+                  aria-label="Open menu"
                 >
-                  Menu
+                  <BarsThree className="h-5 w-5" aria-hidden="true" />
                 </Popover.Button>
               </div>
 
@@ -56,17 +57,17 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
               <Transition
                 show={open}
                 as={Fragment}
-                enter="transition ease-out duration-150"
-                enterFrom="opacity-0"
+                enter="motion-safe:transition-opacity motion-safe:duration-150"
+                enterFrom="motion-safe:opacity-0"
                 enterTo="opacity-100"
-                leave="transition ease-in duration-150"
+                leave="motion-safe:transition-opacity motion-safe:duration-150"
                 leaveFrom="opacity-100"
-                leaveTo="opacity-0"
+                leaveTo="motion-safe:opacity-0"
               >
                 <PopoverPanel className="flex flex-col absolute w-full pr-4 sm:pr-0 sm:w-1/2 2xl:w-1/3 sm:min-w-min h-[calc(100vh-1rem)] z-[51] inset-x-0 text-sm text-paper m-2">
                   <div
                     data-testid="nav-menu-popup"
-                    className="flex flex-col h-full bg-ink text-paper border border-paper/15 justify-between p-6 overflow-y-auto"
+                    className="inverse-surface flex h-full flex-col justify-between overflow-y-auto border border-paper/15 bg-ink p-6 text-paper"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-4 pb-4" id="xmark">
@@ -97,7 +98,7 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
                               <div className="flex items-center justify-between w-full group">
                                 <LocalizedClientLink
                                   href={item.href}
-                                  className="font-serif text-2xl sm:text-3xl normal-case tracking-normal hover:text-matcha-pale transition-colors flex-1"
+                                  className="flex-1 text-sm underline-offset-4 hover:underline"
                                   onClick={close}
                                   data-testid={`${item.id}-link`}
                                 >
@@ -107,11 +108,12 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
                                   type="button"
                                   onClick={() => toggleSection(item.id)}
                                   aria-label={`Toggle ${item.label} submenu`}
-                                  className="p-2 text-paper/70 hover:text-paper focus:outline-none"
+                                  aria-expanded={isExpanded}
+                                  className="inline-flex h-11 w-11 items-center justify-center text-paper/75 hover:text-paper"
                                 >
                                   <ArrowRightMini
                                     className={clx(
-                                      "transition-transform duration-200 w-5 h-5",
+                                      "h-5 w-5 motion-safe:transition-transform motion-safe:duration-150",
                                       isExpanded ? "rotate-90" : ""
                                     )}
                                   />
@@ -123,7 +125,7 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
                                 <div className="pl-4 py-3 border-l border-paper/20 flex flex-col gap-4 mt-2">
                                   {item.sections.map((section) => (
                                     <div key={section.title} className="flex flex-col gap-2">
-                                      <span className="font-mono text-[10px] uppercase tracking-widest text-paper/55">
+                                      <span className="text-xs text-paper/75">
                                         {section.title}
                                       </span>
                                       <ul className="flex flex-col gap-1.5 pl-1">
@@ -155,7 +157,7 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
                         <li className="pt-3 border-t border-paper/15 w-full">
                           <LocalizedClientLink
                             href="/account"
-                            className="font-serif text-xl normal-case tracking-normal hover:text-matcha-pale transition-colors block"
+                            className="block text-sm underline-offset-4 hover:underline"
                             onClick={close}
                             data-testid="account-link"
                           >
@@ -165,7 +167,7 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
                         <li className="w-full">
                           <LocalizedClientLink
                             href="/cart"
-                            className="font-serif text-xl normal-case tracking-normal hover:text-matcha-pale transition-colors block"
+                            className="block text-sm underline-offset-4 hover:underline"
                             onClick={close}
                             data-testid="cart-link"
                           >

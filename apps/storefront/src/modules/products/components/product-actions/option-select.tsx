@@ -29,7 +29,7 @@ export default function OptionSelect({
             key={value}
             aria-pressed={value === current}
             className={clx(
-              "min-h-11 rounded-full border px-4 py-2 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50",
+              "min-h-control rounded-full border px-4 py-2 text-storefront-small motion-safe:transition-colors motion-safe:duration-150 disabled:opacity-50",
               value === current
                 ? "border-ink bg-ink text-paper-light"
                 : "border-mist-strong text-ink hover:border-ink"

@@ -62,13 +62,13 @@ const ProductTemplate = async ({
         <div className="content-container pt-4 pb-2 small:pt-8 small:pb-4">
           <nav
             aria-label="Breadcrumb"
-            className="font-mono text-[11px] tracking-[0.14em] text-ink-muted uppercase"
+            className="text-storefront-small text-ink-muted"
           >
             <ol className="flex items-center gap-2 flex-wrap">
               <li>
                 <LocalizedClientLink
                   href="/"
-                  className="hover:text-ink transition-colors"
+                  className="underline underline-offset-4 hover:text-matcha"
                 >
                   Home
                 </LocalizedClientLink>
@@ -79,7 +79,7 @@ const ProductTemplate = async ({
               <li>
                 <LocalizedClientLink
                   href="/store"
-                  className="hover:text-ink transition-colors"
+                  className="underline underline-offset-4 hover:text-matcha"
                 >
                   Shop
                 </LocalizedClientLink>
@@ -92,7 +92,7 @@ const ProductTemplate = async ({
                   <li>
                     <LocalizedClientLink
                       href={`/collections/${product.collection.handle}`}
-                      className="hover:text-ink transition-colors"
+                      className="underline underline-offset-4 hover:text-matcha"
                     >
                       {product.collection.title}
                     </LocalizedClientLink>
@@ -110,14 +110,14 @@ const ProductTemplate = async ({
         </div>
 
         <div
-          className="content-container grid grid-cols-1 small:grid-cols-12 gap-6 small:gap-12 medium:gap-16 pt-2 pb-12 small:pb-20"
+          className="content-container grid grid-cols-1 gap-4 pb-16 pt-2 small:grid-cols-[3fr_minmax(0,2fr)] small:gap-6 small:pb-24"
           data-testid="product-container"
         >
-          <div className="small:col-span-7 small:sticky small:top-24 self-start w-full">
+          <div className="w-full min-w-0 self-start small:sticky small:top-24">
             <ImageGallery product={product} title={product.title} />
           </div>
 
-          <div className="small:col-span-5 flex flex-col gap-6 small:gap-7">
+          <div className="flex w-full max-w-[600px] flex-col gap-6">
             <ProductInfo product={product} />
             <Suspense
               fallback={

@@ -69,13 +69,13 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
             autoCorrect="off"
             autoCapitalize="characters"
             spellCheck={false}
-            className="flex-1 min-w-0 min-h-[44px] px-3.5 text-sm font-mono tracking-wider uppercase bg-paper-light border border-mist-strong text-ink rounded-none placeholder:normal-case placeholder:font-sans placeholder:tracking-normal placeholder:text-ink-muted/75 hover:border-ink/60 focus:outline-none focus:border-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha transition-colors"
+            className="storefront-field min-w-0 flex-1 px-3.5 text-sm"
             data-testid="discount-input"
           />
           <button
             type="submit"
             disabled={isPending || !code.trim()}
-            className="min-h-[44px] px-4 bg-matcha text-paper-light border border-matcha text-xs font-mono uppercase tracking-label hover:bg-matcha-dark hover:border-matcha-dark transition-colors disabled:opacity-45 disabled:pointer-events-none flex items-center justify-center shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha"
+            className="btn-ink shrink-0 px-4"
             data-testid="discount-apply-button"
           >
             {isPending ? "Applying..." : "Apply"}

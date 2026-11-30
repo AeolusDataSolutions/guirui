@@ -1,16 +1,11 @@
 "use client"
 
-import {
-  Popover,
-  PopoverButton,
-  PopoverPanel,
-  Transition,
-} from "@headlessui/react"
+import { Transition } from "@headlessui/react"
 import { useLatestCart } from "@lib/cart-store"
 import { convertToLocale } from "@lib/util/money"
+import { ShoppingBag } from "@medusajs/icons"
 import SubscriptionLineLabel from "@modules/cart/components/subscription-line-label"
 import { HttpTypes } from "@medusajs/types"
-import { Button } from "@modules/common/components/ui"
 import DeleteButton from "@modules/common/components/delete-button"
 import LineItemOptions from "@modules/common/components/line-item-options"
 import LineItemPrice from "@modules/common/components/line-item-price"
@@ -20,19 +15,28 @@ import { SHOW_HEADER_EVENT } from "@modules/layout/components/auto-hide-header"
 import { usePathname } from "next/navigation"
 import { Fragment, useEffect, useRef, useState } from "react"
 
+export function CartLink({ count }: { count: number }) {
+  return (
+    <LocalizedClientLink
+      className="nav-icon gap-1 px-1"
+      href="/cart"
+      data-testid="nav-cart-link"
+      aria-label={`Cart (${count} ${count === 1 ? "item" : "items"})`}
+    >
+      <ShoppingBag className="h-5 w-5" aria-hidden="true" />
+      <span className="text-xs tabular-nums" aria-hidden="true">{count}</span>
+    </LocalizedClientLink>
+  )
+}
+
 const CartDropdown = ({
   cart: serverCart,
 }: {
   cart?: HttpTypes.StoreCart | null
 }) => {
   const cartState = useLatestCart(serverCart)
-  const [activeTimer, setActiveTimer] = useState<NodeJS.Timer | undefined>(
-    undefined
-  )
   const [cartDropdownOpen, setCartDropdownOpen] = useState(false)
-
-  const open = () => setCartDropdownOpen(true)
-  const close = () => setCartDropdownOpen(false)
+  const timer = useRef<number | undefined>(undefined)
 
   const totalItems =
     cartState?.items?.reduce((acc, item) => {
@@ -40,201 +44,187 @@ const CartDropdown = ({
     }, 0) || 0
 
   const subtotal = cartState?.subtotal ?? 0
-  const itemRef = useRef<number>(totalItems || 0)
-
-  const timedOpen = () => {
-    window.dispatchEvent(new Event(SHOW_HEADER_EVENT))
-    open()
-
-    const timer = setTimeout(close, 5000)
-
-    setActiveTimer(timer)
-  }
-
-  const openAndCancel = () => {
-    if (activeTimer) {
-      clearTimeout(activeTimer)
-    }
-
-    open()
-  }
-
-  // Clean up the timer when the component unmounts
-  useEffect(() => {
-    return () => {
-      if (activeTimer) {
-        clearTimeout(activeTimer)
-      }
-    }
-  }, [activeTimer])
-
+  const itemRef = useRef(totalItems)
+  const dropdownRef = useRef<HTMLDivElement>(null)
   const pathname = usePathname()
 
-  // open cart dropdown when modifying the cart items, but only if we're not on the cart page
+  const cancelTimer = () => window.clearTimeout(timer.current)
+  const close = () => setCartDropdownOpen(false)
+
   useEffect(() => {
-    if (itemRef.current !== totalItems && !pathname.includes("/cart")) {
-      timedOpen()
+    const changed = itemRef.current !== totalItems
+    itemRef.current = totalItems
+    if (pathname.endsWith("/cart")) {
+      close()
+    } else if (changed) {
+      window.dispatchEvent(new Event(SHOW_HEADER_EVENT))
+      setCartDropdownOpen(true)
+      timer.current = window.setTimeout(close, 5000)
+      return cancelTimer
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [totalItems, itemRef.current])
+  }, [totalItems, pathname])
+
+  useEffect(() => {
+    if (!cartDropdownOpen) return
+
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return
+
+      if (dropdownRef.current?.contains(document.activeElement)) {
+        dropdownRef.current.querySelector("a")?.focus()
+      }
+      close()
+    }
+
+    window.addEventListener("keydown", dismiss)
+    return () => window.removeEventListener("keydown", dismiss)
+  }, [cartDropdownOpen])
 
   return (
     <div
-      className="h-full z-50"
-      onMouseEnter={openAndCancel}
-      onMouseLeave={close}
+      ref={dropdownRef}
+      className="relative z-50 flex h-full items-center"
+      onMouseEnter={() => {
+        cancelTimer()
+        setCartDropdownOpen(true)
+      }}
+      onMouseLeave={() => {
+        if (!dropdownRef.current?.contains(document.activeElement)) close()
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) close()
+      }}
+      onFocus={cancelTimer}
     >
-      <Popover className="relative h-full">
-        <PopoverButton className="h-full">
-          <LocalizedClientLink
-            className="hover:text-matcha transition-colors whitespace-nowrap"
-            href="/cart"
-            data-testid="nav-cart-link"
-          >{`Cart (${totalItems})`}</LocalizedClientLink>
-        </PopoverButton>
-        <Transition
-          show={cartDropdownOpen}
-          as={Fragment}
-          enter="transition ease-out duration-200"
-          enterFrom="opacity-0 translate-y-1"
-          enterTo="opacity-100 translate-y-0"
-          leave="transition ease-in duration-150"
-          leaveFrom="opacity-100 translate-y-0"
-          leaveTo="opacity-0 translate-y-1"
+      <CartLink count={totalItems} />
+      <Transition
+        show={cartDropdownOpen}
+        as={Fragment}
+        enter="motion-safe:transition-opacity motion-safe:duration-150"
+        enterFrom="motion-safe:opacity-0"
+        enterTo="opacity-100"
+        leave="motion-safe:transition-opacity motion-safe:duration-150"
+        leaveFrom="opacity-100"
+        leaveTo="motion-safe:opacity-0"
+      >
+        <div
+          className="absolute right-0 top-full hidden w-[420px] border border-mist bg-paper text-ink small:block"
+          data-cart-preview={cartDropdownOpen || undefined}
+          data-testid="nav-cart-dropdown"
         >
-          <PopoverPanel
-            static
-            className="hidden small:block absolute top-[calc(100%+1px)] right-0 bg-paper-light border border-mist-strong shadow-[0_24px_48px_-14px_rgba(38,33,29,0.22)] w-[420px] text-ink normal-case tracking-normal"
-            data-testid="nav-cart-dropdown"
-          >
-            <div className="px-5 py-4 mb-4 flex items-center justify-between border-b border-mist">
-              <h3 className="font-serif text-lg font-normal text-ink">Cart</h3>
-              <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">
-                {totalItems} {totalItems === 1 ? "item" : "items"}
-              </span>
-            </div>
-            {cartState && cartState.items?.length ? (
-              <>
-                <div className="overflow-y-scroll max-h-[402px] px-5 grid grid-cols-1 gap-y-6 no-scrollbar py-1">
-                  {cartState.items
-                    .sort((a, b) => {
-                      return (a.created_at ?? "") > (b.created_at ?? "")
-                        ? -1
-                        : 1
-                    })
-                    .map((item) => (
-                      <div
-                        className="grid grid-cols-[122px_1fr] gap-x-4"
-                        key={item.id}
-                        data-testid="cart-item"
+          <div className="px-5 py-4 mb-4 flex items-center justify-between border-b border-mist">
+            <h3 className="font-serif text-lg font-normal text-ink">Cart</h3>
+            <span className="text-storefront-small text-ink-muted">
+              {totalItems} {totalItems === 1 ? "item" : "items"}
+            </span>
+          </div>
+          {cartState && cartState.items?.length ? (
+            <>
+              <div className="overflow-y-scroll max-h-[402px] px-5 grid grid-cols-1 gap-y-6 no-scrollbar py-1">
+                {[...cartState.items]
+                  .sort((a, b) => {
+                    return (a.created_at ?? "") > (b.created_at ?? "")
+                      ? -1
+                      : 1
+                  })
+                  .map((item) => (
+                    <div
+                      className="grid grid-cols-[122px_1fr] gap-x-4"
+                      key={item.id}
+                      data-testid="cart-item"
+                    >
+                      <LocalizedClientLink
+                        href={`/products/${item.product_handle}`}
+                        className="w-24"
                       >
-                        <LocalizedClientLink
-                          href={`/products/${item.product_handle}`}
-                          className="w-24"
-                        >
-                          <Thumbnail
-                            thumbnail={item.thumbnail}
-                            images={item.variant?.product?.images}
-                            size="square"
-                          />
-                        </LocalizedClientLink>
-                        <div className="flex flex-col justify-between flex-1">
-                          <div className="flex flex-col flex-1">
-                            <div className="flex items-start justify-between">
-                              <div className="flex flex-col overflow-ellipsis whitespace-nowrap mr-4 w-[180px]">
-                                <h3 className="text-base-regular overflow-hidden text-ellipsis">
-                                  <LocalizedClientLink
-                                    href={`/products/${item.product_handle}`}
-                                    data-testid="product-link"
-                                  >
-                                    {item.title}
-                                  </LocalizedClientLink>
-                                </h3>
-                                <LineItemOptions
-                                  variant={item.variant}
-                                  data-testid="cart-item-variant"
-                                  data-value={item.variant}
-                                />
-                                <SubscriptionLineLabel
-                                  item={item}
-                                  className="block"
-                                />
-                                <span
-                                  data-testid="cart-item-quantity"
-                                  data-value={item.quantity}
+                        <Thumbnail
+                          thumbnail={item.thumbnail}
+                          images={item.variant?.product?.images}
+                          size="square"
+                        />
+                      </LocalizedClientLink>
+                      <div className="flex flex-col justify-between flex-1">
+                        <div className="flex flex-col flex-1">
+                          <div className="flex items-start justify-between">
+                            <div className="flex flex-col overflow-ellipsis whitespace-nowrap mr-4 w-[180px]">
+                              <h3 className="text-base-regular overflow-hidden text-ellipsis">
+                                <LocalizedClientLink
+                                  href={`/products/${item.product_handle}`}
+                                  data-testid="product-link"
                                 >
-                                  Quantity: {item.quantity}
-                                </span>
-                              </div>
-                              <div className="flex justify-end">
-                                <LineItemPrice
-                                  item={item}
-                                  style="tight"
-                                  currencyCode={cartState.currency_code}
-                                />
-                              </div>
+                                  {item.title}
+                                </LocalizedClientLink>
+                              </h3>
+                              <LineItemOptions
+                                variant={item.variant}
+                                data-testid="cart-item-variant"
+                                data-value={item.variant}
+                              />
+                              <SubscriptionLineLabel
+                                item={item}
+                                className="block"
+                              />
+                              <span
+                                data-testid="cart-item-quantity"
+                                data-value={item.quantity}
+                              >
+                                Quantity: {item.quantity}
+                              </span>
+                            </div>
+                            <div className="flex justify-end">
+                              <LineItemPrice
+                                item={item}
+                                style="tight"
+                                currencyCode={cartState.currency_code}
+                              />
                             </div>
                           </div>
-                          <DeleteButton
-                            id={item.id}
-                            className="mt-1"
-                            data-testid="cart-item-remove-button"
-                          >
-                            Remove
-                          </DeleteButton>
                         </div>
+                        <DeleteButton
+                          id={item.id}
+                          className="mt-1"
+                          data-testid="cart-item-remove-button"
+                        >
+                          Remove
+                        </DeleteButton>
                       </div>
-                    ))}
-                </div>
-                <div className="p-5 mt-4 flex flex-col gap-y-4 text-small-regular border-t border-mist">
-                  <div className="flex items-center justify-between">
-                    <span className="text-ink font-medium">
-                      Subtotal{" "}
-                      <span className="font-normal text-ink-muted">(excl. taxes)</span>
-                    </span>
-                    <span
-                      className="font-mono text-sm text-ink tabular-nums"
-                      data-testid="cart-subtotal"
-                      data-value={subtotal}
-                    >
-                      {convertToLocale({
-                        amount: subtotal,
-                        currency_code: cartState.currency_code,
-                      })}
-                    </span>
-                  </div>
-                  <LocalizedClientLink href="/cart" passHref>
-                    <Button
-                      className="w-full"
-                      size="large"
-                      data-testid="go-to-cart-button"
-                    >
-                      Go to cart
-                    </Button>
-                  </LocalizedClientLink>
-                </div>
-              </>
-            ) : (
-              <div>
-                <div className="flex py-16 flex-col gap-y-4 items-center justify-center">
-                  <div className="bg-ink text-paper-light font-mono text-xs flex items-center justify-center w-7 h-7 rounded-full">
-                    <span>0</span>
-                  </div>
-                  <span className="text-sm text-ink-soft">Your shopping bag is empty.</span>
-                  <div>
-                    <LocalizedClientLink href="/store">
-                      <>
-                        <span className="sr-only">Go to all products page</span>
-                        <Button onClick={close}>Explore products</Button>
-                      </>
-                    </LocalizedClientLink>
-                  </div>
-                </div>
+                    </div>
+                  ))}
               </div>
-            )}
-          </PopoverPanel>
-        </Transition>
-      </Popover>
+              <div className="p-5 mt-4 flex flex-col gap-y-4 text-small-regular border-t border-mist">
+                <div className="flex items-center justify-between">
+                  <span className="text-ink font-medium">
+                    Subtotal{" "}
+                    <span className="font-normal text-ink-muted">(excl. taxes)</span>
+                  </span>
+                  <span
+                    className="text-sm text-ink tabular-nums"
+                    data-testid="cart-subtotal"
+                    data-value={subtotal}
+                  >
+                    {convertToLocale({
+                      amount: subtotal,
+                      currency_code: cartState.currency_code,
+                    })}
+                  </span>
+                </div>
+                <LocalizedClientLink href="/cart" className="btn-ink w-full" data-testid="go-to-cart-button">
+                  Go to cart
+                </LocalizedClientLink>
+              </div>
+            </>
+          ) : (
+            <div>
+              <div className="flex py-16 flex-col gap-y-4 items-center justify-center">
+                <span className="text-sm text-ink-soft">Your shopping bag is empty.</span>
+                <LocalizedClientLink href="/store" className="btn-secondary" onClick={close}>
+                  Explore products
+                </LocalizedClientLink>
+              </div>
+            </div>
+          )}
+        </div>
+      </Transition>
     </div>
   )
 }

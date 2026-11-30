@@ -6,18 +6,14 @@ import PreviewPrice from "./price"
 
 export default function ProductPreview({
   product,
-  isFeatured = false,
   region: _region,
   priority = false,
   sizes,
-  compact = false,
 }: {
   product: HttpTypes.StoreProduct
-  isFeatured?: boolean
   region: HttpTypes.StoreRegion
   priority?: boolean
   sizes?: string
-  compact?: boolean
 }) {
   const { cheapestPrice } = getProductPrice({ product })
   const variants = product.variants ?? []
@@ -25,31 +21,23 @@ export default function ProductPreview({
   const sticks = variants.find(({ metadata }) => metadata?.format === "sticks")
   const tinGrams = positiveNumber(tin?.metadata?.net_grams)
   const stickCount = positiveNumber(sticks?.metadata?.servings)
-  const formats = [
+  const formats = isTea(product) ? [
     tinGrams ? `${tinGrams}g tin` : tin?.title,
     stickCount ? `${stickCount} sticks` : sticks?.title,
-  ].filter(Boolean).join(" · ")
+  ].filter(Boolean).join(", ") : null
+  const meta = [product.subtitle, formats].filter(Boolean).join(" · ")
 
   return (
     <EditorialProductCard
       href={`/products/${product.handle}`}
       title={product.title}
-      subtitle={product.subtitle}
+      meta={meta}
       thumbnail={product.thumbnail}
       images={product.images}
-      isHojicha={product.metadata?.kind === "hojicha"}
       priceNode={cheapestPrice && (
-        <span className="inline-flex items-baseline gap-1">
-          {variants.length > 1 && (
-            <span className="text-[11px] text-ink-muted">From</span>
-          )}
-          <PreviewPrice price={cheapestPrice} />
-        </span>
+        <PreviewPrice price={cheapestPrice} from={variants.length > 1} />
       )}
-      metaRight={isTea(product) ? formats : null}
       priority={priority}
-      featured={isFeatured}
-      compact={compact}
       sizes={sizes}
     />
   )

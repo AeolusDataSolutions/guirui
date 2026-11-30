@@ -136,7 +136,7 @@ export default function Lightbox({
         if (e.target === dialogRef.current) onClose()
       }}
       {...({ closedby: "any" } as Record<string, string>)}
-      className="fixed inset-0 m-0 h-dvh w-dvw max-h-none max-w-none bg-[#1E1A16]/95 text-paper-light backdrop-blur-md p-0 select-none backdrop:bg-transparent open:flex open:flex-col open:justify-between"
+      className="inverse-surface fixed inset-0 m-0 h-dvh w-dvw max-h-none max-w-none bg-footer/95 text-paper-light backdrop-blur-md p-0 select-none backdrop:bg-transparent open:flex open:flex-col open:justify-between"
     >
       {isOpen && (
         <>
@@ -145,7 +145,7 @@ export default function Lightbox({
               <span className="font-serif font-normal text-base small:text-lg text-paper-light truncate">
                 {title}
               </span>
-              <span className="font-mono text-xs tracking-[0.14em] tabular-nums text-paper-light/60 border-l border-paper-light/20 pl-3 shrink-0">
+              <span className="text-xs tabular-nums text-paper-light/60 border-l border-paper-light/20 pl-3 shrink-0">
                 {safeIndex + 1} / {count}
               </span>
             </div>
@@ -154,7 +154,7 @@ export default function Lightbox({
               <button
                 type="button"
                 onClick={toggleZoom}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono tracking-[0.12em] uppercase text-paper-light/90 hover:text-paper-light bg-paper-light/10 hover:bg-paper-light/20 border border-paper-light/20 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium uppercase tracking-label text-paper-light/90 hover:text-paper-light bg-paper-light/10 hover:bg-paper-light/20 border border-paper-light/20 transition-colors"
                 aria-label={isZoomed ? "Reset zoom" : "Zoom 2x"}
               >
                 {isZoomed ? (
@@ -196,7 +196,7 @@ export default function Lightbox({
               <button
                 type="button"
                 onClick={onClose}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono tracking-[0.12em] uppercase text-paper-light bg-paper-light/10 hover:bg-paper-light hover:text-ink border border-paper-light/20 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium uppercase tracking-label text-paper-light bg-paper-light/10 hover:bg-paper-light hover:text-ink border border-paper-light/20 transition-colors"
                 aria-label="Close enlarged view"
               >
                 <svg
@@ -224,7 +224,7 @@ export default function Lightbox({
               <button
                 type="button"
                 onClick={handlePrev}
-                className="absolute left-2 small:left-6 top-1/2 -translate-y-1/2 z-30 w-10 h-10 small:w-11 small:h-11 bg-[#1E1A16]/75 hover:bg-paper-light hover:text-ink text-paper-light border border-paper-light/20 flex items-center justify-center transition-colors"
+                className="absolute left-2 small:left-6 top-1/2 -translate-y-1/2 z-30 w-10 h-10 small:w-11 small:h-11 bg-footer/75 hover:bg-paper-light hover:text-ink text-paper-light border border-paper-light/20 flex items-center justify-center transition-colors"
                 aria-label="Previous image"
               >
                 <svg
@@ -270,7 +270,7 @@ export default function Lightbox({
               <button
                 type="button"
                 onClick={handleNext}
-                className="absolute right-2 small:right-6 top-1/2 -translate-y-1/2 z-30 w-10 h-10 small:w-11 small:h-11 bg-[#1E1A16]/75 hover:bg-paper-light hover:text-ink text-paper-light border border-paper-light/20 flex items-center justify-center transition-colors"
+                className="absolute right-2 small:right-6 top-1/2 -translate-y-1/2 z-30 w-10 h-10 small:w-11 small:h-11 bg-footer/75 hover:bg-paper-light hover:text-ink text-paper-light border border-paper-light/20 flex items-center justify-center transition-colors"
                 aria-label="Next image"
               >
                 <svg

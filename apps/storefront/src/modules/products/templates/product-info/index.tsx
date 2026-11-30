@@ -13,14 +13,14 @@ export default function ProductInfo({ product }: { product: HttpTypes.StoreProdu
           : isTea(product) ? "Fanjing Mountain, Guizhou" : "Teaware"}
       </Eyebrow>
       <h1
-        className="editorial-heading text-3xl xsmall:text-4xl small:text-5xl"
+        className="editorial-heading text-storefront-product"
         data-testid="product-title"
       >
         {product.title}
       </h1>
       {product.description && (
         <p
-          className="text-sm small:text-base leading-relaxed text-ink-soft"
+          className="max-w-prose text-storefront-body text-ink-muted"
           data-testid="product-description"
         >
           {product.description}

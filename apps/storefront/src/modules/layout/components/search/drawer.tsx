@@ -16,12 +16,12 @@ const SearchDrawer = ({ isOpen, close, children }: SearchDrawerProps) => {
       <Dialog as="div" className="relative z-[75]" onClose={close}>
         <Transition.Child
           as={Fragment}
-          enter="ease-out duration-300"
-          enterFrom="opacity-0"
+          enter="motion-safe:transition-opacity motion-safe:duration-150"
+          enterFrom="motion-safe:opacity-0"
           enterTo="opacity-100"
-          leave="ease-in duration-200"
+          leave="motion-safe:transition-opacity motion-safe:duration-150"
           leaveFrom="opacity-100"
-          leaveTo="opacity-0"
+          leaveTo="motion-safe:opacity-0"
         >
           <div className="fixed inset-0 bg-ink/35 backdrop-blur-[2px]" />
         </Transition.Child>
@@ -30,18 +30,18 @@ const SearchDrawer = ({ isOpen, close, children }: SearchDrawerProps) => {
           <div className="pointer-events-none fixed inset-y-0 right-0 flex max-w-full pl-10">
             <Transition.Child
               as={Fragment}
-              enter="transform transition ease-in-out duration-300"
-              enterFrom="translate-x-full"
-              enterTo="translate-x-0"
-              leave="transform transition ease-in-out duration-200"
-              leaveFrom="translate-x-0"
-              leaveTo="translate-x-full"
+              enter="motion-safe:transition-opacity motion-safe:duration-150"
+              enterFrom="motion-safe:opacity-0"
+              enterTo="opacity-100"
+              leave="motion-safe:transition-opacity motion-safe:duration-150"
+              leaveFrom="opacity-100"
+              leaveTo="motion-safe:opacity-0"
             >
               <Dialog.Panel
                 className="pointer-events-auto w-screen max-w-md"
                 data-testid="search-drawer"
               >
-                <div className="flex h-full flex-col border-l border-mist-strong bg-paper-light shadow-[0_24px_48px_-14px_rgba(38,33,29,0.25)]">
+                <div className="flex h-full flex-col border-l border-mist bg-paper">
                   <div className="flex items-center justify-between border-b border-mist px-5 py-4">
                     <Dialog.Title className="font-serif text-xl font-normal text-ink">
                       Search
@@ -50,7 +50,7 @@ const SearchDrawer = ({ isOpen, close, children }: SearchDrawerProps) => {
                       type="button"
                       onClick={close}
                       aria-label="Close search"
-                      className="text-ink-muted hover:text-ink transition-colors"
+                      className="nav-icon"
                       data-testid="close-search-drawer"
                     >
                       <XMark />

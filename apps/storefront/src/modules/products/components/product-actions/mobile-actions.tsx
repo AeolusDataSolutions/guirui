@@ -88,13 +88,13 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                     {product.title}
                   </span>
                   {subscription ? (
-                    <span className="font-mono text-xs text-ink tabular-nums shrink-0">
+                    <span className="text-storefront-small text-ink tabular-nums shrink-0">
                       {subscription.price}
                     </span>
                   ) : selectedPrice ? (
                     <span
                       className={clx(
-                        "font-mono text-xs tabular-nums shrink-0",
+                        "shrink-0 text-xs tabular-nums",
                         selectedPrice.price_type === "sale"
                           ? "text-matcha-dark"
                           : "text-ink"
@@ -109,7 +109,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                   <button
                     type="button"
                     onClick={open}
-                    className="inline-flex items-center gap-1 self-start font-mono text-[11px] uppercase tracking-[0.1em] text-ink-soft hover:text-ink"
+                    className="inline-flex items-center gap-1 self-start text-xs text-ink-muted underline underline-offset-4 hover:text-matcha"
                     data-testid="mobile-actions-button"
                   >
                     <span className="truncate max-w-[180px]">
@@ -126,7 +126,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                 type="button"
                 onClick={handleAddToCart}
                 disabled={!inStock || !variant || optionsDisabled}
-                className="btn-ink py-2.5 px-4 text-[11px] shrink-0"
+                className="btn-ink shrink-0 px-3"
                 data-testid="mobile-cart-button"
               >
                 {isAdding

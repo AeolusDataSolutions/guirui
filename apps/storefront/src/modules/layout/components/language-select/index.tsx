@@ -156,7 +156,7 @@ const LanguageSelect = ({
             leaveTo="opacity-0"
           >
             <ListboxOptions
-              className="absolute -bottom-[calc(100%-36px)] left-0 xsmall:left-auto xsmall:right-0 max-h-[442px] overflow-y-scroll z-[900] bg-paper-light border border-mist-strong shadow-lg text-small-regular uppercase text-ink no-scrollbar w-full"
+              className="absolute -bottom-[calc(100%-36px)] left-0 xsmall:left-auto xsmall:right-0 max-h-[442px] overflow-y-scroll z-[900] bg-paper-light border border-mist-strong shadow-lg text-storefront-small text-ink no-scrollbar w-full"
               static
             >
               {options.map((o) => (

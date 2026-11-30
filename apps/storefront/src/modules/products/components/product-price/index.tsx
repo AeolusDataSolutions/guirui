@@ -1,5 +1,3 @@
-import { clx } from "@modules/common/components/ui"
-
 import { getProductPrice } from "@lib/util/get-product-price"
 import { isTea, servingsFor } from "@lib/retail-catalog"
 import { convertToLocale } from "@lib/util/money"
@@ -27,11 +25,7 @@ export default function ProductPrice({
 
   return (
     <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-ink tabular-nums">
-      <span
-        className={clx("font-mono text-xl small:text-2xl", {
-          "text-matcha-dark": selectedPrice.price_type === "sale",
-        })}
-      >
+      <span className="text-lg font-medium">
         {!variant && "From "}
         <span
           data-testid="product-price"
@@ -43,7 +37,7 @@ export default function ProductPrice({
 
       {servings && (
         <span
-          className="font-mono text-xs text-ink-muted"
+          className="text-storefront-small text-ink-muted"
           data-testid="price-per-serving"
         >
           ≈{" "}
@@ -56,7 +50,7 @@ export default function ProductPrice({
       )}
 
       {selectedPrice.price_type === "sale" && (
-        <span className="font-mono text-xs">
+        <span className="text-storefront-small">
           <span
             className="line-through text-ink-muted"
             data-testid="original-product-price"
@@ -64,7 +58,7 @@ export default function ProductPrice({
           >
             {selectedPrice.original_price}
           </span>{" "}
-          <span className="text-matcha-dark">
+          <span className="text-ink">
             -{selectedPrice.percentage_diff}%
           </span>
         </span>

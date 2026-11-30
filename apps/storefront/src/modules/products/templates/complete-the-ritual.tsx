@@ -29,15 +29,15 @@ export default function CompleteTheRitual({
       aria-labelledby="pairs-heading"
       data-testid="complete-the-ritual"
     >
-      <div className="content-container py-12 small:py-16 flex flex-col gap-8">
-        <h2 id="pairs-heading" className="editorial-heading text-3xl small:text-4xl">
+      <div className="content-container flex flex-col gap-8 py-16 small:py-24">
+        <h2 id="pairs-heading" className="editorial-heading text-storefront-mobile-heading small:text-storefront-section">
           Pairs well with
         </h2>
 
-        <ul className="grid grid-cols-2 small:grid-cols-4 gap-x-4 gap-y-10 small:gap-x-8">
+        <ul className="grid grid-cols-2 gap-4 small:grid-cols-4 small:gap-6">
           {picks.map((pick) => (
             <li key={pick.id}>
-              <ProductPreview product={pick} region={region} compact sizes="(min-width: 1024px) 23vw, 46vw" />
+              <ProductPreview product={pick} region={region} sizes="(min-width: 1024px) 23vw, 46vw" />
             </li>
           ))}
         </ul>

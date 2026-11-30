@@ -225,7 +225,7 @@ function FreeShippingPopup({
       <button
         type="button"
         aria-label="Close free shipping notice"
-        className="bg-ink text-paper p-2 border-rule border-paper/30 hover:bg-matcha-dark"
+        className="bg-ink text-paper p-2 border-rule border-paper/30 hover:bg-ink-hover"
         onClick={() => setIsClosed(true)}
       >
         <XMark />

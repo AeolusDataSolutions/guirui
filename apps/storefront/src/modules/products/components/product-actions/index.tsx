@@ -253,13 +253,13 @@ export default function ProductActions({
 
       <fieldset disabled={purchaseDisabled || subscribing}>
         <legend className="mb-2 text-sm font-medium text-ink">Quantity</legend>
-        <div className="inline-flex items-center rounded-full border border-mist-strong">
+        <div className="inline-flex h-control items-center border border-mist">
           <button
             type="button"
             aria-label="Decrease quantity"
             onClick={() => setQuantity(selectedQuantity - 1)}
             disabled={selectedQuantity <= 1}
-            className="h-11 w-11 rounded-full text-ink focus-visible:outline focus-visible:outline-2 disabled:opacity-40"
+            className="h-full w-11 text-ink enabled:hover:bg-paper-deep disabled:opacity-40"
           >
             −
           </button>
@@ -271,7 +271,7 @@ export default function ProductActions({
             aria-label="Increase quantity"
             onClick={() => setQuantity(selectedQuantity + 1)}
             disabled={selectedQuantity >= stockLimit}
-            className="h-11 w-11 rounded-full text-ink focus-visible:outline focus-visible:outline-2 disabled:opacity-40"
+            className="h-full w-11 text-ink enabled:hover:bg-paper-deep disabled:opacity-40"
           >
             +
           </button>
@@ -300,7 +300,7 @@ export default function ProductActions({
         <>
           <button
             type="button"
-            className="btn-outline w-full"
+            className="btn-secondary w-full"
             aria-expanded={subscriptionOpen}
             aria-controls={subscriptionId}
             disabled={!!disabled || isAdding}

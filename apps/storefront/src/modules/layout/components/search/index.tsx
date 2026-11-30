@@ -49,8 +49,8 @@ const SearchPanel = ({ onNavigate }: { onNavigate: () => void }) => {
 
   return (
     <>
-      <div className="flex items-center gap-x-3 border-b border-mist px-5 bg-paper-light">
-        <MagnifyingGlass className="shrink-0 text-ink-muted" />
+      <div className="relative mx-5 my-3">
+        <MagnifyingGlass aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
         <input
           type="search"
           value={inputValue}
@@ -61,7 +61,7 @@ const SearchPanel = ({ onNavigate }: { onNavigate: () => void }) => {
           placeholder="Search matcha, hojicha, teaware"
           aria-label="Search products"
           autoFocus
-          className="txt-medium w-full bg-transparent py-4 text-ink outline-none placeholder:text-ink-muted"
+          className="storefront-field w-full pl-9 pr-3 text-base"
           data-testid="search-input"
         />
       </div>
@@ -124,10 +124,12 @@ const Search = () => {
         type="button"
         onClick={open}
         aria-label="Search products"
-        className="flex items-center text-ink hover:text-matcha transition-colors"
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        className="nav-icon"
         data-testid="nav-search-button"
       >
-        <MagnifyingGlass />
+        <MagnifyingGlass className="h-5 w-5" aria-hidden="true" />
       </button>
 
       <SearchDrawer isOpen={isOpen} close={close}>

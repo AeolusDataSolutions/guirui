@@ -84,8 +84,8 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
 
   if (count === 0 || !activeImage) {
     return (
-      <div className="relative aspect-[5/4] small:aspect-square w-full overflow-hidden bg-paper-light border border-mist flex items-center justify-center">
-        <span className="font-mono text-xs uppercase tracking-[0.14em] text-ink-muted">
+      <div className="relative aspect-[5/4] small:aspect-square w-full overflow-hidden bg-paper-deep flex items-center justify-center">
+        <span className="text-storefront-small text-ink-muted">
           No imagery available
         </span>
       </div>
@@ -99,7 +99,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
       <div className="flex flex-col gap-2.5 small:gap-3 w-full">
         {/* Primary editorial packshot / frame */}
         <div
-          className="relative aspect-[5/4] xsmall:aspect-square max-h-[380px] xsmall:max-h-[460px] small:max-h-none small:aspect-square w-full overflow-hidden bg-paper-light border border-mist group select-none"
+          className="relative aspect-[5/4] xsmall:aspect-square max-h-[380px] xsmall:max-h-[460px] small:max-h-none small:aspect-square w-full overflow-hidden bg-paper-deep group select-none"
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
@@ -108,7 +108,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
               key={activeImage.id}
               src={activeImage.url}
               priority={safeIndex === 0}
-              className="absolute inset-0 object-cover object-center transition-opacity duration-200"
+              className="absolute inset-0 object-cover object-center motion-safe:transition-opacity motion-safe:duration-150"
               alt={`${title}, frame ${safeIndex + 1} of ${count}`}
               fill
               sizes="(max-width: 1024px) 100vw, 55vw"
@@ -122,7 +122,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
             aria-label={`Enlarge image ${safeIndex + 1} of ${count}`}
             className="absolute inset-0 z-10 cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink"
           >
-            <span className="absolute top-2.5 right-2.5 bg-paper-light/90 backdrop-blur-sm group-hover:border-ink text-ink border border-mist-strong px-2.5 py-1 text-[10px] font-mono tracking-[0.14em] uppercase flex items-center gap-1.5 transition-colors">
+            <span className="absolute top-2.5 right-2.5 bg-paper-light/90 backdrop-blur-sm group-hover:border-ink text-ink border border-mist-strong px-2.5 py-1 text-[13px] font-medium uppercase tracking-label flex items-center gap-1.5 transition-colors">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -188,7 +188,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
 
           {/* Subtle film frame counter */}
           {count > 1 && (
-            <div className="absolute bottom-2.5 right-2.5 z-20 bg-paper-light/90 backdrop-blur-sm text-ink-soft border border-mist px-2 py-0.5 text-[10px] font-mono tracking-[0.16em] tabular-nums select-none pointer-events-none">
+            <div className="absolute bottom-2.5 right-2.5 z-20 bg-paper-light/90 backdrop-blur-sm text-ink-soft border border-mist px-2 py-0.5 text-xs tabular-nums select-none pointer-events-none">
               {formattedIndex}
             </div>
           )}
@@ -231,7 +231,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
                   </span>
                   <span
                     className={clx(
-                      "hidden small:block font-mono text-[10px] tracking-[0.14em] tabular-nums transition-colors",
+                      "hidden text-xs tabular-nums small:block",
                       isSelected ? "text-ink" : "text-ink-muted"
                     )}
                   >
