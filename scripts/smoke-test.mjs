@@ -187,7 +187,7 @@ async function storefrontChecks() {
   if (MODE === "full") {
     for (const country of ["us", "ca"]) {
       pages.push(
-        [`/${country}`, "harvest-leaves-in-hand.webp", "finely milled in small batches"],
+        [`/${country}`, "tea-garden.webp", "One mountain. One small farm."],
         [`/${country}/origin`, "harvest-tea-pickers.webp", "finely milled into powder"],
         [
           `/${country}/quality`,
