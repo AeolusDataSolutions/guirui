@@ -118,7 +118,7 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
       subtitle: "Ceremonial grade",
       description:
         "First-harvest matcha from a single cultivar, creamy and rounded with a long, sweet finish. Whisk with water for a frothy bowl of usucha.",
-      packshotBackground: "/images/guirui/tea-rows-in-mist.webp",
+      packshotBackground: "/images/guirui/harvest-leaves-in-hand.webp",
       facts: {
         sourcing: "Single origin, single cultivar",
         harvest: "First harvest",
@@ -136,7 +136,7 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
       subtitle: "Roasted green tea powder",
       description:
         "Slow-roasted green tea with a toasty, caramel-sweet finish. Try it in an evening latte.",
-      packshotBackground: "/images/guirui/harvest-leaves-in-hand.webp",
+      packshotBackground: "/images/guirui/tea-rows-in-mist.webp",
     },
     "06-ember-hojicha",
     [TRIO_TIN_SKUS[1], "GR-HJ-S12"],
