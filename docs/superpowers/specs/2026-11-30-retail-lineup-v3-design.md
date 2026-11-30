@@ -66,6 +66,8 @@ variants. Retarget it to the two new 30g tin variants.
 - `06` is unavailable, so leave it out.
 - No minimums, and free shipping on wholesale orders (already settled).
 - Label metadata: "For cafés".
+- Categories: the five matcha bags go under `matcha` and Ember under `hojicha`, the same
+  categories retail uses. Each site's category pages list only its own channel's products.
 
 ## How it ships
 

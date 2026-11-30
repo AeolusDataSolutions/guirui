@@ -107,19 +107,28 @@ export function planTrioRuleUpdates(
   })
 }
 
-/** Existing v2 categories that should keep listing the retail line-up. */
-export const RETAIL_CATEGORY_HANDLES: Record<string, string[]> = {
+/**
+ * Existing v2 categories each new product belongs to. Retail and wholesale
+ * share the categories; each site only lists products in its own channel.
+ */
+export const CATALOG_CATEGORY_HANDLES: Record<string, string[]> = {
   "ceremonial-matcha": ["matcha"],
   "roasted-hojicha": ["hojicha"],
   "ritual-preparation-set": ["teaware", "sets"],
   "bamboo-whisk": ["teaware"],
+  "mist-matcha-1kg": ["matcha"],
+  "dew-matcha-1kg": ["matcha"],
+  "grove-matcha-1kg": ["matcha"],
+  "ridge-matcha-1kg": ["matcha"],
+  "summit-matcha-1kg": ["matcha"],
+  "ember-hojicha-1kg": ["hojicha"],
 }
 
 export function categoryIdsFor(
   handle: string,
   categories: { id: string; handle: string }[],
 ): string[] {
-  const wanted = RETAIL_CATEGORY_HANDLES[handle] ?? []
+  const wanted = CATALOG_CATEGORY_HANDLES[handle] ?? []
   return categories.filter((category) => wanted.includes(category.handle)).map(({ id }) => id)
 }
 
@@ -215,7 +224,9 @@ export async function applyRetailLineupV3(container: ExecArgs["container"]) {
     ...plan.retailToCreate.map((product) => productInput(
       product, retailChannel.id, profile.id, categoryIdsFor(product.handle, categories),
     )),
-    ...plan.wholesaleToCreate.map((product) => productInput(product, wholesaleChannel.id, profile.id)),
+    ...plan.wholesaleToCreate.map((product) => productInput(
+      product, wholesaleChannel.id, profile.id, categoryIdsFor(product.handle, categories),
+    )),
   ]
   if (toCreate.length > 0) {
     await createProductsWorkflow(container).run({ input: { products: toCreate } })

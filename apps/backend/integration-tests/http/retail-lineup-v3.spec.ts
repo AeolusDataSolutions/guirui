@@ -167,6 +167,7 @@ medusaIntegrationTestRunner({
         expect(product.sales_channels?.map((channel) => channel?.id)).toEqual([wholesaleChannelId])
         expect(product.shipping_profile?.id).toBe(profileId)
         expect(product.metadata?.label).toBe("For cafés")
+        expect(categoryHandles(handle)).toEqual([handle === "ember-hojicha-1kg" ? "hojicha" : "matcha"])
         expect(product.variants).toHaveLength(1)
         const [variant] = product.variants!
         expect(variant?.sku).toBe(expected.sku)
