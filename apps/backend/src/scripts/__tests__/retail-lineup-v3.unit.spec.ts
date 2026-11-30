@@ -1,5 +1,6 @@
 import { LEGACY_RETAIL_HANDLES, RETAIL_CATALOG_V3 } from "../retail-catalog-v3"
 import {
+  categoryIdsFor,
   planRetailLineupV3,
   planTrioRuleUpdates,
   planWholesalePrices,
@@ -104,5 +105,26 @@ describe("planTrioRuleUpdates", () => {
   it("rejects ambiguous variant rules", () => {
     expect(() => planTrioRuleUpdates([], [variantRule("target", tins)], tins))
       .toThrow("TRIO must have one variant rule each")
+  })
+})
+
+describe("categoryIdsFor", () => {
+  const categories = [
+    { id: "cat_matcha", handle: "matcha" },
+    { id: "cat_hojicha", handle: "hojicha" },
+    { id: "cat_teaware", handle: "teaware" },
+    { id: "cat_sets", handle: "sets" },
+  ]
+
+  it("keeps the v2 category pages listing the retail line-up", () => {
+    expect(categoryIdsFor("ceremonial-matcha", categories)).toEqual(["cat_matcha"])
+    expect(categoryIdsFor("roasted-hojicha", categories)).toEqual(["cat_hojicha"])
+    expect(categoryIdsFor("ritual-preparation-set", categories)).toEqual(["cat_teaware", "cat_sets"])
+    expect(categoryIdsFor("bamboo-whisk", categories)).toEqual(["cat_teaware"])
+  })
+
+  it("skips categories that don't exist and products without a mapping", () => {
+    expect(categoryIdsFor("ceremonial-matcha", [])).toEqual([])
+    expect(categoryIdsFor("mist-matcha-1kg", categories)).toEqual([])
   })
 })

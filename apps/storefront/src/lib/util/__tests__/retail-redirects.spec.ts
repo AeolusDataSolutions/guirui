@@ -30,6 +30,7 @@ describe("retired retail routes", () => {
     ["/products/fanjingshan-flight", "/store"],
     ["/find-your-matcha", "/store"],
     ["/collections/the-ladder", "/store"],
+    ["/collections/sets", "/store"],
   ])("permanently redirects %s to %s in each country", async (source, destination) => {
     for (const country of ["us", "ca"]) {
       const response = await unstable_getResponseFromNextConfig({

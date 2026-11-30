@@ -38,6 +38,9 @@ const toSitemapItem = (
   ...(entry.updatedAt ? { lastModified: entry.updatedAt } : {}),
 })
 
+/** Collections that now redirect to /store (see next.config.js). */
+const RETIRED_COLLECTIONS = new Set(["the-ladder", "sets"])
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (isStaging) {
     return []
@@ -57,7 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...staticPages,
     ...products.map((entry) => toSitemapItem("/products", entry)),
     ...collections
-      .filter(({ handle }) => handle !== "the-ladder")
+      .filter(({ handle }) => !RETIRED_COLLECTIONS.has(handle))
       .map((entry) => toSitemapItem("/collections", entry)),
     ...categories.map((entry) => toSitemapItem("/categories", entry)),
   ]

@@ -60,6 +60,7 @@ const legacyRetailPaths = {
   "/products/fanjingshan-flight": "/store",
   "/find-your-matcha": "/store",
   "/collections/the-ladder": "/store",
+  "/collections/sets": "/store",
 }
 
 /**
