@@ -1,7 +1,6 @@
 const CUTOUT_PATTERN = /-cutout\.webp$/i
 const WHOLESALE_CUTOUT_PATTERN = /-1kg-cutout\.webp$/i
 const PRODUCT_IMAGE_PREFIX = "/images/products/"
-const BACKGROUND_PREFIX = "/images/"
 
 const HTTPS_HOST_PATTERN =
   /^(?:(?:www|store|staging|wholesale|staging-wholesale)\.)?guiruimatcha\.com$/i
@@ -50,20 +49,4 @@ export function isCutoutImage(url?: string | null): boolean {
   if (!url) return false
   const path = url.split(/[?#]/, 1)[0]
   return CUTOUT_PATTERN.test(path)
-}
-
-/**
- * Reads `metadata.packshot_background`. Only app-relative `/images/` paths are accepted;
- * anything else (absolute URLs, protocol-relative, traversal) is rejected.
- */
-export function getPackshotBackground(
-  product?: { metadata?: Record<string, unknown> | null } | null
-): string | null {
-  const value = product?.metadata?.packshot_background
-  if (typeof value !== "string") return null
-  if (!value.startsWith(BACKGROUND_PREFIX)) return null
-  if (value.includes("..") || value.includes("//") || value.includes("\\")) {
-    return null
-  }
-  return value
 }

@@ -14,7 +14,9 @@ const full = {
     ingredients: "Green tea powder",
     origin: "Guizhou",
     packaging: "1 kg bag",
-    milling: "Stone",
+    sourcing: "Single origin, single cultivar",
+    harvest: "First harvest",
+    milling: "Machine-milled to 5–10 µm",
     storage: "Cool",
     producer: "Guirui",
   },
@@ -31,7 +33,7 @@ describe("buildSpecRows", () => {
     assert.deepEqual(
       rows.map((r) => r.id),
       [
-        "grade", "bestFor", "tastingNotes", "ingredients", "origin", "netWeight",
+        "grade", "bestFor", "tastingNotes", "ingredients", "origin", "sourcing", "harvest", "netWeight",
         "servings", "milling", "packaging", "storage", "producer", "sku", "weight", "dimensions",
       ]
     )

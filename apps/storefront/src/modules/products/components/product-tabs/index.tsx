@@ -22,6 +22,10 @@ export default function ProductTabs({ product }: { product: HttpTypes.StoreProdu
   const grams = positiveNumber(variant?.metadata?.net_grams)
   const servings = positiveNumber(variant?.metadata?.servings) ?? servingsFor(product, variant)
   const packaging = typeof metadata.packaging === "string" ? metadata.packaging : null
+  const fact = (key: string) => {
+    const value = metadata[key]
+    return typeof value === "string" && value.trim() ? value : null
+  }
   const ingredients = metadata.kind === "hojicha" ? "Roasted green tea powder" : "Green tea powder"
   const preparation = methodsForProduct(product)[0]?.method
 
@@ -52,6 +56,9 @@ export default function ProductTabs({ product }: { product: HttpTypes.StoreProdu
                 { label: "Servings", value: servings },
                 { label: "Packaging", value: packaging },
                 { label: "Ingredients", value: ingredients },
+                { label: "Sourcing", value: fact("sourcing") },
+                { label: "Harvest", value: fact("harvest") },
+                { label: "Milling", value: fact("milling") },
                 { label: "Storage", value: "Store sealed in a cool, dry, dark place. Use within about six weeks of opening the tin or use each stick as soon as it’s opened." },
               ].map(({ label, value }) => value != null && (
                 <div key={label}>

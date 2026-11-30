@@ -13,6 +13,8 @@ const SPEC_LABEL_KEYS = {
   tastingNotes: "specTastingNotes",
   ingredients: "specIngredients",
   origin: "specOrigin",
+  sourcing: "specSourcing",
+  harvest: "specHarvest",
   netWeight: "specNetWeight",
   servings: "specServings",
   milling: "specMilling",

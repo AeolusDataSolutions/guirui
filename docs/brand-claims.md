@@ -50,7 +50,7 @@ same rule for packaging, Faire listings, ads and emails.
 | UNESCO emblem or logo, or the World Heritage Emblem | The name only, stated as fact, with no implied endorsement. UNESCO treats selling goods with its name or logo plus the World Heritage Emblem, chiefly for profit, as commercial use that needs authorisation, and the Emblem may not be altered or used on commercial products without approval. A tea company has no such approval, and the logo would suggest UNESCO endorses the product. |
 | stone-milled, stone-ground, ground between stone | finely milled. Our matcha is milled by machine; the craft story is in the garden (hand-picking, rested trees, no pesticide). |
 | health, detox or cure claims | Taste, origin and process |
-| cold-chain shipping, specific mesh or shading numbers | Only once the farm or 3PL confirms them in writing |
+| cold-chain shipping, specific mesh or shading numbers | Only once the farm or 3PL confirms them in writing. The particle sizes below are the one exception, on the owner's instruction. |
 
 ## Lifecycle emails and republished reviews
 
@@ -78,13 +78,25 @@ These rules cover every customer-facing message, not only the site:
   monk Eisai brought tea seeds and the practice to Japan in 1191.
 - The tea garden is family-owned, and the family also makes the matcha (shade,
   hand-pick, steam, dry, mill). Milling is by machine: we do **not**
-  stone-mill (owner, 2026-11-26). Per the owner; keep copy to that, with no
-  numbers for shading or mesh.
+  stone-mill (owner, 2026-11-26). Keep shading and mesh numbers out.
+- Leaf and milling by grade (owner, 2026-11-30). All five matchas are single
+  origin and single cultivar. Not stated for hojicha.
+
+  | Grade | Harvest | Particle size |
+  | --- | --- | --- |
+  | 01 Mist | First or second | 15–25 µm |
+  | 02 Dew | First or second | 10–15 µm |
+  | 03 Grove (also the retail Ceremonial Matcha) | First | 10–15 µm |
+  | 04 Ridge | First | 5–10 µm |
+  | 05 Summit | First | 5–10 µm |
+
+  These are the owner's figures. Put the farm's written confirmation on file, and
+  don't present them as lab results.
 - Manufacturer: Guizhou Gui Rui Agricultural Development Co., Ltd., Tongren.
   Importer: Easterlies Trading Co, San Francisco (from the packaging label).
 
 ## Still to confirm with the farm
 
 These are written as placeholders in the catalog seed and should be replaced
-with the farm's own data before launch: per-grade harvest window, cultivar,
+with the farm's own data before launch: per-grade harvest dates, cultivar name,
 shading days, tasting notes, taste-profile scores and lot codes.

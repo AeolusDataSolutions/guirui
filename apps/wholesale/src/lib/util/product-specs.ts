@@ -4,6 +4,8 @@ export type SpecRowId =
   | "tastingNotes"
   | "ingredients"
   | "origin"
+  | "sourcing"
+  | "harvest"
   | "netWeight"
   | "servings"
   | "milling"
@@ -41,6 +43,8 @@ const TEXT_ROWS: ReadonlyArray<[SpecRowId, string]> = [
   ["tastingNotes", "tasting_notes"],
   ["ingredients", "ingredients"],
   ["origin", "origin"],
+  ["sourcing", "sourcing"],
+  ["harvest", "harvest"],
 ]
 
 const TRAILING_TEXT_ROWS: ReadonlyArray<[SpecRowId, string]> = [
