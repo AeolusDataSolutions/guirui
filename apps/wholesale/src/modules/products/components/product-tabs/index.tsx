@@ -1,16 +1,31 @@
 "use client"
 
 import { HttpTypes } from "@medusajs/types"
-import { Table, Text } from "@medusajs/ui"
+import { Text } from "@medusajs/ui"
 import { useTranslations } from "next-intl"
 import Markdown from "react-markdown"
+import { buildSpecRows, type SpecRowId, type SpecsProduct } from "@/lib/util/product-specs"
 import Accordion from "./accordion"
 
+const SPEC_LABEL_KEYS = {
+  grade: "specGrade",
+  bestFor: "specBestFor",
+  tastingNotes: "specTastingNotes",
+  ingredients: "specIngredients",
+  origin: "specOrigin",
+  netWeight: "specNetWeight",
+  servings: "specServings",
+  milling: "specMilling",
+  packaging: "specPackaging",
+  storage: "specStorage",
+  producer: "specProducer",
+  sku: "sku",
+  weight: "weight",
+  dimensions: "dimensions",
+} as const satisfies Record<SpecRowId, string>
+
 type ProductTabsProps = {
-  product: Pick<
-    HttpTypes.StoreProduct,
-    "description" | "weight" | "height" | "width" | "length" | "metadata"
-  >
+  product: Pick<HttpTypes.StoreProduct, "description"> & SpecsProduct
 }
 
 const ProductTabs = ({ product }: ProductTabsProps) => {
@@ -63,49 +78,26 @@ const ProductSpecsTab = ({ product }: ProductTabsProps) => {
 
 const ProductSpecificationsTab = ({ product }: ProductTabsProps) => {
   const t = useTranslations("Product")
-  return (
-    <div className="overflow-x-auto pb-4 pt-1">
-      <Table className="w-full border border-mist">
-        <Table.Body>
-          {product.weight && (
-            <Table.Row>
-              <Table.Cell className="border-r">
-                <span className="font-semibold">{t("weight")}</span>
-              </Table.Cell>
-              <Table.Cell className="px-4">
-                {t("grams", { weight: product.weight })}
-              </Table.Cell>
-            </Table.Row>
-          )}
-          {(product.height || product.width || product.length) && (
-            <Table.Row>
-              <Table.Cell className="border-r">
-                <span className="font-semibold">{t("dimensions")}</span>
-              </Table.Cell>
-              <Table.Cell className="px-4">
-                {t("measurements", {
-                  height: product.height ?? "–",
-                  width: product.width ?? "–",
-                  length: product.length ?? "–",
-                })}
-              </Table.Cell>
-            </Table.Row>
-          )}
+  const rows = buildSpecRows(product)
 
-          {product.metadata &&
-            Object.entries(product.metadata).map(([key, value]) => (
-              <Table.Row key={key}>
-                <Table.Cell className="border-r">
-                  <span className="font-semibold">{key}</span>
-                </Table.Cell>
-                <Table.Cell className="px-4">
-                  <p>{value as string}</p>
-                </Table.Cell>
-              </Table.Row>
-            ))}
-        </Table.Body>
-      </Table>
-    </div>
+  if (rows.length === 0) {
+    return <p className="pb-4 pt-1">{"-"}</p>
+  }
+
+  return (
+    <dl className="pb-4 pt-1">
+      {rows.map((row) => (
+        <div
+          key={row.id}
+          className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-4 border-t border-mist py-2.5 first:border-t-0"
+        >
+          <dt className="text-ink-muted">{t(SPEC_LABEL_KEYS[row.id])}</dt>
+          <dd className="min-w-0 break-words text-ink">
+            {row.valueKey ? t(row.valueKey, row.valueParams) : row.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 

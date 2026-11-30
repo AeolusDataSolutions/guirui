@@ -9,6 +9,7 @@ import { CheckMini, XMarkMini } from "@medusajs/icons"
 import Container from "@/modules/common/components/panel"
 import { clx, Text } from "@medusajs/ui"
 import Image from "next/image"
+import { resolveProductImage } from "@/lib/util/packshot"
 
 type ApprovalCardProps = {
   cartWithApprovals: B2BCart
@@ -51,21 +52,23 @@ export default async function ApprovalCard({
                   }
                 )}
               >
-                <Image
-                  src={i.thumbnail!}
-                  alt={i.title}
-                  className={clx("h-full w-full object-cover object-center", {
-                    "-rotate-3": index === 0 && numItems > 1,
-                    "rotate-0": index === 0 && numItems === 1,
-                    "rotate-3":
-                      (index === 1 && numItems === 2) ||
-                      (index === 2 && numItems > 2),
-                  })}
-                  draggable={false}
-                  quality={50}
-                  width={20}
-                  height={20}
-                />
+                {i.thumbnail && (
+                  <Image
+                    src={resolveProductImage(i.thumbnail)}
+                    alt={i.title}
+                    className={clx("h-full w-full object-cover object-center", {
+                      "-rotate-3": index === 0 && numItems > 1,
+                      "rotate-0": index === 0 && numItems === 1,
+                      "rotate-3":
+                        (index === 1 && numItems === 2) ||
+                        (index === 2 && numItems > 2),
+                    })}
+                    draggable={false}
+                    quality={50}
+                    width={20}
+                    height={20}
+                  />
+                )}
               </div>
             )
           })}
