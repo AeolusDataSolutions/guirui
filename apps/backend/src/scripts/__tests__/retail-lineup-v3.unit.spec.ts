@@ -167,16 +167,29 @@ describe("tea packshots", () => {
 })
 
 describe("wholesale catalog details", () => {
-  it("gives every bag its own cut-out, a background, a description and label facts", () => {
+  it("gives every bag its own cut-out, a description and label facts", () => {
     for (const { handle, images, description, metadata, variants } of WHOLESALE_CATALOG) {
       expect(images).toHaveLength(1)
       expect(images[0]).toMatch(new RegExp(`/images/products/${handle}-cutout\\.webp$`))
       expect(description.split("\n\n")).toHaveLength(2)
-      expect(metadata.packshot_background).toMatch(/^\/images\/guirui\/[a-z-]+\.webp$/)
+      expect(metadata).not.toHaveProperty("packshot_background")
       expect(metadata.origin).toContain("Guizhou")
       expect(variants[0].metadata).toMatchObject({ net_grams: 1000, servings: 500 })
     }
-    expect(new Set(WHOLESALE_CATALOG.map(({ metadata }) => metadata.packshot_background)).size).toBe(6)
+  })
+
+  it("states the owner's harvest and particle size per grade, and none for hojicha", () => {
+    expect(WHOLESALE_CATALOG.map(({ metadata }) => [metadata.harvest, metadata.milling])).toEqual([
+      ["First or second harvest", "Machine-milled to 15–25 µm"],
+      ["First or second harvest", "Machine-milled to 10–15 µm"],
+      ["First harvest", "Machine-milled to 10–15 µm"],
+      ["First harvest", "Machine-milled to 5–10 µm"],
+      ["First harvest", "Machine-milled to 5–10 µm"],
+      [undefined, "Finely milled by machine"],
+    ])
+    const [matcha, hojicha] = RETAIL_CATALOG_V3
+    expect(matcha.metadata).toMatchObject({ harvest: "First harvest", milling: "Machine-milled to 10–15 µm" })
+    expect(hojicha.metadata).not.toHaveProperty("harvest")
   })
 
   it("keeps to the brand claims policy", () => {

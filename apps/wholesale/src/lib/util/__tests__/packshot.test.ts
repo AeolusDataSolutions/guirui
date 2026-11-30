@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
-import { getPackshotBackground, isCutoutImage, resolveProductImage } from "../packshot.ts"
+import { isCutoutImage, resolveProductImage } from "../packshot.ts"
 
 const FILE = "/images/products/mist-matcha-1kg-cutout.webp"
 
@@ -52,18 +52,5 @@ describe("isCutoutImage", () => {
     assert.equal(isCutoutImage(`${FILE}?v=2`), true)
     assert.equal(isCutoutImage("/images/products/x.webp"), false)
     assert.equal(isCutoutImage(null), false)
-  })
-})
-
-describe("getPackshotBackground", () => {
-  it("accepts only app-relative image paths", () => {
-    const bg = (value: unknown) => getPackshotBackground({ metadata: { packshot_background: value } })
-    assert.equal(bg("/images/guirui/tea-rows-in-mist.webp"), "/images/guirui/tea-rows-in-mist.webp")
-    assert.equal(bg("https://x.com/images/a.webp"), null)
-    assert.equal(bg("//x.com/images/a.webp"), null)
-    assert.equal(bg("/images/../etc"), null)
-    assert.equal(bg("/other/a.webp"), null)
-    assert.equal(bg(5), null)
-    assert.equal(getPackshotBackground(null), null)
   })
 })

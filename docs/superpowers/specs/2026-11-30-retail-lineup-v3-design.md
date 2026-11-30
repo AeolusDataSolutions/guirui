@@ -69,11 +69,12 @@ variants. Retarget it to the two new 30g tin variants.
 - Categories: the five matcha bags go under `matcha` and Ember under `hojicha`, the same
   categories retail uses. Each site's category pages list only its own channel's products.
 - Images: cut-outs of the 1 kg packshots in the Easterlies media library
-  (`output/faire-wholesale`), each over a garden or mountain photo
-  (`packshot_background`). URLs use `STOREFRONT_URL`; the wholesale app serves its own copies.
+  (`output/faire-wholesale`), shown alone on the soft tile with no background photo
+  (owner, 2026-11-30). URLs use `STOREFRONT_URL`; the wholesale app serves its own copies.
 - Descriptions and specifications follow `docs/brand-claims.md`. Grade, origin,
   ingredients and storage match the printed label. Tasting notes are the notes already
-  published on retail and still need the farm's confirmation.
+  published on retail and still need the farm's confirmation. Sourcing, harvest and
+  particle size are the owner's, listed per grade in `docs/brand-claims.md`.
 
 ## How it ships
 

@@ -241,6 +241,8 @@
     "specTastingNotes": "Tasting notes",
     "specIngredients": "Ingredients",
     "specOrigin": "Origin",
+    "specSourcing": "Sourcing",
+    "specHarvest": "Harvest",
     "specNetWeight": "Net weight",
     "specServings": "Servings",
     "specMilling": "Milling",

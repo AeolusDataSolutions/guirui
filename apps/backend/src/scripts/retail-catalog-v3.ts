@@ -57,13 +57,15 @@ function teaProduct(
     description: string
     images: string[]
     packshotBackground: string
+    /** Owner-confirmed leaf and milling facts, shown under Details. */
+    facts?: { sourcing: string; harvest: string; milling: string }
   },
   legacyHandle: string,
   [tinSku, sticksSku]: [string, string],
   [tinPrices, sticksPrices]: [CatalogPrices, CatalogPrices],
 ): CatalogProduct {
   const grade = GRADES.find((entry) => entry.handle === legacyHandle)!
-  const { packshotBackground, ...catalogProduct } = product
+  const { packshotBackground, facts, ...catalogProduct } = product
   return {
     ...catalogProduct,
     description: product.description,
@@ -80,6 +82,7 @@ function teaProduct(
         "30g Refillable Tin: 30 g of tea powder in a replaceable sealed cartridge",
         "12 Sticks: 12 single-serve sticks with 2 g of tea powder each",
       ],
+      ...facts,
       packshot_background: packshotBackground,
     },
     optionTitle: "Format",
@@ -113,10 +116,15 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
       title: "Ceremonial Matcha",
       subtitle: "Ceremonial grade",
       description:
-        "Creamy and rounded with a long, sweet finish. Whisk with water for a frothy bowl of usucha.",
+        "First-harvest matcha from a single cultivar, creamy and rounded with a long, sweet finish. Whisk with water for a frothy bowl of usucha.",
       // Cut-outs first (composited over the packshot background), then the bowl photo.
       images: [TIN_AND_REFILL_CUTOUT, STICKS_CUTOUT, WHISK_BOWL_SET.images[1]],
       packshotBackground: "/images/guirui/tea-rows-in-mist.webp",
+      facts: {
+        sourcing: "Single origin, single cultivar",
+        harvest: "First harvest",
+        milling: "Machine-milled to 10–15 µm",
+      },
     },
     "03-grove-matcha",
     [TRIO_TIN_SKUS[0], "GR-CM-S12"],

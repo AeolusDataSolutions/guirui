@@ -38,7 +38,6 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
             title: product.title,
             thumbnail: product.thumbnail,
             images: product.images,
-            metadata: product.metadata,
           }}
         />
         <div className="flex w-full min-w-0 max-w-[600px] flex-col gap-6 medium:pl-4">
