@@ -13,6 +13,7 @@ import {
 
 import useSearchSettled from "@lib/hooks/use-search-settled"
 import useToggleState from "@lib/hooks/use-toggle-state"
+import { retailHandles } from "@lib/retail-catalog"
 import { PRODUCT_INDEX_NAME, searchClient } from "@lib/search-client"
 import { Text } from "@modules/common/components/ui"
 import SearchDrawer from "./drawer"
@@ -34,6 +35,7 @@ const SearchPanel = ({ onNavigate }: { onNavigate: () => void }) => {
 
   const { query, refine } = useSearchBox({ queryHook })
   const { items } = useHits<ProductHit>()
+  const retailItems = items.filter(({ handle }) => handle && retailHandles.includes(handle))
   const { status, error } = useInstantSearch()
   const { isSettled } = useSearchSettled()
 
@@ -43,7 +45,7 @@ const SearchPanel = ({ onNavigate }: { onNavigate: () => void }) => {
 
   const hasInput = Boolean(inputValue.trim())
   const isPending = inputValue.trim() !== query.trim()
-  const hasResults = Boolean(query.trim()) && items.length > 0
+  const hasResults = Boolean(query.trim()) && retailItems.length > 0
 
   return (
     <>
@@ -89,7 +91,7 @@ const SearchPanel = ({ onNavigate }: { onNavigate: () => void }) => {
           </Text>
         ) : hasResults ? (
           <ul className="py-2" data-testid="search-results">
-            {items.map((hit) => (
+            {retailItems.map((hit) => (
               <SearchHit key={hit.objectID} hit={hit} onNavigate={onNavigate} />
             ))}
           </ul>

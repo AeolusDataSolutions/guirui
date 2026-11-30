@@ -9,7 +9,7 @@ import { useSelectedVariant } from "@modules/products/context/selected-variant"
 import Lightbox from "./lightbox"
 
 type ImageGalleryProps = {
-  product: Pick<HttpTypes.StoreProduct, "handle" | "images" | "variants">
+  product: Pick<HttpTypes.StoreProduct, "images" | "variants">
   title?: string
 }
 
@@ -92,9 +92,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
     )
   }
 
-  const formattedIndex = `${String(safeIndex + 1).padStart(2, "0")} / ${String(
-    count
-  ).padStart(2, "0")}`
+  const formattedIndex = `${safeIndex + 1} / ${count}`
 
   return (
     <>
@@ -237,7 +235,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
                       isSelected ? "text-ink" : "text-ink-muted"
                     )}
                   >
-                    {String(index + 1).padStart(2, "0")}
+                    {index + 1}
                   </span>
                 </button>
               )

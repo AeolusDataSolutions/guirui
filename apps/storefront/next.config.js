@@ -47,6 +47,21 @@ function getApexRedirects() {
   }))
 }
 
+const legacyRetailPaths = {
+  "/products/01-mist-matcha": "/products/ceremonial-matcha",
+  "/products/02-dew-matcha": "/products/ceremonial-matcha",
+  "/products/03-grove-matcha": "/products/ceremonial-matcha",
+  "/products/04-ridge-matcha": "/products/ceremonial-matcha",
+  "/products/05-summit-matcha": "/products/ceremonial-matcha",
+  "/products/tin-and-refill": "/products/ceremonial-matcha",
+  "/products/06-ember-hojicha": "/products/roasted-hojicha",
+  "/products/whisk-and-bowl-set": "/products/ritual-preparation-set",
+  "/products/ritual-starter": "/products/ritual-preparation-set",
+  "/products/fanjingshan-flight": "/store",
+  "/find-your-matcha": "/store",
+  "/collections/the-ladder": "/store",
+}
+
 /**
  * Origin of the Medusa backend, used by the CSP connect-src directive.
  * Staging builds point NEXT_PUBLIC_MEDUSA_BACKEND_URL at the staging API, so the
@@ -98,7 +113,14 @@ const nextConfig = {
     ignoreBuildErrors: true,
   },
   async redirects() {
-    return getApexRedirects()
+    return [
+      ...getApexRedirects(),
+      ...Object.entries(legacyRetailPaths).map(([source, destination]) => ({
+        source: `/:countryCode${source}`,
+        destination: `/:countryCode${destination}`,
+        permanent: true,
+      })),
+    ]
   },
   async rewrites() {
     const baseUrl = new URL(

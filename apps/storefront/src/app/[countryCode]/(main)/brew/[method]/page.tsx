@@ -10,7 +10,7 @@ import {
 } from "@lib/preparation"
 import { ingredientsFor, recipeJsonLd } from "@lib/preparation/structured-data"
 import { canonicalUrl, getCanonicalBase, serializeJsonLd } from "@lib/util/seo"
-import GradesForMethod from "@modules/brew/components/grades-for-method"
+import TeasForMethod from "@modules/brew/components/teas-for-method"
 import MethodCard from "@modules/brew/components/method-card"
 import { TEMPERATURE_LABELS } from "@modules/brew/components/method-card/labels"
 import PrepSteps from "@modules/brew/components/prep-steps"
@@ -160,7 +160,7 @@ export default async function BrewMethodPage({ params }: Props) {
         </div>
       </section>
 
-      <GradesForMethod method={method} countryCode={countryCode} />
+      <TeasForMethod method={method} countryCode={countryCode} />
 
       {method.faq.length > 0 && (
         <section aria-labelledby="faq-heading" className={SECTION}>

@@ -1,119 +1,116 @@
-import { brand } from "@lib/brand"
-import {
-  policyPaths,
-  returnsPolicy,
-  shippingPolicy,
-} from "@lib/policies"
-import { HttpTypes } from "@medusajs/types"
+"use client"
+
+import { policyPaths, returnsPolicy, shippingPolicy } from "@lib/policies"
+import { methodsForProduct } from "@lib/preparation"
+import { initialVariant, isTea, metadataList, positiveNumber, servingsFor, useLabels } from "@lib/retail-catalog"
+import type { HttpTypes } from "@medusajs/types"
+import PrepSpecs from "@modules/brew/components/prep-specs"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import React from "react"
+import { useSelectedVariant } from "@modules/products/context/selected-variant"
+import Accordion from "./accordion"
 
-type ProductTabsProps = {
-  product: HttpTypes.StoreProduct
-}
+const linkClass = "underline underline-offset-4 hover:text-matcha-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
 
-const ProductTabs = ({ product }: ProductTabsProps) => {
-  const m = (product.metadata ?? {}) as Record<string, unknown>
+export default function ProductTabs({ product }: { product: HttpTypes.StoreProduct }) {
+  const { variantId } = useSelectedVariant()
+  const variant = initialVariant(product, variantId)
+  const metadata = product.metadata ?? {}
+  const tea = isTea(product)
+  const notes = typeof metadata.tasting_notes === "string" ? metadata.tasting_notes : null
+  const uses = metadataList(metadata.use).map((use) => useLabels[use] ?? use)
+  const contents = metadataList(metadata.contents)
+  const grams = positiveNumber(variant?.metadata?.net_grams)
+  const servings = positiveNumber(variant?.metadata?.servings) ?? servingsFor(product, variant)
+  const packaging = typeof metadata.packaging === "string" ? metadata.packaging : null
+  const ingredients = metadata.kind === "hojicha" ? "Roasted green tea powder" : "Green tea powder"
+  const preparation = methodsForProduct(product)[0]?.method
 
-  const tabs: { label: string; component: React.ReactNode }[] = []
-
-  if (m.kind === "teaware" && typeof m.care === "string") {
-    tabs.push({ label: "Care", component: <TabText>{m.care}</TabText> })
-  }
-
-  tabs.push(
-    {
-      label: "Storage & freshness",
-      component: (
-        <TabText>
-          Keep sealed in a cool, dry, dark place and use within about six weeks
-          of opening. Once opened, refrigerating the tin or pouch helps keep the
-          colour bright. Always let it come to room temperature before opening
-          to avoid condensation.
-        </TabText>
-      ),
-    },
-    {
-      label: "Shipping & returns",
-      component: (
-        <div className="flex flex-col gap-3 pb-4 pt-1">
-          <p className="text-sm leading-relaxed text-ink-soft">
-            {shippingPolicy.freeShippingLine} {transitSummary()}
+  return (
+    <Accordion
+      type="multiple"
+      defaultValue={["about"]}
+      className="w-full border-y border-mist"
+      aria-label="Product details"
+    >
+      <Accordion.Item value="about" title="About">
+        {tea ? (
+          <div className="space-y-2 py-2">
+            {notes && <p><strong className="text-ink">Tasting notes</strong> {notes}</p>}
+            {!!uses.length && <p><strong className="text-ink">Best for</strong> {uses.join(" · ")}</p>}
+          </div>
+        ) : (
+          <p className="py-2">{product.subtitle || product.description}</p>
+        )}
+      </Accordion.Item>
+      {tea ? (
+        <>
+          <Accordion.Item value="details" title="Details">
+            <dl className="grid gap-y-2 py-2">
+              {[
+                { label: "Format", value: variant?.title },
+                { label: "Net weight", value: grams && `${grams} g` },
+                { label: "Servings", value: servings },
+                { label: "Packaging", value: packaging },
+                { label: "Ingredients", value: ingredients },
+                { label: "Storage", value: "Store sealed in a cool, dry, dark place. Use within about six weeks of opening the tin or use each stick as soon as it’s opened." },
+              ].map(({ label, value }) => value != null && (
+                <div key={label}>
+                  <dt className="font-medium text-ink">{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </Accordion.Item>
+          <Accordion.Item value="preparation" title="How to prepare">
+            {preparation && (
+              <ol className="list-decimal space-y-2 py-2 pl-5">
+                {preparation.steps.slice(0, 3).map((step) => (
+                  <li key={step.title}>
+                    <p><strong className="text-ink">{step.title}.</strong> {step.body}</p>
+                    <PrepSpecs step={step} />
+                  </li>
+                ))}
+              </ol>
+            )}
+            <p className="py-2">
+              <LocalizedClientLink href="/brew" className={linkClass}>
+                Explore the Brew guide
+              </LocalizedClientLink>
+            </p>
+          </Accordion.Item>
+        </>
+      ) : (
+        <>
+          <Accordion.Item value="contents" title="What's included">
+            <ul className="list-disc space-y-1 py-2 pl-5">
+              {contents.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          </Accordion.Item>
+          <Accordion.Item value="care" title="Care">
+            {typeof metadata.care === "string" && <p className="py-2">{metadata.care}</p>}
+          </Accordion.Item>
+        </>
+      )}
+      <Accordion.Item value="shipping" title="Shipping & returns">
+        <div className="space-y-2 py-2">
+          <p>{shippingPolicy.freeShippingLine} {shippingPolicy.processing}</p>
+          <p>
+            {returnsPolicy.problemLine}{" "}
+            {tea
+              ? returnsPolicy.openedNotReturnable
+              : "Unused teaware in its original packaging can be returned within 30 days."}
           </p>
-          <p className="text-sm leading-relaxed text-ink-soft">
-            {returnsPolicy.problemLine} {returnsPolicy.openedNotReturnable}
-          </p>
-          <p className="text-xs font-mono uppercase tracking-[0.12em] text-ink-soft">
-            <LocalizedClientLink
-              href={policyPaths.returns}
-              className="underline underline-offset-4 hover:text-matcha-dark"
-            >
-              Read {returnsPolicy.name}
+          <p>
+            <LocalizedClientLink href={policyPaths.shipping} className={linkClass}>
+              Shipping details
             </LocalizedClientLink>
             {" · "}
-            <LocalizedClientLink
-              href={policyPaths.shipping}
-              className="underline underline-offset-4 hover:text-matcha-dark"
-            >
-              Shipping details
+            <LocalizedClientLink href={policyPaths.returns} className={linkClass}>
+              Read {returnsPolicy.name}
             </LocalizedClientLink>
           </p>
         </div>
-      ),
-    },
-    {
-      label: "Made by",
-      component: (
-        <TabText>
-          Grown and milled by {brand.legalName}, Tongren, Guizhou, China.
-          Imported by {brand.importer}. Product of China.
-        </TabText>
-      ),
-    }
-  )
-
-  return (
-    <div
-      className="w-full border-t border-b border-mist divide-y divide-mist"
-      aria-label="Product details"
-    >
-      {tabs.map((tab) => (
-        <details key={tab.label} className="group">
-          <summary className="list-none [&::-webkit-details-marker]:hidden flex items-center gap-2.5 py-3.5 cursor-pointer select-none text-ink hover:text-matcha-dark transition-colors">
-            <svg
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              className="w-3.5 h-3.5 shrink-0 text-ink-muted -rotate-90 group-open:rotate-0 motion-safe:transition-transform motion-safe:duration-200"
-            >
-              <polyline points="4 6 8 10 12 6" />
-            </svg>
-            <span className="font-mono text-[11px] uppercase tracking-[0.14em]">
-              {tab.label}
-            </span>
-          </summary>
-          <div className="pl-6 pr-1">{tab.component}</div>
-        </details>
-      ))}
-    </div>
+      </Accordion.Item>
+    </Accordion>
   )
 }
-
-/** One line per region from the shipping transit table in policies.ts. */
-const transitSummary = () =>
-  shippingPolicy.transit
-    .map(
-      ({ region, standard, express }) =>
-        `${region}: standard ${standard}, express ${express}.`
-    )
-    .join(" ")
-
-const TabText = ({ children }: { children: React.ReactNode }) => (
-  <p className="text-sm leading-relaxed text-ink-soft pb-4 pt-1">{children}</p>
-)
-
-export default ProductTabs

@@ -19,6 +19,7 @@ type MobileActionsProps = {
   inStock?: boolean
   handleAddToCart: () => void
   isAdding?: boolean
+  quantity: number
   show: boolean
   optionsDisabled: boolean
   /** Set when "Subscribe & save" is chosen: the discounted price to show. */
@@ -33,6 +34,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
   inStock,
   handleAddToCart,
   isAdding,
+  quantity,
   show,
   optionsDisabled,
   subscription = null,
@@ -123,8 +125,8 @@ const MobileActions: React.FC<MobileActionsProps> = ({
               <button
                 type="button"
                 onClick={handleAddToCart}
-                disabled={!inStock || !variant || isAdding}
-                className="btn-matcha py-2.5 px-4 text-[11px] shrink-0"
+                disabled={!inStock || !variant || optionsDisabled}
+                className="btn-ink py-2.5 px-4 text-[11px] shrink-0"
                 data-testid="mobile-cart-button"
               >
                 {isAdding
@@ -135,6 +137,8 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                   ? "Out of stock"
                   : subscription
                   ? "Subscribe"
+                  : quantity > 1
+                  ? `Add ${quantity} to cart`
                   : "Add to cart"}
               </button>
             </div>
@@ -172,9 +176,9 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                   data-testid="mobile-actions-modal"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-serif text-lg text-ink">
+                    <Dialog.Title className="font-serif text-lg text-ink">
                       {product.title}
-                    </span>
+                    </Dialog.Title>
                     <button
                       type="button"
                       onClick={close}

@@ -10,6 +10,7 @@ const PRODUCT_LIMIT = 12
 type PaginatedProductsParams = {
   limit: number
   collection_id?: string[]
+  handle?: string[]
   category_id?: string[]
   id?: string[]
   order?: string
@@ -19,6 +20,7 @@ export default async function PaginatedProducts({
   sortBy,
   page,
   collectionId,
+  productHandles,
   categoryId,
   productsIds,
   countryCode,
@@ -27,6 +29,7 @@ export default async function PaginatedProducts({
   sortBy?: SortOptions
   page: number
   collectionId?: string
+  productHandles?: string[]
   categoryId?: string
   productsIds?: string[]
   countryCode: string
@@ -36,8 +39,10 @@ export default async function PaginatedProducts({
     limit: 12,
   }
 
-  if (collectionId) {
-    queryParams["collection_id"] = [collectionId]
+  if (productHandles) {
+    queryParams.handle = productHandles
+  } else if (collectionId) {
+    queryParams.collection_id = [collectionId]
   }
 
   if (categoryId) {

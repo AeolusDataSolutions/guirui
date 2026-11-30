@@ -1,7 +1,7 @@
 import { clx } from "@modules/common/components/ui"
 
 import { getProductPrice } from "@lib/util/get-product-price"
-import { pricePerServing } from "@lib/util/grade"
+import { isTea, servingsFor } from "@lib/retail-catalog"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 
@@ -23,7 +23,7 @@ export default function ProductPrice({
     return <div className="block w-32 h-8 bg-paper-deep animate-pulse" />
   }
 
-  const perServing = variant ? pricePerServing(variant) : null
+  const servings = isTea(product) ? servingsFor(product, variant) : null
 
   return (
     <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-ink tabular-nums">
@@ -41,17 +41,17 @@ export default function ProductPrice({
         </span>
       </span>
 
-      {perServing && (
+      {servings && (
         <span
           className="font-mono text-xs text-ink-muted"
           data-testid="price-per-serving"
         >
           ≈{" "}
           {convertToLocale({
-            amount: perServing,
+            amount: selectedPrice.calculated_price_number / servings,
             currency_code: selectedPrice.currency_code,
           })}{" "}
-          per 2g bowl
+          a bowl
         </span>
       )}
 

@@ -42,8 +42,7 @@ export default function ProofAndCafes() {
           </h2>
           <p className="text-sm small:text-base text-ink-soft leading-relaxed">
             A {brand.farmDescriptor} with a story your customers can taste.
-            Start with the Flight to test every grade on your bar; we credit it
-            back on your first wholesale order.
+            Wholesale teas come in 1 kg bags. Samples are available by request.
           </p>
           <LocalizedClientLink
             href="/cafes"

@@ -13,7 +13,6 @@ import {
   formatTemp,
   isPrepMethodId,
   methodPath,
-  methodsForGradeLevel,
   selectMethods,
 } from "../methods.ts"
 
@@ -24,7 +23,7 @@ const summarize = (input: { kind?: string; use?: string[] }) =>
   selectMethods(input).map((s) => [s.method.id, s.recommended])
 
 describe("selectMethods", () => {
-  it("01 Mist: latte first, then usucha and iced", () => {
+  it("puts lattes before default matcha methods when recommended", () => {
     assert.deepEqual(summarize({ kind: "matcha", use: ["latte", "baking"] }), [
       ["matcha-latte", true],
       ["usucha", false],
@@ -32,7 +31,7 @@ describe("selectMethods", () => {
     ])
   })
 
-  it("02 Dew", () => {
+  it("preserves latte-first recommendation order", () => {
     assert.deepEqual(summarize({ kind: "matcha", use: ["latte", "usucha"] }), [
       ["matcha-latte", true],
       ["usucha", true],
@@ -40,15 +39,15 @@ describe("selectMethods", () => {
     ])
   })
 
-  it("03 Grove", () => {
-    assert.deepEqual(summarize({ kind: "matcha", use: ["usucha"] }), [
+  it("recommends usucha and lattes for Ceremonial Matcha", () => {
+    assert.deepEqual(summarize({ kind: "matcha", use: ["usucha", "latte"] }), [
       ["usucha", true],
+      ["matcha-latte", true],
       ["iced-matcha", false],
-      ["matcha-latte", false],
     ])
   })
 
-  it("04 Ridge", () => {
+  it("supports recommending koicha after usucha", () => {
     assert.deepEqual(summarize({ kind: "matcha", use: ["usucha", "koicha"] }), [
       ["usucha", true],
       ["koicha", true],
@@ -57,7 +56,7 @@ describe("selectMethods", () => {
     ])
   })
 
-  it("05 Summit", () => {
+  it("supports recommending koicha ahead of usucha", () => {
     assert.deepEqual(summarize({ kind: "matcha", use: ["koicha", "usucha"] }), [
       ["koicha", true],
       ["usucha", true],
@@ -81,7 +80,7 @@ describe("selectMethods", () => {
     ])
   })
 
-  it("06 Ember hojicha: only hojicha latte, recommended", () => {
+  it("Roasted Hojicha: only hojicha latte, recommended", () => {
     assert.deepEqual(summarize({ kind: "hojicha", use: ["latte", "baking"] }), [
       ["hojicha-latte", true],
     ])
@@ -91,16 +90,6 @@ describe("selectMethods", () => {
     assert.deepEqual(summarize({ kind: "hojicha", use: ["baking"] }), [
       ["hojicha-latte", false],
     ])
-  })
-
-  it("flight and bundle", () => {
-    const expected = [
-      ["usucha", false],
-      ["iced-matcha", false],
-      ["matcha-latte", false],
-    ]
-    assert.deepEqual(summarize({ kind: "flight" }), expected)
-    assert.deepEqual(summarize({ kind: "bundle" }), expected)
   })
 
   it("teaware and undefined return nothing", () => {
@@ -255,14 +244,12 @@ describe("phase 2 method data", () => {
     assert.deepEqual(PREP_METHODS["hojicha-latte"].related, ["matcha-latte", "usucha"])
   })
 
-  it("gradeLevels agree with bestWith", () => {
-    for (const m of all) {
-      assert.ok(m.gradeLevels.length > 0)
-      for (const level of m.gradeLevels) {
-        assert.ok(m.bestWith.includes(`0${level}`), `${m.id} ${level}`)
-      }
-      const codes = m.bestWith.match(/0\d/g) ?? []
-      assert.equal(codes.length, m.gradeLevels.length)
+  it("recommends the matching retail tea for every method", () => {
+    for (const method of all) {
+      assert.equal(
+        method.bestWith,
+        method.kind === "matcha" ? "Ceremonial Matcha" : "Roasted Hojicha"
+      )
     }
   })
 
@@ -293,14 +280,6 @@ describe("phase 2 method data", () => {
     assert.equal(isPrepMethodId(""), false)
     assert.equal(isPrepMethodId("constructor"), false)
     assert.equal(methodPath("iced-matcha"), "/brew/iced-matcha")
-  })
-
-  it("methodsForGradeLevel", () => {
-    const ids = (n: number) => methodsForGradeLevel(n).map((m) => m.id)
-    assert.deepEqual(ids(5), ["koicha"])
-    assert.deepEqual(ids(6), ["hojicha-latte"])
-    assert.deepEqual(ids(2), ["iced-matcha", "matcha-latte"])
-    assert.deepEqual(ids(99), [])
   })
 
   it("copy guard: no banned words in faq or troubleshooting", () => {

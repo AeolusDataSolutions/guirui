@@ -136,7 +136,7 @@ export default function FamilyPage() {
             },
             {
               label: "Pick",
-              value: "By hand, youngest leaves for the higher grades",
+              value: "Hand-picked",
             },
             { label: "Steam and dry", value: "The leaf is steamed, then dried" },
             { label: "Mill", value: "Finely milled into powder, in small batches" },
@@ -221,16 +221,13 @@ export default function FamilyPage() {
               Taste what the family makes
             </h2>
             <p className="text-base text-ink-soft leading-relaxed">
-              Five matcha grades and a roasted hojicha, named for the climb from
-              the mist at the foot of the mountain to its summit.
+              The family makes a ceremonial matcha and a roasted hojicha, available
+              in 30g refillable tins and 12-stick packs.
             </p>
           </div>
           <div className="small:col-span-6 flex flex-wrap gap-3 small:justify-end">
-            <LocalizedClientLink href="/find-your-matcha" className="btn-ink">
-              Find your matcha
-            </LocalizedClientLink>
-            <LocalizedClientLink href="/store" className="btn-outline">
-              Shop all
+            <LocalizedClientLink href="/store" className="btn-ink">
+              Shop the teas
             </LocalizedClientLink>
           </div>
         </div>

@@ -86,9 +86,7 @@ export default function OriginPage() {
         </p>
         <p>
           It is also a sacred Buddhist mountain, with temples built on its
-          sheerest peaks. Pilgrims have climbed it for centuries; the names of
-          our grades follow the same path, from the mist at the foot to the
-          summit.
+          sheerest peaks. Pilgrims have climbed it for centuries.
         </p>
       </EditorialSpread>
 
@@ -211,9 +209,13 @@ export default function OriginPage() {
           to the Chinese mountains where the practice started, grown in a place
           protected for the whole world.
         </p>
+        <p>
+          Our garden produces a ceremonial matcha and a roasted hojicha in 30g
+          refillable tins and 12-stick packs.
+        </p>
         <div className="pt-2 flex flex-wrap items-center gap-4">
-          <LocalizedClientLink href="/find-your-matcha" className="btn-ink">
-            Find your grade
+          <LocalizedClientLink href="/store" className="btn-ink">
+            Shop the teas
           </LocalizedClientLink>
           <LocalizedClientLink
             href="/quality"
