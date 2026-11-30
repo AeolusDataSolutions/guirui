@@ -14,6 +14,7 @@ export type CatalogProduct = {
   subtitle: string
   description?: string
   images?: string[]
+  thumbnail?: string
   metadata: Record<string, unknown>
   optionTitle: string
   variants: {
@@ -43,20 +44,25 @@ export const TRIO_TIN_SKUS = ["GR-CM-T30", "GR-HJ-T30"]
 const packaging =
   "The 30g refillable tin is brushed aluminium with a replaceable sealed inner cartridge and ships in a square protective box. The 12 single-serve sticks hold 2 g each and use matte kraft with an aluminium-foil lining."
 const imageNote = "Product photos are placeholders."
+const TIN_AND_REFILL_CUTOUT = `${STOREFRONT_URL}/images/products/guirui-tin-and-refill-cutout.webp`
+const TIN_CUTOUT_THUMBNAIL = `${STOREFRONT_URL}/images/products/guirui-tin-cutout.webp`
 
 function teaProduct(
   product: Pick<CatalogProduct, "handle" | "title" | "subtitle"> & {
     description: string
     images: string[]
+    packshotBackground: string
   },
   legacyHandle: string,
   [tinSku, sticksSku]: [string, string],
   [tinPrices, sticksPrices]: [CatalogPrices, CatalogPrices],
 ): CatalogProduct {
   const grade = GRADES.find((entry) => entry.handle === legacyHandle)!
+  const { packshotBackground, ...catalogProduct } = product
   return {
-    ...product,
+    ...catalogProduct,
     description: product.description,
+    thumbnail: TIN_CUTOUT_THUMBNAIL,
     metadata: {
       kind: grade.kind,
       use: legacyHandle === "03-grove-matcha" ? ["usucha", "latte"] : grade.use,
@@ -69,7 +75,7 @@ function teaProduct(
         "30g Refillable Tin: 30 g of tea powder in a replaceable sealed cartridge",
         "12 Sticks: 12 single-serve sticks with 2 g of tea powder each",
       ],
-      image_note: imageNote,
+      packshot_background: packshotBackground,
     },
     optionTitle: "Format",
     variants: [
@@ -100,8 +106,9 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
       subtitle: "Ceremonial grade",
       description:
         "Creamy and rounded with a long, sweet finish. Whisk with water for a frothy bowl of usucha.",
-      // The older tin photos show the internal grade. Use existing bowl photography.
-      images: [WHISK_BOWL_SET.images[1]],
+      // Cut-out tin first (composited over the packshot background), then the bowl photo.
+      images: [TIN_AND_REFILL_CUTOUT, WHISK_BOWL_SET.images[1]],
+      packshotBackground: "/images/guirui/tea-garden-shaded-rows.webp",
     },
     "03-grove-matcha",
     [TRIO_TIN_SKUS[0], "GR-CM-S12"],
@@ -114,8 +121,12 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
       subtitle: "Roasted green tea powder",
       description:
         "Slow-roasted green tea with a toasty, caramel-sweet finish. Try it in an evening latte.",
-      // This photo from the previous tin gallery shows the tea without its label.
-      images: [`${STOREFRONT_URL}/images/products/06-ember-hojicha-tin-5.webp`],
+      // Cut-out tin first, then the photo that shows the tea without its label.
+      images: [
+        TIN_AND_REFILL_CUTOUT,
+        `${STOREFRONT_URL}/images/products/06-ember-hojicha-tin-5.webp`,
+      ],
+      packshotBackground: "/images/guirui/harvest-leaves-in-hand.webp",
     },
     "06-ember-hojicha",
     [TRIO_TIN_SKUS[1], "GR-HJ-S12"],

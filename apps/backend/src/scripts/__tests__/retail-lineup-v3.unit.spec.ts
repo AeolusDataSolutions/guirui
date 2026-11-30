@@ -3,6 +3,7 @@ import {
   categoryIdsFor,
   planRetailLineupV3,
   planTrioRuleUpdates,
+  productInput,
   planWholesalePrices,
 } from "../retail-lineup-v3"
 import { WHOLESALE_CATALOG } from "../wholesale-catalog"
@@ -133,5 +134,33 @@ describe("categoryIdsFor", () => {
   it("skips categories that don't exist and products without a mapping", () => {
     expect(categoryIdsFor("ceremonial-matcha", [])).toEqual([])
     expect(categoryIdsFor("custom-product", categories)).toEqual([])
+  })
+})
+
+describe("tea packshots", () => {
+  const teas = RETAIL_CATALOG_V3.filter(({ handle }) =>
+    ["ceremonial-matcha", "roasted-hojicha"].includes(handle),
+  )
+
+  it("leads with the cut-out, uses the tin thumbnail and names a packshot background", () => {
+    expect(teas).toHaveLength(2)
+    for (const tea of teas) {
+      expect(tea.images?.[0]).toMatch(/\/images\/products\/guirui-tin-and-refill-cutout\.webp$/)
+      expect(tea.images).toHaveLength(2)
+      expect(tea.thumbnail).toMatch(/\/images\/products\/guirui-tin-cutout\.webp$/)
+      expect(tea.metadata.packshot_background).toMatch(/^\/images\/guirui\/.+\.webp$/)
+      expect(tea.metadata).not.toHaveProperty("image_note")
+    }
+    expect(teas.map((tea) => tea.metadata.packshot_background)).toEqual([
+      "/images/guirui/tea-garden-shaded-rows.webp",
+      "/images/guirui/harvest-leaves-in-hand.webp",
+    ])
+  })
+
+  it("uses the catalog thumbnail when present and falls back to the first image", () => {
+    const [matcha] = teas
+    expect(productInput(matcha, "sc", "sp").thumbnail).toBe(matcha.thumbnail)
+    const { thumbnail: _omit, ...withoutThumbnail } = matcha
+    expect(productInput(withoutThumbnail, "sc", "sp").thumbnail).toBe(matcha.images?.[0])
   })
 })

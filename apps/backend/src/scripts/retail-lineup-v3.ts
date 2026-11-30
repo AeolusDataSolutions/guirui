@@ -132,13 +132,14 @@ export function categoryIdsFor(
   return categories.filter((category) => wanted.includes(category.handle)).map(({ id }) => id)
 }
 
-function productInput(
+export function productInput(
   product: CatalogProduct,
   channelId: string,
   profileId: string,
   categoryIds: string[] = [],
 ) {
-  const { title, handle, subtitle, description, metadata, images, variants, optionTitle } = product
+  const { title, handle, subtitle, description, metadata, images, thumbnail, variants, optionTitle } =
+    product
   return {
     ...(categoryIds.length > 0 ? { category_ids: categoryIds } : {}),
     title,
@@ -146,7 +147,7 @@ function productInput(
     subtitle,
     description,
     metadata,
-    thumbnail: images?.[0],
+    thumbnail: thumbnail ?? images?.[0],
     images: images?.map((url) => ({ url })),
     status: ProductStatus.PUBLISHED,
     shipping_profile_id: profileId,
