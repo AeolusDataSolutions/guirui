@@ -26,7 +26,6 @@ const STATIC_PATHS = [
   "/cafes",
   "/journal",
   ...JOURNAL_ARTICLES.map((article) => `/journal/${article.slug}`),
-  "/find-your-matcha",
   // Listed only once the family's content is filled in (src/lib/family.ts).
   ...(isFamilyPageReady(family) ? ["/family"] : []),
 ] as const
@@ -57,7 +56,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...staticPages,
     ...products.map((entry) => toSitemapItem("/products", entry)),
-    ...collections.map((entry) => toSitemapItem("/collections", entry)),
+    ...collections
+      .filter(({ handle }) => handle !== "the-ladder")
+      .map((entry) => toSitemapItem("/collections", entry)),
     ...categories.map((entry) => toSitemapItem("/categories", entry)),
   ]
 }

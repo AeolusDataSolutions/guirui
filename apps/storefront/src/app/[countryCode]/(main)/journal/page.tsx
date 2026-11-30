@@ -11,7 +11,7 @@ import NewsletterForm from "@modules/marketing/components/newsletter-form"
 export const metadata: Metadata = {
   title: `Journal | ${brand.name}`,
   description:
-    "Notes from Fanjing Mountain: matcha grades, brewing, Guizhou tea history and the harvest calendar.",
+    "Notes from Fanjing Mountain: matcha, hojicha, brewing, Guizhou tea history and the harvest calendar.",
   alternates: { canonical: canonicalUrl("/journal") },
 }
 
@@ -21,7 +21,7 @@ export default function JournalPage() {
       <EditorialTitleHeader
         eyebrow="Journal"
         title="Notes from the mountain"
-        intro={<p>Stories about the farm, the grades and how to brew them. The first pieces are below, with more on their way.</p>}
+        intro={<p>Stories about the farm, the teas and how to brew them.</p>}
       />
       <section aria-label="Articles" className="border-b border-mist bg-paper">
         <ul className="content-container grid gap-6 py-12 small:grid-cols-3 small:py-20">

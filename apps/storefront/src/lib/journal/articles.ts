@@ -80,9 +80,9 @@ export const JOURNAL_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "latte-or-ceremonial",
-    title: "Latte grade or ceremonial grade?",
+    title: "A whisked bowl or a latte?",
     eyebrow: "Choosing",
-    dek: "What the labels mean, and how to pick the matcha that suits how you drink it.",
+    dek: "Two teas for a whisked bowl or a cup with milk.",
     publishedAt: "2026-11-23",
     readMinutes: 4,
     hero: {
@@ -92,33 +92,20 @@ export const JOURNAL_ARTICLES: JournalArticle[] = [
     blocks: [
       {
         type: "p",
-        text: "Shops often sort matcha into \"ceremonial\" and \"latte\" or \"culinary\". These are trade labels. They are not regulated grades, and different sellers use them in different ways.",
+        text: "Start with the flavour you want in the cup. Ceremonial Matcha is creamy and rounded. Roasted Hojicha has a toasty, caramel-sweet finish.",
       },
-      { type: "h2", text: "Start with how you drink it" },
+      { type: "h2", text: "Whisk a bowl of matcha" },
       {
         type: "p",
-        text: "A more useful question is how you will drink the tea. Whisked on its own, as usucha or koicha, matcha shows every detail of the leaf. With milk, the tea is softened and carried by the milk, so the details matter less.",
+        text: "Whisk Ceremonial Matcha with hot water for a frothy bowl of usucha. For a latte, whisk it with a little water first, then add milk.",
       },
-      { type: "h2", text: "How the Guirui ladder maps" },
-      {
-        type: "list",
-        items: [
-          "01 Mist and 02 Dew: for lattes.",
-          "03 Grove and 04 Ridge: for usucha, the everyday whisked bowl.",
-          "05 Summit: for koicha, the thick, slow bowl.",
-          "06 Ember: roasted hojicha, for evening lattes.",
-        ],
-      },
+      { type: "h2", text: "Try a roasted hojicha latte" },
       {
         type: "p",
-        text: "You can drink any of them any way you like. This is simply the pairing we suggest as a starting point.",
+        text: "Whisk Roasted Hojicha into a smooth paste and top with steamed milk.",
       },
-      { type: "h2", text: "If you are not sure" },
-      {
-        type: "p",
-        text: "Try the Flight, which lets you taste across the ladder before you choose a tin. Our short guide to finding your matcha can also point you to a place to begin.",
-      },
-      { type: "cta", href: "/find-your-matcha", label: "Find your matcha" },
+      { type: "cta", href: "/products/ceremonial-matcha", label: "Shop Ceremonial Matcha" },
+      { type: "cta", href: "/products/roasted-hojicha", label: "Shop Roasted Hojicha" },
       { type: "cta", href: "/brew/matcha-latte", label: "Make a matcha latte" },
       { type: "cta", href: "/brew/usucha", label: "Whisk a bowl of usucha" },
     ],

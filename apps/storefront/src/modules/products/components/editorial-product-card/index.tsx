@@ -1,7 +1,6 @@
 import Image from "next/image"
 
-import { getEditorialProductImage, resolveProductImage } from "@lib/editorial-images"
-import { gradeCode } from "@lib/util/grade"
+import { resolveProductImage } from "@lib/editorial-images"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { clx } from "@modules/common/components/ui"
 import PlaceholderImage from "@modules/common/icons/placeholder-image"
@@ -9,15 +8,11 @@ import React from "react"
 
 export type EditorialProductCardProps = {
   href: string
-  handle?: string | null
   title: string | null | undefined
   subtitle?: string | null
   thumbnail?: string | null
   images?: ({ url?: string | null } | null)[] | null
-  gradeLevel?: number | null
-  gradeName?: string | null
   isHojicha?: boolean
-  useLine?: string | null
   priceNode?: React.ReactNode
   metaRight?: React.ReactNode
   priority?: boolean
@@ -28,15 +23,11 @@ export type EditorialProductCardProps = {
 
 export default function EditorialProductCard({
   href,
-  handle,
   title,
   subtitle,
   thumbnail,
   images,
-  gradeLevel,
-  gradeName,
   isHojicha = false,
-  useLine,
   priceNode,
   metaRight,
   priority = false,
@@ -45,9 +36,7 @@ export default function EditorialProductCard({
   featured = false,
 }: EditorialProductCardProps) {
   const imageSrc =
-    getEditorialProductImage(handle) ||
     resolveProductImage(thumbnail || images?.find((image) => image?.url)?.url)
-  const displayTitle = gradeLevel && gradeName ? gradeName : title || ""
   const altText = title
     ? subtitle
       ? `${title} — ${subtitle}`
@@ -99,16 +88,7 @@ export default function EditorialProductCard({
               )}
               data-testid="product-title"
             >
-              {gradeLevel ? (
-                <>
-                  <span className="font-display text-sm tracking-wide text-ink-muted tabular-nums shrink-0">
-                    {gradeCode(gradeLevel)}
-                  </span>{" "}
-                  <span>{displayTitle}</span>
-                </>
-              ) : (
-                <span>{displayTitle}</span>
-              )}
+              {title}
             </h3>
 
             {priceNode && (
@@ -124,10 +104,9 @@ export default function EditorialProductCard({
             </p>
           )}
 
-          {(useLine || metaRight) && (
+          {metaRight && (
             <div className="mt-auto pt-3 border-t border-mist flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 font-mono text-[10px] xsmall:text-[11px] uppercase tracking-[0.1em] text-ink-muted">
-              <span>{useLine}</span>
-              {metaRight && <span className="tabular-nums">{metaRight}</span>}
+              <span className="tabular-nums">{metaRight}</span>
             </div>
           )}
         </div>

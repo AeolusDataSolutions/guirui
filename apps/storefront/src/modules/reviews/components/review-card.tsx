@@ -1,6 +1,4 @@
-import { clx } from "@modules/common/components/ui"
 import type { StoreReview } from "@lib/data/reviews"
-import StarRating from "./star-rating"
 
 type ReviewCardProps = {
   review: StoreReview
@@ -18,12 +16,12 @@ export const formatReviewDate = (iso: string): string =>
 export default function ReviewCard({ review }: ReviewCardProps) {
   return (
     <article
-      className="bg-paper-light border border-mist p-6 flex flex-col gap-3"
+      className="flex max-w-prose flex-col gap-3 py-6"
       data-testid="review-card"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <StarRating value={review.rating} size={16} />
-        <p className="label-eyebrow">
+        <p className="text-sm text-ink">{review.rating} out of 5</p>
+        <p className="text-xs text-ink-muted">
           <time dateTime={review.created_at}>
             {formatReviewDate(review.created_at)}
           </time>
@@ -37,21 +35,13 @@ export default function ReviewCard({ review }: ReviewCardProps) {
           {review.body}
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-3 font-mono text-xs uppercase tracking-label text-ink-muted">
+      <div className="flex flex-wrap items-center gap-3 text-sm text-ink-muted">
         <span className="text-ink">{review.display_name}</span>
-        {review.verified_purchase && (
-          <span
-            className={clx(
-              "border border-matcha/40 bg-matcha-pale px-2 py-0.5 text-matcha-dark"
-            )}
-          >
-            Verified buyer
-          </span>
-        )}
+        {review.verified_purchase && <span>Verified buyer</span>}
       </div>
       {review.reply_body && (
         <div className="border-t border-mist pt-3 flex flex-col gap-1">
-          <p className="label-eyebrow">
+          <p className="text-xs text-ink-muted">
             Reply from Guirui
             {review.replied_at && (
               <>

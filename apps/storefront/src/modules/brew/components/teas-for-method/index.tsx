@@ -5,8 +5,8 @@ import { HttpTypes } from "@medusajs/types"
 import { Eyebrow } from "@modules/common/components/label"
 import ProductPreview from "@modules/products/components/product-preview"
 
-/** Presentational grid of the grades that suit a method. */
-export function GradesForMethodView({
+/** Presentational grid of the teas that suit a method. */
+export function TeasForMethodView({
   method,
   products,
   region,
@@ -21,14 +21,14 @@ export function GradesForMethodView({
 
   return (
     <section
-      aria-labelledby="grades-heading"
+      aria-labelledby="teas-heading"
       className="border-b-rule border-ink"
     >
       <div className="content-container flex flex-col gap-8 py-10 small:py-14">
         <div className="flex flex-col gap-2">
           <Eyebrow>Best with</Eyebrow>
-          <h2 id="grades-heading" className="display text-4xl">
-            Grades for {method.name}
+          <h2 id="teas-heading" className="display text-4xl">
+            Tea for {method.name}
           </h2>
         </div>
         <ul className="grid grid-cols-2 gap-x-4 gap-y-8 small:grid-cols-3">
@@ -43,8 +43,8 @@ export function GradesForMethodView({
   )
 }
 
-/** Loads the catalog and shows the grades for a method; hides itself on any miss or error. */
-export default async function GradesForMethod({
+/** Loads the catalog and shows the teas for a method; hides itself on any miss or error. */
+export default async function TeasForMethod({
   method,
   countryCode,
 }: {
@@ -64,7 +64,7 @@ export default async function GradesForMethod({
     const products = productsForMethod(response.products, method)
 
     return (
-      <GradesForMethodView method={method} products={products} region={region} />
+      <TeasForMethodView method={method} products={products} region={region} />
     )
   } catch {
     return null

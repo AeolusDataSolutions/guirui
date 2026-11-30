@@ -146,8 +146,7 @@ export default function Lightbox({
                 {title}
               </span>
               <span className="font-mono text-xs tracking-[0.14em] tabular-nums text-paper-light/60 border-l border-paper-light/20 pl-3 shrink-0">
-                {String(safeIndex + 1).padStart(2, "0")} /{" "}
-                {String(count).padStart(2, "0")}
+                {safeIndex + 1} / {count}
               </span>
             </div>
 

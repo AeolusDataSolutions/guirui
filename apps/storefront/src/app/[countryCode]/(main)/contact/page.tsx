@@ -11,7 +11,7 @@ import PageHeader, { ContentRow } from "@modules/content/components/page-header"
 
 export const metadata: Metadata = {
   title: `Contact | ${brand.name}`,
-  description: `Write to ${brand.name} about your order, a grade you are unsure of, or wholesale for your café.`,
+  description: `Write to ${brand.name} about your order, brewing, or wholesale for your café.`,
 }
 
 export default function ContactPage() {
@@ -20,7 +20,7 @@ export default function ContactPage() {
       <PageHeader
         eyebrow="Contact"
         title="Write to us"
-        intro={<p>Questions about an order, a grade or wholesale? Start here.</p>}
+        intro={<p>Questions about an order, brewing or wholesale? Start here.</p>}
       />
 
       <ContentRow label="Email" title="The fastest way">

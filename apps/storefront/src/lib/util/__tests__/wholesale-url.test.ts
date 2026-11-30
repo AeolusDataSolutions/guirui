@@ -72,8 +72,8 @@ describe("megaMenuItems wholesale links", () => {
       .sections.flatMap((s) => s.subColumns.flat())
 
     for (const label of [
-      "Bulk Barista Bags (1kg)",
-      "Volume Pricing Tiers",
+      "Wholesale teas (1 kg)",
+      "Wholesale site",
       "Open Wholesale Account",
     ]) {
       assert.match(
@@ -83,16 +83,15 @@ describe("megaMenuItems wholesale links", () => {
     }
 
     assert.equal(
-      links.find((l) => l.label === "Wholesale Sample Flight")!.href,
-      "/cafes"
+      links.find((l) => l.label === "Request samples")!.href,
+      "/cafes#inquiry"
     )
     for (const label of [
-      "Custom Drink Formulation",
       "Staff Calibration & Training",
       "Commercial Teaware Supply",
       "Barista Workflow Guides",
-      "Request Cupping Call",
-      "Contact Origin Team",
+      "Request a cupping call",
+      "Contact the team",
     ]) {
       assert.equal(links.find((l) => l.label === label)!.href, "/cafes")
     }

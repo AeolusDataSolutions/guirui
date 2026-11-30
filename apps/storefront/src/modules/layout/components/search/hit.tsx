@@ -3,7 +3,7 @@
 import Image from "next/image"
 import type { Hit as HitType } from "instantsearch.js"
 
-import { getEditorialProductImage, resolveProductImage } from "@lib/editorial-images"
+import { resolveProductImage } from "@lib/editorial-images"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PlaceholderImage from "@modules/common/icons/placeholder-image"
 import { Text } from "@modules/common/components/ui"
@@ -24,7 +24,7 @@ const SearchHit = ({ hit, onNavigate }: SearchHitProps) => {
     return null
   }
 
-  const image = getEditorialProductImage(hit.handle) || resolveProductImage(hit.thumbnail)
+  const image = resolveProductImage(hit.thumbnail)
 
   return (
     <li>

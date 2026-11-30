@@ -1,5 +1,6 @@
 import { Suspense } from "react"
 
+import { teawareHandles } from "@lib/retail-catalog"
 import { OptionValueIds } from "@lib/util/product-option-filters"
 import { HttpTypes } from "@medusajs/types"
 import { Eyebrow } from "@modules/common/components/label"
@@ -13,17 +14,11 @@ const COLLECTION_META: Record<
   string,
   { eyebrow: string; subtitle: string; description: string }
 > = {
-  "the-ladder": {
-    eyebrow: "The Ladder · 01 – 06",
-    subtitle: "Five matcha grades and a roasted hojicha",
-    description:
-      "Named for the climb up Fanjing Mountain, from 01 Mist, a bright latte grade, to 05 Summit, our smallest reserve pick, plus 06 Ember hojicha. Every grade comes in a 30g tin or a 100g refill pouch.",
-  },
   sets: {
-    eyebrow: "Sets & teaware",
-    subtitle: "Start, share or refill",
+    eyebrow: "Collection",
+    subtitle: "Tools for whisking tea",
     description:
-      "The Flight sample box, the Ritual Starter, Tin + Refill bundles and our stoneware bowl with bamboo whisk.",
+      "The five-piece Ritual Preparation Set and a standalone Bamboo Whisk.",
   },
 }
 
@@ -51,7 +46,7 @@ export default function CollectionTemplate({
           <div className="flex flex-col gap-3 max-w-2xl">
             <Eyebrow>{meta?.eyebrow ?? "Collection"}</Eyebrow>
             <h1 className="editorial-heading text-4xl xsmall:text-5xl small:text-6xl">
-              {collection.title}
+              {collection.handle === "sets" ? "Teaware" : collection.title}
             </h1>
             {meta?.subtitle && (
               <p className="text-base text-ink font-medium">{meta.subtitle}</p>
@@ -85,6 +80,7 @@ export default function CollectionTemplate({
                 sortBy={sort}
                 page={pageNumber}
                 collectionId={collection.id}
+                productHandles={collection.handle === "sets" ? teawareHandles : undefined}
                 countryCode={countryCode}
                 optionValueIds={optionValueIds}
               />

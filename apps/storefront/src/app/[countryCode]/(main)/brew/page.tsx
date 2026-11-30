@@ -22,7 +22,7 @@ import PreparationClip from "@modules/content/components/preparation-clip"
 export const metadata: Metadata = {
   title: `How to brew matcha | ${brand.name}`,
   description:
-    "How to whisk usucha and koicha, make a matcha latte and an evening hojicha latte, with the grade that suits each.",
+    "How to whisk usucha and koicha, make a matcha latte and an evening hojicha latte, with the tea that suits each.",
   alternates: { canonical: canonicalUrl("/brew") },
   openGraph: {
     images: [
@@ -151,8 +151,8 @@ export default function BrewPage() {
       </section>
 
       <section className="content-container py-10 small:py-14">
-        <LocalizedClientLink href="/find-your-matcha" className="btn-ink">
-          Not sure which grade? Find your matcha
+        <LocalizedClientLink href="/store" className="btn-ink">
+          Shop matcha and hojicha
         </LocalizedClientLink>
       </section>
     </>

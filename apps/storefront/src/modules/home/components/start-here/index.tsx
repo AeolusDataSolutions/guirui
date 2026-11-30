@@ -1,6 +1,6 @@
 import Image from "next/image"
 
-import { getEditorialProductImage } from "@lib/editorial-images"
+import { resolveProductImage } from "@lib/editorial-images"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { HttpTypes } from "@medusajs/types"
 import { Eyebrow } from "@modules/common/components/label"
@@ -16,18 +16,18 @@ type Pick = {
 
 const PICKS: Pick[] = [
   {
-    handle: "fanjingshan-flight",
-    eyebrow: "Not sure yet? Start here",
+    handle: "ceremonial-matcha",
+    eyebrow: "An everyday bowl",
     pitch:
-      "All six grades in 20g pouches. Taste the whole mountain, then pick your grade. The full price comes back as credit on your next order.",
-    cta: "Shop the Flight",
+      "Whisk a creamy bowl of matcha or pour it over milk for a latte.",
+    cta: "Shop matcha",
   },
   {
-    handle: "ritual-starter",
-    eyebrow: "Everything for your first bowl",
+    handle: "ritual-preparation-set",
+    eyebrow: "Tools for your first bowl",
     pitch:
-      "Any 30g tin plus our stoneware chawan and 100-prong bamboo whisk, for 10% less than buying them apart.",
-    cta: "Build your Ritual Starter",
+      "Five tools to sift, measure and whisk a bowl of tea.",
+    cta: "Shop the set",
   },
 ]
 
@@ -61,10 +61,7 @@ export default function StartHere({
           {picks.map(({ pick, product }) => {
             const { cheapestPrice } = getProductPrice({ product })
             const imageSrc =
-              getEditorialProductImage(product.handle) ||
-              product.thumbnail ||
-              product.images?.[0]?.url ||
-              null
+              resolveProductImage(product.thumbnail || product.images?.[0]?.url)
 
             return (
               <LocalizedClientLink

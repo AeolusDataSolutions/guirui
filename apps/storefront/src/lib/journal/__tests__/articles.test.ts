@@ -28,12 +28,12 @@ const blockTexts = (article: JournalArticle): string[] => [
 ]
 
 const isValidCtaHref = (href: string): boolean => {
-  if (href === "/brew" || href === "/find-your-matcha") return true
+  if (href === "/brew") return true
   const brew = href.match(/^\/brew\/([a-z-]+)$/)
   if (brew) return BREW_IDS.includes(brew[1])
   const journal = href.match(/^\/journal\/([a-z0-9-]+)$/)
   if (journal) return slugs.includes(journal[1])
-  return /^\/products\/[a-z0-9-]+$/.test(href)
+  return ["/products/ceremonial-matcha", "/products/roasted-hojicha"].includes(href)
 }
 
 describe("JOURNAL_ARTICLES", () => {

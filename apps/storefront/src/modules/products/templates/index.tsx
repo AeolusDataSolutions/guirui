@@ -4,24 +4,21 @@ import { notFound } from "next/navigation"
 import { listProductReviews } from "@lib/data/reviews"
 import { getSubscriptionOffer } from "@lib/data/subscriptions"
 import { getBaseURL } from "@lib/util/env"
-import { methodsForProduct } from "@lib/preparation"
-import { getGradeMeta } from "@lib/util/grade"
+import { initialVariant, isTea } from "@lib/retail-catalog"
 import { HttpTypes } from "@medusajs/types"
-import WaysToPrepare from "@modules/brew/components/ways-to-prepare"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import ImageGallery from "@modules/products/components/image-gallery"
 import ProductActions from "@modules/products/components/product-actions"
-import ProductSpecs from "@modules/products/components/product-specs"
 import ProductTabs from "@modules/products/components/product-tabs"
 import TrackViewedProduct from "@modules/products/components/track-viewed-product"
 import { SelectedVariantProvider } from "@modules/products/context/selected-variant"
 import ProductInfo from "@modules/products/templates/product-info"
 import ProductReviews from "@modules/reviews/components/product-reviews"
-import ComparisonLadder from "@modules/store/components/comparison-ladder"
 
 import CompleteTheRitual from "./complete-the-ritual"
 import ProductActionsWrapper from "./product-actions-wrapper"
 import ProductJsonLd from "./product-json-ld"
+import ProductStories from "./product-stories"
 
 type ProductTemplateProps = {
   product: HttpTypes.StoreProduct
@@ -29,7 +26,7 @@ type ProductTemplateProps = {
   countryCode: string
   /** Variant from ?v_id=, so the first paint already shows its images. */
   selectedVariantId?: string
-  /** Every product in the region, for the ladder and cross-sell. */
+  /** Other retail products in the region. */
   catalog: HttpTypes.StoreProduct[]
 }
 
@@ -45,15 +42,12 @@ const ProductTemplate = async ({
   }
 
   const url = `${getBaseURL()}/${countryCode}/products/${product.handle}`
-  const isGrade = !!getGradeMeta(product)
-  const resolvedInitialVariantId =
-    product.variants?.find((v) => v.id === selectedVariantId)?.id ??
-    product.variants?.[0]?.id ??
-    null
+  const tea = isTea(product)
+  const resolvedInitialVariantId = initialVariant(product, selectedVariantId)?.id
 
   const [reviews, offer] = await Promise.all([
     listProductReviews(product.id),
-    getSubscriptionOffer(product.id),
+    tea ? getSubscriptionOffer(product.id) : null,
   ])
 
   return (
@@ -124,7 +118,7 @@ const ProductTemplate = async ({
           </div>
 
           <div className="small:col-span-5 flex flex-col gap-6 small:gap-7">
-            <ProductInfo product={product} summary={reviews.summary} />
+            <ProductInfo product={product} />
             <Suspense
               fallback={
                 <ProductActions
@@ -141,27 +135,16 @@ const ProductTemplate = async ({
                 offer={offer}
               />
             </Suspense>
-            <ProductSpecs product={product} />
-            <WaysToPrepare selections={methodsForProduct(product)} />
             <ProductTabs product={product} />
           </div>
         </div>
       </SelectedVariantProvider>
 
+      <ProductStories tea={tea} />
+      <CompleteTheRitual product={product} catalog={catalog} region={region} />
+
       <div className="border-t border-mist">
         <ProductReviews productId={product.id} initial={reviews} />
-      </div>
-
-      <CompleteTheRitual product={product} catalog={catalog} />
-
-      <div className="border-t border-mist">
-        <ComparisonLadder
-          products={catalog}
-          activeHandle={product.handle}
-          heading={!isGrade}
-          eyebrow="The Ladder · 01 – 06"
-          title={isGrade ? "Compare the other grades" : "Compare all six grades"}
-        />
       </div>
     </div>
   )

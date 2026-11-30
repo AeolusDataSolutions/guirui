@@ -27,8 +27,7 @@ const Register = ({ setCurrentView }: Props) => {
         Join the Guirui Tea Circle
       </h1>
       <p className="font-sans text-sm leading-relaxed text-ink-soft mb-6">
-        Create your Guirui profile to access exclusive single-origin harvest
-        releases, seasonal flights, and private tea reserve allocations.
+        Create a Guirui profile to manage your orders and subscriptions.
       </p>
       {message?.state === "verification_required" && (
         <div

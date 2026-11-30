@@ -52,7 +52,7 @@ const Item: React.FC<AccordionItemProps> = ({
       )}
     >
       <AccordionPrimitive.Header>
-        <AccordionPrimitive.Trigger className="flex w-full items-center gap-2.5 text-left py-1">
+        <AccordionPrimitive.Trigger className="flex w-full items-center gap-2.5 text-left py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
           {customTrigger || <ChevronTrigger />}
           <span className="label-eyebrow text-ink">{title}</span>
         </AccordionPrimitive.Trigger>

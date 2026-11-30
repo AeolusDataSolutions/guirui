@@ -1,10 +1,8 @@
 import { Metadata } from "next"
-import Image from "next/image"
 
 import { brand, fanjingshan, photos } from "@lib/brand"
 import { canonicalUrl } from "@lib/util/seo"
 import { wholesaleUrl } from "@lib/wholesale-url"
-import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Eyebrow } from "@modules/common/components/label"
 import CafeInquiryForm from "@modules/content/components/cafe-inquiry-form"
 import PreparationClip from "@modules/content/components/preparation-clip"
@@ -13,7 +11,7 @@ import { EditorialSplitHeader } from "@modules/editorial/editorial-header"
 
 export const metadata: Metadata = {
   title: `Wholesale matcha for cafés | ${brand.name}`,
-  description: `Wholesale matcha for cafés and tea bars from a ${brand.farmDescriptor} inside Fanjing Mountain, a UNESCO World Heritage Site. Start with the Flight sample box.`,
+  description: `Wholesale matcha for cafés and tea bars from a ${brand.farmDescriptor} inside Fanjing Mountain, a UNESCO World Heritage Site. Samples are available by request.`,
   alternates: { canonical: canonicalUrl("/cafes") },
 }
 
@@ -47,8 +45,8 @@ export default function CafesPage() {
         meta={
           <EditorialMetaStrip
             items={[
-              { label: "Formats", value: "100g pouches · cases" },
-              { label: "Trial box", value: "6 × 20g Flight" },
+              { label: "Format", value: "1 kg bags" },
+              { label: "Samples", value: "By request" },
               { label: "Direct contact", value: brand.wholesaleEmail },
             ]}
           />
@@ -61,27 +59,8 @@ export default function CafesPage() {
         surface="paper-light"
         intro={
           <p>
-            Every grade on the Fanjing Mountain ladder is packed for bar service
-            or tasting menus, with direct support from our team in San
-            Francisco.
+            Five matcha grades and a roasted hojicha for food and drink service.
           </p>
-        }
-        aside={
-          <figure className="max-w-[340px] flex flex-col gap-3">
-            <div className="relative aspect-square overflow-hidden border border-mist bg-paper">
-              <Image
-                src="/images/editorial/flight.webp"
-                alt="The Fanjingshan Flight box containing six 20g pouches of matcha and hojicha"
-                fill
-                loading="lazy"
-                sizes="(min-width: 1024px) 340px, 90vw"
-                className="object-cover object-center"
-              />
-            </div>
-            <figcaption className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">
-              The Fanjingshan Flight · Six 20g pouches for bar calibration
-            </figcaption>
-          </figure>
         }
       >
         <EditorialFacts
@@ -92,42 +71,25 @@ export default function CafesPage() {
               value: "One farm inside a UNESCO World Heritage Site",
             },
             {
-              label: "Latte grades",
-              value:
-                "01 Mist and 02 Dew hold colour and flavour in milk and over ice",
+              label: "Kitchen",
+              value: "01 Mist for baking and cooking",
             },
             {
-              label: "Bowl grades",
-              value:
-                "03 Grove to 05 Summit for straight matcha and tasting menus",
+              label: "Milk drinks",
+              value: "02 Dew for barista blends and 03 Grove for everyday lattes",
             },
             {
-              label: "Evening menu",
-              value: "06 Ember, a roasted, naturally lower-caffeine hojicha",
+              label: "Whisked bowls",
+              value: "04 Ridge for ceremonial bowls and 05 Summit for reserve service",
             },
             {
-              label: "Garden to tin",
+              label: "Roasted tea",
+              value: "07 Ember hojicha",
+            },
+            {
+              label: "Garden to bar",
               value:
                 "A family-owned garden, shaded, hand-picked and finely milled in small batches",
-            },
-            {
-              label: "Formats",
-              value: "100g pouches by the case; ask us about larger bags",
-            },
-            {
-              label: "Sample box",
-              value: (
-                <span>
-                  The Fanjingshan Flight (6 × 20g pouches) — full price credited
-                  back on your first wholesale order.{" "}
-                  <LocalizedClientLink
-                    href="/products/fanjingshan-flight"
-                    className="font-mono text-xs uppercase tracking-[0.12em] text-ink underline underline-offset-4 hover:text-matcha"
-                  >
-                    View Flight →
-                  </LocalizedClientLink>
-                </span>
-              ),
             },
           ]}
         />
@@ -135,28 +97,17 @@ export default function CafesPage() {
 
       <EditorialRow
         label="On your bar"
-        title="Taste every grade before you order"
+        title="Request wholesale samples"
         surface="paper"
       >
+        <p>Tell us what you serve. We can help you choose teas to try on your menu.</p>
         <p>
-          Start with the Fanjingshan Flight: all six grades in 20g pouches,
-          enough to dial in a latte or usucha recipe for each step on the
-          mountain. When you place your first wholesale order, we credit the
-          Flight back in full.
-        </p>
-        <p>
-          <LocalizedClientLink
-            href="/products/fanjingshan-flight"
-            className="group inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.14em] text-ink border-b border-mist-strong pb-1.5 transition-colors hover:text-matcha hover:border-matcha"
+          <a
+            href="#inquiry"
+            className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.14em] text-ink border-b border-mist-strong pb-1.5 transition-colors hover:text-matcha hover:border-matcha"
           >
-            <span>Explore the Fanjingshan Flight</span>
-            <span
-              aria-hidden
-              className="transition-transform duration-300 group-hover:translate-x-1"
-            >
-              →
-            </span>
-          </LocalizedClientLink>
+            Request samples →
+          </a>
         </p>
         <PreparationClip
           src="/video/guirui/iced-matcha-pour.mp4"
@@ -180,7 +131,7 @@ export default function CafesPage() {
             </h2>
             <p className="text-base text-ink-soft leading-relaxed">
               Tell us about your bar and the drinks on your menu. We&apos;ll
-              reply with wholesale pricing, case formats and Flight details.
+              reply with wholesale pricing and sample availability.
             </p>
             <p className="pt-2 font-mono text-xs text-ink-muted">
               Or email{" "}
