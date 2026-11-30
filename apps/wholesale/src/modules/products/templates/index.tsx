@@ -28,9 +28,9 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
   }
 
   return (
-    <div className="flex flex-col gap-y-2 my-2">
+    <div className="flex flex-col gap-16 py-8 small:gap-24 small:py-12">
       <div
-        className="content-container grid grid-cols-1 md:grid-cols-2 gap-2 w-full h-fit"
+        className="content-container grid grid-cols-1 items-start gap-6 small:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
         data-testid="product-container"
       >
         <ImageGallery
@@ -40,23 +40,12 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
             images: product.images,
           }}
         />
-        <div className="flex flex-col bg-paper-deep w-full gap-6 items-start justify-center small:p-20 p-6 h-full">
+        <div className="flex w-full min-w-0 max-w-[600px] flex-col gap-6 medium:pl-4">
           <ProductInfo product={product} />
           <ProductActions product={product} region={region} access={access} />
           <ProductFacts product={product} />
+          <ProductTabs product={product} />
         </div>
-      </div>
-      <div className="content-container">
-        <ProductTabs
-          product={{
-            description: product.description,
-            weight: product.weight,
-            height: product.height,
-            width: product.width,
-            length: product.length,
-            metadata: product.metadata,
-          }}
-        />
       </div>
       <div
         className="content-container"

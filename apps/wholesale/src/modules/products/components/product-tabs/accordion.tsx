@@ -5,31 +5,30 @@ import {
   DisclosureButton,
   DisclosurePanel,
 } from "@headlessui/react"
-import { Text, clx } from "@medusajs/ui"
 
 export default function Accordion({
   title,
-  className,
+  defaultOpen,
   children,
 }: {
   title: string
-  className?: string
+  defaultOpen?: boolean
   children: React.ReactNode
 }) {
   return (
-    <Disclosure as="div" className={clx("border-grey-20 py-3", className)}>
-      <h3 className="px-1">
-        <DisclosureButton className="group flex w-full items-center gap-4">
-          <span className="relative size-[18px]">
+    <Disclosure as="div" defaultOpen={defaultOpen} className="border-b border-mist">
+      <h3>
+        <DisclosureButton className="group flex min-h-control w-full items-center gap-3 py-2 text-left font-sans text-sm font-medium">
+          <span aria-hidden="true" className="relative size-[18px] shrink-0">
             <CircleMinus className="absolute inset-0 hidden group-data-[open]:block" />
             <CirclePlus className="absolute inset-0 group-data-[open]:hidden" />
           </span>
-          <Text as="span" className="text-xl font-normal text-neutral-950">
-            {title}
-          </Text>
+          {title}
         </DisclosureButton>
       </h3>
-      <DisclosurePanel className="px-1">{children}</DisclosurePanel>
+      <DisclosurePanel className="pl-7 text-storefront-small text-ink-muted">
+        {children}
+      </DisclosurePanel>
     </Disclosure>
   )
 }

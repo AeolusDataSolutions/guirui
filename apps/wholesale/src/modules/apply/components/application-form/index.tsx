@@ -42,7 +42,7 @@ type ErrorCode =
   | "password"
 
 const fieldClass =
-  "min-w-0 w-full rounded-soft border border-ink/40 bg-paper-light px-3 py-2 text-ink"
+  "storefront-field w-full min-w-0 px-3 py-2"
 
 export default function ApplicationForm({
   countryCode,
@@ -63,7 +63,7 @@ export default function ApplicationForm({
 
   if (message === "received") {
     return (
-      <div role="status" className="space-y-4 border-rule border-ink p-6">
+      <div role="status" className="space-y-4 border border-mist p-6">
         <h2 className="display text-3xl">{t("receivedTitle")}</h2>
         <p>{t("reviewTimeline")}</p>
         <LocalizedClientLink href="/account" className="underline">
@@ -145,7 +145,7 @@ export default function ApplicationForm({
         disabled={pending}
         className="min-w-0 border-t border-mist pt-4"
       >
-        <legend className="pr-3 font-mono text-xs uppercase tracking-label">
+        <legend className="label-eyebrow pr-3">
           {t("contact")}
         </legend>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -186,7 +186,7 @@ export default function ApplicationForm({
         disabled={pending}
         className="min-w-0 border-t border-mist pt-4"
       >
-        <legend className="pr-3 font-mono text-xs uppercase tracking-label">
+        <legend className="label-eyebrow pr-3">
           {t("business")}
         </legend>
         <div className="grid gap-4 sm:grid-cols-2">

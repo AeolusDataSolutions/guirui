@@ -21,12 +21,12 @@ export default function CollectionTemplate({
   const sort = sortBy || "created_at"
 
   return (
-    <div className="bg-neutral-100">
-      <div className="flex flex-col py-6 content-container gap-4">
+    <div className="bg-paper">
+      <div className="content-container flex flex-col gap-6 py-10 small:py-16">
         <CollectionBreadcrumb collection={collection} />
-        <div className="flex flex-col small:flex-row small:items-start gap-3">
+        <div className="flex flex-col gap-6 medium:flex-row medium:items-start medium:gap-8">
           <RefinementList sortBy={sort} hideOptionsPicker />
-          <div className="w-full">
+          <div className="w-full min-w-0">
             <Suspense fallback={<SkeletonProductGrid />}>
               <PaginatedProducts
                 sortBy={sort}

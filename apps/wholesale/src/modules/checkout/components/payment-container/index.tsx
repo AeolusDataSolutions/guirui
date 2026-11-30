@@ -36,7 +36,7 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
         disabled={disabled}
         className={clx(
           "flex cursor-pointer flex-col gap-y-2 py-2 text-small-regular",
-          { "border-ui-border-interactive": selected }
+          { "text-ink": selected }
         )}
       >
         <div className="flex items-center justify-between">

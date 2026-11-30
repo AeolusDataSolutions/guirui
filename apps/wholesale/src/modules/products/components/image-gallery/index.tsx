@@ -2,7 +2,7 @@
 
 import { ArrowLeftMini, ArrowRightMini } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
-import { clx, IconButton } from "@medusajs/ui"
+import { clx } from "@medusajs/ui"
 import Image from "next/image"
 import { useTranslations } from "next-intl"
 import { useCallback, useEffect, useMemo, useState } from "react"
@@ -74,68 +74,67 @@ const ImageGallery = ({ product }: ImageGalleryProps) => {
   }, [handleArrowClick])
 
   return (
-    <div className="flex flex-col justify-end items-center bg-paper-deep p-8 pt-0 gap-6 w-full h-full">
-      <div
-        className="relative aspect-[29/34] w-full overflow-hidden"
-        id={selectedImage.id}
-      >
-        <div className="flex p-48">
-          {!!selectedImage.url && (
-            <Image
-              src={selectedImage.url}
-              priority
-              className="absolute inset-0 rounded-rounded p-20 overflow-visible object-contain"
-              alt={(selectedImage.metadata?.alt as string) || product.title}
-              fill
-              sizes="(max-width: 576px) 280px, (max-width: 768px) 360px, (max-width: 992px) 480px, 800px"
-            />
-          )}
-        </div>
+    <div className="flex min-w-0 flex-col gap-3">
+      <div className="relative aspect-square w-full bg-paper-deep" id={selectedImage.id}>
+        {!!selectedImage.url && (
+          <Image
+            src={selectedImage.url}
+            priority
+            className="object-contain p-6 small:p-10"
+            alt={(selectedImage.metadata?.alt as string) || product.title}
+            fill
+            sizes="(max-width: 767px) 100vw, (max-width: 1500px) 60vw, 850px"
+          />
+        )}
       </div>
-      <div className="flex small:flex-row flex-col-reverse gap-y-3 justify-between w-full">
-        {images.length > 1 && (
-          <div className="flex flex-row gap-x-2 self-end small:self-auto">
-            <IconButton
+      {images.length > 1 && (
+        <div className="flex items-center justify-between gap-3">
+          <ul className="flex gap-2 overflow-x-auto p-1">
+            {images.map((image, index) => (
+              <li key={image.id} className="shrink-0">
+                <button
+                  type="button"
+                  className={clx(
+                    "flex size-12 items-center justify-center border bg-paper-deep",
+                    index === selectedImageIndex ? "border-ink" : "border-transparent hover:border-ink-muted"
+                  )}
+                  onClick={() => handleImageClick(image)}
+                  aria-pressed={index === selectedImageIndex}
+                  aria-label={t("showImage", { number: index + 1 })}
+                >
+                  <Image
+                    src={image.url}
+                    alt=""
+                    height={36}
+                    width={36}
+                    className="object-contain"
+                  />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="flex shrink-0 gap-2">
+            <button
+              type="button"
               aria-label={t("previousImage")}
               disabled={selectedImageIndex === 0}
-              className="rounded-full items-center justify-center"
+              className="btn-secondary min-w-control px-0"
               onClick={() => handleArrowClick("left")}
             >
-              <ArrowLeftMini />
-            </IconButton>
-            <IconButton
+              <ArrowLeftMini aria-hidden="true" />
+            </button>
+            <button
+              type="button"
               aria-label={t("nextImage")}
               disabled={selectedImageIndex === images.length - 1}
-              className="rounded-full items-center justify-center"
+              className="btn-secondary min-w-control px-0"
               onClick={() => handleArrowClick("right")}
             >
-              <ArrowRightMini />
-            </IconButton>
+              <ArrowRightMini aria-hidden="true" />
+            </button>
           </div>
-        )}
-        <ul className="flex flex-row gap-x-4 overflow-x-auto">
-          {images.map((image, index) => (
-            <li
-              key={image.id}
-              className="flex aspect-[1/1] w-8 h-8 rounded-rounded"
-              onClick={() => handleImageClick(image)}
-              role="button"
-              aria-label={`Show image ${index + 1}`}
-            >
-              <Image
-                src={image.url}
-                alt={(image.metadata?.alt as string) || ""}
-                height={32}
-                width={32}
-                className={clx(
-                  index === selectedImageIndex ? "opacity-100" : "opacity-40",
-                  "hover:opacity-100 object-contain"
-                )}
-              />
-            </li>
-          ))}
-        </ul>
-      </div>
+        </div>
+      )}
     </div>
   )
 }

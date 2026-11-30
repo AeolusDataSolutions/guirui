@@ -27,37 +27,31 @@ const ProductTabs = ({ product }: ProductTabsProps) => {
   ]
 
   return (
-    <div className="w-full">
-      <div className="flex flex-col gap-y-2">
-        {tabs.map((tab, i) => (
-          <Accordion
-            className="bg-paper-deep small:px-24 px-6"
-            key={i}
-            title={tab.label}
-          >
-            {tab.component}
-          </Accordion>
-        ))}
-      </div>
+    <div className="border-t border-mist">
+      {tabs.map((tab, index) => (
+        <Accordion key={tab.label} title={tab.label} defaultOpen={index === 0}>
+          {tab.component}
+        </Accordion>
+      ))}
     </div>
   )
 }
 
 const ProductSpecsTab = ({ product }: ProductTabsProps) => {
   return (
-    <div className="text-small-regular py-8 xl:w-2/3">
+    <div className="max-w-prose pb-4 pt-1">
       <Markdown
         components={{
           p: ({ children }) => (
-            <Text className="text-neutral-950 mb-2">{children}</Text>
+            <Text className="text-ink-muted mb-2">{children}</Text>
           ),
           h2: ({ children }) => (
-            <Text className="text-xl text-neutral-950 my-4 font-semibold">
+            <Text className="font-serif text-xl text-ink my-4">
               {children}
             </Text>
           ),
           h3: ({ children }) => (
-            <Text className="text-lg text-neutral-950 mb-2">{children}</Text>
+            <Text className="font-serif text-lg text-ink mb-2">{children}</Text>
           ),
         }}
       >
@@ -70,8 +64,8 @@ const ProductSpecsTab = ({ product }: ProductTabsProps) => {
 const ProductSpecificationsTab = ({ product }: ProductTabsProps) => {
   const t = useTranslations("Product")
   return (
-    <div className="text-small-regular py-8">
-      <Table className="rounded-lg shadow-borders-base overflow-hidden border-none">
+    <div className="overflow-x-auto pb-4 pt-1">
+      <Table className="w-full border border-mist">
         <Table.Body>
           {product.weight && (
             <Table.Row>

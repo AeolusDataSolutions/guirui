@@ -1,7 +1,6 @@
 import { getTranslations } from "next-intl/server"
 import { getProductsById } from "@/lib/data/products"
 import { HttpTypes } from "@medusajs/types"
-import { Text } from "@medusajs/ui"
 
 import InteractiveLink from "@/modules/common/components/interactive-link"
 import ProductPreview from "@/modules/products/components/product-preview"
@@ -30,16 +29,16 @@ export default async function ProductRail({
   return (
     <div className="content-container py-12 small:py-24 bg-paper">
       <div className="flex justify-between mb-8">
-        <Text className="text-base">{collection.title}</Text>
+        <h2 className="editorial-heading">{collection.title}</h2>
         <InteractiveLink href={`/collections/${collection.handle}`}>
           {t("viewCollection")}
         </InteractiveLink>
       </div>
-      <ul className="grid grid-cols-1 small:grid-cols-4 gap-x-3 gap-y-3 small:gap-y-36">
+      <ul className="grid grid-cols-2 gap-4 small:grid-cols-3 small:gap-6 medium:grid-cols-4">
         {productsWithPrices &&
           productsWithPrices.map((product) => (
             <li key={product.id}>
-              <ProductPreview product={product} region={region} isFeatured />
+              <ProductPreview product={product} region={region} />
             </li>
           ))}
       </ul>

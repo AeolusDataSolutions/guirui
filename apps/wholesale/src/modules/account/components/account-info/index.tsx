@@ -1,7 +1,7 @@
 import useToggleState from "@/lib/hooks/use-toggle-state"
 import Button from "@/modules/common/components/button"
 import { Disclosure } from "@headlessui/react"
-import { Badge, clx } from "@medusajs/ui"
+import { clx } from "@medusajs/ui"
 import { useEffect } from "react"
 import { useFormStatus } from "react-dom"
 
@@ -45,7 +45,7 @@ const AccountInfo = ({
     <div className="text-small-regular" data-testid={dataTestid}>
       <div className="flex items-end justify-between">
         <div className="flex flex-col">
-          <span className="uppercase text-ui-fg-base">{label}</span>
+          <span className="text-ui-fg-base">{label}</span>
           <div className="flex items-center flex-1 basis-0 justify-end gap-x-4">
             {typeof currentInfo === "string" ? (
               <span className="font-semibold" data-testid="current-info">
@@ -83,9 +83,9 @@ const AccountInfo = ({
           )}
           data-testid="success-message"
         >
-          <Badge className="p-2 my-4" color="green">
+          <p className="my-4 border-l-2 border-ink pl-3 text-sm text-ink" role="status">
             <span>{label} updated succesfully</span>
-          </Badge>
+          </p>
         </Disclosure.Panel>
       </Disclosure>
 
@@ -102,9 +102,9 @@ const AccountInfo = ({
           )}
           data-testid="error-message"
         >
-          <Badge className="p-2 my-4" color="red">
+          <p className="my-4 border-l-2 border-ink pl-3 text-sm text-ink" role="alert">
             <span>{errorMessage}</span>
-          </Badge>
+          </p>
         </Disclosure.Panel>
       </Disclosure>
 

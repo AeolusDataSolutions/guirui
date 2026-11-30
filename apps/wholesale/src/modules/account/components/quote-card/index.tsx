@@ -3,7 +3,9 @@ import { convertToLocale } from "@/lib/util/money"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
 import { StoreQuoteResponse } from "@/types"
 import { CalendarMini, DocumentText } from "@medusajs/icons"
-import { Button, clx, Container } from "@medusajs/ui"
+import Button from "@/modules/common/components/button"
+import Container from "@/modules/common/components/panel"
+import { clx } from "@medusajs/ui"
 import Image from "next/image"
 import { useMemo } from "react"
 
@@ -24,8 +26,8 @@ const QuoteCard = ({ quote }: QuoteCardProps) => {
   )
 
   return (
-    <Container className="bg-white flex small:flex-row flex-col p-4 rounded-md small:justify-between small:items-center gap-y-2 items-start">
-      <div className="flex gap-x-4 items-center pl-3">
+    <Container className="flex flex-col items-start gap-y-2 border-x-0 border-t-0 px-0 py-4 small:flex-row small:items-center small:justify-between">
+      <div className="flex gap-x-4 items-center ">
         <div className="flex">
           {order.items?.slice(0, 3).map((item, index) => {
             const numItems = order.items?.length ?? 0
@@ -34,7 +36,7 @@ const QuoteCard = ({ quote }: QuoteCardProps) => {
               <div
                 key={item.id}
                 className={clx(
-                  "block w-7 h-7 bg-neutral-100 border border-white bg-cover bg-center rounded-md ml-[-5px] p-2",
+                  "block w-7 h-7 bg-paper-deep border border-paper bg-cover bg-center ml-[-5px] p-2",
                   {
                     "-rotate-3": index === 0 && numItems > 1,
                     "rotate-0": index === 0 && numItems === 1,
@@ -79,7 +81,7 @@ const QuoteCard = ({ quote }: QuoteCardProps) => {
         </div>
       </div>
 
-      <div className="flex gap-x-4 small:divide-x divide-gray-200 small:justify-normal justify-between w-full small:w-auto">
+      <div className="flex gap-x-4 small:divide-x divide-mist small:justify-normal justify-between w-full small:w-auto">
         <div className="flex items-center text-small-regular text-ui-fg-base">
           <span className="px-2">
             {convertToLocale({
@@ -95,7 +97,7 @@ const QuoteCard = ({ quote }: QuoteCardProps) => {
 
         <div className="pl-4">
           <LocalizedClientLink href={`/account/quotes/details/${quote.id}`}>
-            <Button variant="secondary" className="rounded-full text-xs">
+            <Button variant="secondary" className="text-xs">
               See details
             </Button>
           </LocalizedClientLink>

@@ -1,3 +1,9 @@
+const sans = [
+  "Montserrat Variable",
+  "system-ui",
+  "sans-serif",
+]
+
 module.exports = {
   darkMode: "class",
   presets: [require("@medusajs/ui-preset")],
@@ -11,27 +17,39 @@ module.exports = {
   ],
   theme: {
     extend: {
+      transitionProperty: {
+        width: "width margin",
+        height: "height",
+        bg: "background-color",
+        display: "display opacity",
+        visibility: "visibility",
+        padding: "padding-top padding-right padding-bottom padding-left",
+      },
       colors: {
-        // Guirui label system: cream paper, black ink, one matcha accent.
         paper: {
-          DEFAULT: "#F2EEE3",
-          deep: "#E8E2D3",
-          // Fields and floating cards (cart popup) sit one step lighter.
-          light: "#FBF9F4",
+          DEFAULT: "#F8F1EC",
+          deep: "#EBE3DE",
+          light: "#F8F1EC",
         },
         ink: {
-          DEFAULT: "#111111",
-          soft: "#3A3A36",
-          muted: "#6B675E",
+          DEFAULT: "#34352A",
+          soft: "#5B5C53",
+          muted: "#5B5C53",
+          hover: "#414234",
         },
-        mist: "#D9D6CC",
+        mist: {
+          DEFAULT: "#CCC4BF",
+          soft: "#EBE3DE",
+          strong: "#CCC4BF",
+        },
         matcha: {
-          DEFAULT: "#5E7F2A",
-          light: "#7A9A3A",
-          pale: "#DCE5C4",
-          dark: "#3F5A17",
+          DEFAULT: "#3F5A17",
+          light: "#5E7F2A",
+          pale: "#EBE3DE",
+          dark: "#2E440F",
         },
         ember: "#8A4B2A",
+        footer: "#2E2C29",
         grey: {
           0: "#FFFFFF",
           5: "#F9FAFB",
@@ -56,6 +74,9 @@ module.exports = {
       },
       maxWidth: {
         "8xl": "100rem",
+        storefront: "1500px",
+        reading: "726px",
+        prose: "60ch",
       },
       screens: {
         "2xsmall": "320px",
@@ -68,33 +89,35 @@ module.exports = {
       },
       fontSize: {
         "3xl": "2rem",
+        "storefront-display": ["44px", "1.1"],
+        "storefront-section": ["36px", "1.2"],
+        "storefront-product": ["32px", "1.1"],
+        "storefront-mobile-heading": ["26px", "1.3"],
+        "storefront-body": ["15px", "1.8"],
+        "storefront-small": ["13px", "1.8"],
+        "storefront-card": ["18px", "1.3"],
+        "storefront-card-lg": ["20px", "1.3"],
+      },
+      spacing: {
+        control: "45px",
       },
       borderWidth: {
-        rule: "1.5px",
+        rule: "1px",
       },
       letterSpacing: {
-        label: "0.12em",
+        label: "0.15em",
       },
       fontFamily: {
-        display: ["Oswald Variable", "Oswald", "Arial Narrow", "sans-serif"],
-        mono: [
-          "IBM Plex Mono",
-          "ui-monospace",
-          "SFMono-Regular",
-          "Menlo",
-          "monospace",
+        serif: [
+          "Baskervville",
+          "Georgia",
+          "Cambria",
+          "Times New Roman",
+          "Times",
+          "serif",
         ],
-        sans: [
-          "Inter Variable",
-          "Inter",
-          "-apple-system",
-          "BlinkMacSystemFont",
-          "Segoe UI",
-          "Roboto",
-          "Helvetica Neue",
-          "Ubuntu",
-          "sans-serif",
-        ],
+        sans,
+        mono: sans,
       },
       keyframes: {
         "accordion-open": {

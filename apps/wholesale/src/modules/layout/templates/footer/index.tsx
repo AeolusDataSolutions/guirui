@@ -1,5 +1,6 @@
 import { retailLinks } from "@/lib/util/retail-links"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
+import Wordmark from "@/modules/common/components/wordmark"
 import { getTranslations } from "next-intl/server"
 
 const wholesaleLinks = [
@@ -13,32 +14,32 @@ export default async function Footer() {
   const t = await getTranslations("Layout")
 
   return (
-    <footer className="bg-ink text-paper">
-      <div className="content-container grid grid-cols-1 border-x-rule border-paper/20 small:grid-cols-12">
-        <div className="flex flex-col gap-6 py-12 small:col-span-5 small:border-r-rule small:border-paper/20 small:pr-12">
+    <footer className="inverse-surface bg-footer text-paper">
+      <div className="content-container grid grid-cols-1 gap-10 py-12 small:grid-cols-12 small:gap-12 small:py-16">
+        <div className="flex flex-col gap-4 small:col-span-5">
           <LocalizedClientLink
             href="/"
             aria-label={t("brand")}
-            className="display text-6xl"
+            className="inline-flex min-h-11 w-fit items-center"
           >
-            {t("wordmark")}
+            <Wordmark className="block h-auto w-[130px]" />
           </LocalizedClientLink>
-          <p className="max-w-md text-sm leading-relaxed text-paper/80">
+          <p className="max-w-prose text-storefront-small">
             {t("footerDescription")}
           </p>
         </div>
         <nav
           aria-label={t("footerNavigation")}
-          className="grid grid-cols-2 gap-8 pb-12 small:col-span-7 small:grid-cols-3 small:py-12 small:pl-12"
+          className="grid grid-cols-2 gap-8 small:col-span-7 small:grid-cols-3"
         >
           <div className="space-y-3">
-            <h2 className="label-eyebrow text-paper/70">{t("wholesale")}</h2>
+            <h2 className="font-sans text-storefront-small font-medium text-paper/80">{t("wholesale")}</h2>
             <ul className="space-y-2 text-sm">
               {wholesaleLinks.map(({ key, href }) => (
                 <li key={key}>
                   <LocalizedClientLink
                     href={href}
-                    className="hover:text-matcha-pale"
+                    className="underline-offset-4 hover:underline"
                   >
                     {t(key)}
                   </LocalizedClientLink>
@@ -47,34 +48,34 @@ export default async function Footer() {
             </ul>
           </div>
           <div className="space-y-3">
-            <h2 className="label-eyebrow text-paper/70">{t("help")}</h2>
+            <h2 className="font-sans text-storefront-small font-medium text-paper/80">{t("help")}</h2>
             <ul className="space-y-2 text-sm">
               <li>
-                <a href={retailLinks.home} className="hover:text-matcha-pale">
+                <a href={retailLinks.home} className="underline-offset-4 hover:underline">
                   {t("retailSite")}
                 </a>
               </li>
               <li>
                 <a
                   href={retailLinks.contact}
-                  className="hover:text-matcha-pale"
+                  className="underline-offset-4 hover:underline"
                 >
                   {t("contact")}
                 </a>
               </li>
               <li>
-                <a href={retailLinks.faq} className="hover:text-matcha-pale">
+                <a href={retailLinks.faq} className="underline-offset-4 hover:underline">
                   {t("faq")}
                 </a>
               </li>
             </ul>
           </div>
           <div className="space-y-3">
-            <h2 className="label-eyebrow text-paper/70">{t("policies")}</h2>
+            <h2 className="font-sans text-storefront-small font-medium text-paper/80">{t("policies")}</h2>
             <ul className="space-y-2 text-sm">
               {policyLinks.map((key) => (
                 <li key={key}>
-                  <a href={retailLinks[key]} className="hover:text-matcha-pale">
+                  <a href={retailLinks[key]} className="underline-offset-4 hover:underline">
                     {t(key)}
                   </a>
                 </li>
@@ -84,7 +85,7 @@ export default async function Footer() {
         </nav>
       </div>
       <div className="border-t-rule border-paper/20">
-        <div className="content-container flex flex-wrap justify-between gap-3 py-6 font-mono text-[11px] uppercase tracking-label text-paper/70">
+        <div className="content-container flex flex-wrap justify-between gap-3 py-6 text-xs text-paper/80">
           <span>{t("origin")}</span>
           <span>{t("copyright", { year: new Date().getFullYear() })}</span>
         </div>

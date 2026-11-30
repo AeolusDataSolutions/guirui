@@ -6,7 +6,8 @@ import { convertToLocale } from "@/lib/util/money"
 import Trash from "@/modules/common/icons/trash"
 import { B2BCart } from "@/types"
 import { ChevronDownMini, ChevronUpMini } from "@medusajs/icons"
-import { Badge, Heading, Input, Text } from "@medusajs/ui"
+import Tag from "@/modules/common/components/tag"
+import { Text } from "@medusajs/ui"
 import { usePathname } from "next/navigation"
 import React, { useActionState } from "react"
 import ErrorMessage from "../error-message"
@@ -61,25 +62,25 @@ const PromotionCode: React.FC<PromotionCodeProps> = ({ cart }) => {
   const [message, formAction] = useActionState(submitPromotionForm, null)
 
   return (
-    <div className="w-full bg-white flex flex-col">
+    <div className="w-full flex flex-col">
       <div className="txt-medium">
         {!isCheckout && !isPendingApproval && (
           <form action={(a) => addPromotionCode(a)} className="w-full mb-5">
             <button
               onClick={() => setIsOpen(!isOpen)}
               type="button"
-              className="flex gap-x-1 my-2 items-center txt-medium text-ui-fg-interactive hover:text-ui-fg-interactive-hover"
+              className="my-2 flex min-h-11 items-center gap-x-1 text-sm text-ink underline-offset-4 hover:underline"
               data-testid="add-discount-button"
             >
-              Enter Promotion Code{" "}
+              Enter promotion code{" "}
               {isOpen ? <ChevronUpMini /> : <ChevronDownMini />}
             </button>
 
             {isOpen && (
               <>
                 <div className="grid grid-cols-[1fr_auto] w-full gap-x-2">
-                  <Input
-                    className="w-full"
+                  <input
+                    className="storefront-field w-full px-3"
                     id="promotion-input"
                     name="code"
                     type="text"
@@ -87,7 +88,7 @@ const PromotionCode: React.FC<PromotionCodeProps> = ({ cart }) => {
                     data-testid="discount-input"
                   />
                   <SubmitButton
-                    className="w-fit h-8"
+                    className="w-fit"
                     variant="secondary"
                     data-testid="discount-apply-button"
                   >
@@ -107,9 +108,9 @@ const PromotionCode: React.FC<PromotionCodeProps> = ({ cart }) => {
         {promotions.length > 0 && (
           <div className="w-full flex items-center">
             <div className="flex flex-col w-full">
-              <Heading className="txt-medium mb-2">
+              <p className="mb-2 text-sm text-ink">
                 Promotion{promotions.length > 1 ? "s" : ""} applied:
-              </Heading>
+              </p>
 
               {promotions.map((promotion) => {
                 return (
@@ -120,12 +121,9 @@ const PromotionCode: React.FC<PromotionCodeProps> = ({ cart }) => {
                   >
                     <Text className="flex gap-x-1 items-baseline txt-small-plus w-4/5 pr-1">
                       <span className="truncate" data-testid="discount-code">
-                        <Badge
-                          color={promotion.is_automatic ? "green" : "blue"}
-                          size="small"
-                        >
+                        <Tag>
                           {promotion.code}
-                        </Badge>{" "}
+                        </Tag>{" "}
                         (
                         {promotion.application_method?.value !== undefined &&
                           promotion.application_method.currency_code !==

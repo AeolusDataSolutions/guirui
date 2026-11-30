@@ -2,33 +2,34 @@
 @import "tailwindcss/components";
 @import "tailwindcss/utilities";
 
-/* Guirui label system: retune the Medusa UI tokens to paper and ink so
-   checkout, account and cart pick up the brand without per-component edits. */
+/* Use the storefront palette for Medusa UI components as well. */
 :root,
 .light,
 [data-mode="light"] {
-  /* Panels sit flush on the paper page; only fields and floating cards are
-     lighter. Derived from the Tailwind palette so the page background and
-     the Medusa panels can never drift apart again. */
   --bg-base: theme("colors.paper.DEFAULT");
   --bg-base-hover: theme("colors.paper.deep");
   --bg-subtle: theme("colors.paper.DEFAULT");
   --bg-subtle-hover: theme("colors.paper.deep");
-  --bg-component: #efeadd;
+  --bg-component: theme("colors.paper.deep");
+  --bg-component-hover: theme("colors.mist.strong");
   --bg-field: theme("colors.paper.light");
-  --bg-field-hover: #f7f4ec;
-  --bg-interactive: #5e7f2a;
-  --fg-base: #111111;
-  --fg-subtle: #3a3a36;
-  --fg-muted: #6b675e;
-  --fg-interactive: #3f5a17;
-  --fg-interactive-hover: #111111;
-  --border-base: rgba(17, 17, 17, 0.16);
-  --border-strong: rgba(17, 17, 17, 0.4);
-  --border-interactive: #5e7f2a;
-  --button-inverted: #111111;
-  --button-inverted-hover: #2a2a27;
-  --button-inverted-pressed: #3a3a36;
+  --bg-field-hover: theme("colors.paper.deep");
+  --bg-interactive: theme("colors.ink.DEFAULT");
+  --fg-base: theme("colors.ink.DEFAULT");
+  --fg-subtle: theme("colors.ink.soft");
+  --fg-muted: theme("colors.ink.muted");
+  --fg-interactive: theme("colors.ink.DEFAULT");
+  --fg-interactive-hover: theme("colors.matcha.DEFAULT");
+  --fg-on-color: theme("colors.paper.DEFAULT");
+  --border-base: theme("colors.mist.DEFAULT");
+  --border-strong: theme("colors.mist.strong");
+  --border-interactive: theme("colors.ink.DEFAULT");
+  --button-inverted: theme("colors.ink.DEFAULT");
+  --button-inverted-hover: theme("colors.ink.hover");
+  --button-inverted-pressed: theme("colors.ink.hover");
+  --button-neutral: theme("colors.paper.deep");
+  --button-neutral-hover: theme("colors.mist.strong");
+  --button-neutral-pressed: theme("colors.mist.strong");
 }
 
 html {
@@ -36,7 +37,34 @@ html {
 }
 
 body {
-  @apply bg-paper text-ink font-sans;
+  @apply bg-paper font-sans text-storefront-body text-ink;
+}
+
+/* The Medusa preset sets an explicit font on its typography helpers. */
+[class*="txt-"] {
+  font-family: theme("fontFamily.sans");
+}
+
+h1, h2, h3, h4, h5, h6,
+.h1-core, .h2-core, .h3-core, .h1-mini, .h2-mini, .h3-mini {
+  font-family: theme("fontFamily.serif");
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+input[type="checkbox"], input[type="radio"] {
+  accent-color: theme("colors.ink.DEFAULT");
+}
+
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid theme("colors.ink.DEFAULT");
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px theme("colors.paper.DEFAULT");
+}
+
+.inverse-surface :where(a, button, input, select, textarea):focus-visible {
+  outline-color: theme("colors.paper.DEFAULT");
+  box-shadow: 0 0 0 2px theme("colors.ink.DEFAULT");
 }
 
 @layer utilities {
@@ -54,15 +82,6 @@ body {
     scrollbar-width: none; /* Firefox */
   }
 
-  input:focus ~ label,
-  input:not(:placeholder-shown) ~ label {
-    @apply -translate-y-2 text-xsmall-regular;
-  }
-
-  input:focus ~ label {
-    @apply left-0;
-  }
-
   input:-webkit-autofill,
   input:-webkit-autofill:hover,
   input:-webkit-autofill:focus,
@@ -72,9 +91,9 @@ body {
   select:-webkit-autofill,
   select:-webkit-autofill:hover,
   select:-webkit-autofill:focus {
-    border: 1px solid #212121;
-    -webkit-text-fill-color: #212121;
-    -webkit-box-shadow: 0 0 0px 1000px #fff inset;
+    border: 1px solid theme("colors.mist.DEFAULT");
+    -webkit-text-fill-color: theme("colors.ink.DEFAULT");
+    -webkit-box-shadow: 0 0 0 1000px theme("colors.paper.DEFAULT") inset;
     transition: background-color 5000s ease-in-out 0s;
   }
 
@@ -87,33 +106,59 @@ body {
 }
 
 @layer components {
-  /* Ruled label cell, the building block of the packaging and the site. */
+  /* Thin neutral rule cell used across specs, forms, and cards. */
   .label-box {
-    @apply border-rule border-ink;
+    @apply border border-mist-strong;
   }
 
   .label-eyebrow {
-    @apply font-mono text-[11px] uppercase tracking-label text-ink-muted;
+    @apply font-sans text-storefront-small font-normal text-ink-muted;
   }
 
   .display {
-    @apply font-display uppercase leading-[0.9] tracking-tight;
+    @apply font-serif text-storefront-display font-normal tracking-[-0.02em];
   }
 
-  .btn-ink {
-    @apply inline-flex items-center justify-center gap-2 bg-ink text-paper font-mono text-xs uppercase tracking-label px-6 py-4 border-rule border-ink transition-colors hover:bg-matcha-dark hover:border-matcha-dark disabled:opacity-50;
+  .editorial-heading {
+    @apply font-serif text-storefront-section font-normal tracking-[-0.02em] text-ink;
   }
 
+  .btn-ink,
+  .btn-matcha,
+  .btn-secondary,
+  .btn-outline,
+  .btn-plain {
+    @apply inline-flex min-h-control items-center justify-center gap-2 rounded-none px-6 py-2 font-sans text-[13px] font-medium uppercase leading-tight tracking-label motion-safe:transition-colors motion-safe:duration-150 disabled:opacity-50;
+  }
+
+  .btn-ink,
+  .btn-matcha {
+    @apply bg-ink text-paper hover:bg-ink-hover disabled:hover:bg-ink;
+  }
+
+  .btn-secondary,
   .btn-outline {
-    @apply inline-flex items-center justify-center gap-2 bg-transparent text-ink font-mono text-xs uppercase tracking-label px-6 py-4 border-rule border-ink transition-colors hover:bg-ink hover:text-paper;
+    @apply bg-paper-deep text-ink hover:bg-mist;
+  }
+
+  .btn-plain {
+    @apply bg-transparent text-ink hover:bg-paper-deep;
+  }
+
+  .storefront-field {
+    @apply min-h-control rounded-none border border-ink-muted bg-paper text-ink placeholder:text-ink-muted;
+  }
+
+  .nav-icon {
+    @apply inline-flex h-11 min-w-11 items-center justify-center text-ink hover:text-matcha motion-safe:transition-colors motion-safe:duration-150;
   }
 
   .content-container {
-    @apply max-w-[1440px] w-full mx-auto px-6;
+    @apply mx-auto w-full max-w-storefront px-[15px] small:px-[50px];
   }
 
   .contrast-btn {
-    @apply px-4 py-2 border border-black rounded-full hover:bg-black hover:text-white transition-colors duration-200 ease-in;
+    @apply btn-secondary;
   }
 
   .text-xsmall-regular {

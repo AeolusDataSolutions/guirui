@@ -1,5 +1,7 @@
 {
   "Layout": {
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "brand": "Guirui Matcha Wholesale",
     "products": "Products",
     "categories": "Categories",
@@ -47,7 +49,7 @@
     "faire": "Need net 60 terms? Order through our Faire shop"
   },
   "CheckoutPayment": {
-    "heading": "Payment Method",
+    "heading": "Payment method",
     "edit": "Edit",
     "creditCard": "Credit card",
     "paymentDetails": "Enter your payment details",
@@ -210,6 +212,7 @@
     "inactive": "Wholesale ordering is unavailable for your account."
   },
   "Product": {
+    "showImage": "Show image {number}",
     "sku": "SKU",
     "price": "Price",
     "availability": "Availability",
@@ -239,6 +242,7 @@
     "note": "Note"
   },
   "Store": {
+    "clear": "Clear",
     "title": "Wholesale catalog",
     "description": "Browse the Guirui Matcha wholesale catalog.",
     "comingSoon": "Catalog coming soon",

@@ -109,7 +109,7 @@ const ApprovalCardActions = ({
           {"·"}
           <Button variant="primary" disabled>
             <LockClosedSolidMini className="inline-block" />
-            Awaiting External Approval
+            Awaiting external approval
           </Button>
         </>
       ) : cartWithApprovals.approval_status?.status ===
@@ -127,7 +127,7 @@ const ApprovalCardActions = ({
               <LocalizedClientLink
                 href={`/checkout?cart_id=${cartWithApprovals.id}&step=payment`}
               >
-                Place Order
+                Place order
                 <ArrowRightMini className="inline-block" />
               </LocalizedClientLink>
             </Button>

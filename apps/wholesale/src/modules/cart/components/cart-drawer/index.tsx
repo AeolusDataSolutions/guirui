@@ -12,9 +12,8 @@ import ApprovalStatusBanner from "@/modules/cart/components/approval-status-bann
 import ItemsTemplate from "@/modules/cart/templates/items"
 import Button from "@/modules/common/components/button"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
-import ShoppingBag from "@/modules/common/icons/shopping-bag"
 import { B2BCustomer } from "@/types"
-import { ExclamationCircle, LockClosedSolidMini } from "@medusajs/icons"
+import { LockClosedSolidMini, ShoppingBag } from "@medusajs/icons"
 import { Drawer, Text } from "@medusajs/ui"
 import { usePathname } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
@@ -98,21 +97,15 @@ const CartDrawer = ({ customer }: CartDrawerProps) => {
       <Drawer open={isOpen} onOpenChange={onOpenChange}>
         <Drawer.Trigger asChild>
           <button
-            aria-label={t("cart")}
-            className="transition-fg relative inline-flex w-fit items-center justify-center overflow-hidden outline-none txt-compact-small-plus gap-x-1.5 px-3 py-1.5 rounded-full hover:bg-neutral-100"
+            type="button"
+            aria-label={`${t("cart")} · ${t("cartItems", { count: totalItems })}`}
+            title={access === "approved" && cart && items.length > 0
+              ? convertToLocale({ amount: subtotal, currency_code: cart.currency_code })
+              : t("cart")}
+            className="nav-icon gap-1.5"
           >
-            <ShoppingBag />
-            <span className="text-sm font-normal hidden small:inline-block">
-              {access === "approved" && cart && items.length > 0
-                ? convertToLocale({
-                    amount: subtotal,
-                    currency_code: cart.currency_code,
-                  })
-                : t("cart")}
-            </span>
-            <div className="bg-matcha-dark text-paper text-xs px-1.5 py-px rounded-full">
-              {totalItems}
-            </div>
+            <ShoppingBag className="size-5" aria-hidden="true" />
+            <span className="text-xs tabular-nums" aria-hidden="true">{totalItems}</span>
           </button>
         </Drawer.Trigger>
         <Drawer.Content
@@ -186,9 +179,8 @@ const CartDrawer = ({ customer }: CartDrawerProps) => {
                       </LocalizedClientLink>
                     )}
                     {spendLimitExceeded && (
-                      <div className="flex items-center gap-x-2 bg-neutral-100 p-3 rounded-md shadow-borders-base">
-                        <ExclamationCircle className="text-orange-500 w-fit overflow-visible" />
-                        <p className="text-neutral-950 text-xs">
+                      <div className="border-l-2 border-ink pl-3" role="status">
+                        <p className="text-ink text-storefront-small">
                           {t("spendingLimitNotice")}
                         </p>
                       </div>

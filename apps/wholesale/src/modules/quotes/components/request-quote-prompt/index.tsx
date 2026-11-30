@@ -17,7 +17,7 @@ export function RequestQuotePrompt({
       <Dialog.Trigger asChild>{children}</Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[75] bg-black/50" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-[100] w-[90vw] max-w-[450px] -translate-x-1/2 -translate-y-1/2 rounded-md bg-white p-6">
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-[100] w-[90vw] max-w-[450px] -translate-x-1/2 -translate-y-1/2 bg-paper p-6">
           <Dialog.Title className="flex justify-between font-medium text-ui-fg-base">
             {t("title")}
             <Dialog.Close aria-label={t("close")}>
@@ -31,7 +31,7 @@ export function RequestQuotePrompt({
                 login: (text) => (
                   <Dialog.Close asChild>
                     <LocalizedClientLink
-                      className="text-blue-500"
+                      className="underline underline-offset-4 hover:text-matcha"
                       href="/account"
                     >
                       {text}
@@ -41,7 +41,7 @@ export function RequestQuotePrompt({
                 register: (text) => (
                   <Dialog.Close asChild>
                     <LocalizedClientLink
-                      className="text-blue-500"
+                      className="underline underline-offset-4 hover:text-matcha"
                       href="/apply"
                     >
                       {text}

@@ -46,7 +46,7 @@ const AccountNav = ({
           </LocalizedClientLink>
         ) : (
           <>
-            <div className="text-xl-semi mb-4 px-8">
+            <div className="font-serif text-storefront-card-lg mb-4 px-8">
               {t("greeting", { name: customer.first_name ?? "" })}
             </div>
             <div className="text-base-regular">
@@ -54,7 +54,7 @@ const AccountNav = ({
                 <li>
                   <LocalizedClientLink
                     href="/account/profile"
-                    className="flex items-center justify-between py-4 border-b border-gray-200 px-8"
+                    className="flex items-center justify-between py-4 border-b border-mist px-8"
                     data-testid="profile-link"
                   >
                     <>
@@ -69,7 +69,7 @@ const AccountNav = ({
                 <li>
                   <LocalizedClientLink
                     href="/account/company"
-                    className="flex items-center justify-between py-4 border-b border-gray-200 px-8"
+                    className="flex items-center justify-between py-4 border-b border-mist px-8"
                     data-testid="company-link"
                   >
                     <>
@@ -84,7 +84,7 @@ const AccountNav = ({
                 <li>
                   <LocalizedClientLink
                     href="/account/addresses"
-                    className="flex items-center justify-between py-4 border-b border-gray-200 px-8"
+                    className="flex items-center justify-between py-4 border-b border-mist px-8"
                     data-testid="addresses-link"
                   >
                     <>
@@ -99,7 +99,7 @@ const AccountNav = ({
                 <li>
                   <LocalizedClientLink
                     href="/account/orders"
-                    className="flex items-center justify-between py-4 border-b border-gray-200 px-8"
+                    className="flex items-center justify-between py-4 border-b border-mist px-8"
                     data-testid="orders-link"
                   >
                     <div className="flex items-center gap-x-2">
@@ -113,7 +113,7 @@ const AccountNav = ({
                   <li>
                     <LocalizedClientLink
                       href="/account/approvals"
-                      className="flex items-center justify-between py-4 border-b border-gray-200 px-8"
+                      className="flex items-center justify-between py-4 border-b border-mist px-8"
                       data-testid="approvals-link"
                     >
                       <div className="flex items-center gap-x-2">
@@ -128,7 +128,7 @@ const AccountNav = ({
                   <li>
                     <LocalizedClientLink
                       href="/account/quotes"
-                      className="flex items-center justify-between py-4 border-b border-gray-200 px-8"
+                      className="flex items-center justify-between py-4 border-b border-mist px-8"
                       data-testid="quotes-link"
                     >
                       <div className="flex items-center gap-x-2">
@@ -142,7 +142,7 @@ const AccountNav = ({
                 <li>
                   <button
                     type="button"
-                    className="flex items-center justify-between py-4 border-b border-gray-200 px-8 w-full"
+                    className="flex items-center justify-between py-4 border-b border-mist px-8 w-full"
                     onClick={handleLogout}
                     data-testid="logout-button"
                   >
@@ -159,7 +159,7 @@ const AccountNav = ({
         )}
       </div>
       <div className="hidden small:block" data-testid="account-nav">
-        <div className="text-lg">
+        <div className="text-base">
           <ul className="flex mb-0 justify-start items-start flex-col gap-y-4">
             <li>
               <AccountNavLink
@@ -215,7 +215,7 @@ const AccountNav = ({
                 >
                   {t("approvals")}{" "}
                   {numPendingApprovals > 0 && (
-                    <span className="bg-blue-500 text-white text-xs px-1.5 py-px rounded-full">
+                    <span className="bg-paper-deep text-ink text-xs px-1.5 py-px">
                       {numPendingApprovals}
                     </span>
                   )}
@@ -233,7 +233,7 @@ const AccountNav = ({
                 </AccountNavLink>
               </li>
             )}
-            <li className="text-neutral-400 hover:text-neutral-950">
+            <li className="text-ink-muted hover:text-ink">
               <button
                 type="button"
                 onClick={handleLogout}
@@ -269,9 +269,9 @@ const AccountNavLink = ({
     <LocalizedClientLink
       href={href}
       className={clx(
-        "text-neutral-400 hover:text-neutral-950 flex items-center gap-x-2",
+        "text-ink-muted hover:text-ink flex items-center gap-x-2",
         {
-          "text-neutral-950": active,
+          "text-ink": active,
         }
       )}
       data-testid={dataTestId}

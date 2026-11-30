@@ -5,7 +5,8 @@ import { setContactDetails } from "@/lib/data/cart"
 import Divider from "@/modules/common/components/divider"
 import { ApprovalStatusType, B2BCart, B2BCustomer } from "@/types"
 import { CheckCircleSolid } from "@medusajs/icons"
-import { clx, Container, Heading, Text } from "@medusajs/ui"
+import Container from "@/modules/common/components/panel"
+import { clx, Heading, Text } from "@medusajs/ui"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useActionState, useCallback } from "react"
 import ContactDetailsForm from "../contact-details-form"
@@ -83,14 +84,14 @@ const ContactDetails = ({
           <Heading
             level="h2"
             className={clx(
-              "flex flex-row text-xl gap-x-2 items-center font-medium",
+              "flex flex-row text-storefront-card-lg gap-x-2 items-center font-medium",
               {
                 "opacity-50 pointer-events-none select-none":
                   !isOpen && !isCompleted,
               }
             )}
           >
-            Contact Details
+            Contact details
             {!isOpen && isCompleted && <CheckCircleSolid />}
           </Heading>
 
@@ -100,7 +101,7 @@ const ContactDetails = ({
               <Text>
                 <button
                   onClick={handleEdit}
-                  className="text-ui-fg-interactive hover:text-ui-fg-interactive-hover"
+                  className="min-h-11 px-2 text-sm text-ink underline underline-offset-4 hover:text-matcha"
                   data-testid="edit-contact-details-button"
                 >
                   Edit

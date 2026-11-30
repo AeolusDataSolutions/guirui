@@ -1,5 +1,4 @@
 import { MinusMini, PlusMini } from "@medusajs/icons"
-import { IconButton, Input } from "@medusajs/ui"
 import { useTranslations } from "next-intl"
 import { useEffect, useState } from "react"
 
@@ -71,16 +70,15 @@ const BulkTableQuantity = ({
 
   return (
     <div className="flex flex-row justify-between gap-2 w-full">
-      <IconButton
+      <button
         type="button"
         aria-label={t("decreaseQuantity", { label })}
         onClick={() => handleSubtract()}
-        className="rounded-full hover:bg-neutral-200"
-        variant="transparent"
+        className="btn-secondary min-w-8 px-0"
       >
         <MinusMini />
-      </IconButton>
-      <Input
+      </button>
+      <input
         name={`quantity[${variantId}]`}
         aria-label={label}
         min={0}
@@ -88,17 +86,16 @@ const BulkTableQuantity = ({
         onChange={(e) => handleChange(e)}
         onKeyDown={handleKeyDown}
         type="number"
-        className="max-w-10 text-center items-center justify-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+        className="storefront-field w-12 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
       />
-      <IconButton
+      <button
         type="button"
         aria-label={t("increaseQuantity", { label })}
         onClick={() => handleAdd()}
-        className="rounded-full hover:bg-neutral-200"
-        variant="transparent"
+        className="btn-secondary min-w-8 px-0"
       >
         <PlusMini />
-      </IconButton>
+      </button>
     </div>
   )
 }

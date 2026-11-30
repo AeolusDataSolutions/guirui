@@ -11,7 +11,8 @@ import { ApprovalStatusType, B2BCart } from "@/types"
 import { RadioGroup, Radio as RadioGroupOption } from "@headlessui/react"
 import { CheckCircleSolid } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
-import { Container, Heading, Text, clx } from "@medusajs/ui"
+import Container from "@/modules/common/components/panel"
+import { Heading, Text, clx } from "@medusajs/ui"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useState } from "react"
 
@@ -74,12 +75,12 @@ const Shipping: React.FC<ShippingProps> = ({
         <div className="flex flex-row items-center justify-between w-full">
           <Heading
             level="h2"
-            className={clx("flex flex-row text-xl gap-x-2 items-center", {
+            className={clx("flex flex-row text-storefront-card-lg gap-x-2 items-center", {
               "opacity-50 pointer-events-none select-none":
                 !isOpen && cart.shipping_methods?.length === 0,
             })}
           >
-            Delivery Method
+            Delivery method
             {!isOpen && (cart.shipping_methods?.length ?? 0) > 0 && (
               <CheckCircleSolid />
             )}
@@ -92,7 +93,7 @@ const Shipping: React.FC<ShippingProps> = ({
               <Text>
                 <button
                   onClick={handleEdit}
-                  className="text-ui-fg-interactive hover:text-ui-fg-interactive-hover"
+                  className="min-h-11 px-2 text-sm text-ink underline underline-offset-4 hover:text-matcha"
                   data-testid="edit-delivery-button"
                 >
                   Edit
@@ -116,7 +117,7 @@ const Shipping: React.FC<ShippingProps> = ({
                     className={clx(
                       "flex items-center justify-between text-small-regular cursor-pointer py-2",
                       {
-                        "border-ui-border-interactive":
+                        "text-ink":
                           option.id === selectedShippingMethod?.id,
                       }
                     )}

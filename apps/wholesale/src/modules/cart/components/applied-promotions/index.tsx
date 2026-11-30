@@ -1,5 +1,6 @@
 import { HttpTypes } from "@medusajs/types"
-import { Badge, Container, Text } from "@medusajs/ui"
+import Tag from "@/modules/common/components/tag"
+import { Text } from "@medusajs/ui"
 import { useTranslations } from "next-intl"
 
 const AppliedPromotions = ({
@@ -10,18 +11,14 @@ const AppliedPromotions = ({
   const t = useTranslations("Layout")
 
   return (
-    <Container className="flex gap-2 items-center py-3 flex-wrap">
+    <div className="flex flex-wrap items-center gap-2 border-y border-mist py-3">
       <Text>{t("appliedPromotions")}</Text>
       {promotions?.map((promotion) => (
-        <Badge
-          key={promotion.id}
-          color={promotion.is_automatic ? "green" : "blue"}
-          className="font-mono text-[0.7rem] p-1 py-px h-fit"
-        >
+        <Tag key={promotion.id}>
           {promotion.code}
-        </Badge>
+        </Tag>
       ))}
-    </Container>
+    </div>
   )
 }
 

@@ -20,22 +20,22 @@ export default async function Company() {
   return (
     <div className="w-full">
       <div className="mb-8 flex flex-col gap-y-4">
-        <Heading level="h2" className="text-lg text-neutral-950">
-          Company Details
+        <Heading level="h2" className="text-lg text-ink">
+          Company details
         </Heading>
         <CompanyCard company={company} regions={regions} />
       </div>
       {features.approvals && (
         <div className="mb-8 flex flex-col gap-y-4">
-          <Heading level="h2" className="text-lg text-neutral-950">
-            Approval Settings
+          <Heading level="h2" className="text-lg text-ink">
+            Approval settings
           </Heading>
           <ApprovalSettingsCard company={company} customer={customer} />
         </div>
       )}
       {features.employeeInvites && (
         <div className="mb-8 flex flex-col gap-y-4">
-          <Heading level="h2" className="text-lg text-neutral-950">
+          <Heading level="h2" className="text-lg text-ink">
             Employees
           </Heading>
           <EmployeesCard company={company} />
@@ -43,8 +43,8 @@ export default async function Company() {
       )}
       {features.employeeInvites && (
         <div className="mb-8 flex flex-col gap-y-4">
-          <Heading level="h2" className="text-lg text-neutral-950">
-            Invite Employees
+          <Heading level="h2" className="text-lg text-ink">
+            Invite employees
           </Heading>
           <InviteEmployeeCard company={company} />
         </div>

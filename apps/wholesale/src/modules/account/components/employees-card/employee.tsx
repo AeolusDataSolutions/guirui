@@ -37,9 +37,9 @@ const RemoveEmployeePrompt = ({ employee }: { employee: QueryEmployee }) => {
       <Prompt.Trigger asChild>
         <Button variant="transparent">Remove</Button>
       </Prompt.Trigger>
-      <Prompt.Content>
+      <Prompt.Content className="rounded-none border border-mist bg-paper">
         <Prompt.Header>
-          <Prompt.Title>Remove Employee</Prompt.Title>
+          <Prompt.Title>Remove employee</Prompt.Title>
           <Prompt.Description>
             Are you sure you want to remove{" "}
             <strong>{employee.customer.email}</strong> from your team? They will
@@ -47,11 +47,11 @@ const RemoveEmployeePrompt = ({ employee }: { employee: QueryEmployee }) => {
           </Prompt.Description>
         </Prompt.Header>
         <Prompt.Footer>
-          <Prompt.Cancel className="h-10 rounded-full shadow-borders-base">
+          <Prompt.Cancel className="btn-secondary !rounded-none !bg-paper-deep !text-ink !shadow-none after:hidden hover:!bg-mist">
             Cancel
           </Prompt.Cancel>
           <Prompt.Action
-            className="h-10 px-4 rounded-full shadow-none"
+            className="btn-ink !rounded-none !bg-ink !text-paper !shadow-none after:hidden hover:!bg-ink-hover"
             onClick={handleRemove}
           >
             Remove
@@ -106,28 +106,28 @@ const Employee = ({
 
   return (
     <div className="flex flex-col">
-      <div className="flex justify-between p-4 border-b border-neutral-200">
+      <div className="flex justify-between p-4 border-b border-mist">
         <div className="flex flex-col">
-          <Text className=" text-neutral-950 font-medium">
+          <Text className=" text-ink font-medium">
             {employee.customer.first_name} {employee.customer.last_name}{" "}
             {isCurrentUser && "(You)"}{" "}
             {employee.is_admin && (
               <>
                 {" • "}
-                <span className="text-blue-500">Admin</span>
+                <span className="text-ink">Admin</span>
               </>
             )}
           </Text>
           <div className="flex gap-x-2 small:flex-row flex-col">
-            <Text className=" text-neutral-500">{employee.customer.email}</Text>
-            <Text className=" text-neutral-500 hidden small:block">
+            <Text className=" text-ink-muted">{employee.customer.email}</Text>
+            <Text className=" text-ink-muted hidden small:block">
               {" • "}
             </Text>
-            <Text className=" text-neutral-500">{employee.customer.phone}</Text>
-            <Text className=" text-neutral-500 hidden small:block">
+            <Text className=" text-ink-muted">{employee.customer.phone}</Text>
+            <Text className=" text-ink-muted hidden small:block">
               {" • "}
             </Text>
-            <Text className=" text-neutral-500">
+            <Text className=" text-ink-muted">
               {amountSpent} /{" "}
               {employee.spending_limit > 0
                 ? formatAmount(employee.spending_limit, company.currency_code!)
@@ -169,7 +169,7 @@ const Employee = ({
       </div>
       <form
         className={clx(
-          "bg-neutral-50 grid grid-cols-2 gap-4 border-b border-neutral-200 transition-all duration-300 ease-in-out",
+          "bg-paper-deep grid grid-cols-2 gap-4 border-b border-mist transition-all duration-300 ease-in-out",
           {
             "max-h-[98px] opacity-100 p-4": isEditing,
             "max-h-0 h-0 opacity-0 border-b-0": !isEditing,
@@ -183,11 +183,11 @@ const Employee = ({
         }}
       >
         <div className="flex flex-col gap-y-2">
-          <Text className=" text-neutral-950 font-medium">Spending Limit</Text>
+          <Text className=" text-ink font-medium">Spending Limit</Text>
           <CurrencyInput
             symbol={currencySymbolMap[company.currency_code!]}
             code={company.currency_code!}
-            className="bg-white rounded-full"
+            className="storefront-field rounded-none shadow-none"
             name="spending_limit"
             value={employeeData.spending_limit}
             onChange={(e) => {
@@ -199,9 +199,9 @@ const Employee = ({
           />
         </div>
         <div className="flex flex-col gap-y-2">
-          <Text className=" text-neutral-950 font-medium">Permissions</Text>
+          <Text className=" text-ink font-medium">Permissions</Text>
           <NativeSelect
-            className="bg-white"
+            className="bg-paper"
             name="permissions"
             value={employeeData.is_admin ? "true" : "false"}
             disabled={!customer?.employee?.is_admin}

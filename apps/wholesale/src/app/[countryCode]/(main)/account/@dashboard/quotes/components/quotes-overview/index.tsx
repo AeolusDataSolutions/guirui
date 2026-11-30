@@ -3,7 +3,7 @@
 import QuoteCard from "@/modules/account/components/quote-card"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
 import { StoreQuoteResponse } from "@/types/quote"
-import { Button } from "@medusajs/ui"
+import Button from "@/modules/common/components/button"
 
 const QuotesOverview = ({
   quotes,

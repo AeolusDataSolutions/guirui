@@ -52,14 +52,14 @@ const CartToCsvButton = ({ cart }: CartToCsvButtonProps) => {
   return (
     <div className="flex flex-col gap-y-2 items-center">
       <Button
-        className="w-full h-10 rounded-full shadow-borders-base"
+        className="w-full"
         variant="secondary"
         onClick={handleExportCart}
         isLoading={isExportingCart}
       >
         Export Cart (.csv)
       </Button>
-      {error && <Text className="text-red-500">{error}</Text>}
+      {error && <Text className="text-ember">{error}</Text>}
     </div>
   )
 }

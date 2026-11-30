@@ -34,7 +34,7 @@ export default async function Checkout(props: {
 
   return (
     <Wrapper cart={cart}>
-      <div className="grid grid-cols-1 small:grid-cols-[1fr_416px] content-container gap-2 py-24 h-full">
+      <div className="grid grid-cols-1 small:grid-cols-[1fr_416px] content-container items-start gap-x-12 gap-y-12 py-16 small:py-24 h-full medium:gap-x-20">
         <CheckoutForm cart={cart} customer={customer} />
         <div className="relative">
           <CheckoutSummary cart={cart} />

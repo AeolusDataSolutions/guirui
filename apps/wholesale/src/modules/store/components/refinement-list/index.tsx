@@ -4,7 +4,6 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useCallback } from "react"
 
 import SortProducts, { SortOptions } from "./sort-products"
-import { Container } from "@medusajs/ui"
 import { HttpTypes } from "@medusajs/types"
 import CategoryList from "./category-list"
 import OptionsPicker from "./options-picker"
@@ -51,14 +50,12 @@ const RefinementList = ({
   }
 
   return (
-    <div className="flex flex-col divide-neutral-200 small:w-1/5 w-full gap-3">
-      <Container className="flex flex-col divide-y divide-neutral-200 p-0 w-full">
-        <SortProducts
-          sortBy={sortBy}
-          setQueryParams={setQueryParams}
-          data-testid={dataTestId}
-        />
-      </Container>
+    <div className="flex w-full flex-col gap-4 medium:w-56 medium:shrink-0">
+      <SortProducts
+        sortBy={sortBy}
+        setQueryParams={setQueryParams}
+        data-testid={dataTestId}
+      />
       {categories && (
         <CategoryList
           categories={categories}
