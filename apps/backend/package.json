@@ -24,7 +24,7 @@
     "seed": "medusa exec ./src/scripts/seed-guirui-matcha.ts"
   },
   "dependencies": {
-    "@hookform/resolvers": "5.5.7",
+    "@hookform/resolvers": "5.5.8",
     "@medusajs/admin-sdk": "2.23.1",
     "@medusajs/admin-shared": "2.23.1",
     "@medusajs/caching": "2.23.1",
