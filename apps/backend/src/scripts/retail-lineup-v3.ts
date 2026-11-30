@@ -107,9 +107,31 @@ export function planTrioRuleUpdates(
   })
 }
 
-function productInput(product: CatalogProduct, channelId: string, profileId: string) {
+/** Existing v2 categories that should keep listing the retail line-up. */
+export const RETAIL_CATEGORY_HANDLES: Record<string, string[]> = {
+  "ceremonial-matcha": ["matcha"],
+  "roasted-hojicha": ["hojicha"],
+  "ritual-preparation-set": ["teaware", "sets"],
+  "bamboo-whisk": ["teaware"],
+}
+
+export function categoryIdsFor(
+  handle: string,
+  categories: { id: string; handle: string }[],
+): string[] {
+  const wanted = RETAIL_CATEGORY_HANDLES[handle] ?? []
+  return categories.filter((category) => wanted.includes(category.handle)).map(({ id }) => id)
+}
+
+function productInput(
+  product: CatalogProduct,
+  channelId: string,
+  profileId: string,
+  categoryIds: string[] = [],
+) {
   const { title, handle, subtitle, description, metadata, images, variants, optionTitle } = product
   return {
+    ...(categoryIds.length > 0 ? { category_ids: categoryIds } : {}),
     title,
     handle,
     subtitle,
@@ -143,6 +165,7 @@ export async function applyRetailLineupV3(container: ExecArgs["container"]) {
     { data: groups },
     { data: priceLists },
     [trio],
+    { data: categories },
   ] = await Promise.all([
     query.graph({ entity: "store", fields: ["default_sales_channel_id"] }),
     query.graph({ entity: "sales_channel", fields: ["id", "name", "metadata"] }),
@@ -163,6 +186,7 @@ export async function applyRetailLineupV3(container: ExecArgs["container"]) {
     promotionModule.listPromotions({ code: "TRIO" }, {
       relations: ["application_method.buy_rules.values", "application_method.target_rules.values"],
     }),
+    query.graph({ entity: "product_category", fields: ["id", "handle"] }),
   ])
   const retailChannels = channels.filter((channel) => channel.name === "Default Sales Channel")
   const retailChannel = retailChannels.find((channel) => channel.id === stores[0]?.default_sales_channel_id)
@@ -188,7 +212,9 @@ export async function applyRetailLineupV3(container: ExecArgs["container"]) {
   })
   const plan = planRetailLineupV3(existingProducts)
   const toCreate = [
-    ...plan.retailToCreate.map((product) => productInput(product, retailChannel.id, profile.id)),
+    ...plan.retailToCreate.map((product) => productInput(
+      product, retailChannel.id, profile.id, categoryIdsFor(product.handle, categories),
+    )),
     ...plan.wholesaleToCreate.map((product) => productInput(product, wholesaleChannel.id, profile.id)),
   ]
   if (toCreate.length > 0) {

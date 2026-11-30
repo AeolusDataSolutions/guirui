@@ -148,7 +148,7 @@ body {
   }
 
   .storefront-field {
-    @apply min-h-control rounded-none border border-mist bg-paper text-ink placeholder:text-ink-muted;
+    @apply min-h-control rounded-none border border-ink-muted bg-paper text-ink placeholder:text-ink-muted;
   }
 
   .nav-icon {

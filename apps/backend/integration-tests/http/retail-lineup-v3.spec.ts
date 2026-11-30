@@ -97,6 +97,9 @@ medusaIntegrationTestRunner({
         },
       })
 
+      await container.resolve(Modules.PRODUCT).createProductCategories(
+        ["matcha", "hojicha", "teaware", "sets"].map((handle) => ({ name: handle, handle, is_active: true })),
+      )
       const setup = await setupWholesale(container)
       wholesaleChannelId = setup.salesChannelId
       priceListId = setup.priceListId
@@ -106,7 +109,7 @@ medusaIntegrationTestRunner({
       const { data } = await query().graph({
         entity: "product",
         fields: [
-          "id", "handle", "status", "metadata", "sales_channels.id", "shipping_profile.id",
+          "id", "handle", "status", "metadata", "categories.handle", "sales_channels.id", "shipping_profile.id",
           "variants.id", "variants.sku", "variants.inventory_items.inventory_item_id",
           "variants.price_set.id", "variants.price_set.prices.id", "variants.price_set.prices.currency_code",
           "variants.price_set.prices.amount", "variants.price_set.prices.price_list.id",
@@ -130,6 +133,12 @@ medusaIntegrationTestRunner({
         .filter((price) => price && (price.price_list?.id ?? undefined) === listId)
         .map((price) => [price!.currency_code, Number(price!.amount)]))
 
+      const categoryHandles = (handle: string) =>
+        (catalog.get(handle)?.categories ?? []).map((category) => category?.handle).sort()
+      expect(categoryHandles("ceremonial-matcha")).toEqual(["matcha"])
+      expect(categoryHandles("roasted-hojicha")).toEqual(["hojicha"])
+      expect(categoryHandles("ritual-preparation-set")).toEqual(["sets", "teaware"])
+      expect(categoryHandles("bamboo-whisk")).toEqual(["teaware"])
       for (const [handle, prices] of Object.entries(retail)) {
         const product = catalog.get(handle)!
         expect(product.status).toBe("published")
