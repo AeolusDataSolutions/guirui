@@ -47,7 +47,7 @@ const storefront = (warmupRequests) => {
   })
 }
 
-const wholesale = ({ expectedAuth } = {}) =>
+const wholesale = ({ expectedAuth, retailBuild = false } = {}) =>
   listen((req, res) => {
     if (expectedAuth && req.headers.authorization !== expectedAuth) {
       res.writeHead(401, { "www-authenticate": 'Basic realm="staging"' })
@@ -57,7 +57,14 @@ const wholesale = ({ expectedAuth } = {}) =>
     if (req.url === "/us/apply") {
       return res.end("<html>Apply for a wholesale account</html>")
     }
-    return res.end("<html>Guirui Matcha Wholesale</html>")
+    if (req.url === "/us/store") {
+      const handle = retailBuild ? "ceremonial-matcha" : "mist-matcha-1kg"
+      return res.end(`<html><a href="/us/products/${handle}">Tea</a></html>`)
+    }
+    const origin = retailBuild ? "https://guiruimatcha.com" : `http://${req.headers.host}`
+    return res.end(
+      `<html><link rel="canonical" href="${origin}/us"/>Guirui Matcha Wholesale</html>`
+    )
   })
 
 const runSmoke = (backendServer, storefrontServer, env = {}) =>
@@ -175,6 +182,24 @@ test("fails when an anonymous wholesale product read exposes a price list price"
     })
     assert.equal(code, 1, output)
     assert.match(output, /FAIL .*price list/)
+  } finally {
+    b.close()
+    s.close()
+    w.close()
+  }
+})
+
+test("fails when the wholesale site was built with the retail key and URL", async () => {
+  const [b, s, w] = [await backend(), await storefront(0), await wholesale({ retailBuild: true })]
+  try {
+    const { code, output } = await runSmoke(b, s, {
+      WHOLESALE_URL: `http://127.0.0.1:${w.address().port}`,
+      WHOLESALE_PUBLISHABLE_KEY: "pk_wholesale",
+      WAIT_SECONDS: "1",
+    })
+    assert.equal(code, 1, output)
+    assert.match(output, /FAIL .*\/us renders/)
+    assert.match(output, /FAIL .*\/us\/store renders/)
   } finally {
     b.close()
     s.close()
