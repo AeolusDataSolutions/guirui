@@ -1,17 +1,17 @@
 import { family, isFamilyPageReady } from "./family.ts"
 
-/** Primary site navigation, shared by the desktop nav, mobile menu and footer. */
-export const primaryNav = [
-  { label: "Shop", href: "/store" },
-  { label: "Origin", href: "/origin" },
-  { label: "Brew", href: "/brew" },
-  { label: "For cafés", href: "/cafes" },
-]
-
 export const shopNav = [
   { label: "Matcha", href: "/products/ceremonial-matcha" },
   { label: "Hojicha", href: "/products/roasted-hojicha" },
   { label: "Teaware", href: "/store#teaware" },
+]
+
+export const primaryNav = [
+  { label: "Shop", href: "/store" },
+  ...shopNav,
+  { label: "Brew", href: "/brew" },
+  { label: "Origin", href: "/origin" },
+  { label: "Cafés", href: "/cafes" },
 ]
 
 export const learnNav = [

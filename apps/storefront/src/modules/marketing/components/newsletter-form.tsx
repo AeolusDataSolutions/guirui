@@ -34,7 +34,7 @@ export default function NewsletterForm({
   if (state.status === "success") {
     return (
       <p
-        className={clx("font-mono text-sm", className)}
+        className={clx("text-storefront-small", className)}
         role="status"
         data-testid="newsletter-success"
       >
@@ -51,14 +51,7 @@ export default function NewsletterForm({
       {Object.entries(properties ?? {}).map(([key, value]) => (
         <input key={key} type="hidden" name={`prop_${key}`} value={value} />
       ))}
-      <div
-        className={clx(
-          "flex border transition-colors",
-          dark
-            ? "border-paper/35 bg-paper/5"
-            : "border-mist-strong bg-paper-light"
-        )}
-      >
+      <div className="flex flex-wrap gap-2">
         <label htmlFor={`newsletter-${source}`} className="sr-only">
           Email address
         </label>
@@ -70,33 +63,28 @@ export default function NewsletterForm({
           autoComplete="email"
           placeholder="Email address"
           className={clx(
-            "flex-1 min-w-0 bg-transparent px-4 py-3 font-mono text-sm outline-none",
+            "storefront-field min-w-0 flex-1 px-3 text-base",
             dark
-              ? "placeholder:text-paper/55 text-paper-light"
-              : "placeholder:text-ink-muted text-ink"
+              ? "border-paper/45 bg-transparent text-paper placeholder:text-paper/75"
+              : ""
           )}
           data-testid="newsletter-email"
         />
         <button
           type="submit"
           disabled={pending}
-          className={clx(
-            "px-5 font-mono text-xs uppercase tracking-label border-l transition-colors disabled:opacity-50",
-            dark
-              ? "border-paper/35 bg-paper-light text-ink hover:bg-matcha-pale"
-              : "border-matcha bg-matcha text-paper-light hover:bg-matcha-dark"
-          )}
+          className={dark ? "btn-secondary px-4" : "btn-ink px-4"}
           data-testid="newsletter-submit"
         >
           {pending ? "…" : cta}
         </button>
       </div>
       {state.status === "error" && (
-        <p className="font-mono text-xs text-rose-700" role="alert">
+        <p className={dark ? "text-storefront-small text-paper" : "text-storefront-small text-ember"} role="alert">
           {state.message}
         </p>
       )}
-      <p className={clx("text-xs", dark ? "text-paper/70" : "text-ink-muted")}>
+      <p className={clx("text-storefront-small", dark ? "text-paper/75" : "text-ink-muted")}>
         Harvest news, brewing notes and first access to small lots. Unsubscribe
         anytime.
       </p>

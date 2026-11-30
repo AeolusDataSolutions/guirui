@@ -66,10 +66,10 @@ export default function ProductReviews({
     <section
       id="reviews"
       aria-labelledby="reviews-heading"
-      className="content-container py-12 small:py-16 scroll-mt-28 flex flex-col gap-10"
+      className="content-container flex scroll-mt-28 flex-col gap-10 py-16 small:py-24"
       data-testid="product-reviews"
     >
-      <h2 id="reviews-heading" className="editorial-heading text-3xl small:text-5xl">
+      <h2 id="reviews-heading" className="editorial-heading text-storefront-mobile-heading small:text-storefront-section">
         Reviews
       </h2>
 
@@ -91,7 +91,7 @@ export default function ProductReviews({
                 value={order}
                 onChange={(e) => changeOrder(e.target.value as ReviewOrder)}
                 disabled={pending}
-                className="border border-mist-strong bg-paper-light px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="storefront-field px-3 text-sm"
                 data-testid="review-sort"
               >
                 {SORT_OPTIONS.map((opt) => (

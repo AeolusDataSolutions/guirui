@@ -17,13 +17,13 @@ const isKeyboardFocus = (el: Element | null) => {
 }
 
 // Stay put while someone is tabbing through the header, or while one of its
-// popovers (mobile menu, cart popup, mega-menu) is open: hiding would carry it away.
+// popovers is open: hiding would carry it away.
 const mustStay = (header: HTMLElement | null) =>
   !!header &&
   ((header.contains(document.activeElement) &&
     isKeyboardFocus(document.activeElement)) ||
     !!header.querySelector('[data-headlessui-state~="open"]') ||
-    !!header.querySelector('[data-mega-menu-open="true"]'))
+    !!header.querySelector<HTMLElement>('[data-cart-preview="true"]')?.offsetWidth)
 
 /**
  * Sticky header that slides away while the visitor scrolls down and comes

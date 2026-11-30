@@ -21,7 +21,6 @@ export default function ProductStories({ tea }: { tea: boolean }) {
             title="A tin you keep"
             image="/images/products/qiancha-ceremonial-tin.webp"
             imageAlt="Illustration of an unlabelled tin of tea powder"
-            imageCaption="Tea tin illustration"
             imagePosition="right"
             imageAspect="landscape"
             imageClassName="object-contain"

@@ -53,7 +53,7 @@ export function EditorialSpread({
       id={id}
       className={clx("border-b border-mist", SURFACE_CLASS[surface])}
     >
-      <div className="content-container py-14 small:py-24 grid small:grid-cols-12 gap-10 small:gap-12 items-center">
+      <div className="content-container grid items-center gap-4 py-16 small:grid-cols-12 small:gap-6 small:py-24">
         <figure
           className={clx(
             "small:col-span-6 w-full",
@@ -64,7 +64,7 @@ export function EditorialSpread({
         >
           <div
             className={clx(
-              "relative w-full overflow-hidden border border-mist bg-paper-deep",
+              "relative w-full overflow-hidden bg-paper-deep",
               aspectClass,
               imageAspect === "portrait" && "max-w-[520px] mx-auto small:mx-0"
             )}
@@ -79,7 +79,7 @@ export function EditorialSpread({
             />
           </div>
           {imageCaption && (
-            <figcaption className="mt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted max-w-[520px]">
+            <figcaption className="mt-3 max-w-prose text-storefront-small text-ink-muted">
               {imageCaption}
             </figcaption>
           )}
@@ -95,11 +95,11 @@ export function EditorialSpread({
         >
           <div className="flex flex-col gap-2.5">
             <Eyebrow>{eyebrow}</Eyebrow>
-            <h2 className="editorial-heading text-3xl xsmall:text-4xl small:text-[2.75rem] leading-[1.08]">
+            <h2 className="editorial-heading text-storefront-mobile-heading small:text-storefront-section">
               {title}
             </h2>
           </div>
-          <div className="flex flex-col gap-4 text-base text-ink-soft leading-relaxed">
+          <div className="flex max-w-prose flex-col gap-4 text-storefront-body text-ink-muted">
             {children}
           </div>
         </div>

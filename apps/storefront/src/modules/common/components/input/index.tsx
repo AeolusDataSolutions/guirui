@@ -41,7 +41,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             name={name}
             required={required}
             className={clx(
-              "block min-h-12 w-full appearance-none rounded-none border border-mist-strong bg-paper-light px-3.5 py-2.5 text-base text-ink transition-colors hover:border-ink/60 disabled:opacity-50",
+              "storefront-field block w-full appearance-none px-3.5 text-base transition-colors hover:border-ink/60 disabled:opacity-50",
               isPassword && "pr-12",
               className
             )}

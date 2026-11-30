@@ -34,7 +34,7 @@ const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(
             {...props}
             id={selectId}
             ref={ref}
-            className="min-h-12 w-full appearance-none rounded-none border border-mist-strong bg-paper-light py-2.5 pl-3.5 pr-10 text-base text-ink transition-colors hover:border-ink/60 disabled:opacity-50"
+            className="storefront-field w-full appearance-none pl-3.5 pr-10 text-base transition-colors hover:border-ink/60 disabled:opacity-50"
           >
             <option disabled value="">{placeholder}</option>
             {children}
