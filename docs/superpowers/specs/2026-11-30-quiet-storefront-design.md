@@ -132,5 +132,12 @@ result reads as a spec sheet more than a calm shop.
 
 - No new brand identity, logo or palette beyond the token shift above.
 - No copying of La Cabra copy, images, layout code or iconography.
-- The wholesale app is out of scope for this iteration. It keeps its own styling
-  unless it shares the token file.
+- No changes to wholesale behaviour, pricing visibility or data.
+
+## Wholesale (added 2026-11-30)
+
+The owner asked for the same design in the wholesale app. `apps/wholesale` takes the
+same tokens, fonts, buttons, fields, header, footer, card and product-page treatment as
+retail, and keeps all of its wholesale features: price visibility, bulk variant tables,
+quotes, approvals and company accounts. Its catalog lists only categories that have
+products in the wholesale channel.

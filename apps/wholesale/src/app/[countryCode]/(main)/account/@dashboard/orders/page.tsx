@@ -40,8 +40,8 @@ export default async function Orders() {
       </div>
       {approvals && (
         <div>
-          <Heading level="h2" className="text-neutral-700 mb-4">
-            Pending Approvals
+          <Heading level="h2" className="text-ink mb-4">
+            Pending approvals
           </Heading>
 
           <PendingCustomerApprovals
@@ -50,8 +50,8 @@ export default async function Orders() {
         </div>
       )}
       <div>
-        <Heading level="h2" className="text-neutral-700 mb-4">
-          Completed Orders
+        <Heading level="h2" className="text-ink mb-4">
+          Completed orders
         </Heading>
 
         <OrderOverview orders={orders} />

@@ -1,5 +1,6 @@
 "use client"
 
+import type { ComponentProps } from "react"
 import { features } from "@/lib/features"
 import { useTranslations } from "next-intl"
 import { useSession } from "@/lib/context/session-context"
@@ -9,10 +10,9 @@ import FilePlus from "@/modules/common/icons/file-plus"
 import { RequestQuoteConfirmation } from "@/modules/quotes/components/request-quote-confirmation"
 import { RequestQuotePrompt } from "@/modules/quotes/components/request-quote-prompt"
 
-const QuoteButton = ({ label }: { label: string }) => (
-  <button className="flex gap-1.5 items-center rounded-2xl bg-none shadow-none border-none hover:bg-neutral-100 px-2 py-1">
-    <FilePlus />
-    <span className="hidden small:inline-block">{label}</span>
+const QuoteButton = ({ label, ...props }: ComponentProps<"button"> & { label: string }) => (
+  <button {...props} type="button" className="nav-icon" aria-label={label} title={label}>
+    <FilePlus aria-hidden="true" />
   </button>
 )
 

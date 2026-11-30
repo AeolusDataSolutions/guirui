@@ -8,7 +8,7 @@ type ThumbnailProps = {
 
 export const Thumbnail = ({ src, alt }: ThumbnailProps) => {
   return (
-    <div className="bg-ui-bg-component flex h-8 w-6 items-center justify-center overflow-hidden rounded-[4px]">
+    <div className="bg-ui-bg-component flex h-8 w-6 items-center justify-center overflow-hidden">
       {src ? (
         <Image
           src={src}

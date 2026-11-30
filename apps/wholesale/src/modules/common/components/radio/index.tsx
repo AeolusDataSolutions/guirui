@@ -18,13 +18,13 @@ const Radio = ({
         data-testid={dataTestId || "radio-button"}
         disabled={disabled}
       >
-        <div className="shadow-borders-base group-hover:shadow-borders-strong-with-shadow bg-ui-bg-base group-data-[state=checked]:bg-ui-bg-interactive group-data-[state=checked]:shadow-borders-interactive group-focus:!shadow-borders-interactive-with-focus group-disabled:!bg-ui-bg-disabled group-disabled:!shadow-borders-base flex h-[14px] w-[14px] items-center justify-center rounded-full transition-all">
+        <div className="flex h-[14px] w-[14px] items-center justify-center rounded-full border border-ink-muted bg-paper group-hover:border-ink group-data-[state=checked]:border-ink group-disabled:opacity-50 motion-safe:transition-colors">
           {checked && (
             <span
               data-state={checked ? "checked" : "unchecked"}
               className="group flex items-center justify-center"
             >
-              <div className="bg-ui-bg-base shadow-details-contrast-on-bg-interactive group-disabled:bg-ui-fg-disabled rounded-full group-disabled:shadow-none h-1.5 w-1.5"></div>
+              <div className="h-1.5 w-1.5 rounded-full bg-ink"></div>
             </span>
           )}
         </div>

@@ -12,7 +12,7 @@ export function SubmitButton({
   disabled,
 }: {
   children: React.ReactNode
-  variant?: "primary" | "secondary" | "transparent" | "danger" | null
+  variant?: "primary" | "secondary" | "transparent" | null
   className?: string
   "data-testid"?: string
   disabled?: boolean

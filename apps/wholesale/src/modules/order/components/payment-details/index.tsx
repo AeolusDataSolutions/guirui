@@ -1,4 +1,4 @@
-import { Container, Heading, Text } from "@medusajs/ui"
+import { Heading, Text } from "@medusajs/ui"
 
 import { getPaymentInfo, isStripeLike } from "@/lib/constants"
 import Divider from "@/modules/common/components/divider"
@@ -17,7 +17,7 @@ const PaymentDetails = ({ order }: PaymentDetailsProps) => {
 
   return (
     <div>
-      <Heading level="h2" className="flex flex-row text-3xl-regular my-6">
+      <Heading level="h2" className="flex flex-row text-storefront-card-lg my-6">
         Payment
       </Heading>
       <div>
@@ -39,9 +39,9 @@ const PaymentDetails = ({ order }: PaymentDetailsProps) => {
                 Payment details
               </Text>
               <div className="flex gap-2 txt-medium text-ui-fg-subtle items-center">
-                <Container className="flex items-center h-7 w-fit p-2 bg-ui-button-neutral-hover">
+                <span className="flex h-7 w-fit items-center">
                   {paymentInfo?.icon}
-                </Container>
+                </span>
                 <Text data-testid="payment-amount">
                   {isStripeLike(payment.provider_id) &&
                   payment.data?.card_last4

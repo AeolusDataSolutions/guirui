@@ -1,27 +1,23 @@
 "use client"
 
-import { StatusBadge } from "@medusajs/ui"
+import Tag from "@/modules/common/components/tag"
 
 const StatusTitles: Record<string, string> = {
   accepted: "Accepted",
-  customer_rejected: "Customer Rejected",
-  merchant_rejected: "Merchant Rejected",
-  pending_merchant: "Pending Merchant",
-  pending_customer: "Pending Customer",
+  customer_rejected: "Customer rejected",
+  merchant_rejected: "Merchant rejected",
+  pending_merchant: "Pending merchant",
+  pending_customer: "Pending customer",
 }
 
-const StatusColors: Record<string, "green" | "orange" | "red" | "blue"> = {
-  accepted: "green",
-  customer_rejected: "red",
-  merchant_rejected: "red",
-  pending_merchant: "orange",
-  pending_customer: "orange",
+const StatusStyles: Record<string, string> = {
+  accepted: "border-ink text-ink",
+  customer_rejected: "text-ink-muted",
+  merchant_rejected: "text-ink-muted",
+  pending_merchant: "text-ink-muted",
+  pending_customer: "text-ink-muted",
 }
 
 export default function QuoteStatusBadge({ status }: { status: string }) {
-  return (
-    <StatusBadge color={StatusColors[status]}>
-      {StatusTitles[status]}
-    </StatusBadge>
-  )
+  return <Tag className={StatusStyles[status]}>{StatusTitles[status]}</Tag>
 }

@@ -2,7 +2,7 @@
 
 import { transferCart } from "@/lib/data/customer"
 import { ExclamationCircleSolid } from "@medusajs/icons"
-import { Button } from "@medusajs/ui"
+import Button from "@/modules/common/components/button"
 import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { B2BCart, B2BCustomer } from "@/types/global"
@@ -27,18 +27,18 @@ function CartMismatchBanner(props: { customer: B2BCustomer; cart: B2BCart }) {
   }
 
   return (
-    <div className="flex items-center justify-center small:p-4 p-2 text-center bg-orange-300 small:gap-2 gap-1 text-sm mt-2 text-orange-800">
+    <div className="flex items-center justify-center border-b border-mist bg-paper-deep px-4 py-2 text-center text-storefront-small">
       <div className="flex flex-col small:flex-row small:gap-2 gap-1 items-center">
         <span className="flex items-center gap-1">
           <ExclamationCircleSolid className="inline" />
           {t("cartNotConnected")}
         </span>
 
-        <span>·</span>
+        <span className="hidden small:inline" aria-hidden="true">·</span>
 
         <Button
           variant="transparent"
-          className="hover:bg-transparent active:bg-transparent focus:bg-transparent disabled:text-orange-500 text-orange-950 p-0 bg-transparent"
+          className="underline underline-offset-4 hover:text-matcha"
           size="small"
           disabled={isPending}
           onClick={handleSubmit}

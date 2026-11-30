@@ -1,7 +1,8 @@
 import { AmountCell } from "@/modules/common/components/amount-cell"
 import Thumbnail from "@/modules/products/components/thumbnail"
 import { AdminOrderLineItem, AdminOrderPreview } from "@medusajs/types"
-import { Badge, Text } from "@medusajs/ui"
+import Tag from "@/modules/common/components/tag"
+import { Text } from "@medusajs/ui"
 import { useMemo } from "react"
 
 export const QuoteTableItem = ({
@@ -70,30 +71,20 @@ export const QuoteTableItem = ({
             />
 
             {isAddedItem && (
-              <Badge
-                size="2xsmall"
-                rounded="full"
-                color="blue"
-                className="mr-1"
-              >
+              <Tag className="mr-1">
                 New
-              </Badge>
+              </Tag>
             )}
 
             {isItemRemoved ? (
-              <Badge size="2xsmall" rounded="full" color="red" className="mr-1">
+              <Tag className="mr-1">
                 Removed
-              </Badge>
+              </Tag>
             ) : (
               isItemUpdated && (
-                <Badge
-                  size="2xsmall"
-                  rounded="full"
-                  color="orange"
-                  className="mr-1"
-                >
+                <Tag className="mr-1">
                   Modified
-                </Badge>
+                </Tag>
               )
             )}
           </div>

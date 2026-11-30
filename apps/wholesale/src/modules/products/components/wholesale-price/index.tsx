@@ -28,7 +28,7 @@ export default function WholesalePrice({
 
   return (
     <div
-      className="flex flex-col gap-1 text-sm"
+      className="flex flex-col gap-1 text-storefront-small"
       data-testid="wholesale-price"
       data-price-kind={view.kind}
     >
@@ -45,18 +45,18 @@ export default function WholesalePrice({
         </div>
       )}
       {view.kind === "wholesale" && (
-        <div className="flex flex-wrap gap-x-2 font-medium text-matcha-dark">
+        <div className="flex flex-wrap gap-x-2 font-medium text-ink">
           <span>{t("yourPrice")}</span>
           <span data-testid="product-price">{amount(view.price)}</span>
         </div>
       )}
       {view.kind === "msrp_only" && access === "anonymous" && (
-        <LocalizedClientLink href="/account" className="w-fit underline">
+        <LocalizedClientLink href="/account" className="w-fit underline underline-offset-4 hover:text-matcha">
           {t(view.cta)}
         </LocalizedClientLink>
       )}
       {view.kind === "msrp_only" && access === "no_company" && (
-        <LocalizedClientLink href="/apply" className="w-fit underline">
+        <LocalizedClientLink href="/apply" className="w-fit underline underline-offset-4 hover:text-matcha">
           {t("apply")}
         </LocalizedClientLink>
       )}

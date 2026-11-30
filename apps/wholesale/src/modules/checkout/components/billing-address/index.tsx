@@ -11,7 +11,8 @@ import Divider from "@/modules/common/components/divider"
 import { B2BCart } from "@/types"
 import { ApprovalStatusType } from "@/types/approval"
 import { CheckCircleSolid } from "@medusajs/icons"
-import { clx, Container, Heading, Text, useToggleState } from "@medusajs/ui"
+import Container from "@/modules/common/components/panel"
+import { clx, Heading, Text, useToggleState } from "@medusajs/ui"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useState } from "react"
 
@@ -77,14 +78,14 @@ const BillingAddress = ({ cart }: { cart: B2BCart | null }) => {
             <Heading
               level="h2"
               className={clx(
-                "flex flex-row text-xl gap-x-2 items-center font-medium",
+                "flex flex-row text-storefront-card-lg gap-x-2 items-center font-medium",
                 {
                   "opacity-50 pointer-events-none select-none":
                     !isOpen && !cart?.billing_address?.address_1,
                 }
               )}
             >
-              Billing Address
+              Billing address
             </Heading>
             {!isOpen && cart?.billing_address?.address_1 && (
               <CheckCircleSolid />

@@ -3,10 +3,10 @@ import { Toaster } from "@medusajs/ui"
 import { NextIntlClientProvider } from "next-intl"
 import { getLocale, getTranslations } from "next-intl/server"
 import type { Metadata } from "next"
-import "@fontsource-variable/inter"
-import "@fontsource-variable/oswald"
-import "@fontsource/ibm-plex-mono/400.css"
-import "@fontsource/ibm-plex-mono/500.css"
+import "@fontsource-variable/montserrat"
+import "@fontsource/baskervville/400-italic.css"
+import "@fontsource/baskervville/400.css"
+import "@fontsource/baskervville/500.css"
 import "@/styles/globals.css"
 
 const isStaging = process.env.NEXT_PUBLIC_DEPLOY_ENV === "staging"
@@ -32,8 +32,10 @@ export default async function RootLayout({
       <body>
         <NextIntlClientProvider>
           {isStaging && (
-            <div className="bg-ember px-4 py-2 text-center font-mono text-xs text-paper">
-              {t("staging")}
+            <div className="inverse-surface bg-ink text-paper">
+              <p className="content-container flex h-8 items-center justify-center text-center text-xs">
+                {t("staging")}
+              </p>
             </div>
           )}
           <main className="relative">{children}</main>

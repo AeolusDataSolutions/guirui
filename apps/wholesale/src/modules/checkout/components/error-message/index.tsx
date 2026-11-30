@@ -11,7 +11,7 @@ const ErrorMessage = ({
 
   return (
     <div
-      className="pt-2 text-rose-500 text-small-regular"
+      className="pt-2 text-ember text-small-regular"
       role="alert"
       data-testid={dataTestid}
     >

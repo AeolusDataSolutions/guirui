@@ -3,7 +3,9 @@ import LocalizedClientLink from "@/modules/common/components/localized-client-li
 import CalendarIcon from "@/modules/common/icons/calendar"
 import DocumentIcon from "@/modules/common/icons/document"
 import { HttpTypes } from "@medusajs/types"
-import { Button, clx, Container } from "@medusajs/ui"
+import Button from "@/modules/common/components/button"
+import Container from "@/modules/common/components/panel"
+import { clx } from "@medusajs/ui"
 import Image from "next/image"
 import { useMemo } from "react"
 
@@ -23,8 +25,8 @@ const OrderCard = ({ order }: OrderCardProps) => {
 
   return (
     <>
-      <Container className="bg-white flex small:flex-row flex-col p-4 rounded-md small:justify-between small:items-center gap-y-2 items-start">
-        <div className="flex gap-x-4 items-center pl-3">
+      <Container className="flex flex-col items-start gap-y-2 border-x-0 border-t-0 px-0 py-4 small:flex-row small:items-center small:justify-between">
+        <div className="flex gap-x-4 items-center ">
           <div className="flex min-w-10">
             {order.items?.slice(0, 3).map((i, index) => {
               const numItems = order.items?.length ?? 0
@@ -33,7 +35,7 @@ const OrderCard = ({ order }: OrderCardProps) => {
                 <div
                   key={i.id}
                   className={clx(
-                    "block w-7 h-7 border border-white bg-neutral-100 p-2 bg-cover bg-center rounded-md ml-[-5px]",
+                    "block w-7 h-7 border border-paper bg-paper-deep p-2 bg-cover bg-center ml-[-5px]",
                     {
                       "-rotate-3": index === 0 && numItems > 1,
                       "rotate-0": index === 0 && numItems === 1,
@@ -81,7 +83,7 @@ const OrderCard = ({ order }: OrderCardProps) => {
           </div>
         </div>
 
-        <div className="flex gap-x-4 small:divide-x divide-gray-200 small:justify-normal justify-between w-full small:w-auto">
+        <div className="flex gap-x-4 small:divide-x divide-mist small:justify-normal justify-between w-full small:w-auto">
           <div className="flex items-center text-small-regular text-ui-fg-base">
             <span className="px-2" data-testid="order-amount">
               {convertToLocale({
@@ -99,7 +101,7 @@ const OrderCard = ({ order }: OrderCardProps) => {
             {/* <Button
               data-testid="card-details-link"
               variant="secondary"
-              className="rounded-full text-xs"
+              className="text-xs"
             >
               Export to PDF
             </Button> */}
@@ -107,7 +109,7 @@ const OrderCard = ({ order }: OrderCardProps) => {
               <Button
                 data-testid="card-details-link"
                 variant="secondary"
-                className="rounded-full text-xs"
+                className="text-xs"
               >
                 Details
               </Button>

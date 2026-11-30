@@ -9,7 +9,8 @@ import { B2BCustomer } from "@/types/global"
 import { StoreQuoteResponse } from "@/types/quote"
 import { ArrowUturnLeft, CheckCircleSolid } from "@medusajs/icons"
 import { AdminOrderLineItem, AdminOrderPreview } from "@medusajs/types"
-import { Container, Heading, Text, toast } from "@medusajs/ui"
+import Container from "@/modules/common/components/panel"
+import { Heading, Text, toast } from "@medusajs/ui"
 import { useRouter } from "next/navigation"
 import React, { useMemo, useState } from "react"
 import QuoteMessages from "../quote-messages"
@@ -59,7 +60,7 @@ const QuoteDetails: React.FC<QuoteDetailsProps> = ({
             <Container className="p-0">
               <div className="flex items-center justify-between px-6 py-4">
                 <Text className="txt-compact-small">
-                  <CheckCircleSolid className="inline-block mr-2 text-green-500 text-lg" />
+                  <CheckCircleSolid className="inline-block mr-2 text-ink text-lg" />
                   Quote accepted by customer. Order is ready for processing.
                 </Text>
 
@@ -71,7 +72,7 @@ const QuoteDetails: React.FC<QuoteDetailsProps> = ({
                     )
                   }
                 >
-                  View Order
+                  View order
                 </Button>
               </div>
             </Container>
@@ -92,7 +93,7 @@ const QuoteDetails: React.FC<QuoteDetailsProps> = ({
             <div className="py-4">
               <div className="flex items-center justify-between mb-2 px-6">
                 <span className="txt-small text-ui-fg-subtle font-semibold">
-                  Current Total
+                  Current total
                 </span>
 
                 <span className="txt-small text-ui-fg-subtle">
@@ -102,7 +103,7 @@ const QuoteDetails: React.FC<QuoteDetailsProps> = ({
 
               <div className="flex items-center justify-between px-6">
                 <span className="txt-small text-ui-fg-subtle font-semibold">
-                  New Total
+                  New total
                 </span>
 
                 <span className="txt-small text-ui-fg-subtle">
@@ -127,7 +128,7 @@ const QuoteDetails: React.FC<QuoteDetailsProps> = ({
                 isLoading={isRejecting}
               >
                 <Button size="small" variant="secondary">
-                  Reject Quote
+                  Reject quote
                 </Button>
               </PromptModal>
 
@@ -144,7 +145,7 @@ const QuoteDetails: React.FC<QuoteDetailsProps> = ({
                 isLoading={isAccepting}
               >
                 <Button size="small" variant="primary">
-                  Accept Quote
+                  Accept quote
                 </Button>
               </PromptModal>
             </div>
@@ -180,7 +181,7 @@ const QuoteDetails: React.FC<QuoteDetailsProps> = ({
               </div>
 
               <div className="flex justify-between">
-                <Text>Spend Limit</Text>
+                <Text>Spend limit</Text>
                 <Text>
                   {(quote.customer?.employee?.spending_limit &&
                     formatAmount(

@@ -9,11 +9,9 @@ import PreviewAddToCart from "./preview-add-to-cart"
 
 export default async function ProductPreview({
   product,
-  isFeatured,
   region,
 }: {
   product: HttpTypes.StoreProduct
-  isFeatured?: boolean
   region: HttpTypes.StoreRegion
 }) {
   const [customer, t] = await Promise.all([
@@ -30,35 +28,35 @@ export default async function ProductPreview({
   return (
     <article
       data-testid="product-wrapper"
-      className="flex h-full flex-col gap-4 border border-mist bg-paper-light p-4"
+      className="flex h-full min-w-0 flex-col gap-2"
     >
       <LocalizedClientLink
         href={`/products/${product.handle}`}
-        className="group space-y-4"
+        className="group block space-y-3"
       >
         <Thumbnail
           thumbnail={product.thumbnail}
           images={product.images}
-          alt={product.title}
           size="square"
-          isFeatured={isFeatured}
+          className="bg-paper-deep"
+          type="full"
         />
         <h2
-          className="text-base font-medium group-hover:underline"
+          className="font-serif text-storefront-card tracking-[-0.02em] underline-offset-4 group-hover:underline small:text-storefront-card-lg"
           data-testid="product-title"
         >
           {product.title}
         </h2>
       </LocalizedClientLink>
-      <ProductPrice
-        product={product}
-        access={access}
-        currencyCode={region.currency_code}
-      />
-      <div className="mt-auto flex items-center justify-between gap-2">
-        <span className="text-xs text-ink-muted">
-          {t("inventory", { count: inventoryQuantity })}
-        </span>
+      <p className="text-storefront-small text-ink-muted">
+        {t("inventory", { count: inventoryQuantity })}
+      </p>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <ProductPrice
+          product={product}
+          access={access}
+          currencyCode={region.currency_code}
+        />
         {access === "approved" && (
           <PreviewAddToCart product={product} region={region} />
         )}

@@ -13,8 +13,6 @@ import { RequestQuoteConfirmation } from "@/modules/quotes/components/request-qu
 import { RequestQuotePrompt } from "@/modules/quotes/components/request-quote-prompt"
 import { B2BCustomer } from "@/types"
 import { ApprovalStatusType } from "@/types/approval"
-import { ExclamationCircle } from "@medusajs/icons"
-import { Container } from "@medusajs/ui"
 
 type SummaryProps = {
   customer: B2BCustomer | null
@@ -40,15 +38,14 @@ const Summary = ({ customer, spendLimitExceeded }: SummaryProps) => {
     )
 
   return (
-    <Container className="flex flex-col gap-y-3">
+    <div className="flex flex-col gap-y-5 bg-paper-deep p-6 small:p-8">
       <CartTotals />
-      <Divider />
+      <Divider className="my-0" />
       <PromotionCode cart={cart} />
-      <Divider className="my-6" />
+      <Divider className="my-0" />
       {spendLimitExceeded && (
-        <div className="flex items-center gap-x-2 bg-neutral-100 p-3 rounded-md shadow-borders-base">
-          <ExclamationCircle className="text-orange-500 w-fit overflow-visible" />
-          <p className="text-neutral-950 text-xs">
+        <div className="border-l-2 border-ink pl-3" role="status">
+          <p className="text-ink text-storefront-small">
             This order exceeds your spending limit.
             <br />
             Please contact your manager for approval.
@@ -60,12 +57,12 @@ const Summary = ({ customer, spendLimitExceeded }: SummaryProps) => {
         data-testid="checkout-button"
       >
         <Button
-          className="w-full h-10 rounded-full shadow-none"
+          className="w-full"
           disabled={spendLimitExceeded}
         >
           {customer
             ? spendLimitExceeded
-              ? "Spending Limit Exceeded"
+              ? "Spending limit exceeded"
               : "Checkout"
             : "Log in to Checkout"}
         </Button>
@@ -73,35 +70,35 @@ const Summary = ({ customer, spendLimitExceeded }: SummaryProps) => {
       {features.quotes && customer && (
         <RequestQuoteConfirmation>
           <Button
-            className="w-full h-10 rounded-full shadow-borders-base"
+            className="w-full"
             variant="secondary"
             disabled={isPendingApproval}
           >
-            Request Quote
+            Request quote
           </Button>
         </RequestQuoteConfirmation>
       )}
       {features.quotes && !customer && (
         <RequestQuotePrompt>
           <Button
-            className="w-full h-10 rounded-full shadow-borders-base"
+            className="w-full"
             variant="secondary"
             disabled={isPendingApproval}
           >
-            Request Quote
+            Request quote
           </Button>
         </RequestQuotePrompt>
       )}
       <CartToCsvButton cart={cart} />
       <Button
         onClick={handleEmptyCart}
-        className="w-full h-10 rounded-full shadow-borders-base"
+        className="w-full"
         variant="secondary"
         disabled={isPendingApproval}
       >
-        Empty Cart
+        Empty cart
       </Button>
-    </Container>
+    </div>
   )
 }
 

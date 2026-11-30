@@ -6,7 +6,8 @@ import DocumentIcon from "@/modules/common/icons/document"
 import { ApprovalStatusType } from "@/types/approval"
 import { B2BCart } from "@/types/global"
 import { CheckMini, XMarkMini } from "@medusajs/icons"
-import { clx, Container, Text } from "@medusajs/ui"
+import Container from "@/modules/common/components/panel"
+import { clx, Text } from "@medusajs/ui"
 import Image from "next/image"
 
 type ApprovalCardProps = {
@@ -30,8 +31,8 @@ export default async function ApprovalCard({
   const numberOfLines = cart.items?.length ?? 0
 
   return (
-    <Container className="bg-white flex small:flex-row flex-col p-4 rounded-md small:justify-between small:items-center gap-y-2 items-start">
-      <div className="flex gap-x-4 items-center pl-3">
+    <Container className="flex flex-col items-start gap-y-2 border-x-0 border-t-0 px-0 py-4 small:flex-row small:items-center small:justify-between">
+      <div className="flex gap-x-4 items-center ">
         <div className="flex min-w-10">
           {cart.items?.slice(0, 3).map((i, index) => {
             const numItems = cart.items?.length ?? 0
@@ -40,7 +41,7 @@ export default async function ApprovalCard({
               <div
                 key={i.id}
                 className={clx(
-                  "block w-7 h-7 border border-white bg-neutral-100 p-2 bg-cover bg-center rounded-md ml-[-5px]",
+                  "block w-7 h-7 border border-paper bg-paper-deep p-2 bg-cover bg-center ml-[-5px]",
                   {
                     "-rotate-3": index === 0 && numItems > 1,
                     "rotate-0": index === 0 && numItems === 1,
@@ -89,7 +90,7 @@ export default async function ApprovalCard({
         {cartWithApprovals.approval_status?.status ===
         ApprovalStatusType.APPROVED ? (
           cartWithApprovals.completed_at ? (
-            <Text className="flex items-center gap-x-1 text-xs text-grey-500">
+            <Text className="flex items-center gap-x-1 text-xs text-ink-muted">
               <CheckMini className="inline-block" />
               Order completed at{" "}
               {updatedAt.toLocaleDateString("en-GB", {
@@ -99,7 +100,7 @@ export default async function ApprovalCard({
               })}
             </Text>
           ) : (
-            <Text className="flex items-center gap-x-1 text-xs text-grey-500">
+            <Text className="flex items-center gap-x-1 text-xs text-ink-muted">
               Approved at{" "}
               {updatedAt.toLocaleDateString("en-GB", {
                 year: "numeric",
@@ -127,7 +128,7 @@ export default async function ApprovalCard({
         )}
       </div>
 
-      <div className="flex gap-x-4 divide-gray-200 small:justify-normal justify-between w-full small:w-auto">
+      <div className="flex gap-x-4 divide-mist small:justify-normal justify-between w-full small:w-auto">
         <div className="flex items-center text-small-regular text-ui-fg-base">
           <span className="px-2" data-testid="order-amount">
             {convertToLocale({

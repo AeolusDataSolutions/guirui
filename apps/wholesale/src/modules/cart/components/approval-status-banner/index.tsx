@@ -3,7 +3,7 @@ import LocalizedClientLink from "@/modules/common/components/localized-client-li
 import { B2BCart } from "@/types"
 import { ApprovalStatusType } from "@/types/approval"
 import { CheckMini, LockClosedSolid, XMarkMini } from "@medusajs/icons"
-import { Container, Text } from "@medusajs/ui"
+import { Text } from "@medusajs/ui"
 import { useTranslations } from "next-intl"
 
 const ApprovalStatusBanner = ({ cart }: { cart: B2BCart }) => {
@@ -15,7 +15,7 @@ const ApprovalStatusBanner = ({ cart }: { cart: B2BCart }) => {
   }
 
   return (
-    <Container className="flex gap-2 self-stretch relative w-full h-fit overflow-hidden items-center">
+    <div className="flex h-fit w-full items-center gap-2 self-stretch border-y border-mist py-4 text-ink">
       {cartApprovalStatus === ApprovalStatusType.PENDING && (
         <>
           <LockClosedSolid className="w-4 h-4" />
@@ -31,7 +31,7 @@ const ApprovalStatusBanner = ({ cart }: { cart: B2BCart }) => {
               checkout: (content) => (
                 <LocalizedClientLink
                   href="/checkout"
-                  className="text-ui-bg-interactive hover:text-ui-fg-interactive-hover"
+                  className="underline underline-offset-4 hover:text-matcha"
                 >
                   {content}
                 </LocalizedClientLink>
@@ -47,7 +47,7 @@ const ApprovalStatusBanner = ({ cart }: { cart: B2BCart }) => {
           <Text className="text-left">{t("approvalComplete")}</Text>
         </>
       )}
-    </Container>
+    </div>
   )
 }
 

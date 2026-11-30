@@ -1,30 +1,37 @@
-import { clx, Button as MedusaButton } from "@medusajs/ui"
-type ButtonProps = React.ComponentProps<typeof MedusaButton>
+import { Spinner } from "@medusajs/icons"
+import { clx } from "@medusajs/ui"
+import type { ButtonHTMLAttributes } from "react"
 
-const Button = ({
-  children,
-  className: classNameProp,
-  ...props
-}: ButtonProps): React.ReactNode => {
-  const variant = props.variant ?? "primary"
-
-  const className = clx(classNameProp, {
-    "!shadow-borders-base !border-none":
-      variant === "secondary" || props.disabled,
-    "!shadow-none bg-neutral-900 text-white":
-      variant === "primary" && !props.disabled,
-    "!shadow-none bg-transparent text-neutral-900": variant === "transparent",
-  })
-  console.log(className)
-  return (
-    <MedusaButton
-      className={`!rounded-full text-sm font-normal ${className}`}
-      variant={variant}
-      {...props}
-    >
-      {children}
-    </MedusaButton>
-  )
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: "primary" | "secondary" | "transparent"
+  size?: "small" | "base" | "large" | "xlarge"
+  isLoading?: boolean
 }
 
-export default Button
+const variants = {
+  primary: "btn-ink",
+  secondary: "btn-secondary",
+  transparent: "btn-plain",
+}
+
+export default function Button({
+  children,
+  className,
+  variant = "primary",
+  size = "base",
+  isLoading,
+  disabled,
+  ...props
+}: ButtonProps) {
+  return (
+    <button
+      {...props}
+      disabled={disabled || isLoading}
+      aria-busy={isLoading || undefined}
+      className={clx(variants[variant], size === "small" && "px-3", className)}
+    >
+      {isLoading && <Spinner aria-hidden="true" className="motion-safe:animate-spin" />}
+      {children}
+    </button>
+  )
+}

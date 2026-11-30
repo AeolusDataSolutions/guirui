@@ -82,7 +82,7 @@ const ContactDetailsForm = ({ cart }: { cart: B2BCart | null }) => {
           data-testid="notes-input"
           className="small:col-span-2"
         />
-        <label className="text-xs italic text-neutral-500">
+        <label className="text-xs italic text-ink-muted">
           The note will only appear on the invoice and order confirmation and
           will not be read by the merchant.
         </label>

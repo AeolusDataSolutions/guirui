@@ -4,7 +4,7 @@ import { convertToLocale } from "@/lib/util/money"
 import ItemFull from "@/modules/cart/components/item-full"
 import { B2BCart } from "@/types/global"
 import { StoreCartLineItem } from "@medusajs/types"
-import { Container, Text } from "@medusajs/ui"
+import { Text, clx } from "@medusajs/ui"
 import { useTranslations } from "next-intl"
 import { useMemo } from "react"
 
@@ -35,8 +35,8 @@ const ItemsTemplate = ({
     isPendingAdminApproval || isPendingSalesManagerApproval
 
   return (
-    <div className="w-full flex flex-col gap-y-2">
-      <div className="flex flex-col gap-y-2 w-full">
+    <div className="w-full flex flex-col">
+      <div className={clx("flex flex-col w-full", showBorders && "border-t border-mist")}>
         {items &&
           items.map((item: StoreCartLineItem) => {
             return (
@@ -56,17 +56,15 @@ const ItemsTemplate = ({
           })}
       </div>
       {showTotal && access === "approved" && (
-        <Container>
-          <div className="flex items-start justify-between h-full self-stretch">
-            <Text>{t("itemCount", { count: totalQuantity ?? 0 })}</Text>
-            <Text>
-              {convertToLocale({
-                amount: cart?.item_total,
-                currency_code: cart?.currency_code,
-              })}
-            </Text>
-          </div>
-        </Container>
+        <div className="flex items-start justify-between py-6 text-ink">
+          <Text>{t("itemCount", { count: totalQuantity ?? 0 })}</Text>
+          <Text>
+            {convertToLocale({
+              amount: cart?.item_total,
+              currency_code: cart?.currency_code,
+            })}
+          </Text>
+        </div>
       )}
     </div>
   )

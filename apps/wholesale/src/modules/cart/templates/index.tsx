@@ -11,7 +11,6 @@ import SignInPrompt from "@/modules/cart/components/sign-in-prompt"
 import ItemsTemplate from "@/modules/cart/templates/items"
 import Summary from "@/modules/cart/templates/summary"
 import { B2BCustomer } from "@/types/global"
-import { Heading } from "@medusajs/ui"
 import { useMemo, type ReactNode } from "react"
 
 const CartTemplate = ({
@@ -36,7 +35,7 @@ const CartTemplate = ({
   )
 
   return (
-    <div className="small:py-12 py-6 bg-paper">
+    <div className="bg-paper py-16 small:py-24">
       <div className="content-container" data-testid="cart-container">
         {access === "pending" && (
           <p className="text-ink-muted">{t("Price.under_review")}</p>
@@ -46,14 +45,12 @@ const CartTemplate = ({
         )}
         {cart?.items?.length ? (
           <div>
-            <div className="flex flex-col py-6 gap-y-6">
-              <div className="pb-3 flex items-center">
-                <Heading className="text-neutral-950">
-                  {t("Layout.cartItems", { count: totalItems })}
-                </Heading>
-              </div>
-              <div className="grid grid-cols-1 small:grid-cols-[1fr_360px] gap-2">
-                <div className="flex flex-col gap-y-2">
+            <div className="flex flex-col gap-y-8">
+              <h1 className="editorial-heading text-storefront-mobile-heading small:text-storefront-section">
+                {t("Layout.cartItems", { count: totalItems })}
+              </h1>
+              <div className="grid grid-cols-1 items-start gap-x-12 gap-y-12 small:grid-cols-[1fr_380px] medium:gap-x-20">
+                <div className="flex flex-col gap-y-6">
                   {!customer && <SignInPrompt />}
                   {features.approvals &&
                     cart?.approvals &&
@@ -63,7 +60,7 @@ const CartTemplate = ({
                   <ItemsTemplate cart={cart} access={access} />
                 </div>
                 <div className="relative">
-                  <div className="flex flex-col gap-y-8 sticky top-20">
+                  <div className="flex flex-col gap-y-8 small:sticky small:top-24">
                     {access === "approved" && cart.region && (
                       <Summary
                         customer={customer}

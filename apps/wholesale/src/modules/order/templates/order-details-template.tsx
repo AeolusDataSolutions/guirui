@@ -2,7 +2,7 @@ import { ArrowUturnLeft } from "@medusajs/icons"
 import React from "react"
 
 import { HttpTypes } from "@medusajs/types"
-import { Container } from "@medusajs/ui"
+import Container from "@/modules/common/components/panel"
 import Button from "@/modules/common/components/button"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
 import Item from "@/modules/order/components/item"

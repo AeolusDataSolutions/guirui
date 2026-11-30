@@ -10,7 +10,8 @@ import Spinner from "@/modules/common/icons/spinner"
 import { B2BCart, B2BCustomer } from "@/types"
 import { ApprovalStatusType } from "@/types/approval"
 import { CheckCircleSolid } from "@medusajs/icons"
-import { Container, Heading, Text } from "@medusajs/ui"
+import Container from "@/modules/common/components/panel"
+import { Heading, Text } from "@medusajs/ui"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useState } from "react"
 
@@ -65,9 +66,9 @@ const ShippingAddress = ({
         <div className="flex flex-row items-center justify-between w-full">
           <Heading
             level="h2"
-            className="flex flex-row text-xl gap-x-2 items-center"
+            className="flex flex-row text-storefront-card-lg gap-x-2 items-center"
           >
-            Shipping Address
+            Shipping address
             {!isOpen && <CheckCircleSolid />}
           </Heading>
 
@@ -77,7 +78,7 @@ const ShippingAddress = ({
               <Text>
                 <button
                   onClick={handleEdit}
-                  className="text-ui-fg-interactive hover:text-ui-fg-interactive-hover"
+                  className="min-h-11 px-2 text-sm text-ink underline underline-offset-4 hover:text-matcha"
                   data-testid="edit-address-button"
                 >
                   Edit
