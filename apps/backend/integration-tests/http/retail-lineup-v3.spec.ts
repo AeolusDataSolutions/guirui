@@ -166,7 +166,7 @@ medusaIntegrationTestRunner({
       for (const [handle, tin, sticks] of [
         ["ceremonial-matcha", "GR-CM-T30", "GR-CM-S12"], ["roasted-hojicha", "GR-HJ-T30", "GR-HJ-S12"],
       ]) {
-        expect(linked[handle]).toHaveLength(3)
+        expect(linked[handle]).toHaveLength(2)
         expect(linked[handle]).toEqual(expect.arrayContaining([
           ["guirui-tin-and-refill-cutout.webp", [tin]], ["guirui-sticks-cutout.webp", [sticks]],
         ]))

@@ -55,7 +55,6 @@ const TIN_CUTOUT_THUMBNAIL = `${STOREFRONT_URL}/images/products/guirui-tin-cutou
 function teaProduct(
   product: Pick<CatalogProduct, "handle" | "title" | "subtitle"> & {
     description: string
-    images: string[]
     packshotBackground: string
     /** Owner-confirmed leaf and milling facts, shown under Details. */
     facts?: { sourcing: string; harvest: string; milling: string }
@@ -69,6 +68,8 @@ function teaProduct(
   return {
     ...catalogProduct,
     description: product.description,
+    // One cut-out per format, set over the packshot background, and nothing else.
+    images: [TIN_AND_REFILL_CUTOUT, STICKS_CUTOUT],
     thumbnail: TIN_CUTOUT_THUMBNAIL,
     metadata: {
       kind: grade.kind,
@@ -117,8 +118,6 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
       subtitle: "Ceremonial grade",
       description:
         "First-harvest matcha from a single cultivar, creamy and rounded with a long, sweet finish. Whisk with water for a frothy bowl of usucha.",
-      // Cut-outs first (composited over the packshot background), then the bowl photo.
-      images: [TIN_AND_REFILL_CUTOUT, STICKS_CUTOUT, WHISK_BOWL_SET.images[1]],
       packshotBackground: "/images/guirui/tea-rows-in-mist.webp",
       facts: {
         sourcing: "Single origin, single cultivar",
@@ -137,12 +136,6 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
       subtitle: "Roasted green tea powder",
       description:
         "Slow-roasted green tea with a toasty, caramel-sweet finish. Try it in an evening latte.",
-      // Cut-outs first, then the photo that shows the tea without its label.
-      images: [
-        TIN_AND_REFILL_CUTOUT,
-        STICKS_CUTOUT,
-        `${STOREFRONT_URL}/images/products/06-ember-hojicha-tin-5.webp`,
-      ],
       packshotBackground: "/images/guirui/harvest-leaves-in-hand.webp",
     },
     "06-ember-hojicha",
