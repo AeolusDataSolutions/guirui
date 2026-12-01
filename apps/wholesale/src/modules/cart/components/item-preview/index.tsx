@@ -36,7 +36,7 @@ const ItemPreview = ({
           <Thumbnail
             thumbnail={item.thumbnail}
             size="square"
-            className="bg-paper-deep w-10 h-10"
+            className="w-10 h-10"
           />
         </LocalizedClientLink>
         <div className="flex flex-col gap-y-2 justify-between min-h-full self-stretch">

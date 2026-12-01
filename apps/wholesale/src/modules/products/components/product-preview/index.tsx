@@ -38,7 +38,6 @@ export default async function ProductPreview({
           thumbnail={product.thumbnail}
           images={product.images}
           size="square"
-          className="bg-paper-deep"
           type="full"
         />
         <h2

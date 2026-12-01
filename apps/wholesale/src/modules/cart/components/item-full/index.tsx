@@ -104,7 +104,7 @@ const ItemFull = ({
             thumbnail={item.thumbnail}
             size="square"
             type="full"
-            className="bg-paper-deep w-20 h-20"
+            className="w-20 h-20"
           />
         </LocalizedClientLink>
         <div className="flex flex-col gap-y-2 justify-between min-h-full self-stretch">

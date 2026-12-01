@@ -16,7 +16,7 @@ const PreviouslyPurchasedProduct = ({
   return (
     <Container className="flex justify-between items-center">
       <div className="flex gap-2">
-        <div className="w-14 h-14 overflow-hidden bg-paper-deep">
+        <div className="w-14 h-14 overflow-hidden">
           <Thumbnail thumbnail={thumbnail} size="square" />
         </div>
         <div className="flex flex-col justify-center">

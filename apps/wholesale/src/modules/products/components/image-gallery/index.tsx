@@ -81,7 +81,7 @@ const ImageGallery = ({ product }: ImageGalleryProps) => {
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <div className="relative aspect-square w-full bg-paper-deep" id={selectedImage.id}>
+      <div className="relative aspect-square w-full" id={selectedImage.id}>
         {!!selectedUrl && (
           <Image
             src={selectedUrl}
@@ -105,7 +105,7 @@ const ImageGallery = ({ product }: ImageGalleryProps) => {
                 <button
                   type="button"
                   className={clx(
-                    "flex size-12 items-center justify-center border bg-paper-deep",
+                    "flex size-12 items-center justify-center border",
                     index === selectedImageIndex ? "border-ink" : "border-transparent hover:border-ink-muted"
                   )}
                   onClick={() => handleImageClick(image)}

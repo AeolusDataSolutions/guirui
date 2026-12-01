@@ -68,7 +68,7 @@ const ImageOrPlaceholder = ({
       src={src}
       alt={alt ?? ""}
       className={clx("absolute inset-0 object-contain", {
-        "bg-paper-deep p-[12%]": isCutout,
+        "p-[12%]": isCutout,
         "p-4": !isCutout && type === "full",
         "p-2": !isCutout && type === "preview",
       })}
@@ -78,7 +78,7 @@ const ImageOrPlaceholder = ({
       fill
     />
   ) : (
-    <div className="w-full h-full absolute inset-0 flex items-center justify-center">
+    <div className="w-full h-full absolute inset-0 flex bg-paper-deep items-center justify-center">
       <PlaceholderImage size={size === "small" ? 16 : 24} />
     </div>
   )
