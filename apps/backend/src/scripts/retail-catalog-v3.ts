@@ -45,8 +45,10 @@ export const LEGACY_RETAIL_HANDLES = [
 
 export const TRIO_TIN_SKUS = ["GR-CM-T30", "GR-HJ-T30"]
 
-const packaging =
-  "The 30g refillable tin is brushed stainless steel with a replaceable sealed aluminium refill and ships in a square protective box. The 12 single-serve sticks hold 2 g each and use matte white kraft paper with an aluminium-foil lining."
+const TIN_PACKAGING =
+  "A brushed stainless steel tin with a replaceable sealed aluminium refill, shipped in a square protective box."
+const STICKS_PACKAGING =
+  "12 single-serve sticks of 2 g each, in matte white kraft paper with an aluminium-foil lining."
 const imageNote = "Product photos are placeholders."
 const TIN_AND_REFILL_CUTOUT = `${STOREFRONT_URL}/images/products/guirui-tin-and-refill-cutout.webp`
 const STICKS_CUTOUT = `${STOREFRONT_URL}/images/products/guirui-sticks-cutout.webp`
@@ -80,7 +82,6 @@ function teaProduct(
       taste: grade.taste,
       origin: "Fanjing Mountain, Tongren, Guizhou, China",
       grams_per_serving: GRAMS_PER_SERVING,
-      packaging,
       contents: [
         "30g Refillable Tin: 30 g of tea powder in a replaceable sealed aluminium refill",
         "12 Sticks: 12 single-serve sticks with 2 g of tea powder each",
@@ -97,7 +98,7 @@ function teaProduct(
         sku: tinSku,
         weight: 120,
         prices: tinPrices,
-        metadata: { net_grams: 30, servings: 15, format: "tin" },
+        metadata: { net_grams: 30, servings: 15, format: "tin", packaging: TIN_PACKAGING },
         images: [TIN_AND_REFILL_CUTOUT],
       },
       {
@@ -105,7 +106,7 @@ function teaProduct(
         sku: sticksSku,
         weight: 60,
         prices: sticksPrices,
-        metadata: { net_grams: 24, servings: 12, format: "sticks" },
+        metadata: { net_grams: 24, servings: 12, format: "sticks", packaging: STICKS_PACKAGING },
         images: [STICKS_CUTOUT],
         thumbnail: STICKS_CUTOUT,
       },
@@ -138,8 +139,7 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
       handle: "roasted-hojicha",
       title: "Roasted Hojicha",
       subtitle: "Roasted green tea powder",
-      description:
-        "Slow-roasted green tea with a toasty, caramel-sweet finish. Try it in an evening latte.",
+      description: "Slow-roasted green tea with a toasty, caramel-sweet finish.",
       packshotBackground: "/images/guirui/red-camellias.webp",
       hoverImage: "/images/guirui/hojicha-powder-spoon.webp",
     },
