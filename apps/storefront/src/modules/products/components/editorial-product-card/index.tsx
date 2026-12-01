@@ -12,6 +12,7 @@ type EditorialProductCardProps = {
   meta?: string | null
   thumbnail?: string | null
   images?: ({ url?: string | null } | null)[] | null
+  hoverImage?: string | null
   priceNode?: ReactNode
   priority?: boolean
   sizes?: string
@@ -23,6 +24,7 @@ export default function EditorialProductCard({
   meta,
   thumbnail,
   images,
+  hoverImage,
   priceNode,
   priority = false,
   sizes = "(min-width: 1024px) 30vw, 46vw",
@@ -34,7 +36,7 @@ export default function EditorialProductCard({
   return (
     <article data-testid="product-wrapper" className="h-full">
       <LocalizedClientLink href={href} className="group block h-full">
-        <div className="relative aspect-square w-full overflow-hidden bg-paper-deep">
+        <div className={`relative aspect-square w-full overflow-hidden ${imageSrc ? "" : "bg-paper-deep"}`}>
           {imageSrc ? (
             <Image
               src={imageSrc}
@@ -48,6 +50,12 @@ export default function EditorialProductCard({
           ) : (
             <div className="absolute inset-0 flex items-center justify-center text-ink-muted">
               <PlaceholderImage size={24} />
+            </div>
+          )}
+          {/* Only for devices that hover, so phones never download it. */}
+          {hoverImage && (
+            <div className="absolute inset-0 hidden opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 motion-safe:transition-opacity motion-safe:duration-300 [@media(hover:hover)]:block">
+              <Image src={hoverImage} alt="" fill sizes={sizes} className="object-cover object-center" draggable={false} />
             </div>
           )}
         </div>

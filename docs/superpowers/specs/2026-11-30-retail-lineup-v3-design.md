@@ -25,7 +25,7 @@ its 1 kg catalog, which doesn't exist yet.
 - The matcha is the owner's 3★ (internal "03 Grove") powder. It is positioned and
   labelled **ceremonial grade** on retail. Never show "3★", "03", "Grove" or
   "latte grade" on the retail site. The internal grade names are not marketing copy.
-- **30g Refillable Tin:** a brushed aluminium tin with a replaceable sealed inner
+- **30g Refillable Tin:** a brushed stainless steel tin with a replaceable sealed inner
   cartridge, shipped in a square protective box. **12 Sticks:** single-serve 2 g
   sticks in matte white kraft with an aluminium-foil lining. Make no compostable or
   recyclable claims.

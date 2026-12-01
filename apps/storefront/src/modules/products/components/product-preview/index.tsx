@@ -1,5 +1,6 @@
 import { isTea, positiveNumber } from "@lib/retail-catalog"
 import { getProductPrice } from "@lib/util/get-product-price"
+import { getHoverImage } from "@lib/util/packshot"
 import { HttpTypes } from "@medusajs/types"
 import EditorialProductCard from "@modules/products/components/editorial-product-card"
 import PreviewPrice from "./price"
@@ -34,6 +35,7 @@ export default function ProductPreview({
       meta={meta}
       thumbnail={product.thumbnail}
       images={product.images}
+      hoverImage={getHoverImage(product)}
       priceNode={cheapestPrice && (
         <PreviewPrice price={cheapestPrice} from={variants.length > 1} />
       )}

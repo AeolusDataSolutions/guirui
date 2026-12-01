@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
-import { getPackshotBackground, isCutoutImage } from "../packshot.ts"
+import { getHoverImage, getPackshotBackground, isCutoutImage } from "../packshot.ts"
 
 describe("isCutoutImage", () => {
   it("accepts cut-out webp paths and URLs", () => {
@@ -50,5 +50,17 @@ describe("getPackshotBackground", () => {
     assert.equal(getPackshotBackground({ metadata: null }), null)
     assert.equal(getPackshotBackground({}), null)
     assert.equal(getPackshotBackground(null), null)
+  })
+})
+
+describe("getHoverImage", () => {
+  it("returns storefront image paths and rejects anything else", () => {
+    const path = "/images/guirui/matcha-powder-spoon.webp"
+    assert.equal(getHoverImage({ metadata: { hover_image: path } }), path)
+    assert.equal(getHoverImage({ metadata: { packshot_background: path } }), null)
+    for (const bad of ["https://evil.example/images/x.webp", "/images/../x.webp", "/images\\x.webp", "", 42]) {
+      assert.equal(getHoverImage({ metadata: { hover_image: bad } }), null)
+    }
+    assert.equal(getHoverImage(null), null)
   })
 })

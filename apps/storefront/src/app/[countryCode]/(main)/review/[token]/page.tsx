@@ -108,7 +108,7 @@ export default async function ReviewPage(props: Props) {
               alt={productTitle}
               width={240}
               height={300}
-              className="w-40 h-auto bg-paper-deep"
+              className="w-40 h-auto"
             />
           )}
           <h1 className="display text-storefront-section small:text-storefront-display">

@@ -18,7 +18,7 @@ const Item = ({ item, currencyCode }: ItemProps) => {
       data-testid="product-row"
     >
       <Table.Cell className="!pl-0 py-4 pr-4 w-20 small:w-24">
-        <div className="flex w-16 border border-mist bg-paper">
+        <div className="flex w-16">
           <Thumbnail thumbnail={item.thumbnail} size="square" />
         </div>
       </Table.Cell>
