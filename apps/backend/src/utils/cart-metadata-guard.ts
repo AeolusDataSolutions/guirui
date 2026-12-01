@@ -1,12 +1,13 @@
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { US_SALES_TAX_METADATA_PREFIX } from "../modules/us-sales-tax/constants"
+import { STANDING_ORDER_RESERVED_METADATA_PREFIX } from "./standing-order/reserved-metadata"
 
 /**
  * POST /store/carts and POST /store/carts/:id accept free-form cart metadata,
  * and completing the cart copies it onto the order. A customer could set
  * `us_sales_tax_transaction_id` and make the order look already recorded in
  * Stripe, so it would never be committed. This guard silently drops every
- * metadata key reserved for the us-sales-tax module.
+ * metadata key reserved for the us-sales-tax module and for standing order runs.
  *
  * Medusa registers the core body validation (validateAndTransformBody) before
  * project middlewares, so this guard runs after it and must clean both
@@ -20,7 +21,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isReserved(key: string): boolean {
-  return key.startsWith(US_SALES_TAX_METADATA_PREFIX)
+  return (
+    key.startsWith(US_SALES_TAX_METADATA_PREFIX) ||
+    key.startsWith(STANDING_ORDER_RESERVED_METADATA_PREFIX)
+  )
 }
 
 /**

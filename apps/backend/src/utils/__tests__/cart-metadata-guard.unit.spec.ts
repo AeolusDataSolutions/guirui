@@ -30,6 +30,20 @@ describe("withoutReservedMetadata", () => {
     expect(withoutReservedMetadata(body)).toEqual({ metadata: { gift_note: "hi", source: "web" } })
   })
 
+  it("removes standing_order_run keys but keeps the buyer's standing_order choice", () => {
+    const body = {
+      metadata: {
+        standing_order_run_id: "sorun_forged",
+        standing_order_run_anything: 1,
+        standing_order: { cadence_weeks: 4 },
+        keep: 1,
+      },
+    }
+    expect(withoutReservedMetadata(body)).toEqual({
+      metadata: { standing_order: { cadence_weeks: 4 }, keep: 1 },
+    })
+  })
+
   it("leaves other body fields alone", () => {
     const body = { email: "a@b.co", metadata: { ...forged } }
     expect(withoutReservedMetadata(body)).toEqual({ email: "a@b.co", metadata: {} })
