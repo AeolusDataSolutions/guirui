@@ -14,18 +14,13 @@ type ImageGalleryProps = {
 }
 
 const ritualPhotoLabels = new Map([
-  ["ritual-preparation-set-hero.webp", "Ritual Preparation Set in front of a kraft gift box"],
+  ["ritual-preparation-set-hero-cutout.webp", "Ritual Preparation Set in front of a kraft gift box"],
   ["ritual-chawan-photo.webp", "Matcha bowl (chawan)"],
-  ["ritual-whisk-photo.webp", "Upright bamboo whisk (chasen)"],
+  ["ritual-whisk-upright-cutout.webp", "Upright bamboo whisk (chasen)"],
   ["ritual-whisk-stand-photo.webp", "Ceramic whisk stand"],
   ["ritual-spoon-photo.webp", "Bamboo spoon (chashaku)"],
   ["ritual-gilded-iron-glaze-detail.webp", "Gilded iron glaze texture"],
   ["ritual-ceramic-rim-detail.webp", "Gilded iron glaze at the ceramic rim"],
-])
-
-const lightRitualPhotos = new Set([
-  "ritual-preparation-set-hero.webp",
-  "ritual-whisk-photo.webp",
 ])
 
 const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
@@ -109,7 +104,6 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
   }
 
   const activeFile = activeImage.url.split("/").at(-1) ?? ""
-  const blendPhotoEdges = isRitualSet && lightRitualPhotos.has(activeFile)
   const imageAlt = ritualPhotoLabels.get(activeFile)
     ?? (count > 1 ? `${title}, frame ${safeIndex + 1} of ${count}` : title)
   const formattedIndex = `${safeIndex + 1} / ${count}`
@@ -165,7 +159,6 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
               priority={safeIndex === 0}
               className={clx(
                 "absolute inset-0 object-center motion-safe:transition-opacity motion-safe:duration-150",
-                blendPhotoEdges && "ritual-photo-soft-edges",
                 isRitualSet
                   ? "object-contain p-[8%]"
                   : isCutout ? "object-contain p-[12%]" : "object-cover"
