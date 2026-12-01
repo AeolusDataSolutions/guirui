@@ -120,7 +120,7 @@ export default function ProductTabs({ product }: { product: HttpTypes.StoreProdu
             </LocalizedClientLink>
             {" · "}
             <LocalizedClientLink href={policyPaths.returns} className={linkClass}>
-              Read {returnsPolicy.name}
+              Returns
             </LocalizedClientLink>
           </p>
         </div>

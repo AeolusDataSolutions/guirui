@@ -52,8 +52,7 @@ dedicated sending domain and DKIM set up first (see `docs/infrastructure.md`
 
 ## Required footer for every email
 
-> Guirui Matcha, imported by Easterlies Trading Co, `[POSTAL ADDRESS]`, San
-> Francisco, CA. You're getting this because you signed up at
+> Guirui Matcha, imported by Easterlies Trading LLC, `[POSTAL ADDRESS]`. You're getting this because you signed up at
 > guiruimatcha.com. `{% unsubscribe %}` · Reply to this email, a person reads it.
 
 (Postal address and one-click unsubscribe are CAN-SPAM requirements.)

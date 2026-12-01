@@ -1,10 +1,16 @@
-// DRAFT: pending legal review before production. Governing law, dispute
-// resolution and the company address are intentionally left out until counsel
-// confirms them. Do not publish these terms as final until that review is done.
+// No lawyer has reviewed these terms. California law and no arbitration clause are
+// a conservative default for a California LLC selling to consumers; confirm them
+// with counsel. The seller's street address comes from brand.seller.address.
 import { Metadata } from "next"
 
 import { brand } from "@lib/brand"
-import { policyPaths, returnsPolicy, shippingPolicy, supportEmail } from "@lib/policies"
+import {
+  policiesUpdated,
+  policyPaths,
+  sellerLine,
+  shippingPolicy,
+  supportEmail,
+} from "@lib/policies"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
 
@@ -27,7 +33,21 @@ export default function TermsPage() {
         }
       />
 
+      <ContentRow label={`Effective ${policiesUpdated}`} title="Who you buy from">
+        <p>
+          You are buying from {sellerLine}, which sells {brand.name}. Email{" "}
+          <a href={`mailto:${supportEmail}`} className="underline underline-offset-4">
+            {supportEmail}
+          </a>{" "}
+          and we&apos;ll send you our legal name, address and returns policy.
+        </p>
+      </ContentRow>
+
       <ContentRow label="Ordering" title="Placing an order">
+        <p>
+          You need to be 18 or older to order, or have a parent or guardian order
+          for you.
+        </p>
         <p>
           An order is accepted when we confirm payment and send your order
           confirmation. Until then, your cart is only a request. We can decline
@@ -40,6 +60,9 @@ export default function TermsPage() {
         <p>
           Prices are shown in US dollars or Canadian dollars at checkout. Sales tax
           and any duties or taxes are shown at checkout where we can calculate them.
+          The price you see includes every fee we charge. Shipping, taxes and import
+          duties are the only additions. On orders to Canada, the carrier may collect
+          duties or taxes we couldn&apos;t calculate when the parcel arrives.
         </p>
       </ContentRow>
 
@@ -47,16 +70,16 @@ export default function TermsPage() {
         <p>{shippingPolicy.processing}</p>
         <p>{shippingPolicy.freeShippingLine}</p>
         <p>
-          Your order is at your risk until it is delivered to the address you gave
+          Your order is at our risk until it is delivered to the address you gave
           us. Tell us promptly if a parcel is damaged or missing so we can make it right.
         </p>
       </ContentRow>
 
-      <ContentRow label="Returns" title="The Guirui Promise">
+      <ContentRow label="Returns" title="Returns and refunds">
         <p>
-          Our returns and refunds are set out in{" "}
+          How returns and refunds work is on our{" "}
           <LocalizedClientLink href={policyPaths.returns} className="underline underline-offset-4">
-            {returnsPolicy.name}
+            Returns page
           </LocalizedClientLink>
           . That page is part of these terms.
         </p>
@@ -76,6 +99,14 @@ export default function TermsPage() {
         </p>
       </ContentRow>
 
+      <ContentRow label="Our tea" title="Before you drink it">
+        <p>
+          Matcha and hojicha contain caffeine. Read the label if you have
+          allergies, and ask a doctor if you have a health question. Tea is a
+          natural product, so color and taste vary a little between harvests.
+        </p>
+      </ContentRow>
+
       <ContentRow label="Acceptable use" title="Using this site">
         <p>
           Do not use this site to commit fraud, to submit false orders or reviews,
@@ -84,14 +115,31 @@ export default function TermsPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Contact" title="Governing terms">
+      <ContentRow label="Problems" title="If something goes wrong">
+        <p>
+          Write to us first and we&apos;ll try to put it right. These terms are
+          governed by the laws of California, USA. You keep every right your own
+          state, province or country gives you as a consumer, including the right
+          to bring a claim in your local courts. Nothing here limits those rights.
+        </p>
+        <p>
+          Where the law allows, our responsibility for an order is limited to what
+          you paid for it. This doesn&apos;t apply to injury, fraud or anything
+          else we can&apos;t legally limit.
+        </p>
+      </ContentRow>
+
+      <ContentRow label="Contact" title="Questions and changes">
+        <p>
+          The terms in place when you order apply to that order. When we change
+          them, we post the new version here with a new effective date.
+        </p>
         <p>
           Questions about these terms: write to{" "}
           <a href={`mailto:${supportEmail}`} className="underline underline-offset-4">
             {supportEmail}
           </a>
-          . Governing law and how disputes are resolved are being confirmed and will
-          be added here.
+          .
         </p>
       </ContentRow>
     </>

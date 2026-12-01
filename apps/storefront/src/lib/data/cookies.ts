@@ -1,6 +1,8 @@
 import "server-only"
 import { cookies as nextCookies } from "next/headers"
 
+import { COUNTRY_COOKIE } from "@lib/util/visitor-country"
+
 export const getAuthHeaders = async (): Promise<
   { authorization: string } | Record<string, never>
 > => {
@@ -136,5 +138,17 @@ export const removeCartId = async () => {
   const cookies = await nextCookies()
   cookies.set("_medusa_cart_id", "", {
     maxAge: -1,
+  })
+}
+
+/** Keeps the shopper's chosen country for visits that start without one in the address. */
+export const setCountryChoice = async (countryCode: string) => {
+  const cookies = await nextCookies()
+  cookies.set(COUNTRY_COOKIE, countryCode, {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
   })
 }

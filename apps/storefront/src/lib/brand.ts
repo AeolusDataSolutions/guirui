@@ -27,10 +27,20 @@ export const brand = {
   email: "hello@guiruimatcha.com",
   wholesaleEmail: "cafes@guiruimatcha.com",
   legalName: "Guizhou Gui Rui Agricultural Development Co., Ltd.",
-  importer: "Easterlies Trading Co, San Francisco, CA",
+  importer: "Easterlies Trading LLC, California",
+  /** The company customers buy from. */
+  seller: {
+    name: "Easterlies Trading LLC",
+    /**
+     * Street address shown on the Terms and Privacy pages and at checkout.
+     * California (Bus. & Prof. Code 17538) and Ontario require it before payment;
+     * a PO box is not enough. Blank until the owner confirms which to publish.
+     */
+    address: "",
+  },
   position:
     "Rare matcha from a small, independent farm inside Fanjing Mountain, a UNESCO World Heritage Site in Guizhou, China.",
-  tagline: "One mountain. One small farm.",
+  tagline: "Home Grown.",
   farming: organic.certified
     ? "Certified organic, farmed by hand in small batches."
     : "Sustainably farmed by hand, in small batches.",
@@ -69,6 +79,7 @@ export const photos = {
   whiskInFoam: "/images/guirui/whisk-in-foam.webp",
   hojichaPowder: "/images/guirui/hojicha-powder.webp",
   icedLatte: "/images/guirui/iced-latte.webp",
+  latteSwirl: "/images/guirui/matcha-latte-swirl.webp",
   caveOverlook: "/images/fanjingshan/cave-overlook.webp",
   summitTemple: "/images/fanjingshan/summit-temple.webp",
   cliffPavilion: "/images/fanjingshan/cliff-pavilion.webp",

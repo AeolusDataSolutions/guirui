@@ -2,7 +2,6 @@
 
 import { Popover, PopoverPanel, Transition } from "@headlessui/react"
 import { brand } from "@lib/brand"
-import useToggleState from "@lib/hooks/use-toggle-state"
 import { isExternalHref } from "@lib/wholesale-url"
 import { ArrowRightMini, BarsThree, XMark } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
@@ -22,8 +21,6 @@ type SideMenuProps = {
 }
 
 const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
-  const countryToggleState = useToggleState()
-  const languageToggleState = useToggleState()
   const [expandedSection, setExpandedSection] = useState<string | null>(null)
 
   const toggleSection = (id: string) => {
@@ -64,7 +61,7 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
                 leaveFrom="opacity-100"
                 leaveTo="motion-safe:opacity-0"
               >
-                <PopoverPanel className="flex flex-col absolute w-full pr-4 sm:pr-0 sm:w-1/2 2xl:w-1/3 sm:min-w-min h-[calc(100vh-1rem)] z-[51] inset-x-0 text-sm text-paper m-2">
+                <PopoverPanel className="absolute inset-x-2 z-[51] mt-2 flex h-[calc(100dvh-3rem)] flex-col text-sm text-paper sm:right-auto sm:w-1/2 2xl:w-1/3">
                   <div
                     data-testid="nav-menu-popup"
                     className="inverse-surface flex h-full flex-col justify-between overflow-y-auto border border-paper/15 bg-ink p-6 text-paper"
@@ -179,42 +176,12 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
 
                     <div className="flex flex-col gap-y-4 pt-6 border-t border-paper/15 mt-6 normal-case tracking-normal">
                       {!!locales?.length && (
-                        <div
-                          className="flex justify-between"
-                          onMouseEnter={languageToggleState.open}
-                          onMouseLeave={languageToggleState.close}
-                        >
-                          <LanguageSelect
-                            toggleState={languageToggleState}
-                            locales={locales}
-                            currentLocale={currentLocale}
-                          />
-                          <ArrowRightMini
-                            className={clx(
-                              "transition-transform duration-150",
-                              languageToggleState.state ? "-rotate-90" : ""
-                            )}
-                          />
-                        </div>
-                      )}
-                      <div
-                        className="flex justify-between"
-                        onMouseEnter={countryToggleState.open}
-                        onMouseLeave={countryToggleState.close}
-                      >
-                        {regions && (
-                          <CountrySelect
-                            toggleState={countryToggleState}
-                            regions={regions}
-                          />
-                        )}
-                        <ArrowRightMini
-                          className={clx(
-                            "transition-transform duration-150",
-                            countryToggleState.state ? "-rotate-90" : ""
-                          )}
+                        <LanguageSelect
+                          locales={locales}
+                          currentLocale={currentLocale}
                         />
-                      </div>
+                      )}
+                      {regions && <CountrySelect regions={regions} />}
                       <Text className="flex justify-between txt-compact-small text-paper/60">
                         © {new Date().getFullYear()} Guirui Agricultural Development Co., Ltd.
                       </Text>

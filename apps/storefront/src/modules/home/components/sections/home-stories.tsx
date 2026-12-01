@@ -3,6 +3,7 @@ import Image from "next/image"
 import { photos } from "@lib/brand"
 import { wholesaleUrl } from "@lib/wholesale-url"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { clx } from "@modules/common/components/ui"
 
 const stories = [
   {
@@ -19,8 +20,9 @@ const stories = [
     id: "home-cafes",
     title: "For cafés",
     description: "We pack our matcha and hojicha in 1 kg bags for cafés. Ask us for a sample.",
-    image: photos.icedLatte,
-    alt: "Whisked matcha poured over iced milk in a glass",
+    image: photos.latteSwirl,
+    imageClassName: "object-[50%_25%]",
+    alt: "Whisked matcha swirling down through milk in a glass",
     href: wholesaleUrl("/"),
     action: "Explore wholesale",
   },
@@ -28,8 +30,8 @@ const stories = [
     id: "home-journal",
     title: "Journal",
     description: "Notes from our garden and stories of how people have prepared tea over the centuries.",
-    image: "/images/brew/journal-diancha.webp",
-    alt: "An illustration of people gathered around a table to prepare tea",
+    image: photos.harvestLeaves,
+    alt: "A picker's hands holding freshly picked tea leaves",
     href: "/journal",
     action: "Read the journal",
   },
@@ -38,7 +40,7 @@ const stories = [
 export default function HomeStories() {
   return (
     <div className="content-container space-y-16 small:space-y-28">
-      {stories.map(({ id, title, label, description, image, alt, href, action }, index) => (
+      {stories.map(({ id, title, label, description, image, imageClassName, alt, href, action }, index) => (
         <section
           key={id}
           aria-labelledby={id}
@@ -50,7 +52,7 @@ export default function HomeStories() {
               alt={alt}
               fill
               sizes="(min-width: 1500px) 688px, (min-width: 1024px) 50vw, 100vw"
-              className="object-cover"
+              className={clx("object-cover", imageClassName)}
             />
           </div>
           <div className="flex max-w-md flex-col items-start gap-3 small:mx-auto small:gap-4 small:px-6">

@@ -1,10 +1,10 @@
-// DRAFT: pending legal review before production. This page describes how the
-// site actually handles data today. Confirm each processor, retention period
-// and rights statement with counsel before launch, then remove this note.
+// Drafted against CalOPPA (Cal. Bus. & Prof. Code 22575), PIPEDA, Quebec Law 25
+// and CASL, and describes how the site handles data today. No lawyer has reviewed
+// it. Update it whenever a processor, cookie or tracker changes.
 import { Metadata } from "next"
 
 import { brand } from "@lib/brand"
-import { policyPaths, supportEmail } from "@lib/policies"
+import { policiesUpdated, policyPaths, sellerLine, supportEmail } from "@lib/policies"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
 
@@ -32,6 +32,19 @@ export default function PrivacyPolicyPage() {
         }
       />
 
+      <ContentRow label={`Effective ${policiesUpdated}`} title="Who we are">
+        <p>
+          {brand.name} is sold by {sellerLine}. It decides how and why your
+          information is used. Its owner is the person in charge of protecting
+          personal information, and you can reach them at{" "}
+          <a href={`mailto:${supportEmail}`} className="underline underline-offset-4">
+            {supportEmail}
+          </a>
+          .
+        </p>
+        <p>This page covers our retail shop and our wholesale site.</p>
+      </ContentRow>
+
       <ContentRow label="Orders and accounts" title="What we keep">
         <p>
           When you place an order or create an account, we keep the details you
@@ -40,16 +53,21 @@ export default function PrivacyPolicyPage() {
           on our own servers and holds this information there.
         </p>
         <p>
+          If you apply for a wholesale account, we also keep your business details
+          and any resale certificate you upload.
+        </p>
+        <p>
           We keep order records for as long as we need them for accounting, tax
-          and legal reasons.
+          and legal reasons, and account details until you ask us to close your
+          account. Information we no longer need is deleted or made anonymous.
         </p>
       </ContentRow>
 
       <ContentRow label="Payments" title="Handled by Stripe">
         <p>
           Card payments are processed by Stripe. We never see or store your full
-          card number. Stripe receives what it needs to take the payment and
-          confirm the result to us.
+          card number. Stripe receives what it needs to take the payment, prevent
+          fraud and, where we use it to work out sales tax, calculate the tax.
         </p>
       </ContentRow>
 
@@ -58,7 +76,8 @@ export default function PrivacyPolicyPage() {
           Order confirmations, shipping and tracking emails, and similar messages
           about your order are sent through Klaviyo, our email service. Klaviyo
           also sends marketing email, and only to people who have agreed to
-          receive it.
+          receive it. It may tell us whether you opened an email or followed a
+          link in it.
         </p>
         <p>
           You can unsubscribe from marketing email at any time using the link in
@@ -71,7 +90,56 @@ export default function PrivacyPolicyPage() {
         <p>
           Cloudflare delivers our pages and helps protect the site against abuse
           and attacks. Cloudflare sees the technical details of your visit, such
-          as your IP address, needed to do that job.
+          as your IP address, needed to do that job. We also use Cloudflare Web
+          Analytics to count visits and measure page speed. It does not use
+          cookies or follow you across other sites.
+        </p>
+      </ContentRow>
+
+      <ContentRow label="Cookies" title="Only what the shop needs">
+        <p>
+          We use cookies to remember your cart, your country if you choose one,
+          keep you signed in and load the right prices and products. We use the
+          country your connection comes from to suggest US or Canadian prices, and
+          we don&apos;t store it. If you hide the free shipping message, your
+          browser remembers that until you close the tab. During payment, Stripe
+          sets its own cookies to prevent fraud.
+        </p>
+        <p>
+          We don&apos;t use advertising cookies or marketing trackers on our
+          sites. If that changes, we&apos;ll update this page and ask first where
+          the law requires it.
+        </p>
+      </ContentRow>
+
+      <ContentRow
+        label="Online tracking"
+        title="How we respond to Do Not Track signals"
+      >
+        <p>
+          We don&apos;t track you across other websites over time, and we
+          don&apos;t let other companies do that through our sites. Because there
+          is no such tracking to turn off, our sites work the same way whether or
+          not your browser sends a Do Not Track or Global Privacy Control signal.
+        </p>
+        <p>
+          We don&apos;t sell your personal information, or share it for
+          advertising based on your activity on other sites.
+        </p>
+      </ContentRow>
+
+      <ContentRow label="Sharing" title="Who receives your information">
+        <p>
+          We share information only with companies that help us run the shop: the
+          payment, email, hosting and security, file storage and shipping
+          services described here. Customs and tax authorities receive what the
+          law requires. We may also disclose information when the law requires
+          it, or to protect against fraud.
+        </p>
+        <p>
+          Some of these companies store information in the United States or other
+          countries, so it may be handled outside your province or country and be
+          subject to the laws there.
         </p>
       </ContentRow>
 
@@ -97,13 +165,19 @@ export default function PrivacyPolicyPage() {
 
       <ContentRow label="Your choices" title="Asking about your data">
         <p>
-          You can ask us what information we hold about you, ask us to correct
-          it, or ask us to delete it. Email{" "}
+          You can ask us what information we hold about you, ask for a copy, ask
+          us to correct it or delete it, or withdraw a consent you gave us. Email{" "}
           <a href={`mailto:${supportEmail}`} className="underline underline-offset-4">
             {supportEmail}
           </a>{" "}
-          from the address on your account. Depending on where you live you may
+          from the address on your account. We reply within 30 days. Some records,
+          such as tax records, we have to keep. Depending on where you live you may
           have further rights, and we will explain how they apply to you.
+        </p>
+        <p>
+          In Canada you can also complain to the Office of the Privacy
+          Commissioner of Canada or, in Quebec, to the Commission d&apos;accès à
+          l&apos;information.
         </p>
         <p>
           The terms that apply to your purchase are on our{" "}
@@ -111,6 +185,18 @@ export default function PrivacyPolicyPage() {
             Terms page
           </LocalizedClientLink>
           .
+        </p>
+      </ContentRow>
+
+      <ContentRow label="Children and changes" title="Other things to know">
+        <p>
+          Our shop is for adults. We don&apos;t knowingly collect information from
+          children under 13.
+        </p>
+        <p>
+          When we change this page, we post the new version here with a new
+          effective date. If a change matters to how we use information you have
+          already given us, we email you first.
         </p>
       </ContentRow>
     </>

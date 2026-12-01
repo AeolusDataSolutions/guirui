@@ -5,126 +5,86 @@ import {
   ListboxButton,
   ListboxOption,
   ListboxOptions,
-  Transition,
 } from "@headlessui/react"
-import { Fragment, useEffect, useMemo, useState } from "react"
-import ReactCountryFlag from "react-country-flag"
-
-import { StateType } from "@lib/hooks/use-toggle-state"
-import { useParams, usePathname } from "next/navigation"
 import { updateRegion } from "@lib/data/cart"
-import { HttpTypes } from "@medusajs/types"
-
-type CountryOption = {
-  country: string
-  region: string
-  label: string
-}
+import { ArrowRightMini, CheckMini } from "@medusajs/icons"
+import type { HttpTypes } from "@medusajs/types"
+import { useParams, usePathname } from "next/navigation"
+import { useMemo } from "react"
+import ReactCountryFlag from "react-country-flag"
+import { openPickerOnEnter } from "../side-menu/picker-keyboard"
 
 type CountrySelectProps = {
-  toggleState: StateType
   regions: HttpTypes.StoreRegion[]
 }
 
-const CountrySelect = ({ toggleState, regions }: CountrySelectProps) => {
-  const [current, setCurrent] = useState<CountryOption | undefined>(undefined)
-
+const CountrySelect = ({ regions }: CountrySelectProps) => {
   const { countryCode } = useParams()
   const currentPath = usePathname().split(`/${countryCode}`)[1]
 
-  const { state, close } = toggleState
-
   const options = useMemo(() => {
     return regions
-      ?.map((r) => {
-        return r.countries?.map((c) => ({
-          country: c.iso_2 ?? "",
-          region: r.id,
-          label: c.display_name ?? "",
+      .flatMap((region) =>
+        (region.countries ?? []).map((country) => ({
+          code: country.iso_2 ?? "",
+          label: country.display_name ?? country.name ?? country.iso_2?.toUpperCase() ?? "",
         }))
-      })
-      .flat()
-      .filter((o): o is CountryOption => !!o)
+      )
+      .filter(({ code }) => code)
       .sort((a, b) => a.label.localeCompare(b.label))
   }, [regions])
 
-  useEffect(() => {
-    if (countryCode) {
-      const option = options?.find((o) => o?.country === countryCode)
-      setCurrent(option)
-    }
-  }, [options, countryCode])
-
-  const handleChange = (option: CountryOption) => {
-    updateRegion(option.country, currentPath)
-    close()
-  }
+  const current = options.find(({ code }) => code === countryCode)
 
   return (
-    <div>
-      <Listbox
-        as="span"
-        onChange={handleChange}
-        defaultValue={
-          countryCode
-            ? options?.find((o) => o?.country === countryCode)
-            : undefined
-        }
+    <Listbox
+      as="div"
+      value={current?.code ?? ""}
+      onChange={(code) => updateRegion(code, currentPath)}
+    >
+      <ListboxButton
+        className="side-menu-picker-button"
+        aria-label={`Shipping to: ${current?.label ?? "Choose a country"}`}
+        onKeyDown={openPickerOnEnter}
       >
-        <ListboxButton className="py-1 w-full">
-          <div className="txt-compact-small flex items-start gap-x-2">
-            <span>Shipping to:</span>
-            {current && (
-              <span className="txt-compact-small flex items-center gap-x-2">
-                <ReactCountryFlag
-                  svg
-                  style={{
-                    width: "16px",
-                    height: "16px",
-                  }}
-                  countryCode={current.country ?? ""}
-                />
-                {current.label}
-              </span>
-            )}
-          </div>
-        </ListboxButton>
-        <div className="flex relative w-full min-w-[320px]">
-          <Transition
-            show={state}
-            as={Fragment}
-            leave="transition ease-in duration-150"
-            leaveFrom="opacity-100"
-            leaveTo="opacity-0"
+        <span className="txt-compact-small flex min-w-0 items-start gap-2">
+          <span className="shrink-0">Shipping to:</span>
+          {current && (
+            <span className="flex min-w-0 items-center gap-2">
+              <ReactCountryFlag
+                svg
+                aria-hidden="true"
+                className="shrink-0"
+                style={{ width: "16px", height: "16px" }}
+                countryCode={current.code}
+              />
+              <span className="min-w-0 break-words">{current.label}</span>
+            </span>
+          )}
+        </span>
+        <ArrowRightMini className="side-menu-picker-chevron" aria-hidden="true" />
+      </ListboxButton>
+      <ListboxOptions modal={false} className="side-menu-picker-options">
+        {options.map(({ code, label }) => (
+          <ListboxOption
+            key={code}
+            value={code}
+            aria-label={label}
+            className="side-menu-picker-option"
           >
-            <ListboxOptions
-              className="absolute -bottom-[calc(100%-36px)] left-0 xsmall:left-auto xsmall:right-0 max-h-[442px] overflow-y-scroll z-[900] bg-paper-light border border-mist-strong shadow-lg text-storefront-small text-ink no-scrollbar w-full"
-              static
-            >
-              {options?.map((o, index) => {
-                return (
-                  <ListboxOption
-                    key={index}
-                    value={o}
-                    className="py-2 hover:bg-paper-deep px-3 cursor-pointer flex items-center gap-x-2"
-                  >
-                    <ReactCountryFlag
-                      svg
-                      style={{
-                        width: "16px",
-                        height: "16px",
-                      }}
-                      countryCode={o?.country ?? ""}
-                    />{" "}
-                    {o?.label}
-                  </ListboxOption>
-                )
-              })}
-            </ListboxOptions>
-          </Transition>
-        </div>
-      </Listbox>
-    </div>
+            <ReactCountryFlag
+              svg
+              aria-hidden="true"
+              className="shrink-0"
+              style={{ width: "16px", height: "16px" }}
+              countryCode={code}
+            />
+            <span className="min-w-0 break-words">{label}</span>
+            <CheckMini className="side-menu-picker-check" aria-hidden="true" />
+          </ListboxOption>
+        ))}
+      </ListboxOptions>
+    </Listbox>
   )
 }
 

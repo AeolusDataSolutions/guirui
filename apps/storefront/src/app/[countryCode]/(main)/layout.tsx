@@ -38,7 +38,9 @@ export default async function PageLayout(props: { children: React.ReactNode }) {
           shippingOptions={shippingOptions}
         />
       )}
-      {props.children}
+      <main id="main-content" tabIndex={-1} className="relative scroll-mt-24">
+        {props.children}
+      </main>
       <Footer />
     </>
   )

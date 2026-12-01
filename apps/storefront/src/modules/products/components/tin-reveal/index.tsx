@@ -10,11 +10,24 @@ import { scrollProgress } from "@lib/util/scroll-progress"
 const LAYERS = ["shadow", "body", "refill", "lid", "front", "cap"] as const
 
 const PARTS = [
-  { name: "Cap", text: "Slips down over the collar." },
-  { name: "Inner lid", text: "Closes the tin underneath the cap." },
-  { name: "Sealed refill", text: "Aluminium, with 30 g of tea under a foil seal." },
-  { name: "Tin", text: "Stainless steel, and yours to keep." },
+  { name: "Cap", text: "Slips down over the collar.", top: "9.5%" },
+  { name: "Inner lid", text: "Closes the tin underneath the cap.", top: "27%" },
+  { name: "Sealed refill", text: "Aluminium, with 30 g of tea under a foil seal.", top: "49%" },
+  { name: "Tin", text: "Stainless steel, and yours to keep.", top: "82%" },
 ]
+
+function PartNames({ className, placed = false }: { className: string; placed?: boolean }) {
+  return (
+    <dl className={className}>
+      {PARTS.map(({ name, text, top }) => (
+        <div key={name} style={placed ? { top } : undefined}>
+          <dt className="text-ink">{name}</dt>
+          <dd className="text-ink-muted">{text}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
 
 /** A tin that comes apart as the page scrolls, to show what is inside. */
 export default function TinReveal() {
@@ -62,22 +75,15 @@ export default function TinReveal() {
             Each tin ships in a square protective box.
           </p>
         </div>
-        <dl className="grid gap-y-3 text-storefront-small small:gap-y-4">
-          {PARTS.map(({ name, text }) => (
-            <div key={name}>
-              <dt className="text-ink">{name}</dt>
-              <dd className="text-ink-muted">{text}</dd>
-            </div>
-          ))}
-        </dl>
+        <PartNames className="hidden gap-y-4 text-storefront-small small:grid" />
       </div>
       <div ref={ref} className="tin-reveal-track small:col-span-5 small:col-start-7">
-        <div
-          role="img"
-          aria-label="The Guirui tin taken apart: cap, inner lid, foil-sealed refill and engraved tin"
-          className="tin-reveal-stage"
-        >
-          <div className="tin-reveal-parts">
+        <div className="tin-reveal-stage">
+          <div
+            role="img"
+            aria-label="The Guirui tin taken apart: cap, inner lid, foil-sealed refill and engraved tin"
+            className="tin-reveal-parts"
+          >
             {LAYERS.map((layer) => (
               <Image
                 key={layer}
@@ -91,8 +97,11 @@ export default function TinReveal() {
               />
             ))}
           </div>
+          {/* Below desktop, each name sits beside its part and appears as the tin opens. */}
+          <PartNames placed className="tin-reveal-names text-storefront-small small:hidden" />
         </div>
       </div>
+      <PartNames className="tin-reveal-names-inline hidden gap-y-3 text-storefront-small" />
     </section>
   )
 }

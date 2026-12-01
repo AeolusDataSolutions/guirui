@@ -30,7 +30,8 @@ function OriginStory({ hojicha }: { hojicha: boolean }) {
 function GardenStory({ hojicha }: { hojicha: boolean }) {
   return (
     <>
-      <section className="content-container py-12 text-center small:py-16">
+      {/* Stacked, this sentence joins the story below instead of floating between two photos. */}
+      <section className="content-container hidden py-16 text-center small:block">
         <div className="mx-auto flex max-w-[640px] flex-col gap-3">
           <h2 className="editorial-heading text-storefront-mobile-heading">
             The craft begins with the tree
@@ -47,6 +48,9 @@ function GardenStory({ hojicha }: { hojicha: boolean }) {
         imagePosition="right"
         imageAspect="landscape"
       >
+        <p className="small:hidden">
+          Our trees rest in rotation, so each one can recover after picking.
+        </p>
         <p>
           We pick in spring and summer, take only what is needed, and leave the
           rest on the tree.
