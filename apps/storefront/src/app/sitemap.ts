@@ -23,7 +23,7 @@ const STATIC_PATHS = [
   "/brew",
   "/brew/tools",
   ...PREP_METHOD_ORDER.map(methodPath),
-  "/cafes",
+  "/cafes/samples",
   "/journal",
   ...JOURNAL_ARTICLES.map((article) => `/journal/${article.slug}`),
   // Listed only once the family's content is filled in (src/lib/family.ts).

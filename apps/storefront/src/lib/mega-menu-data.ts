@@ -133,11 +133,11 @@ export const megaMenuItems: MegaMenuItem[] = [
   {
     id: "cafes",
     label: "For cafés",
-    href: "/cafes",
+    href: wholesaleUrl("/"),
     featuredCard: {
       image: photos.icedLatte,
       title: "Specialty Coffee & Bars",
-      href: "/cafes",
+      href: wholesaleUrl("/"),
     },
     sections: [
       {
@@ -145,7 +145,7 @@ export const megaMenuItems: MegaMenuItem[] = [
         subColumns: [
           [
             { label: "Wholesale teas (1 kg)", href: wholesaleUrl("/store") },
-            { label: "Request samples", href: "/cafes#inquiry" },
+            { label: "Request samples", href: "/cafes/samples" },
           ],
           [
             { label: "Wholesale site", href: wholesaleUrl("/") },
@@ -156,14 +156,14 @@ export const megaMenuItems: MegaMenuItem[] = [
         title: "Barista & Inquiries",
         subColumns: [
           [
-            { label: "Staff Calibration & Training", href: "/cafes" },
-            { label: "Commercial Teaware Supply", href: "/cafes" },
-            { label: "Barista Workflow Guides", href: "/cafes" },
+            { label: "Staff Calibration & Training", href: wholesaleUrl("/") },
+            { label: "Commercial Teaware Supply", href: wholesaleUrl("/") },
+            { label: "Barista Workflow Guides", href: wholesaleUrl("/") },
           ],
           [
             { label: "Open Wholesale Account", href: wholesaleUrl("/apply") },
-            { label: "Request a cupping call", href: "/cafes" },
-            { label: "Contact the team", href: "/cafes" },
+            { label: "Request a cupping call", href: "/cafes/samples" },
+            { label: "Contact the team", href: "/cafes/samples" },
           ],
         ],
       },

@@ -226,8 +226,8 @@ or deployed without the owner's go-ahead.
 - [ ] Retail regression: verify a card checkout on staging retail still works
   and emits its normal events, and searching staging retail for the test
   wholesale product returns nothing.
-- [ ] Confirm the `/cafes` Apply button and the three mega-menu links open
-  `staging-wholesale` (staging builds set `NEXT_PUBLIC_WHOLESALE_URL`).
+- [ ] Confirm `/cafes`, the Cafés menu link and the three mega-menu links open
+  `staging-wholesale`, and `/us/cafes/samples` shows the sample form (staging builds set `NEXT_PUBLIC_WHOLESALE_URL`).
 - [ ] Reject a second application and confirm the Faire link appears in the
   rejection event.
 

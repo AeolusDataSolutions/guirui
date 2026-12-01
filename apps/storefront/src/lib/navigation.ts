@@ -1,4 +1,5 @@
 import { family, isFamilyPageReady } from "./family.ts"
+import { wholesaleUrl } from "./wholesale-url.ts"
 
 export const shopNav = [
   { label: "Matcha", href: "/products/ceremonial-matcha" },
@@ -11,7 +12,7 @@ export const primaryNav = [
   ...shopNav,
   { label: "Brew", href: "/brew" },
   { label: "Origin", href: "/origin" },
-  { label: "Cafés", href: "/cafes" },
+  { label: "Cafés", href: wholesaleUrl("/") },
 ]
 
 export const learnNav = [
@@ -23,7 +24,6 @@ export const learnNav = [
     : []),
   { label: "How to brew", href: "/brew" },
   { label: "Journal", href: "/journal" },
-  { label: "For cafés", href: "/cafes" },
 ]
 
 /** Help and policy links, shown in the footer's Help column. */

@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
 import { megaMenuItems } from "../../mega-menu-data.ts"
+import { primaryNav } from "../../navigation.ts"
 import { isExternalHref, wholesaleUrl } from "../../wholesale-url.ts"
 
 function withWholesaleEnv(value: string | undefined, fn: () => void) {
@@ -82,18 +83,15 @@ describe("megaMenuItems wholesale links", () => {
       )
     }
 
-    assert.equal(
-      links.find((l) => l.label === "Request samples")!.href,
-      "/cafes#inquiry"
-    )
-    for (const label of [
-      "Staff Calibration & Training",
-      "Commercial Teaware Supply",
-      "Barista Workflow Guides",
-      "Request a cupping call",
-      "Contact the team",
-    ]) {
-      assert.equal(links.find((l) => l.label === label)!.href, "/cafes")
+    for (const label of ["Request samples", "Request a cupping call", "Contact the team"]) {
+      assert.equal(links.find((l) => l.label === label)!.href, "/cafes/samples")
     }
+  })
+})
+
+describe("primary navigation", () => {
+  it("sends Cafés to the wholesale landing page", () => {
+    const { href } = primaryNav.find(({ label }) => label === "Cafés")!
+    assert.equal(href, "https://wholesale.guiruimatcha.com/")
   })
 })

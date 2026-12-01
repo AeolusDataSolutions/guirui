@@ -59,8 +59,9 @@ export default function ContactPage() {
           >
             {brand.wholesaleEmail}
           </a>{" "}
-          or read about <LocalizedClientLink href="/cafes" className="underline underline-offset-4">
-            working with us
+          or{" "}
+          <LocalizedClientLink href="/cafes/samples" className="underline underline-offset-4">
+            request samples
           </LocalizedClientLink>
           .
         </p>
