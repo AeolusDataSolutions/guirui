@@ -198,7 +198,7 @@ async function storefrontChecks() {
         [`/${country}/brew`, "whisking-matcha.mp4"],
         [`/${country}/brew/usucha`, "Step by step"],
         [`/${country}/journal/whisk-without-lumps`, "How to whisk matcha without lumps"],
-        [`/${country}/cafes`, "iced-matcha-pour.mp4", "finely milled in small batches"],
+        [`/${country}/cafes/samples`, "Request wholesale samples"],
       )
     }
   }

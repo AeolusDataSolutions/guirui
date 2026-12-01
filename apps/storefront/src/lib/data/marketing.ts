@@ -47,7 +47,7 @@ export async function subscribeNewsletter(
   }
 }
 
-/** Wholesale inquiry from /cafes, delivered to Klaviyo for the wholesale team. */
+/** Wholesale inquiry from /cafes/samples, delivered to Klaviyo for the wholesale team. */
 export async function submitCafeInquiry(
   _prev: FormState,
   formData: FormData

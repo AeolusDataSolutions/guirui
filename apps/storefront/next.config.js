@@ -83,6 +83,16 @@ const wholesaleOrigin = () =>
   (process.env.NEXT_PUBLIC_WHOLESALE_URL?.trim() ||
     "https://wholesale.guiruimatcha.com").replace(/\/+$/, "")
 
+/** The Cafés page moved to the wholesale site. Temporary, so it can come back. */
+const getCafeRedirects = () => [
+  { source: "/cafes", destination: `${wholesaleOrigin()}/`, permanent: false },
+  {
+    source: "/:countryCode(\\w{2})/cafes",
+    destination: `${wholesaleOrigin()}/:countryCode`,
+    permanent: false,
+  },
+]
+
 /**
  * Origin of the Medusa backend, used by the CSP connect-src directive.
  * Staging builds point NEXT_PUBLIC_MEDUSA_BACKEND_URL at the staging API, so the
@@ -136,6 +146,7 @@ const nextConfig = {
   async redirects() {
     return [
       ...getApexRedirects(),
+      ...getCafeRedirects(),
       ...Object.entries(sampleQrPaths).map(([source, destination]) => ({
         source,
         destination: `${wholesaleOrigin()}${destination}`,

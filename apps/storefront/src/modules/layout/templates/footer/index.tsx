@@ -9,14 +9,14 @@ const linkClass = "inline-block py-1 underline-offset-4 hover:underline"
 const groups = [
   { title: "Shop", links: [{ label: "Shop all", href: "/store" }, ...shopNav] },
   { title: "Help", links: [...helpNav, { label: brand.email, href: `mailto:${brand.email}` }] },
-  { title: "About", links: learnNav.filter(({ href }) => href !== "/cafes") },
+  { title: "About", links: learnNav },
   {
     title: "Wholesale",
     links: [
-      { label: "For cafés", href: "/cafes" },
       { label: "Wholesale site", href: wholesaleUrl("/") },
       { label: "Wholesale store", href: wholesaleUrl("/store") },
       { label: "Open a wholesale account", href: wholesaleUrl("/apply") },
+      { label: "Request samples", href: "/cafes/samples" },
     ],
   },
 ]

@@ -54,6 +54,29 @@ describe("retired retail routes", () => {
   })
 })
 
+describe("the Cafés page", () => {
+  it.each([
+    ["/cafes", "/"],
+    ["/us/cafes", "/us"],
+    ["/ca/cafes", "/ca"],
+  ])("temporarily sends %s to the wholesale landing page", async (source, destination) => {
+    const response = await unstable_getResponseFromNextConfig({
+      url: `${origin}${source}?utm_source=qr`,
+      nextConfig,
+    })
+    expect(response.status).toBe(307)
+    expect(getRedirectUrl(response)).toBe(`${wholesale}${destination}?utm_source=qr`)
+  })
+
+  it("keeps the sample form on the retail site", async () => {
+    const response = await unstable_getResponseFromNextConfig({
+      url: `${origin}/us/cafes/samples`,
+      nextConfig,
+    })
+    expect(getRedirectUrl(response)).toBeNull()
+  })
+})
+
 describe("printed sample QR codes", () => {
   it.each([
     ["01-mist-matcha", "mist-matcha-1kg"],

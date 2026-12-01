@@ -1,6 +1,7 @@
 import Image from "next/image"
 
 import { photos } from "@lib/brand"
+import { wholesaleUrl } from "@lib/wholesale-url"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 const stories = [
@@ -20,7 +21,7 @@ const stories = [
     description: "We pack our matcha and hojicha in 1 kg bags for cafés. Ask us for a sample.",
     image: photos.icedLatte,
     alt: "Whisked matcha poured over iced milk in a glass",
-    href: "/cafes",
+    href: wholesaleUrl("/"),
     action: "Explore wholesale",
   },
   {
