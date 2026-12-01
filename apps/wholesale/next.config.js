@@ -1,3 +1,5 @@
+const path = require("path")
+
 const createNextIntlPlugin = require("next-intl/plugin")
 const checkEnvVariables = require("./check-env-variables")
 
@@ -25,9 +27,15 @@ function getContentSecurityPolicy() {
   ].join("; ")
 }
 
+// This repo's root. Without it, a git worktree inside another checkout makes Next
+// pick the outer folder and track every checkout in it.
+const REPO_ROOT = path.join(__dirname, "../..")
+
 /** @type {import("next").NextConfig} */
 const nextConfig = {
   output: "standalone",
+  outputFileTracingRoot: REPO_ROOT,
+  turbopack: { root: REPO_ROOT },
   poweredByHeader: false,
   reactStrictMode: true,
   experimental: {
