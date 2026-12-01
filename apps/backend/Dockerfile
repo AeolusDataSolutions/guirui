@@ -39,18 +39,20 @@ ENV PORT=9000
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 medusa
 
-# Copy workspace configuration and dependencies
-COPY --from=builder /app/package.json /app/pnpm-workspace.yaml /app/pnpm-lock.yaml ./
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/apps/backend/package.json ./apps/backend/
-COPY --from=builder /app/apps/backend/node_modules ./apps/backend/node_modules
-COPY --from=builder /app/apps/backend/.medusa ./apps/backend/.medusa
-COPY --from=builder /app/apps/backend/medusa-config.* ./apps/backend/
-COPY --from=builder /app/apps/backend/tsconfig.json ./apps/backend/
-COPY --from=builder /app/apps/backend/src ./apps/backend/src
+# Copy workspace configuration and dependencies. --chown sets the owner while copying:
+# a later `chown -R` would store all of node_modules a second time (2.4 GB per image).
+COPY --chown=medusa:nodejs --from=builder /app/package.json /app/pnpm-workspace.yaml /app/pnpm-lock.yaml ./
+COPY --chown=medusa:nodejs --from=builder /app/node_modules ./node_modules
+COPY --chown=medusa:nodejs --from=builder /app/apps/backend/package.json ./apps/backend/
+COPY --chown=medusa:nodejs --from=builder /app/apps/backend/node_modules ./apps/backend/node_modules
+COPY --chown=medusa:nodejs --from=builder /app/apps/backend/.medusa ./apps/backend/.medusa
+COPY --chown=medusa:nodejs --from=builder /app/apps/backend/medusa-config.* ./apps/backend/
+COPY --chown=medusa:nodejs --from=builder /app/apps/backend/tsconfig.json ./apps/backend/
+COPY --chown=medusa:nodejs --from=builder /app/apps/backend/src ./apps/backend/src
 
-COPY scripts/docker-backend-entrypoint.sh /app/entrypoint.sh
-RUN chmod +x /app/entrypoint.sh && mkdir -p /app/apps/backend/public && chown -R medusa:nodejs /app
+COPY --chown=medusa:nodejs scripts/docker-backend-entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh && mkdir -p /app/apps/backend/public && \
+    chown medusa:nodejs /app /app/apps /app/apps/backend /app/apps/backend/public
 
 USER medusa
 EXPOSE 9000
