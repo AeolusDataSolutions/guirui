@@ -225,7 +225,6 @@
     "chooseVariants": "Choose a quantity",
     "addToCart": "Add to cart",
     "addProduct": "Add {product} to cart",
-    "inventory": "{count, plural, =0 {Out of stock} one {# in stock} other {# in stock}}",
     "related": "Related products",
     "previousImage": "Previous image",
     "nextImage": "Next image",
