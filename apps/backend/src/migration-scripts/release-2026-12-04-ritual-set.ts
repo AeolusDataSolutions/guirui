@@ -7,10 +7,10 @@ const setHandle = "ritual-preparation-set"
 const whiskHandle = "bamboo-whisk"
 const imageNote = "The set also includes a tea strainer."
 const imageFiles = [
-  "ritual-chawan-cutout.webp",
-  "ritual-whisk-cutout.webp",
-  "ritual-whisk-stand-cutout.webp",
-  "ritual-spoon-cutout.webp",
+  "ritual-chawan-photo.webp",
+  "ritual-whisk-photo.webp",
+  "ritual-whisk-stand-photo.webp",
+  "ritual-spoon-photo.webp",
   "ritual-gilded-iron-glaze-detail.webp",
   "ritual-ceramic-rim-detail.webp",
 ]

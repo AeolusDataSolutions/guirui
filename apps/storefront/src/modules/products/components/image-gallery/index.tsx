@@ -14,10 +14,10 @@ type ImageGalleryProps = {
 }
 
 const ritualPhotoLabels = new Map([
-  ["/images/products/ritual-chawan-cutout.webp", "Matcha bowl (chawan)"],
-  ["/images/products/ritual-whisk-cutout.webp", "Upright bamboo whisk (chasen)"],
-  ["/images/products/ritual-whisk-stand-cutout.webp", "Ceramic whisk stand"],
-  ["/images/products/ritual-spoon-cutout.webp", "Bamboo spoon (chashaku)"],
+  ["/images/products/ritual-chawan-photo.webp", "Matcha bowl (chawan)"],
+  ["/images/products/ritual-whisk-photo.webp", "Upright bamboo whisk (chasen)"],
+  ["/images/products/ritual-whisk-stand-photo.webp", "Ceramic whisk stand"],
+  ["/images/products/ritual-spoon-photo.webp", "Bamboo spoon (chashaku)"],
   ["/images/products/ritual-gilded-iron-glaze-detail.webp", "Gilded iron glaze texture"],
   ["/images/products/ritual-ceramic-rim-detail.webp", "Gilded iron glaze at the ceramic rim"],
 ])
@@ -38,7 +38,6 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
   const packshotBackground = getPackshotBackground(product)
   const isCutout = isCutoutImage(activeImage?.url)
   const isComposite = !!packshotBackground && isCutout
-  const isTeawareCutout = isCutout && product.metadata?.kind === "teaware"
 
   const handlePrev = useCallback(() => {
     if (count <= 1) return
@@ -114,7 +113,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
           "relative w-full group select-none",
           isComposite
             ? "bg-paper pb-[16%]"
-            : isTeawareCutout || ritualPhotoLabels.has(activeImage.url)
+            : ritualPhotoLabels.has(activeImage.url)
               ? "aspect-square overflow-hidden"
               : "aspect-[5/4] xsmall:aspect-square max-h-[380px] xsmall:max-h-[460px] small:max-h-none small:aspect-square overflow-hidden",
           !isCutout && "bg-paper-deep"
@@ -157,8 +156,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
               priority={safeIndex === 0}
               className={clx(
                 "absolute inset-0 object-center motion-safe:transition-opacity motion-safe:duration-150",
-                isCutout ? "object-contain" : "object-cover",
-                isCutout && (isTeawareCutout ? "p-[3%]" : "p-[12%]")
+                isCutout ? "object-contain p-[12%]" : "object-cover"
               )}
               alt={imageAlt}
               fill

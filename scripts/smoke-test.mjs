@@ -45,10 +45,10 @@ const RETAIL_CATALOG = {
 }
 
 const RITUAL_PHOTOS = [
-  "ritual-chawan-cutout.webp",
-  "ritual-whisk-cutout.webp",
-  "ritual-whisk-stand-cutout.webp",
-  "ritual-spoon-cutout.webp",
+  "ritual-chawan-photo.webp",
+  "ritual-whisk-photo.webp",
+  "ritual-whisk-stand-photo.webp",
+  "ritual-spoon-photo.webp",
   "ritual-gilded-iron-glaze-detail.webp",
   "ritual-ceramic-rim-detail.webp",
 ]
