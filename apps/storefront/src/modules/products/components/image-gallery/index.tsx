@@ -18,6 +18,8 @@ const ritualPhotoLabels = new Map([
   ["/images/products/ritual-whisk-cutout.webp", "Upright bamboo whisk (chasen)"],
   ["/images/products/ritual-whisk-stand-cutout.webp", "Ceramic whisk stand"],
   ["/images/products/ritual-spoon-cutout.webp", "Bamboo spoon (chashaku)"],
+  ["/images/products/ritual-gilded-iron-glaze-detail.webp", "Gilded iron glaze texture"],
+  ["/images/products/ritual-ceramic-rim-detail.webp", "Gilded iron glaze at the ceramic rim"],
 ])
 
 const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
@@ -112,7 +114,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
           "relative w-full group select-none",
           isComposite
             ? "bg-paper pb-[16%]"
-            : isTeawareCutout
+            : isTeawareCutout || ritualPhotoLabels.has(activeImage.url)
               ? "aspect-square overflow-hidden"
               : "aspect-[5/4] xsmall:aspect-square max-h-[380px] xsmall:max-h-[460px] small:max-h-none small:aspect-square overflow-hidden",
           !isCutout && "bg-paper-deep"

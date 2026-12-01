@@ -49,6 +49,8 @@ const RITUAL_PHOTOS = [
   "ritual-whisk-cutout.webp",
   "ritual-whisk-stand-cutout.webp",
   "ritual-spoon-cutout.webp",
+  "ritual-gilded-iron-glaze-detail.webp",
+  "ritual-ceramic-rim-detail.webp",
 ]
 
 let failures = 0

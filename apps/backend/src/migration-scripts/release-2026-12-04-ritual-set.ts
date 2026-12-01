@@ -11,6 +11,8 @@ const imageFiles = [
   "ritual-whisk-cutout.webp",
   "ritual-whisk-stand-cutout.webp",
   "ritual-spoon-cutout.webp",
+  "ritual-gilded-iron-glaze-detail.webp",
+  "ritual-ceramic-rim-detail.webp",
 ]
 
 export default async function updateRitualSet({ container }: { container: MedusaContainer }) {
