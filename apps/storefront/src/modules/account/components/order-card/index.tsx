@@ -54,9 +54,7 @@ const OrderCard = ({ order }: OrderCardProps) => {
               className="flex flex-col gap-y-2"
               data-testid="order-item"
             >
-              <div className="bg-paper-deep">
-                <Thumbnail thumbnail={i.thumbnail} images={[]} size="full" />
-              </div>
+              <Thumbnail thumbnail={i.thumbnail} images={[]} size="full" />
               <div className="flex items-baseline justify-between gap-2 text-xs text-ink-soft">
                 <span
                   className="font-serif text-sm text-ink"

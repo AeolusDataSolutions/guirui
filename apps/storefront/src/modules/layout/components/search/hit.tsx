@@ -35,7 +35,7 @@ const SearchHit = ({ hit, onNavigate }: SearchHitProps) => {
         className="flex items-center gap-x-4 px-5 py-3 hover:bg-paper transition-colors"
         data-testid="search-hit-link"
       >
-        <div className={`relative h-16 w-14 shrink-0 overflow-hidden border border-mist ${isCutoutImage(image) ? "bg-paper-deep" : "bg-paper"}`}>
+        <div className={`relative h-16 w-14 shrink-0 overflow-hidden border ${isCutoutImage(image) ? "border-transparent" : "border-mist bg-paper"}`}>
           {image ? (
             <Image
               src={image}

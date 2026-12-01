@@ -74,6 +74,9 @@ These rules cover every customer-facing message, not only the site:
 
 - Fanjing Mountain (Fanjingshan), Guizhou: UNESCO Biosphere Reserve since 1986,
   UNESCO World Heritage Site since 2018.
+- The tea garden is inside the World Heritage Site (owner, 2026-11-30). A
+  supplier poster places the company at the mountain's western foot, so keep a
+  map or deed on file that shows where the garden is.
 - Whisked powdered tea was central to Song-dynasty Chinese tea culture; the
   monk Eisai brought tea seeds and the practice to Japan in 1191.
 - The tea garden is family-owned, and the family also makes the matcha (shade,

@@ -7,7 +7,6 @@ import { clx } from "@modules/common/components/ui"
 import { getEditorialGalleryImages } from "@lib/editorial-images"
 import { getPackshotBackground, isCutoutImage } from "@lib/util/packshot"
 import { useSelectedVariant } from "@modules/products/context/selected-variant"
-import Lightbox from "./lightbox"
 
 type ImageGalleryProps = {
   product: Pick<HttpTypes.StoreProduct, "images" | "variants" | "metadata">
@@ -18,7 +17,6 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
   const { variantId } = useSelectedVariant()
   const images = getEditorialGalleryImages(product, variantId)
   const [activeIndex, setActiveIndex] = useState(0)
-  const [isEnlarged, setIsEnlarged] = useState(false)
   const touchStartXRef = useRef<number | null>(null)
 
   useEffect(() => {
@@ -43,8 +41,6 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isEnlarged) return
-
       const target = e.target as HTMLElement | null
       if (
         target?.tagName === "INPUT" ||
@@ -63,7 +59,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
 
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [isEnlarged, handlePrev, handleNext])
+  }, [handlePrev, handleNext])
 
   const handleTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length === 1) {
@@ -99,186 +95,168 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
   const formattedIndex = `${safeIndex + 1} / ${count}`
 
   return (
-    <>
-      <div className="flex flex-col gap-2.5 small:gap-3 w-full">
-        {/* Primary editorial packshot / frame */}
-        <div
-          className={clx(
-            "relative w-full group select-none",
-            isComposite
-              ? "bg-paper pb-[16%]"
-              : "aspect-[5/4] xsmall:aspect-square max-h-[380px] xsmall:max-h-[460px] small:max-h-none small:aspect-square overflow-hidden bg-paper-deep"
-          )}
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
-        >
-          {isComposite && !!activeImage.url ? (
-            <div className="relative aspect-[3/2] w-full">
-              <Image
-                src={packshotBackground}
-                priority={safeIndex === 0}
-                className="object-cover object-center"
-                alt=""
-                fill
-                sizes="(max-width: 1024px) 100vw, 55vw"
-              />
-              {/* Cut-outs share a 1200 x 1060 canvas with the contact shadow baked in at y = 1000,
-                  so about a third of the product hangs below the photo. */}
-              <div
-                className="absolute left-1/2 h-[52%] -translate-x-1/2"
-                style={{ bottom: "-18%", aspectRatio: "1200 / 1060" }}
-              >
-                <Image
-                  key={activeImage.id}
-                  src={activeImage.url}
-                  priority={safeIndex === 0}
-                  className="object-contain object-bottom"
-                  alt={imageAlt}
-                  fill
-                  sizes="(max-width: 1024px) 45vw, 30vw"
-                />
-              </div>
-            </div>
-          ) : (
-            !!activeImage.url && (
+    <div className="flex flex-col gap-2.5 small:gap-3 w-full">
+      {/* Primary editorial packshot / frame */}
+      <div
+        className={clx(
+          "relative w-full group select-none",
+          isComposite
+            ? "bg-paper pb-[16%]"
+            : "aspect-[5/4] xsmall:aspect-square max-h-[380px] xsmall:max-h-[460px] small:max-h-none small:aspect-square overflow-hidden",
+          !isCutoutImage(activeImage.url) && "bg-paper-deep"
+        )}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
+        {isComposite && !!activeImage.url ? (
+          <div className="relative aspect-[3/2] w-full">
+            <Image
+              src={packshotBackground}
+              priority={safeIndex === 0}
+              className="packshot-backdrop object-cover object-center"
+              alt=""
+              fill
+              sizes="(max-width: 1024px) 100vw, 55vw"
+            />
+            {/* Cut-outs share a 1200 x 1060 canvas with the contact shadow baked in at y = 1000,
+                so about a third of the product hangs below the photo. */}
+            <div
+              className="absolute left-1/2 h-[63%] -translate-x-1/2"
+              style={{ bottom: "-18%", aspectRatio: "1200 / 1060" }}
+            >
               <Image
                 key={activeImage.id}
                 src={activeImage.url}
                 priority={safeIndex === 0}
-                className={clx(
-                  "absolute inset-0 object-center motion-safe:transition-opacity motion-safe:duration-150",
-                  isCutoutImage(activeImage.url) ? "object-contain p-[12%]" : "object-cover"
-                )}
+                className="object-contain object-bottom"
                 alt={imageAlt}
                 fill
-                sizes="(max-width: 1024px) 100vw, 55vw"
+                sizes="(max-width: 1024px) 54vw, 36vw"
               />
-            )
-          )}
+            </div>
+          </div>
+        ) : (
+          !!activeImage.url && (
+            <Image
+              key={activeImage.id}
+              src={activeImage.url}
+              priority={safeIndex === 0}
+              className={clx(
+                "absolute inset-0 object-center motion-safe:transition-opacity motion-safe:duration-150",
+                isCutoutImage(activeImage.url) ? "object-contain p-[12%]" : "object-cover"
+              )}
+              alt={imageAlt}
+              fill
+              sizes="(max-width: 1024px) 100vw, 55vw"
+            />
+          )
+        )}
 
-          {/* Invisible enlarge trigger covering the photo: no badge, to keep the image clean */}
+        {count > 1 && (
           <button
             type="button"
-            onClick={() => setIsEnlarged(true)}
-            aria-label={count > 1 ? `Enlarge image ${safeIndex + 1} of ${count}` : "Enlarge image"}
-            className="absolute inset-0 z-10 cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink"
-          />
-
-          {count > 1 && (
-            <button
-              type="button"
-              onClick={handlePrev}
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 small:w-9 small:h-9 bg-paper-light/85 backdrop-blur-sm text-ink border border-mist-strong hover:border-ink hover:bg-ink hover:text-paper-light transition-all flex items-center justify-center small:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-              aria-label="Previous image"
+            onClick={handlePrev}
+            className="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 small:w-9 small:h-9 bg-paper-light/85 backdrop-blur-sm text-ink border border-mist-strong hover:border-ink hover:bg-ink hover:text-paper-light transition-all flex items-center justify-center small:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+            aria-label="Previous image"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="w-4 h-4"
+              aria-hidden="true"
             >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="w-4 h-4"
-                aria-hidden="true"
-              >
-                <polyline points="15 18 9 12 15 6" />
-              </svg>
-            </button>
-          )}
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+        )}
 
-          {count > 1 && (
-            <button
-              type="button"
-              onClick={handleNext}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 small:w-9 small:h-9 bg-paper-light/85 backdrop-blur-sm text-ink border border-mist-strong hover:border-ink hover:bg-ink hover:text-paper-light transition-all flex items-center justify-center small:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-              aria-label="Next image"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="w-4 h-4"
-                aria-hidden="true"
-              >
-                <polyline points="9 18 15 12 9 6" />
-              </svg>
-            </button>
-          )}
-
-          {/* Subtle film frame counter */}
-          {count > 1 && (
-            <div className="absolute bottom-2.5 right-2.5 z-20 bg-paper-light/90 backdrop-blur-sm text-ink-soft border border-mist px-2 py-0.5 text-xs tabular-nums select-none pointer-events-none">
-              {formattedIndex}
-            </div>
-          )}
-        </div>
-
-        {/* Contact-sheet filmstrip thumbnails */}
         {count > 1 && (
-          <div className="flex flex-row gap-2 small:grid small:grid-cols-6 small:gap-2.5 overflow-x-auto no-scrollbar py-0.5">
-            {images.map((image, index) => {
-              const isSelected = index === safeIndex
-              return (
-                <button
-                  key={image.id}
-                  type="button"
-                  onClick={() => setActiveIndex(index)}
-                  aria-label={`View frame ${index + 1} of ${count}`}
-                  aria-current={isSelected ? "true" : undefined}
-                  className={clx(
-                    "group/thumb flex flex-col gap-1 shrink-0 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-ink",
-                    "w-12 small:w-full"
-                  )}
-                >
-                  <span
-                    className={clx(
-                      "relative block aspect-square w-full overflow-hidden border transition-all duration-150",
-                      isCutoutImage(image.url) ? "bg-paper-deep" : "bg-paper-light",
-                      isSelected
-                        ? "border-ink opacity-100"
-                        : "border-mist opacity-65 group-hover/thumb:opacity-100 group-hover/thumb:border-mist-strong"
-                    )}
-                  >
-                    {!!image.url && (
-                      <Image
-                        src={image.url}
-                        alt={`${title} frame ${index + 1}`}
-                        fill
-                        sizes="(max-width: 1024px) 48px, 120px"
-                        className={clx(
-                          "object-center",
-                          isCutoutImage(image.url) ? "object-contain p-[12%]" : "object-cover"
-                        )}
-                      />
-                    )}
-                  </span>
-                  <span
-                    className={clx(
-                      "hidden text-xs tabular-nums small:block",
-                      isSelected ? "text-ink" : "text-ink-muted"
-                    )}
-                  >
-                    {index + 1}
-                  </span>
-                </button>
-              )
-            })}
+          <button
+            type="button"
+            onClick={handleNext}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 small:w-9 small:h-9 bg-paper-light/85 backdrop-blur-sm text-ink border border-mist-strong hover:border-ink hover:bg-ink hover:text-paper-light transition-all flex items-center justify-center small:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+            aria-label="Next image"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="w-4 h-4"
+              aria-hidden="true"
+            >
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
+        )}
+
+        {/* Subtle film frame counter */}
+        {count > 1 && (
+          <div className="absolute bottom-2.5 right-2.5 z-20 bg-paper-light/90 backdrop-blur-sm text-ink-soft border border-mist px-2 py-0.5 text-xs tabular-nums select-none pointer-events-none">
+            {formattedIndex}
           </div>
         )}
       </div>
 
-      <Lightbox
-        isOpen={isEnlarged}
-        onClose={() => setIsEnlarged(false)}
-        images={images}
-        activeIndex={safeIndex}
-        onSelectIndex={setActiveIndex}
-        title={title}
-      />
-    </>
+      {/* Contact-sheet filmstrip thumbnails */}
+      {count > 1 && (
+        <div className="flex flex-row gap-2 small:grid small:grid-cols-6 small:gap-2.5 overflow-x-auto no-scrollbar py-0.5">
+          {images.map((image, index) => {
+            const isSelected = index === safeIndex
+            return (
+              <button
+                key={image.id}
+                type="button"
+                onClick={() => setActiveIndex(index)}
+                aria-label={`View frame ${index + 1} of ${count}`}
+                aria-current={isSelected ? "true" : undefined}
+                className={clx(
+                  "group/thumb flex flex-col gap-1 shrink-0 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-ink",
+                  "w-12 small:w-full"
+                )}
+              >
+                <span
+                  className={clx(
+                    "relative block aspect-square w-full overflow-hidden border transition-all duration-150",
+                    !isCutoutImage(image.url) && "bg-paper-light",
+                    isSelected
+                      ? "border-ink opacity-100"
+                      : "border-mist opacity-65 group-hover/thumb:opacity-100 group-hover/thumb:border-mist-strong"
+                  )}
+                >
+                  {!!image.url && (
+                    <Image
+                      src={image.url}
+                      alt={`${title} frame ${index + 1}`}
+                      fill
+                      sizes="(max-width: 1024px) 48px, 120px"
+                      className={clx(
+                        "object-center",
+                        isCutoutImage(image.url) ? "object-contain p-[12%]" : "object-cover"
+                      )}
+                    />
+                  )}
+                </span>
+                <span
+                  className={clx(
+                    "hidden text-xs tabular-nums small:block",
+                    isSelected ? "text-ink" : "text-ink-muted"
+                  )}
+                >
+                  {index + 1}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
   )
 }
 

@@ -140,7 +140,7 @@ const ProductTemplate = async ({
         </div>
       </SelectedVariantProvider>
 
-      <ProductStories tea={tea} />
+      <ProductStories tea={tea} hojicha={product.metadata?.kind === "hojicha"} />
       <CompleteTheRitual product={product} catalog={catalog} region={region} />
 
       <div className="border-t border-mist">

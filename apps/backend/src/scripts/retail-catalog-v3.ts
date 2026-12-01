@@ -46,7 +46,7 @@ export const LEGACY_RETAIL_HANDLES = [
 export const TRIO_TIN_SKUS = ["GR-CM-T30", "GR-HJ-T30"]
 
 const packaging =
-  "The 30g refillable tin is brushed aluminium with a replaceable sealed inner cartridge and ships in a square protective box. The 12 single-serve sticks hold 2 g each and use matte white kraft paper with an aluminium-foil lining."
+  "The 30g refillable tin is brushed stainless steel with a replaceable sealed aluminium refill and ships in a square protective box. The 12 single-serve sticks hold 2 g each and use matte white kraft paper with an aluminium-foil lining."
 const imageNote = "Product photos are placeholders."
 const TIN_AND_REFILL_CUTOUT = `${STOREFRONT_URL}/images/products/guirui-tin-and-refill-cutout.webp`
 const STICKS_CUTOUT = `${STOREFRONT_URL}/images/products/guirui-sticks-cutout.webp`
@@ -56,6 +56,8 @@ function teaProduct(
   product: Pick<CatalogProduct, "handle" | "title" | "subtitle"> & {
     description: string
     packshotBackground: string
+    /** Shown on product cards while the pointer is over them. */
+    hoverImage: string
     /** Owner-confirmed leaf and milling facts, shown under Details. */
     facts?: { sourcing: string; harvest: string; milling: string }
   },
@@ -64,7 +66,7 @@ function teaProduct(
   [tinPrices, sticksPrices]: [CatalogPrices, CatalogPrices],
 ): CatalogProduct {
   const grade = GRADES.find((entry) => entry.handle === legacyHandle)!
-  const { packshotBackground, facts, ...catalogProduct } = product
+  const { packshotBackground, hoverImage, facts, ...catalogProduct } = product
   return {
     ...catalogProduct,
     description: product.description,
@@ -80,11 +82,12 @@ function teaProduct(
       grams_per_serving: GRAMS_PER_SERVING,
       packaging,
       contents: [
-        "30g Refillable Tin: 30 g of tea powder in a replaceable sealed cartridge",
+        "30g Refillable Tin: 30 g of tea powder in a replaceable sealed aluminium refill",
         "12 Sticks: 12 single-serve sticks with 2 g of tea powder each",
       ],
       ...facts,
       packshot_background: packshotBackground,
+      hover_image: hoverImage,
     },
     optionTitle: "Format",
     variants: [
@@ -118,7 +121,8 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
       subtitle: "Ceremonial grade",
       description:
         "First-harvest matcha from a single cultivar, creamy and rounded with a long, sweet finish. Whisk with water for a frothy bowl of usucha.",
-      packshotBackground: "/images/guirui/harvest-leaves-in-hand.webp",
+      packshotBackground: "/images/guirui/white-camellia.webp",
+      hoverImage: "/images/guirui/matcha-powder-spoon.webp",
       facts: {
         sourcing: "Single origin, single cultivar",
         harvest: "First harvest",
@@ -136,7 +140,8 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
       subtitle: "Roasted green tea powder",
       description:
         "Slow-roasted green tea with a toasty, caramel-sweet finish. Try it in an evening latte.",
-      packshotBackground: "/images/guirui/tea-rows-in-mist.webp",
+      packshotBackground: "/images/guirui/red-camellias.webp",
+      hoverImage: "/images/guirui/hojicha-powder-spoon.webp",
     },
     "06-ember-hojicha",
     [TRIO_TIN_SKUS[1], "GR-HJ-S12"],

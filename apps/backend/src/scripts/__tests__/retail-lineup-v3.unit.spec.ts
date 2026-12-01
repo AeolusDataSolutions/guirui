@@ -153,8 +153,12 @@ describe("tea packshots", () => {
       expect(tea.metadata).not.toHaveProperty("image_note")
     }
     expect(teas.map((tea) => tea.metadata.packshot_background)).toEqual([
-      "/images/guirui/harvest-leaves-in-hand.webp",
-      "/images/guirui/tea-rows-in-mist.webp",
+      "/images/guirui/white-camellia.webp",
+      "/images/guirui/red-camellias.webp",
+    ])
+    expect(teas.map((tea) => tea.metadata.hover_image)).toEqual([
+      "/images/guirui/matcha-powder-spoon.webp",
+      "/images/guirui/hojicha-powder-spoon.webp",
     ])
   })
 
