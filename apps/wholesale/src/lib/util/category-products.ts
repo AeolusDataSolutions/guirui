@@ -1,19 +1,20 @@
-type Category<P extends { id: string }> = {
-  products?: readonly P[] | null
+type ProductCategories = {
+  id: string
+  categories?: readonly { id: string }[] | null
 }
 
 /**
- * Categories are shared with the retail shop and the API returns their products
- * from every sales channel, so drop the ones this channel doesn't list.
+ * Gives each category its products. They come from the product list, which is
+ * scoped to this sales channel; categories are shared with the retail shop.
  */
-export function keepListedProducts<
-  P extends { id: string },
-  T extends Category<P>,
->(categories: readonly T[], listedProductIds: readonly string[]) {
-  const listed = new Set(listedProductIds)
-
+export function assignProducts<
+  P extends ProductCategories,
+  T extends { id: string },
+>(categories: readonly T[], products: readonly P[]) {
   return categories.map((category) => ({
     ...category,
-    products: (category.products ?? []).filter(({ id }) => listed.has(id)),
+    products: products.filter((product) =>
+      product.categories?.some(({ id }) => id === category.id)
+    ),
   }))
 }

@@ -21,6 +21,13 @@ describe("resolveProductImage", () => {
     assert.equal(resolveProductImage(`http://localhost:8001${FILE}`), FILE)
   })
 
+  it("serves the sample pouches from this site too", () => {
+    for (const name of ["mist-matcha-20g", "sample-box-20g"]) {
+      const path = `/images/products/${name}-cutout.webp`
+      assert.equal(resolveProductImage(`https://guiruimatcha.com${path}`), path)
+    }
+  })
+
   it("leaves other URLs unchanged", () => {
     for (const url of [
       `http://guiruimatcha.com${FILE}`,

@@ -97,7 +97,8 @@ export function buildSpecRows(product: SpecsProduct): SpecRow[] {
 
   TRAILING_TEXT_ROWS.forEach(addText)
 
-  const sku = text(variant?.sku)
+  // With several variants each row of the order table shows its own SKU.
+  const sku = product.variants?.length === 1 ? text(variant?.sku) : null
   if (sku) rows.push({ id: "sku", value: sku })
 
   if (present(product.weight)) {

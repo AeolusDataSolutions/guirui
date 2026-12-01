@@ -31,6 +31,12 @@ export default async function RootLayout({
     <html lang={locale} data-mode="light">
       <body>
         <NextIntlClientProvider>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100000] focus:bg-ink focus:px-4 focus:py-2 focus:text-paper"
+          >
+            {t("skipToContent")}
+          </a>
           {isStaging && (
             <div className="inverse-surface bg-ink text-paper">
               <p className="content-container flex h-8 items-center justify-center text-center text-xs">
@@ -38,7 +44,7 @@ export default async function RootLayout({
               </p>
             </div>
           )}
-          <main className="relative">{children}</main>
+          {children}
           <Toaster className="z-[99999]" position="bottom-left" />
         </NextIntlClientProvider>
       </body>

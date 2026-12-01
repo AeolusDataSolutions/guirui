@@ -1,7 +1,8 @@
-import LocalizedClientLink from "@/modules/common/components/localized-client-link"
+import type { CompanyAccess } from "@/lib/util/company-status"
+import CatalogActions from "@/modules/home/components/catalog-actions"
 import { getTranslations } from "next-intl/server"
 
-export default async function Hero() {
+export default async function Hero({ access }: { access: CompanyAccess }) {
   const t = await getTranslations()
 
   return (
@@ -14,12 +15,7 @@ export default async function Hero() {
           {t("Home.description")}
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <LocalizedClientLink href="/apply" className="btn-ink">
-            {t("Home.apply")}
-          </LocalizedClientLink>
-          <LocalizedClientLink href="/store" className="btn-secondary">
-            {t("Home.shop")}
-          </LocalizedClientLink>
+          <CatalogActions access={access} />
         </div>
       </div>
     </section>

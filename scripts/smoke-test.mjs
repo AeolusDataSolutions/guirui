@@ -45,6 +45,13 @@ const RETAIL_CATALOG = {
   "bamboo-whisk": { "GR-WHISK": { usd: 24, cad: 33 } },
 }
 
+const CATALOG_PATHS = [
+  "/store/products",
+  "/store/product-variants",
+  "/store/product-categories",
+  "/store/collections",
+]
+
 let failures = 0
 const pass = (msg) => console.log(`  ok    ${msg}`)
 const fail = (msg) => {
@@ -181,13 +188,13 @@ async function storefrontChecks() {
     ["/us", "Guirui Matcha", "guirui-wordmark.svg"],
     ["/us/products/ceremonial-matcha", "Ceremonial Matcha"],
     ["/us/store", "Ceremonial Matcha"],
-    ["/us/policies/returns", "Guirui Promise"],
+    ["/us/policies/returns", "Unopened tea and unused teaware"],
     ["/us/faq", "Frequently asked questions"],
   ]
   if (MODE === "full") {
     for (const country of ["us", "ca"]) {
       pages.push(
-        [`/${country}`, "tea-garden.webp", "One mountain. One small farm."],
+        [`/${country}`, "tea-garden.webp", "Home Grown."],
         [`/${country}/origin`, "harvest-tea-pickers.webp", "finely milled into powder"],
         [
           `/${country}/quality`,
@@ -212,31 +219,19 @@ async function wholesaleChecks() {
   if (!WHOLESALE_URL || !WHOLESALE_PUBLISHABLE_KEY) return
   console.log(`Wholesale ${WHOLESALE_URL}`)
 
-  const { regions = [] } = await store(
-    "/store/regions",
-    undefined,
-    WHOLESALE_PUBLISHABLE_KEY
-  )
-  const us = regions.find((r) => r.countries?.some((c) => c.iso_2 === "us"))
-  const regionParam = us ? `&region_id=${us.id}` : ""
-  const { products = [] } = await store(
-    `/store/products?limit=100${regionParam}&fields=*variants.calculated_price`,
-    undefined,
-    WHOLESALE_PUBLISHABLE_KEY
-  )
-  const leaked = products
-    .flatMap((p) => p.variants ?? [])
-    .filter((v) => v.calculated_price?.price_list_id)
-  check(
-    leaked.length === 0,
-    `anonymous wholesale products do not expose price list prices${leaked.length ? ` (${leaked.length} leaked)` : ""}`
-  )
+  // The catalog needs a signed-in wholesale account, in the API as well as the site.
+  for (const path of CATALOG_PATHS) {
+    const { status } = await fetch(`${BACKEND_URL}${path}`, {
+      headers: { "x-publishable-api-key": WHOLESALE_PUBLISHABLE_KEY },
+    })
+    check(status === 401, `${path} refuses anonymous wholesale visitors (${status})`)
+  }
 
   // These read the built site, not the API: the key and site URL are fixed at
-  // build time, so a wrong build shows retail products or a retail canonical.
+  // build time, so a wrong build shows no teas or a retail canonical.
   for (const [path, ...texts] of [
-    ["/us", "Wholesale", `rel="canonical" href="${WHOLESALE_URL}/us"`],
-    ["/us/store", "/products/mist-matcha-1kg"],
+    ["/us", "Wholesale", `rel="canonical" href="${WHOLESALE_URL}/us"`, "mist-matcha-1kg-cutout"],
+    ["/us/store", "Sign in to see the wholesale catalog."],
     ["/us/apply", "Apply"],
   ]) {
     const { ok, detail } = await waitForPage(path, texts, WHOLESALE_URL)

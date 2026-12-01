@@ -37,12 +37,13 @@ describe("workflow hook registry", () => {
     expect(collectHookRegistrations().duplicates).toEqual([])
   })
 
-  it("registers the three cart validate hooks the wholesale gate extends", () => {
+  it("registers the cart validate hooks the wholesale rules extend", () => {
     expect([...collectHookRegistrations().seen.keys()]).toEqual(
       expect.arrayContaining([
         "addToCartWorkflow.validate",
         "updateCartWorkflow.validate",
         "completeCartWorkflow.validate",
+        "updateLineItemInCartWorkflow.validate",
       ])
     )
   })

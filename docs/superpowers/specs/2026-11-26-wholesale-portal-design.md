@@ -175,6 +175,8 @@ The functional reference is Shopify B2B and Faire, trimmed to what a brand with 
 
 ### 6.4 Catalog and pricing
 
+> **Owner decision, 2026-12-01: the catalog is behind login.** Signed-out visitors see a short overview of the teas on the home page (`GET /store/wholesale/range`: name, use, one line, photo). Every Store API route that returns products refuses the wholesale key unless the customer's company is pending or approved, and a pending company gets no prices. Buyers see only their own price: MSRP stays the base price in Medusa but isn't shown. This replaces the MSRP lines below.
+
 - **Formats are their own variants.** Wholesale formats are separate variants or products that live only in the Wholesale sales channel.
   - **Case packs.** For example "30g Tin, case of 12". Each case variant is an **inventory kit** pointing at the existing retail inventory item, with `required_quantity = 12`, so stock is shared with retail. The retail catalog already uses this kit pattern for bundles.
   - **Bulk.** For example "100g Pouch, case of N" and a new "1kg Barista Bag". The 1kg bag is a new SKU with its own inventory item, and its details are still to be supplied by the owner.
@@ -187,7 +189,11 @@ The functional reference is Shopify B2B and Faire, trimmed to what a brand with 
 - **Caching.** The wholesale site must not serve cached prices across a login change (see Constraints).
 - **Catalog content** is loaded by a `medusa exec` seed script (`src/scripts/seed-wholesale-catalog.ts`). Placeholder prices are clearly marked, and it is run by hand per environment once the owner has supplied the real numbers. It is not a migration script.
 
+> **Free sample box, 2026-12-01 (owner).** One box per business with a 20 g pouch of each of the six teas ("Free sample box", `kind: sample`, price 0, about 100 in stock). Approved buyers only; canceled orders don't count. Checked when adding, changing a quantity and completing the cart (`assert-sample-limits.ts`). An order that totals zero skips payment and may be fulfilled. Standard shipping is free on every wholesale cart (`release-2026-12-05-wholesale-free-shipping`). Pouch images carry the 20 g labels without importer details, made 2026-12-01; the print file is in the media library's `output/guirui-20g-samples`.
+
 ### 6.5 Minimums and quantity rules
+
+> **Owner decision, 2026-12-01: quantity ladder per tea.** 1–4 bags at list price, 5–9 about 5% off, 10 and over about 10% off, in USD and CAD (`src/scripts/wholesale-quantity-breaks.ts`, loaded by `release-2026-12-04-wholesale-quantity-breaks`). 25 bags and over are invited to ask for a quote; the last price has no upper limit because a bigger order would otherwise fall back to MSRP. Approved buyers read their ladder from `GET /store/wholesale/price-breaks`, which prices each step the way the cart does. Faire's US/Canada pricing policy says wholesale prices and MSRP must be the same or lower on Faire than elsewhere, including a direct wholesale site; it doesn't mention quantity prices (read 2026-12-01).
 
 > **Owner decision, 2026-11-27: no MOQ on the wholesale portal.** There's no opening or reorder minimum and no case minimum. Buyers can order any quantity of any wholesale variant. Keep the settings described below at zero/off (or skip building them), and don't show a "to go" message in the cart. The rules below are kept only in case minimums come back later.
 
@@ -215,7 +221,7 @@ The functional reference is Shopify B2B and Faire, trimmed to what a brand with 
   - **Fulfillment guard, either way.** The server refuses fulfillment of a Wholesale-channel order whose payment isn't captured, so "don't ship unpaid orders" doesn't depend on admin habit. Medusa 2.23.1's `createOrderFulfillmentWorkflow` has no validate hook, so the guard is a middleware on `POST /admin/orders/:id/fulfillments`, the only API path that fulfills orders. Revisit it if a later phase adds another fulfillment path.
   - **Stock while a debit is processing.** If the order is only created once the payment succeeds, stock isn't reserved during the clearing window. At current volumes that's acceptable. The builder should note it, and the guard above still covers shipping.
 - **Shipping.** **Owner decision, 2026-11-27: free shipping on every wholesale order**, with no threshold. The Wholesale channel gets one free shipping option per region. Every wholesale variant has a shipping profile (2.23.1 requires a shipping method).
-- **Faire Direct.** On the cart, checkout and account pages, the site says "Need net 60 terms? Order through our Faire shop", linked to `NEXT_PUBLIC_FAIRE_DIRECT_URL`.
+- **Faire Direct.** On the cart, checkout and account pages, the site says "Prefer to pay later? Eligible businesses can get net 60 terms when they order through our Faire shop.", linked to `NEXT_PUBLIC_FAIRE_DIRECT_URL`.
 - **Quotes.** The starter's "Request a quote" stays available for unusual orders, such as larger volumes or custom formats. The owner answers quotes in the admin.
   - **Quotes must be paid upfront too.** The starter's accept flow (`customer-accept-quote.ts`) turns the draft order into a real order with no payment, which breaks pay-upfront. Change it so that accepting a quote opens a payment step: Payment Element against the draft order's payment collection. The draft becomes an order only once that payment authorizes (card) or succeeds (bank debit). The fulfillment guard applies as well.
   - **Who can request.** Only `approved` companies, checked in the quote workflow.

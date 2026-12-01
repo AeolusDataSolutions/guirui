@@ -5,12 +5,14 @@ import { useEffect, useState } from "react"
 type BulkTableQuantityProps = {
   variantId: string
   label: string
+  max?: number
   onChange: (variantId: string, quantity: number) => void
 }
 
 const BulkTableQuantity = ({
   variantId,
   label,
+  max = Infinity,
   onChange,
 }: BulkTableQuantityProps) => {
   const t = useTranslations("Product")
@@ -18,12 +20,17 @@ const BulkTableQuantity = ({
   const [shiftPressed, setShiftPressed] = useState(false)
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setQuantity(e.target.value)
-    onChange(variantId, Number(e.target.value))
+    const value =
+      Number(e.target.value) > max ? max.toString() : e.target.value
+    setQuantity(value)
+    onChange(variantId, Number(value))
   }
 
   const handleAdd = () => {
-    const q = Math.max(Number(quantity) + (shiftPressed ? 10 : 1), 0)
+    const q = Math.min(
+      Math.max(Number(quantity) + (shiftPressed ? 10 : 1), 0),
+      max
+    )
     setQuantity(q.toString())
     onChange(variantId, q)
   }
@@ -82,6 +89,7 @@ const BulkTableQuantity = ({
         name={`quantity[${variantId}]`}
         aria-label={label}
         min={0}
+        max={Number.isFinite(max) ? max : undefined}
         value={quantity}
         onChange={(e) => handleChange(e)}
         onKeyDown={handleKeyDown}

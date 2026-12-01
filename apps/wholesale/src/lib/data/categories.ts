@@ -1,47 +1,54 @@
 "use server"
 
 import { sdk } from "@/lib/config"
-import { keepListedProducts } from "@/lib/util/category-products"
+import { getAuthHeaders } from "@/lib/data/cookies"
+import { assignProducts } from "@/lib/util/category-products"
 import { pricedFetchOptions } from "./fetch-options"
 import { HttpTypes } from "@medusajs/types"
 
-const MAX_LISTED_PRODUCTS = 1000
+const MAX_PRODUCTS = 1000
 
 export const listCategories = async (
   query?: Record<string, any>
 ): Promise<HttpTypes.StoreProductCategory[]> => {
   const limit = query?.limit || 100
 
-  const [listedProductIds, categories] = await Promise.all([
-    listProductIds(),
-    fetchCategories({ limit, ...query }),
+  const headers = { ...(await getAuthHeaders()) }
+  const [products, categories] = await Promise.all([
+    fetchProductCategories(headers),
+    fetchCategories({ limit, ...query }, headers),
   ])
 
-  return keepListedProducts(categories, listedProductIds)
+  return assignProducts(categories, products)
 }
 
-const fetchCategories = (query: Record<string, any>) =>
+const fetchCategories = (
+  query: Record<string, any>,
+  headers: Record<string, string>
+) =>
   sdk.client
     .fetch<{ product_categories: HttpTypes.StoreProductCategory[] }>(
       "/store/product-categories",
       {
         query: {
           fields:
-            "*category_children,*products,*parent_category,*parent_category.parent_category",
+            "*category_children,*parent_category,*parent_category.parent_category",
           ...query,
         },
+        headers,
         ...pricedFetchOptions,
       }
     )
     .then(({ product_categories }) => product_categories)
 
-const listProductIds = () =>
+const fetchProductCategories = (headers: Record<string, string>) =>
   sdk.client
     .fetch<HttpTypes.StoreProductListResponse>("/store/products", {
-      query: { fields: "id", limit: MAX_LISTED_PRODUCTS },
+      query: { fields: "id,*categories", limit: MAX_PRODUCTS },
+      headers,
       ...pricedFetchOptions,
     })
-    .then(({ products }) => products.map(({ id }) => id))
+    .then(({ products }) => products)
 
 export const getCategoryByHandle = async (
   categoryHandle: string[]
@@ -53,9 +60,10 @@ export const getCategoryByHandle = async (
       `/store/product-categories`,
       {
         query: {
-          fields: "*category_children, *products",
+          fields: "*category_children",
           handle,
         },
+        headers: { ...(await getAuthHeaders()) },
         ...pricedFetchOptions,
       }
     )

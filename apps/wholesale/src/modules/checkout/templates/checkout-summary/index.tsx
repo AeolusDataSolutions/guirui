@@ -23,7 +23,7 @@ const CheckoutSummary = async ({ cart }: { cart: B2BCart }) => {
       <PromotionCode cart={cart} />
       <Divider className="my-2" />
       <Review cart={cart} customer={customer} />
-      <FaireDirectLink className="mt-4 text-sm underline" />
+      <FaireDirectLink className="mt-4" />
     </Container>
   )
 }

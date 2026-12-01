@@ -1,4 +1,5 @@
 import { countryCodeHeader } from "@/i18n/locales"
+import { isCatalogPath, signInPath } from "@/lib/util/catalog-access"
 import { HttpTypes } from "@medusajs/types"
 import { NextRequest, NextResponse } from "next/server"
 
@@ -129,6 +130,22 @@ export async function proxy(request: NextRequest) {
   // Serve the page directly instead of redirecting to set the cache cookie, and
   // serve the default region at "/", so cookieless agents and crawlers get content.
   if ((urlHasCountryCode && (!cartId || cartIdCookie)) || isRoot) {
+    // The pages check the account too; redirecting here gives crawlers a plain
+    // redirect and skips the work for visitors who aren't signed in at all.
+    const { pathname, search } = request.nextUrl
+    if (
+      countryCode &&
+      isCatalogPath(pathname) &&
+      !request.cookies.has("_medusa_jwt")
+    ) {
+      const signIn = NextResponse.redirect(
+        new URL(signInPath(countryCode, `${pathname}${search}`), request.url),
+        307
+      )
+      signIn.headers.set("Cache-Control", "private, no-store")
+      return signIn
+    }
+
     const requestHeaders = new Headers(request.headers)
     if (countryCode) {
       requestHeaders.set(countryCodeHeader, countryCode)

@@ -43,7 +43,7 @@ portal rollout.
      passes one shared set of build args, and wholesale would be built as retail;
    - Stripe **test** keys;
    - optional `WHOLESALE_NOTIFY_EMAIL` (defaults to `cafes@guiruimatcha.com`),
-     `FAIRE_DIRECT_URL` and `NEXT_PUBLIC_FAIRE_DIRECT_URL` (build-time for the
+     `FAIRE_DIRECT_URL` and `NEXT_PUBLIC_FAIRE_DIRECT_URL` (US shop), plus `NEXT_PUBLIC_FAIRE_DIRECT_URL_CA` for a Canadian one (build-time for the
      wholesale app).
    The staging compose file gives every service, container, network, volume
    and router its own staging name, so nothing collides with production on
@@ -217,13 +217,13 @@ or deployed without the owner's go-ahead.
   would-send Klaviyo events (Klaviyo is off on staging).
 - [ ] Confirm the approval and checkout flow: the pending account sees
   "Application under review" and cannot add to cart. Approve in the staging
-  admin, confirm the buyer sees the wholesale price beside MSRP and can check
+  admin, confirm the buyer sees only the wholesale price and can check
   out with `4242 4242 4242 4242`, confirm the order shows paid and fulfilling
   is allowed, then sign out and back in to confirm no stale prices remain.
 - [ ] Apply using an existing retail account email and confirm no second
   customer is created and the retail site still shows retail prices for that
   customer.
-- [ ] Suspend the company, confirm prices revert to MSRP and cart completion is
+- [ ] Suspend the company, confirm the catalog is closed and cart completion is
   blocked, then reinstate it.
 - [ ] Retail regression: verify a card checkout on staging retail still works
   and emits its normal events, and searching staging retail for the test

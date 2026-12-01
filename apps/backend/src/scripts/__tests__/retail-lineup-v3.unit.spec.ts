@@ -76,6 +76,16 @@ describe("planWholesalePrices", () => {
     expect(planWholesalePrices(variants, listed)).toEqual([])
   })
 
+  it("does not add a price back once a ladder has capped it", () => {
+    const listed = planWholesalePrices(variants, []).map(({ variant_id, currency_code }) => ({
+      price_set_id: variants.get(variant_id)!.priceSetId,
+      currency_code,
+      min_quantity: 1,
+      max_quantity: 4,
+    }))
+    expect(planWholesalePrices(variants, listed)).toEqual([])
+  })
+
   it("fails if an expected variant or price set is missing", () => {
     expect(() => planWholesalePrices(new Map(), [])).toThrow("GR-M01-1KG")
   })
