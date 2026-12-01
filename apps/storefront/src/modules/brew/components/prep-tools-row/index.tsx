@@ -1,7 +1,7 @@
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Image from "next/image"
 
-/** Teaware needed for this method, with a link to the preparation set. */
+/** Ruled "what you need" row linking to the preparation set and whisk. */
 export default function PrepToolsRow() {
   return (
     <div className="mt-6 flex flex-col gap-3 border-t border-mist pt-4 small:flex-row small:items-center small:gap-5">
@@ -11,17 +11,23 @@ export default function PrepToolsRow() {
       </p>
       <div className="flex items-center gap-3">
         <Image
-          src="/images/products/ritual-chawan-cutout.webp"
-          alt=""
+          src="/images/products/whisk-and-bowl-1.webp"
+          alt="A matcha bowl, whisk and bamboo spoon"
           width={56}
           height={56}
-          className="h-14 w-14 object-contain"
+          className="h-14 w-14 object-cover"
         />
         <LocalizedClientLink
           href="/products/ritual-preparation-set"
           className="text-ink underline underline-offset-4 hover:text-matcha-dark text-storefront-small"
         >
           Ritual Preparation Set
+        </LocalizedClientLink>
+        <LocalizedClientLink
+          href="/products/bamboo-whisk"
+          className="text-ink underline underline-offset-4 hover:text-matcha-dark text-storefront-small"
+        >
+          Bamboo Whisk
         </LocalizedClientLink>
       </div>
     </div>

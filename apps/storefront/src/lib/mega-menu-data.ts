@@ -42,6 +42,7 @@ export const megaMenuItems: MegaMenuItem[] = [
         title: "Teaware",
         subColumns: [[
           { label: "Ritual Preparation Set", href: "/products/ritual-preparation-set" },
+          { label: "Bamboo Whisk", href: "/products/bamboo-whisk" },
         ]],
       },
     ],
@@ -122,6 +123,7 @@ export const megaMenuItems: MegaMenuItem[] = [
           ],
           [
             { label: "Ritual Preparation Set", href: "/products/ritual-preparation-set" },
+            { label: "Bamboo Whisk", href: "/products/bamboo-whisk" },
             { label: "Bamboo Scoop (Chashaku)", href: "/brew/tools#chashaku" },
           ],
         ],

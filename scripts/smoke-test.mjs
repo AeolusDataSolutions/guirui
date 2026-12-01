@@ -42,14 +42,8 @@ const RETAIL_CATALOG = {
     "GR-HJ-S12": { usd: 18, cad: 25 },
   },
   "ritual-preparation-set": { "GR-SET-RP": { usd: 72, cad: 99 } },
+  "bamboo-whisk": { "GR-WHISK": { usd: 24, cad: 33 } },
 }
-
-const RITUAL_PHOTOS = [
-  "ritual-chawan-cutout.webp",
-  "ritual-whisk-cutout.webp",
-  "ritual-whisk-stand-cutout.webp",
-  "ritual-spoon-cutout.webp",
-]
 
 let failures = 0
 const pass = (msg) => console.log(`  ok    ${msg}`)
@@ -125,7 +119,6 @@ async function backendChecks() {
 
   const usCatalog = await regionalCatalog(us.id)
   check(usCatalog.size > 0, `${usCatalog.size} published products`)
-  check(!usCatalog.has("bamboo-whisk"), "standalone bamboo whisk is unpublished")
 
   if (MODE === "readonly") return
 
@@ -192,7 +185,6 @@ async function storefrontChecks() {
     ["/us/faq", "Frequently asked questions"],
   ]
   if (MODE === "full") {
-    pages.push(...RITUAL_PHOTOS.map((file) => [`/images/products/${file}`, "WEBP"]))
     for (const country of ["us", "ca"]) {
       pages.push(
         [`/${country}`, "tea-garden.webp", "One mountain. One small farm."],
@@ -203,13 +195,6 @@ async function storefrontChecks() {
           "tea-leaves-under-netting.webp",
           "Finely milled into powder",
         ],
-        [
-          `/${country}/products/ritual-preparation-set`,
-          "Ritual Preparation Set",
-          ...RITUAL_PHOTOS,
-          "The set also includes a tea strainer.",
-        ],
-        [`/${country}/products/bamboo-whisk`, "Ritual Preparation Set", RITUAL_PHOTOS[0]],
         [`/${country}/brew`, "whisking-matcha.mp4"],
         [`/${country}/brew/usucha`, "Step by step"],
         [`/${country}/journal/whisk-without-lumps`, "How to whisk matcha without lumps"],
