@@ -27,7 +27,9 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
   const safeIndex = count > 0 ? Math.min(activeIndex, count - 1) : 0
   const activeImage = images[safeIndex]
   const packshotBackground = getPackshotBackground(product)
-  const isComposite = !!packshotBackground && isCutoutImage(activeImage?.url)
+  const isCutout = isCutoutImage(activeImage?.url)
+  const isComposite = !!packshotBackground && isCutout
+  const isTeawareCutout = isCutout && product.metadata?.kind === "teaware"
 
   const handlePrev = useCallback(() => {
     if (count <= 1) return
@@ -102,8 +104,10 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
           "relative w-full group select-none",
           isComposite
             ? "bg-paper pb-[16%]"
-            : "aspect-[5/4] xsmall:aspect-square max-h-[380px] xsmall:max-h-[460px] small:max-h-none small:aspect-square overflow-hidden",
-          !isCutoutImage(activeImage.url) && "bg-paper-deep"
+            : isTeawareCutout
+              ? "aspect-[7/5] overflow-hidden"
+              : "aspect-[5/4] xsmall:aspect-square max-h-[380px] xsmall:max-h-[460px] small:max-h-none small:aspect-square overflow-hidden",
+          !isCutout && "bg-paper-deep"
         )}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
@@ -143,7 +147,8 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
               priority={safeIndex === 0}
               className={clx(
                 "absolute inset-0 object-center motion-safe:transition-opacity motion-safe:duration-150",
-                isCutoutImage(activeImage.url) ? "object-contain p-[12%]" : "object-cover"
+                isCutout ? "object-contain" : "object-cover",
+                isCutout && (isTeawareCutout ? "p-[3%]" : "p-[12%]")
               )}
               alt={imageAlt}
               fill
