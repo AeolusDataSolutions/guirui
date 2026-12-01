@@ -1,0 +1,81 @@
+/**
+ * Calendar-date arithmetic for standing orders. Dates are YYYY-MM-DD strings
+ * and every calculation runs on UTC midnight, so clock changes never shift a
+ * day. Only `todayIn` looks at a time zone.
+ */
+
+export type ShipDay = 1 | 2 | 3
+export type CadenceWeeks = 2 | 4 | 6 | 8
+
+export const CADENCES: readonly CadenceWeeks[] = [2, 4, 6, 8]
+export const SHIP_DAYS: readonly ShipDay[] = [1, 2, 3]
+
+const DEFAULT_TIME_ZONE = "America/Los_Angeles"
+const DAY_MS = 24 * 60 * 60 * 1000
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+/** Fewest days between the day someone resumes and the first shipment. */
+const RESUME_NOTICE_DAYS = 5
+
+const toUtc = (date: string): Date => {
+  const parsed = new Date(`${date}T00:00:00Z`)
+  if (
+    typeof date !== "string" ||
+    !DATE_PATTERN.test(date) ||
+    Number.isNaN(parsed.getTime()) ||
+    parsed.toISOString().slice(0, 10) !== date
+  ) {
+    throw new Error(`Invalid date "${String(date)}", expected a real YYYY-MM-DD`)
+  }
+  return parsed
+}
+
+const fromUtc = (date: Date): string => date.toISOString().slice(0, 10)
+
+/** Adds whole calendar days, which may be negative. */
+export const addDays = (date: string, days: number): string => {
+  if (!Number.isInteger(days)) {
+    throw new Error(`Invalid days "${String(days)}", expected a whole number`)
+  }
+  return fromUtc(new Date(toUtc(date).getTime() + days * DAY_MS))
+}
+
+/** Whole days from one date to another, negative when `to` is earlier. */
+export const daysBetween = (from: string, to: string): number =>
+  Math.round((toUtc(to).getTime() - toUtc(from).getTime()) / DAY_MS)
+
+/** The calendar day it is at `now` in a time zone, Los Angeles by default. */
+export const todayIn = (now: Date, timeZone: string = DEFAULT_TIME_ZONE): string =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now)
+
+/** Day of the week with Monday as 1 and Sunday as 7. */
+const isoWeekday = (date: string): number => toUtc(date).getUTCDay() || 7
+
+/** The chosen weekday (Monday is 1) in the ISO week that contains `date`. */
+const weekdayOfWeek = (date: string, day: ShipDay): string =>
+  addDays(date, day - isoWeekday(date))
+
+/** First shipment: the ship day in the week that is `weeks` after the order. */
+export const firstShipOn = (orderedOn: string, weeks: CadenceWeeks, day: ShipDay): string =>
+  weekdayOfWeek(addDays(orderedOn, weeks * 7), day)
+
+/** The shipment after `shipOn`, a whole number of weeks later. */
+export const nextShipOn = (shipOn: string, weeks: CadenceWeeks): string =>
+  addDays(shipOn, weeks * 7)
+
+/** The card is charged the day before shipping. */
+export const chargeOn = (shipOn: string): string => addDays(shipOn, -1)
+
+/** The reminder email goes out four days before shipping. */
+export const remindOn = (shipOn: string): string => addDays(shipOn, -4)
+
+/** First date on the ship day that is at least five days after `today`. */
+export const resumeShipOn = (today: string, day: ShipDay): string => {
+  const earliest = addDays(today, RESUME_NOTICE_DAYS)
+  const candidate = weekdayOfWeek(earliest, day)
+  return candidate >= earliest ? candidate : addDays(candidate, 7)
+}
