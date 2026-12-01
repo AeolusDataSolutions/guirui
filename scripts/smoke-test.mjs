@@ -45,6 +45,7 @@ const RETAIL_CATALOG = {
 }
 
 const RITUAL_PHOTOS = [
+  "ritual-preparation-set-hero.webp",
   "ritual-chawan-photo.webp",
   "ritual-whisk-photo.webp",
   "ritual-whisk-stand-photo.webp",

@@ -9,21 +9,23 @@ import { getPackshotBackground, isCutoutImage } from "@lib/util/packshot"
 import { useSelectedVariant } from "@modules/products/context/selected-variant"
 
 type ImageGalleryProps = {
-  product: Pick<HttpTypes.StoreProduct, "images" | "variants" | "metadata">
+  product: Pick<HttpTypes.StoreProduct, "handle" | "images" | "variants" | "metadata">
   title?: string
 }
 
 const ritualPhotoLabels = new Map([
-  ["/images/products/ritual-chawan-photo.webp", "Matcha bowl (chawan)"],
-  ["/images/products/ritual-whisk-photo.webp", "Upright bamboo whisk (chasen)"],
-  ["/images/products/ritual-whisk-stand-photo.webp", "Ceramic whisk stand"],
-  ["/images/products/ritual-spoon-photo.webp", "Bamboo spoon (chashaku)"],
-  ["/images/products/ritual-gilded-iron-glaze-detail.webp", "Gilded iron glaze texture"],
-  ["/images/products/ritual-ceramic-rim-detail.webp", "Gilded iron glaze at the ceramic rim"],
+  ["ritual-preparation-set-hero.webp", "Ritual Preparation Set in front of a kraft gift box"],
+  ["ritual-chawan-photo.webp", "Matcha bowl (chawan)"],
+  ["ritual-whisk-photo.webp", "Upright bamboo whisk (chasen)"],
+  ["ritual-whisk-stand-photo.webp", "Ceramic whisk stand"],
+  ["ritual-spoon-photo.webp", "Bamboo spoon (chashaku)"],
+  ["ritual-gilded-iron-glaze-detail.webp", "Gilded iron glaze texture"],
+  ["ritual-ceramic-rim-detail.webp", "Gilded iron glaze at the ceramic rim"],
 ])
 
 const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
   const { variantId } = useSelectedVariant()
+  const isRitualSet = product.handle === "ritual-preparation-set"
   const images = getEditorialGalleryImages(product, variantId)
   const [activeIndex, setActiveIndex] = useState(0)
   const touchStartXRef = useRef<number | null>(null)
@@ -101,7 +103,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
     )
   }
 
-  const imageAlt = ritualPhotoLabels.get(activeImage.url)
+  const imageAlt = ritualPhotoLabels.get(activeImage.url.split("/").at(-1) ?? "")
     ?? (count > 1 ? `${title}, frame ${safeIndex + 1} of ${count}` : title)
   const formattedIndex = `${safeIndex + 1} / ${count}`
 
@@ -113,10 +115,10 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
           "relative w-full group select-none",
           isComposite
             ? "bg-paper pb-[16%]"
-            : ritualPhotoLabels.has(activeImage.url)
-              ? "aspect-square overflow-hidden"
+            : isRitualSet
+              ? "aspect-square overflow-hidden bg-paper"
               : "aspect-[5/4] xsmall:aspect-square max-h-[380px] xsmall:max-h-[460px] small:max-h-none small:aspect-square overflow-hidden",
-          !isCutout && "bg-paper-deep"
+          !isCutout && !isRitualSet && "bg-paper-deep"
         )}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
@@ -156,7 +158,9 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
               priority={safeIndex === 0}
               className={clx(
                 "absolute inset-0 object-center motion-safe:transition-opacity motion-safe:duration-150",
-                isCutout ? "object-contain p-[12%]" : "object-cover"
+                isRitualSet
+                  ? "object-contain p-[8%]"
+                  : isCutout ? "object-contain p-[12%]" : "object-cover"
               )}
               alt={imageAlt}
               fill
@@ -219,10 +223,15 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
 
       {/* Contact-sheet filmstrip thumbnails */}
       {count > 1 && (
-        <div className="flex flex-row gap-2 small:grid small:grid-cols-6 small:gap-2.5 overflow-x-auto no-scrollbar py-0.5">
+        <div className={clx(
+          "py-0.5",
+          isRitualSet
+            ? "grid grid-cols-7 gap-1.5 small:gap-2.5"
+            : "flex flex-row gap-2 small:grid small:grid-cols-6 small:gap-2.5 overflow-x-auto no-scrollbar"
+        )}>
           {images.map((image, index) => {
             const isSelected = index === safeIndex
-            const photoLabel = ritualPhotoLabels.get(image.url)
+            const photoLabel = ritualPhotoLabels.get(image.url.split("/").at(-1) ?? "")
             return (
               <button
                 key={image.id}
@@ -232,7 +241,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
                 aria-current={isSelected ? "true" : undefined}
                 className={clx(
                   "group/thumb flex flex-col gap-1 shrink-0 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-ink",
-                  "w-12 small:w-full"
+                  isRitualSet ? "min-w-0 w-full" : "w-12 small:w-full"
                 )}
               >
                 <span
@@ -252,7 +261,9 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
                       sizes="(max-width: 1024px) 48px, 120px"
                       className={clx(
                         "object-center",
-                        isCutoutImage(image.url) ? "object-contain p-[12%]" : "object-cover"
+                        isRitualSet
+                          ? "object-contain"
+                          : isCutoutImage(image.url) ? "object-contain p-[12%]" : "object-cover"
                       )}
                     />
                   )}

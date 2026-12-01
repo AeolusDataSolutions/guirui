@@ -7,6 +7,7 @@ import { getBaseURL } from "@lib/util/env"
 import { initialVariant, isTea } from "@lib/retail-catalog"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { clx } from "@modules/common/components/ui"
 import ImageGallery from "@modules/products/components/image-gallery"
 import ProductActions from "@modules/products/components/product-actions"
 import ProductTabs from "@modules/products/components/product-tabs"
@@ -114,7 +115,12 @@ const ProductTemplate = async ({
           className="content-container grid grid-cols-1 gap-4 pb-16 pt-2 small:grid-cols-[3fr_minmax(0,2fr)] small:gap-6 small:pb-24"
           data-testid="product-container"
         >
-          <figure className="w-full min-w-0 self-start small:sticky small:top-24">
+          <figure
+            className={clx(
+              "w-full min-w-0 self-start small:sticky small:top-24",
+              product.handle === "ritual-preparation-set" && "mx-auto max-w-[620px]"
+            )}
+          >
             <ImageGallery product={product} title={product.title} />
             {typeof imageNote === "string" && imageNote && (
               <figcaption className="mt-2 text-storefront-small text-ink-muted">
