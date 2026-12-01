@@ -29,6 +29,7 @@ describe("retired retail routes", () => {
     ["/products/06-ember-hojicha", "/products/roasted-hojicha"],
     ["/products/whisk-and-bowl-set", "/products/ritual-preparation-set"],
     ["/products/ritual-starter", "/products/ritual-preparation-set"],
+    ["/products/bamboo-whisk", "/products/ritual-preparation-set"],
     ["/products/fanjingshan-flight", "/store"],
     ["/find-your-matcha", "/store"],
     ["/collections/the-ladder", "/store"],

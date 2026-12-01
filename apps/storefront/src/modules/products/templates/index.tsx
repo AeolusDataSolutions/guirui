@@ -43,6 +43,7 @@ const ProductTemplate = async ({
 
   const url = `${getBaseURL()}/${countryCode}/products/${product.handle}`
   const tea = isTea(product)
+  const imageNote = product.metadata?.image_note
   const resolvedInitialVariantId = initialVariant(product, selectedVariantId)?.id
 
   const [reviews, offer] = await Promise.all([
@@ -113,9 +114,14 @@ const ProductTemplate = async ({
           className="content-container grid grid-cols-1 gap-4 pb-16 pt-2 small:grid-cols-[3fr_minmax(0,2fr)] small:gap-6 small:pb-24"
           data-testid="product-container"
         >
-          <div className="w-full min-w-0 self-start small:sticky small:top-24">
+          <figure className="w-full min-w-0 self-start small:sticky small:top-24">
             <ImageGallery product={product} title={product.title} />
-          </div>
+            {typeof imageNote === "string" && imageNote && (
+              <figcaption className="mt-2 text-storefront-small text-ink-muted">
+                {imageNote}
+              </figcaption>
+            )}
+          </figure>
 
           <div className="flex w-full max-w-[600px] flex-col gap-6">
             <ProductInfo product={product} />

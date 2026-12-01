@@ -42,7 +42,6 @@ const RETAIL_CATALOG = {
     "GR-HJ-S12": { usd: 18, cad: 25 },
   },
   "ritual-preparation-set": { "GR-SET-RP": { usd: 72, cad: 99 } },
-  "bamboo-whisk": { "GR-WHISK": { usd: 24, cad: 33 } },
 }
 
 let failures = 0
@@ -119,6 +118,7 @@ async function backendChecks() {
 
   const usCatalog = await regionalCatalog(us.id)
   check(usCatalog.size > 0, `${usCatalog.size} published products`)
+  check(!usCatalog.has("bamboo-whisk"), "standalone bamboo whisk is unpublished")
 
   if (MODE === "readonly") return
 
@@ -185,6 +185,7 @@ async function storefrontChecks() {
     ["/us/faq", "Frequently asked questions"],
   ]
   if (MODE === "full") {
+    pages.push(["/images/products/ritual-preparation-set-cutout.webp", "WEBP"])
     for (const country of ["us", "ca"]) {
       pages.push(
         [`/${country}`, "tea-garden.webp", "One mountain. One small farm."],
@@ -195,6 +196,13 @@ async function storefrontChecks() {
           "tea-leaves-under-netting.webp",
           "Finely milled into powder",
         ],
+        [
+          `/${country}/products/ritual-preparation-set`,
+          "Ritual Preparation Set",
+          "ritual-preparation-set-cutout.webp",
+          "Four tools pictured. The set also includes a tea strainer.",
+        ],
+        [`/${country}/products/bamboo-whisk`, "ritual-preparation-set-cutout.webp"],
         [`/${country}/brew`, "whisking-matcha.mp4"],
         [`/${country}/brew/usucha`, "Step by step"],
         [`/${country}/journal/whisk-without-lumps`, "How to whisk matcha without lumps"],
