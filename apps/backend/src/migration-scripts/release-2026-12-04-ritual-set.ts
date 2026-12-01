@@ -2,10 +2,10 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError, ProductStatus } from "@medusajs/framework/utils"
 import { updateProductsWorkflow } from "@medusajs/medusa/core-flows"
 import { STOREFRONT_URL } from "../scripts/guirui-catalog"
+import { RITUAL_SET_COPY } from "../scripts/retail-catalog-v3"
 
 const setHandle = "ritual-preparation-set"
 const whiskHandle = "bamboo-whisk"
-const imageNote = "The set also includes a tea strainer."
 const imageFiles = [
   "ritual-preparation-set-hero.webp",
   "ritual-chawan-photo.webp",
@@ -39,9 +39,10 @@ export default async function updateRitualSet({ container }: { container: Medusa
       products: [
         {
           id: set.id,
+          ...RITUAL_SET_COPY,
           thumbnail: images[0].url,
           images,
-          metadata: { ...set.metadata, image_note: imageNote },
+          metadata: { ...set.metadata, ...RITUAL_SET_COPY.metadata, image_note: null },
         },
         ...(whisk && whisk.status !== ProductStatus.DRAFT
           ? [{ id: whisk.id, status: ProductStatus.DRAFT }]

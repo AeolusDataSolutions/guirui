@@ -23,6 +23,11 @@ const ritualPhotoLabels = new Map([
   ["ritual-ceramic-rim-detail.webp", "Gilded iron glaze at the ceramic rim"],
 ])
 
+const lightRitualPhotos = new Set([
+  "ritual-preparation-set-hero.webp",
+  "ritual-whisk-photo.webp",
+])
+
 const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
   const { variantId } = useSelectedVariant()
   const isRitualSet = product.handle === "ritual-preparation-set"
@@ -103,7 +108,9 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
     )
   }
 
-  const imageAlt = ritualPhotoLabels.get(activeImage.url.split("/").at(-1) ?? "")
+  const activeFile = activeImage.url.split("/").at(-1) ?? ""
+  const blendPhotoEdges = isRitualSet && lightRitualPhotos.has(activeFile)
+  const imageAlt = ritualPhotoLabels.get(activeFile)
     ?? (count > 1 ? `${title}, frame ${safeIndex + 1} of ${count}` : title)
   const formattedIndex = `${safeIndex + 1} / ${count}`
 
@@ -158,6 +165,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
               priority={safeIndex === 0}
               className={clx(
                 "absolute inset-0 object-center motion-safe:transition-opacity motion-safe:duration-150",
+                blendPhotoEdges && "ritual-photo-soft-edges",
                 isRitualSet
                   ? "object-contain p-[8%]"
                   : isCutout ? "object-contain p-[12%]" : "object-cover"

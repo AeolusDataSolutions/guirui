@@ -48,6 +48,20 @@ export const TRIO_TIN_SKUS = ["GR-CM-T30", "GR-HJ-T30"]
 const packaging =
   "The 30g refillable tin is brushed stainless steel with a replaceable sealed aluminium refill and ships in a square protective box. The 12 single-serve sticks hold 2 g each and use matte white kraft paper with an aluminium-foil lining."
 const imageNote = "Product photos are placeholders."
+
+export const RITUAL_SET_COPY = {
+  subtitle: "Four tools for preparing matcha",
+  description: "A pouring chawan, bamboo whisk, ceramic whisk stand, and bamboo spoon for preparing matcha.",
+  metadata: {
+    contents: [
+      "Matcha bowl (chawan)",
+      "Bamboo whisk (chasen)",
+      "Ceramic whisk stand",
+      "Bamboo spoon (chashaku)",
+    ],
+    care: "Hand wash the bowl, stand, and spoon. Rinse the whisk with warm water and let it air dry on the stand.",
+  },
+}
 const TIN_AND_REFILL_CUTOUT = `${STOREFRONT_URL}/images/products/guirui-tin-and-refill-cutout.webp`
 const STICKS_CUTOUT = `${STOREFRONT_URL}/images/products/guirui-sticks-cutout.webp`
 const TIN_CUTOUT_THUMBNAIL = `${STOREFRONT_URL}/images/products/guirui-tin-cutout.webp`
@@ -150,21 +164,12 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
   {
     handle: "ritual-preparation-set",
     title: "Ritual Preparation Set",
-    subtitle: "Five pieces for whisking a bowl of tea",
-    description:
-      "Everything you need to sift, measure and whisk a bowl of tea: a bowl, bamboo whisk, whisk stand, bamboo spoon and tea strainer.",
-    // Photos of the previous teaware sets stand in for the five-piece set.
+    ...RITUAL_SET_COPY,
+    // Photos of the previous teaware sets stand in until the new gallery is applied.
     images: [WHISK_BOWL_SET.images[0], RITUAL_STARTER.images[4], WHISK_BOWL_SET.images[3]],
     metadata: {
       kind: "teaware",
-      contents: [
-        "Matcha bowl (chawan)",
-        "Bamboo whisk (chasen)",
-        "Whisk stand",
-        "Bamboo spoon (chashaku)",
-        "Tea strainer",
-      ],
-      care: "Hand wash the bowl, stand, spoon and strainer. Rinse the whisk with warm water and let it air dry on the stand.",
+      ...RITUAL_SET_COPY.metadata,
       image_note: imageNote,
     },
     optionTitle: "Default",
