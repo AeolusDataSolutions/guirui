@@ -39,6 +39,25 @@ export const addDays = (date: string, days: number): string => {
   return fromUtc(new Date(toUtc(date).getTime() + days * DAY_MS))
 }
 
+/**
+ * Adds whole calendar months. A day the target month lacks becomes that
+ * month's last day, so 31 August plus six months is 28 February.
+ */
+export const addMonths = (date: string, months: number): string => {
+  if (!Number.isInteger(months)) {
+    throw new Error(`Invalid months "${String(months)}", expected a whole number`)
+  }
+  const start = toUtc(date)
+  const target = new Date(
+    Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + months, 1),
+  )
+  const lastDay = new Date(
+    Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0),
+  ).getUTCDate()
+  target.setUTCDate(Math.min(start.getUTCDate(), lastDay))
+  return fromUtc(target)
+}
+
 /** Whole days from one date to another, negative when `to` is earlier. */
 export const daysBetween = (from: string, to: string): number =>
   Math.round((toUtc(to).getTime() - toUtc(from).getTime()) / DAY_MS)

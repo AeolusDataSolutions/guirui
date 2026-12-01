@@ -3,18 +3,11 @@ import type {
   MedusaResponse,
   MedusaStoreRequest,
 } from "@medusajs/framework/http"
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { decideCatalogAccess } from "../../../../utils/wholesale-gate"
-import {
-  breakQuantities,
-  toPriceBreaks,
-  type PriceBreak,
-} from "../../../../utils/wholesale-price-breaks"
+import { priceBreaksFor } from "../../../../utils/wholesale-price-breaks-query"
 import { wholesaleChannelIds } from "../wholesale-channels"
 import type { StoreWholesalePriceBreaksQueryType } from "./validators"
-
-// Far more prices than one variant has in a currency.
-const MAX_PRICES = 100
 
 /**
  * The signed-in buyer's price at each quantity step. Each amount comes from the
@@ -26,7 +19,6 @@ export const GET = async (
   res: MedusaResponse,
 ) => {
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
-  const pricing = req.scope.resolve(Modules.PRICING)
   const { region_id, variant_id } =
     req.validatedQuery as StoreWholesalePriceBreaksQueryType
 
@@ -37,7 +29,7 @@ export const GET = async (
     data: [customer],
   } = await query.graph({
     entity: "customer",
-    fields: ["id", "groups.id", "employee.company.status"],
+    fields: ["id", "employee.company.status"],
     filters: { id: req.auth_context.actor_id },
   })
   const decision = decideCatalogAccess(customer)
@@ -77,45 +69,16 @@ export const GET = async (
     product.sales_channels?.some(
       (channel) => channel && channelIds.includes(channel.id),
     )
-      ? [{ id, priceSetId: price_set.id }]
+      ? [id]
       : [],
   )
 
-  const context = {
-    region_id,
-    currency_code: region.currency_code,
-    customer_id: customer.id,
-    customer: {
-      id: customer.id,
-      groups: (customer.groups ?? []).flatMap((group) =>
-        group ? [{ id: group.id }] : [],
-      ),
-    },
-  }
+  const priceBreaks = await priceBreaksFor(req.scope, {
+    customerId: customer.id,
+    regionId: region_id,
+    currencyCode: region.currency_code,
+    variantIds: listed,
+  })
 
-  const entries = await Promise.all(
-    listed.map(async ({ id, priceSetId }): Promise<[string, PriceBreak[]]> => {
-      const prices = await pricing.listPrices(
-        { price_set_id: [priceSetId], currency_code: [region.currency_code] },
-        { select: ["id", "min_quantity", "max_quantity"], take: MAX_PRICES },
-      )
-      const quantities = breakQuantities(prices)
-      const priced = await Promise.all(
-        quantities.map(async (quantity) => {
-          const [price] = await pricing.calculatePrices(
-            { id: [priceSetId] },
-            { context: { ...context, quantity } as never },
-          )
-          const isWholesale = price?.is_calculated_price_price_list
-          return {
-            quantity,
-            amount: isWholesale ? Number(price.calculated_amount) : null,
-          }
-        }),
-      )
-      return [id, toPriceBreaks(priced)]
-    }),
-  )
-
-  res.json({ price_breaks: Object.fromEntries(entries) })
+  res.json({ price_breaks: priceBreaks })
 }
