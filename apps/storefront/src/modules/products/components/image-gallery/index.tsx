@@ -13,6 +13,13 @@ type ImageGalleryProps = {
   title?: string
 }
 
+const ritualPhotoLabels = new Map([
+  ["/images/products/ritual-chawan-cutout.webp", "Matcha bowl (chawan)"],
+  ["/images/products/ritual-whisk-cutout.webp", "Upright bamboo whisk (chasen)"],
+  ["/images/products/ritual-whisk-stand-cutout.webp", "Ceramic whisk stand"],
+  ["/images/products/ritual-spoon-cutout.webp", "Bamboo spoon (chashaku)"],
+])
+
 const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
   const { variantId } = useSelectedVariant()
   const images = getEditorialGalleryImages(product, variantId)
@@ -93,7 +100,8 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
     )
   }
 
-  const imageAlt = count > 1 ? `${title}, frame ${safeIndex + 1} of ${count}` : title
+  const imageAlt = ritualPhotoLabels.get(activeImage.url)
+    ?? (count > 1 ? `${title}, frame ${safeIndex + 1} of ${count}` : title)
   const formattedIndex = `${safeIndex + 1} / ${count}`
 
   return (
@@ -105,7 +113,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
           isComposite
             ? "bg-paper pb-[16%]"
             : isTeawareCutout
-              ? "aspect-[7/5] overflow-hidden"
+              ? "aspect-square overflow-hidden"
               : "aspect-[5/4] xsmall:aspect-square max-h-[380px] xsmall:max-h-[460px] small:max-h-none small:aspect-square overflow-hidden",
           !isCutout && "bg-paper-deep"
         )}
@@ -214,12 +222,13 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
         <div className="flex flex-row gap-2 small:grid small:grid-cols-6 small:gap-2.5 overflow-x-auto no-scrollbar py-0.5">
           {images.map((image, index) => {
             const isSelected = index === safeIndex
+            const photoLabel = ritualPhotoLabels.get(image.url)
             return (
               <button
                 key={image.id}
                 type="button"
                 onClick={() => setActiveIndex(index)}
-                aria-label={`View frame ${index + 1} of ${count}`}
+                aria-label={photoLabel ? `View ${photoLabel}` : `View frame ${index + 1} of ${count}`}
                 aria-current={isSelected ? "true" : undefined}
                 className={clx(
                   "group/thumb flex flex-col gap-1 shrink-0 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-ink",
@@ -238,7 +247,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
                   {!!image.url && (
                     <Image
                       src={image.url}
-                      alt={`${title} frame ${index + 1}`}
+                      alt=""
                       fill
                       sizes="(max-width: 1024px) 48px, 120px"
                       className={clx(

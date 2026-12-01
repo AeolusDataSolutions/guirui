@@ -20,6 +20,6 @@ describe("PrepToolsRow", () => {
   it("renders the 56px thumbnail", () => {
     render(<PrepToolsRow />)
     const img = screen.getByAltText("")
-    expect(img).toHaveAttribute("src", "/images/products/ritual-preparation-set-cutout.webp")
+    expect(img).toHaveAttribute("src", "/images/products/ritual-chawan-cutout.webp")
   })
 })

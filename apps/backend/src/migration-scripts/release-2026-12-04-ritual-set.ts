@@ -5,13 +5,19 @@ import { STOREFRONT_URL } from "../scripts/guirui-catalog"
 
 const setHandle = "ritual-preparation-set"
 const whiskHandle = "bamboo-whisk"
-const imageNote = "Four tools pictured. The set also includes a tea strainer."
+const imageNote = "The set also includes a tea strainer."
+const imageFiles = [
+  "ritual-chawan-cutout.webp",
+  "ritual-whisk-cutout.webp",
+  "ritual-whisk-stand-cutout.webp",
+  "ritual-spoon-cutout.webp",
+]
 
 export default async function updateRitualSet({ container }: { container: MedusaContainer }) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data: products } = await query.graph({
     entity: "product",
-    fields: ["id", "handle", "metadata", "status", "thumbnail"],
+    fields: ["id", "handle", "metadata", "status"],
     filters: { handle: [setHandle, whiskHandle] },
   })
   const set = products.find(({ handle }) => handle === setHandle)
@@ -19,7 +25,10 @@ export default async function updateRitualSet({ container }: { container: Medusa
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "The Ritual Preparation Set is missing.")
   }
 
-  const imageUrl = new URL("/images/products/ritual-preparation-set-cutout.webp", STOREFRONT_URL).href
+  const images = imageFiles.map((file, rank) => ({
+    url: new URL(`/images/products/${file}`, STOREFRONT_URL).href,
+    rank,
+  }))
   const whisk = products.find(({ handle }) => handle === whiskHandle)
 
   await updateProductsWorkflow(container).run({
@@ -27,8 +36,8 @@ export default async function updateRitualSet({ container }: { container: Medusa
       products: [
         {
           id: set.id,
-          thumbnail: imageUrl,
-          images: [{ url: imageUrl }],
+          thumbnail: images[0].url,
+          images,
           metadata: { ...set.metadata, image_note: imageNote },
         },
         ...(whisk && whisk.status !== ProductStatus.DRAFT
@@ -39,5 +48,5 @@ export default async function updateRitualSet({ container }: { container: Medusa
   })
 
   container.resolve(ContainerRegistrationKeys.LOGGER)
-    .info("Updated the Ritual Preparation Set photo and retired the standalone bamboo whisk")
+    .info("Updated the Ritual Preparation Set gallery and retired the standalone bamboo whisk")
 }
