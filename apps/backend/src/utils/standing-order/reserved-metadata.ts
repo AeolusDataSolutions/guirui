@@ -5,3 +5,6 @@
  * "repeat this order" choice, does not match and stays allowed.
  */
 export const STANDING_ORDER_RESERVED_METADATA_PREFIX = "standing_order_run"
+
+/** On the cart and the order of a run: the run's id. */
+export const RUN_ID_METADATA_KEY = "standing_order_run_id"

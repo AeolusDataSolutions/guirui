@@ -15,6 +15,8 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 /** Fewest days between the day someone resumes and the first shipment. */
 const RESUME_NOTICE_DAYS = 5
+/** Fewest days between today and a charge, so a reminder can still go out. */
+const CHARGE_NOTICE_DAYS = 4
 
 const toUtc = (date: string): Date => {
   const parsed = new Date(`${date}T00:00:00Z`)
@@ -85,6 +87,24 @@ export const firstShipOn = (orderedOn: string, weeks: CadenceWeeks, day: ShipDay
 /** The shipment after `shipOn`, a whole number of weeks later. */
 export const nextShipOn = (shipOn: string, weeks: CadenceWeeks): string =>
   addDays(shipOn, weeks * 7)
+
+/**
+ * The shipment to plan when the one on `shipOn` is finished: one cadence later,
+ * on the ship day chosen now. After an outage, whole cadences are skipped until
+ * the charge is far enough away for a reminder.
+ */
+export const followingShipOn = (input: {
+  shipOn: string
+  weeks: CadenceWeeks
+  day: ShipDay
+  today: string
+}): string => {
+  let next = firstShipOn(input.shipOn, input.weeks, input.day)
+  while (daysBetween(input.today, chargeOn(next)) < CHARGE_NOTICE_DAYS) {
+    next = nextShipOn(next, input.weeks)
+  }
+  return next
+}
 
 /** The card is charged the day before shipping. */
 export const chargeOn = (shipOn: string): string => addDays(shipOn, -1)

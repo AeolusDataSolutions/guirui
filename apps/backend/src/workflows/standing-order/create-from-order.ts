@@ -17,6 +17,8 @@ import {
   type OrderFacts,
   type StandingOrderPlan,
 } from "../../utils/standing-order/plan-from-order"
+import type { StripeDeps } from "../../utils/standing-order/stripe-intents"
+import { verifyCard } from "../../utils/standing-order/verify-card"
 import { priceBreaksFor } from "../../utils/wholesale-price-breaks-query"
 
 /** Seconds a second handler for the same order waits for the first. */
@@ -87,6 +89,32 @@ async function standingOrderIdFor(
   return existing?.id ?? null
 }
 
+/** What to create for the order, with its card checked, or null. */
+async function planFor(
+  container: MedusaContainer,
+  orderId: string,
+  stripe: StripeDeps,
+): Promise<StandingOrderPlan | null> {
+  const order = await loadOrder(container, orderId)
+  const plan =
+    order &&
+    (await planStandingOrder(order, process.env, (variantIds) =>
+      priceBreaksFor(container, {
+        customerId: order.customer_id as string,
+        regionId: order.region_id as string,
+        currencyCode: order.currency_code,
+        variantIds,
+      }),
+    ))
+  if (!plan) {
+    return null
+  }
+  const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
+  return verifyCard(plan, stripe, (message) =>
+    logger.warn(`[Standing order] Order ${orderId}: ${message}`),
+  )
+}
+
 /**
  * Creates the standing order a buyer asked for on the cart of a placed order,
  * and returns its id. Returns null, creating nothing, when the order does not
@@ -99,6 +127,7 @@ async function standingOrderIdFor(
 export async function createStandingOrderFromOrder(
   container: MedusaContainer,
   orderId: string,
+  stripe: StripeDeps = { fetch, apiKey: process.env.STRIPE_API_KEY },
 ): Promise<string | null> {
   const locking = container.resolve(Modules.LOCKING)
   const id = await locking.execute(
@@ -107,17 +136,7 @@ export async function createStandingOrderFromOrder(
       if (await standingOrderIdFor(container, orderId)) {
         return null
       }
-      const order = await loadOrder(container, orderId)
-      const plan =
-        order &&
-        (await planStandingOrder(order, process.env, (variantIds) =>
-          priceBreaksFor(container, {
-            customerId: order.customer_id as string,
-            regionId: order.region_id as string,
-            currencyCode: order.currency_code,
-            variantIds,
-          }),
-        ))
+      const plan = await planFor(container, orderId, stripe)
       if (!plan) {
         return null
       }

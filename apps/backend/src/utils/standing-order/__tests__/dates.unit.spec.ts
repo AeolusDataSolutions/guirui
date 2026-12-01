@@ -5,6 +5,7 @@ import {
   chargeOn,
   daysBetween,
   firstShipOn,
+  followingShipOn,
   nextShipOn,
   remindOn,
   resumeShipOn,
@@ -124,5 +125,35 @@ describe("addMonths", () => {
   it("rejects a date that does not exist and a fractional count", () => {
     expect(() => addMonths("2026-02-30", 6)).toThrow(/Invalid date/)
     expect(() => addMonths("2026-12-01", 1.5)).toThrow(/Invalid months/)
+  })
+})
+
+describe("followingShipOn", () => {
+  const next = (changes: Partial<Parameters<typeof followingShipOn>[0]> = {}) =>
+    followingShipOn({ shipOn: "2026-12-08", weeks: 2, day: 2, today: "2026-12-07", ...changes })
+
+  it("is one cadence later, as nextShipOn", () => {
+    for (const weeks of CADENCES) {
+      expect(next({ weeks })).toBe(nextShipOn("2026-12-08", weeks))
+    }
+  })
+
+  it("moves to the ship day chosen since", () => {
+    expect(next({ day: 1 })).toBe("2026-12-21")
+    expect(next({ day: 3 })).toBe("2026-12-23")
+  })
+
+  it("skips dates that cannot be reminded of in time, by whole cadences", () => {
+    // Four days before the charge on the 21st is the last day that keeps it.
+    expect(next({ today: "2026-12-17" })).toBe("2026-12-22")
+    expect(next({ today: "2026-12-18" })).toBe("2027-01-05")
+    expect(next({ today: "2026-12-21" })).toBe("2027-01-05")
+    expect(next({ today: "2027-03-01" })).toBe("2027-03-16")
+  })
+
+  it("stays on the weekday across both clock changes", () => {
+    for (const shipOn of ["2026-10-27", "2027-03-09"]) {
+      expect(followingShipOn({ shipOn, weeks: 2, day: 2, today: addDays(shipOn, -1) })).toBe(addDays(shipOn, 14))
+    }
   })
 })
