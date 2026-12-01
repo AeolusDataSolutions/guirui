@@ -1,4 +1,5 @@
 import { getCategoryByHandle, listCategories } from "@/lib/data/categories"
+import { filterCategoriesWithProducts } from "@/lib/util/filter-categories"
 import CategoryTemplate from "@/modules/categories/templates"
 import { SortOptions } from "@/modules/store/components/refinement-list/sort-products"
 import { Metadata } from "next"
@@ -43,7 +44,7 @@ export default async function CategoryPage(props: Props) {
 
   const categories = await listCategories()
 
-  const currentCategory = categories.find(
+  const currentCategory = filterCategoriesWithProducts(categories).find(
     (category) => category.handle === params.category.join("/")
   )
 
