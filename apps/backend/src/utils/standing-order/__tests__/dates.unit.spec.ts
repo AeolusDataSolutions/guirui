@@ -1,5 +1,6 @@
 import {
   addDays,
+  addMonths,
   CADENCES,
   chargeOn,
   daysBetween,
@@ -104,5 +105,24 @@ describe("resumeShipOn", () => {
         expect(new Date(`${result}T00:00:00Z`).getUTCDay()).toBe(day)
       }
     }
+  })
+})
+
+describe("addMonths", () => {
+  it("keeps the day of the month when the target month has it", () => {
+    expect(addMonths("2026-12-01", 6)).toBe("2027-06-01")
+    expect(addMonths("2026-07-15", 6)).toBe("2027-01-15")
+    expect(addMonths("2026-01-31", 1)).toBe("2026-02-28")
+  })
+
+  it("clamps to the last day of a shorter month", () => {
+    expect(addMonths("2026-08-31", 6)).toBe("2027-02-28")
+    expect(addMonths("2027-08-31", 6)).toBe("2028-02-29")
+    expect(addMonths("2026-12-31", 6)).toBe("2027-06-30")
+  })
+
+  it("rejects a date that does not exist and a fractional count", () => {
+    expect(() => addMonths("2026-02-30", 6)).toThrow(/Invalid date/)
+    expect(() => addMonths("2026-12-01", 1.5)).toThrow(/Invalid months/)
   })
 })
