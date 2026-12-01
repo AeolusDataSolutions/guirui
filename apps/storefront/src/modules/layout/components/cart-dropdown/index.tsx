@@ -4,7 +4,9 @@ import { Transition } from "@headlessui/react"
 import { useLatestCart } from "@lib/cart-store"
 import { convertToLocale } from "@lib/util/money"
 import { ShoppingBag } from "@medusajs/icons"
+import CartStatus from "@modules/cart/components/cart-status"
 import SubscriptionLineLabel from "@modules/cart/components/subscription-line-label"
+import { getCartItemName } from "@modules/cart/util/item-name"
 import { HttpTypes } from "@medusajs/types"
 import DeleteButton from "@modules/common/components/delete-button"
 import LineItemOptions from "@modules/common/components/line-item-options"
@@ -29,7 +31,15 @@ export function CartLink({ count }: { count: number }) {
   )
 }
 
-const CartDropdown = ({
+function CartDropdown({ cart }: { cart?: HttpTypes.StoreCart | null }) {
+  return (
+    <CartStatus>
+      <CartDropdownContent cart={cart} />
+    </CartStatus>
+  )
+}
+
+const CartDropdownContent = ({
   cart: serverCart,
 }: {
   cart?: HttpTypes.StoreCart | null
@@ -136,11 +146,13 @@ const CartDropdown = ({
                       <LocalizedClientLink
                         href={`/products/${item.product_handle}`}
                         className="w-24"
+                        aria-label={item.product_title || item.title}
                       >
                         <Thumbnail
                           thumbnail={item.thumbnail}
                           images={item.variant?.product?.images}
                           size="square"
+                          alt=""
                         />
                       </LocalizedClientLink>
                       <div className="flex flex-col justify-between flex-1">
@@ -184,6 +196,7 @@ const CartDropdown = ({
                         </div>
                         <DeleteButton
                           id={item.id}
+                          itemName={getCartItemName(item)}
                           className="mt-1"
                           data-testid="cart-item-remove-button"
                         >

@@ -130,7 +130,7 @@ Title: **Why we're writing to you from the other side of the world**
 > section rather than invent one.]`
 >
 > The tins are packed in China and imported to the United States by Easterlies
-> Trading Co in San Francisco, so you can write to us and get a real answer:
+> Trading LLC in California, so you can write to us and get a real answer:
 > hello@guiruimatcha.com.
 
 Note: importer and contact details come from `brand.ts` and the packaging

@@ -4,7 +4,6 @@ import { brand } from "@lib/brand"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { canonicalUrl } from "@lib/util/seo"
-import CategoryTiles from "@modules/home/components/category-tiles"
 import Hero from "@modules/home/components/hero"
 import Lineup from "@modules/home/components/lineup"
 import HomeStories from "@modules/home/components/sections/home-stories"
@@ -38,7 +37,6 @@ export default async function Home(props: {
       <Hero />
       <div className="space-y-16 py-16 small:space-y-28 small:py-28">
         <Lineup products={products} region={region} />
-        <CategoryTiles />
         <HomeStories />
       </div>
     </>

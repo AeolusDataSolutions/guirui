@@ -20,7 +20,7 @@ const Help = () => {
               href="/policies/returns"
               className="underline underline-offset-4 hover:text-matcha transition-colors"
             >
-              Returns: The Guirui Promise
+              Returns
             </LocalizedClientLink>
           </li>
         </ul>

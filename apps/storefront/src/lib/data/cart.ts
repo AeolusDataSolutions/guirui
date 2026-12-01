@@ -12,6 +12,7 @@ import {
   getCartId,
   removeCartId,
   setCartId,
+  setCountryChoice,
 } from "./cookies"
 import { getRegion } from "./regions"
 import { getLocale } from "./locale-actions"
@@ -666,6 +667,8 @@ export async function updateRegion(countryCode: string, currentPath: string) {
 
   const productsCacheTag = await getCacheTag("products")
   revalidateTag(productsCacheTag)
+
+  await setCountryChoice(countryCode)
 
   redirect(`/${countryCode}${currentPath}`)
 }

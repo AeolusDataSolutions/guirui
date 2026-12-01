@@ -55,6 +55,10 @@ body {
   box-shadow: 0 0 0 2px theme("colors.paper.DEFAULT");
 }
 
+.skip-link:not(:focus) {
+  @apply sr-only;
+}
+
 .inverse-surface :where(a, button, input, select, textarea):focus-visible {
   outline-color: theme("colors.paper.DEFAULT");
   box-shadow: 0 0 0 2px theme("colors.ink.DEFAULT");
@@ -153,6 +157,42 @@ body {
 
   .nav-icon {
     @apply inline-flex h-11 min-w-11 items-center justify-center text-ink hover:text-matcha motion-safe:transition-colors motion-safe:duration-150;
+  }
+
+  .side-menu-picker-button {
+    @apply flex min-h-11 w-full items-center justify-between gap-2 py-1 text-left;
+  }
+
+  .side-menu-picker-chevron {
+    @apply shrink-0 motion-safe:transition-transform motion-safe:duration-150;
+  }
+
+  .side-menu-picker-button[aria-expanded="true"] .side-menu-picker-chevron {
+    @apply -rotate-90;
+  }
+
+  .side-menu-picker-options {
+    @apply mt-1 max-h-60 w-full overflow-y-auto border border-mist-strong bg-paper-light text-storefront-small text-ink;
+  }
+
+  .side-menu-picker-option {
+    @apply flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2;
+  }
+
+  .side-menu-picker-option[data-focus] {
+    @apply bg-ink text-paper;
+  }
+
+  .side-menu-picker-option[data-selected] {
+    @apply font-semibold;
+  }
+
+  .side-menu-picker-check {
+    @apply invisible ml-auto shrink-0;
+  }
+
+  .side-menu-picker-option[data-selected] .side-menu-picker-check {
+    @apply visible;
   }
 
   .content-container {
@@ -286,15 +326,62 @@ body {
 /* Phones: leave room for the sticky add-to-cart bar. */
 @media (max-width: 1023px) {
   .tin-reveal-track {
-    height: 220vh;
+    height: 190vh;
+    margin: -5rem 0 -4rem;
   }
 
   .tin-reveal-stage {
+    --names-width: 9rem;
+    gap: 1rem;
     padding-bottom: 5rem;
   }
 
+  .tin-reveal-parts,
+  .tin-reveal-names {
+    height: min(calc(100svh - 9rem), 108vw, 620px);
+  }
+
+  /* The closed tin starts centred, then makes room for the names beside it. */
   .tin-reveal-parts {
-    height: min(calc(100svh - 11rem), 620px);
+    transform: translate(
+      calc(clamp(0, 1 - var(--tin-open) / 0.5, 1) * (var(--names-width) + 1rem) / 2),
+      calc(var(--tin-open) * 29% - 26%)
+    );
+  }
+
+  .tin-reveal-names {
+    transform: translateY(3%);
+    position: relative;
+    width: var(--names-width);
+    line-height: 1.35;
+    flex-shrink: 0;
+    opacity: clamp(0, (var(--tin-open) - 0.5) / 0.4, 1);
+  }
+
+  .tin-reveal-names > div {
+    position: absolute;
+    left: 0;
+    right: 0;
+    transform: translateY(-50%);
+  }
+}
+
+/* On narrow phones the full list follows the pinned artwork. */
+@media (width < 360px) {
+  .tin-reveal-track {
+    margin: 0;
+  }
+
+  .tin-reveal-parts {
+    transform: translateY(calc(var(--tin-open) * 29% - 26%));
+  }
+
+  .tin-reveal-names {
+    display: none;
+  }
+
+  .tin-reveal-names-inline {
+    display: grid;
   }
 }
 

@@ -1,8 +1,10 @@
 import { brand, fanjingshan, organic } from "@lib/brand"
+import { listRegions } from "@lib/data/regions"
 import { helpNav, learnNav, shopNav } from "@lib/navigation"
 import { isExternalHref, wholesaleUrl } from "@lib/wholesale-url"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Wordmark from "@modules/common/components/wordmark"
+import RegionSwitch from "@modules/layout/components/region-switch"
 import NewsletterForm from "@modules/marketing/components/newsletter-form"
 
 const linkClass = "inline-block py-1 underline-offset-4 hover:underline"
@@ -21,7 +23,27 @@ const groups = [
   },
 ]
 
-export default function Footer() {
+/** US first, then the rest by name. */
+async function getRegionOptions() {
+  const regions = await listRegions().catch(() => null)
+
+  return (regions ?? [])
+    .flatMap((region) =>
+      (region.countries ?? []).map((country) => ({
+        code: country.iso_2 ?? "",
+        label: country.display_name ?? country.iso_2?.toUpperCase() ?? "",
+        currency: region.currency_code.toUpperCase(),
+      }))
+    )
+    .filter(({ code }) => code)
+    .sort((a, b) =>
+      a.code === "us" ? -1 : b.code === "us" ? 1 : a.label.localeCompare(b.label)
+    )
+}
+
+export default async function Footer() {
+  const regionOptions = await getRegionOptions()
+
   return (
     <footer className="inverse-surface bg-footer text-paper">
       <div className="content-container flex flex-col gap-12 py-16 small:gap-16 small:py-24">
@@ -61,13 +83,17 @@ export default function Footer() {
 
       <div className="border-t border-paper/20">
         <div className="content-container flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-5 text-xs text-paper/75">
-          <LocalizedClientLink
-            href="/"
-            className="inline-flex min-h-11 items-center"
-            aria-label={`${brand.name} home`}
-          >
-            <Wordmark inverse className="w-[104px]" />
-          </LocalizedClientLink>
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+            <LocalizedClientLink
+              href="/"
+              className="inline-flex min-h-11 items-center"
+              aria-label={`${brand.name} home`}
+            >
+              <Wordmark inverse className="w-[104px]" />
+            </LocalizedClientLink>
+            {/* Kept to the left: the free shipping message covers the right corner. */}
+            <RegionSwitch options={regionOptions} />
+          </div>
           <span>
             Grown on {fanjingshan.name}, {fanjingshan.province} · {fanjingshan.heritageLine}
           </span>

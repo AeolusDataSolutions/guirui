@@ -61,7 +61,13 @@ export default function RootLayout(props: { children: React.ReactNode }) {
   return (
     <html lang="en" data-mode="light">
       <body>
-        <main className="relative">{props.children}</main>
+        <a
+          href="#main-content"
+          className="skip-link fixed left-4 top-4 z-[1000] bg-paper px-4 py-2 text-ink"
+        >
+          Skip to content
+        </a>
+        {props.children}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -74,6 +80,8 @@ export default function RootLayout(props: { children: React.ReactNode }) {
             __html: serializeJsonLd(buildWebSiteJsonLd()),
           }}
         />
+        {/* The Privacy page says no marketing tracker runs in the browser. Before setting
+            the id, ask for consent first (Quebec needs opt-in) and update that page. */}
         {KLAVIYO_COMPANY_ID && (
           <Script
             id="klaviyo-onsite"

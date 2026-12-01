@@ -5,19 +5,17 @@ import {
   ListboxButton,
   ListboxOption,
   ListboxOptions,
-  Transition,
 } from "@headlessui/react"
-import { Fragment, useEffect, useMemo, useState, useTransition } from "react"
-import { useRouter } from "next/navigation"
-import ReactCountryFlag from "react-country-flag"
-
-import { StateType } from "@lib/hooks/use-toggle-state"
 import { updateLocale } from "@lib/data/locale-actions"
-import { Locale } from "@lib/data/locales"
+import type { Locale } from "@lib/data/locales"
+import { ArrowRightMini, CheckMini } from "@medusajs/icons"
+import { useRouter } from "next/navigation"
+import { useMemo, useTransition } from "react"
+import ReactCountryFlag from "react-country-flag"
+import { openPickerOnEnter } from "../side-menu/picker-keyboard"
 
 type LanguageOption = {
   code: string
-  name: string
   localizedName: string
   countryCode: string
 }
@@ -37,7 +35,6 @@ const getCountryCodeFromLocale = (localeCode: string): string => {
 }
 
 type LanguageSelectProps = {
-  toggleState: StateType
   locales: Locale[]
   currentLocale: string | null
 }
@@ -63,26 +60,20 @@ const getLocalizedLanguageName = (
 
 const DEFAULT_OPTION: LanguageOption = {
   code: "",
-  name: "Default",
   localizedName: "Default",
   countryCode: "",
 }
 
 const LanguageSelect = ({
-  toggleState,
   locales,
   currentLocale,
 }: LanguageSelectProps) => {
-  const [current, setCurrent] = useState<LanguageOption | undefined>(undefined)
   const [isPending, startTransition] = useTransition()
   const router = useRouter()
-
-  const { state, close } = toggleState
 
   const options = useMemo(() => {
     const localeOptions = locales.map((locale) => ({
       code: locale.code,
-      name: locale.name,
       localizedName: getLocalizedLanguageName(
         locale.code,
         locale.name,
@@ -93,99 +84,70 @@ const LanguageSelect = ({
     return [DEFAULT_OPTION, ...localeOptions]
   }, [locales, currentLocale])
 
-  useEffect(() => {
-    if (currentLocale) {
-      const option = options.find(
-        (o) => o.code.toLowerCase() === currentLocale.toLowerCase()
-      )
-      setCurrent(option ?? DEFAULT_OPTION)
-    } else {
-      setCurrent(DEFAULT_OPTION)
-    }
-  }, [options, currentLocale])
+  const current = options.find(
+    ({ code }) => code.toLowerCase() === currentLocale?.toLowerCase()
+  ) ?? DEFAULT_OPTION
 
-  const handleChange = (option: LanguageOption) => {
+  const handleChange = (code: string) => {
     startTransition(async () => {
-      await updateLocale(option.code)
-      close()
+      await updateLocale(code)
       router.refresh()
     })
   }
 
   return (
-    <div>
-      <Listbox
-        as="span"
-        onChange={handleChange}
-        defaultValue={
-          currentLocale
-            ? options.find(
-                (o) => o.code.toLowerCase() === currentLocale.toLowerCase()
-              ) ?? DEFAULT_OPTION
-            : DEFAULT_OPTION
-        }
-        disabled={isPending}
+    <Listbox as="div" value={current.code} onChange={handleChange}>
+      <ListboxButton
+        className="side-menu-picker-button"
+        aria-label={`Language: ${current.localizedName}`}
+        aria-disabled={isPending || undefined}
+        aria-busy={isPending || undefined}
+        onKeyDown={openPickerOnEnter}
       >
-        <ListboxButton className="py-1 w-full">
-          <div className="txt-compact-small flex items-start gap-x-2">
-            <span>Language:</span>
-            {current && (
-              <span className="txt-compact-small flex items-center gap-x-2">
-                {current.countryCode && (
-                  /* @ts-ignore */
-                  <ReactCountryFlag
-                    svg
-                    style={{
-                      width: "16px",
-                      height: "16px",
-                    }}
-                    countryCode={current.countryCode}
-                  />
-                )}
-                {isPending ? "..." : current.localizedName}
-              </span>
+        <span className="txt-compact-small flex min-w-0 items-start gap-2">
+          <span className="shrink-0">Language:</span>
+          <span className="flex min-w-0 items-center gap-2">
+            {current.countryCode && (
+              <ReactCountryFlag
+                svg
+                aria-hidden="true"
+                className="shrink-0"
+                style={{ width: "16px", height: "16px" }}
+                countryCode={current.countryCode}
+              />
             )}
-          </div>
-        </ListboxButton>
-        <div className="flex relative w-full min-w-[320px]">
-          <Transition
-            show={state}
-            as={Fragment}
-            leave="transition ease-in duration-150"
-            leaveFrom="opacity-100"
-            leaveTo="opacity-0"
+            <span className="min-w-0 break-words">
+              {isPending ? "..." : current.localizedName}
+            </span>
+          </span>
+        </span>
+        <ArrowRightMini className="side-menu-picker-chevron" aria-hidden="true" />
+      </ListboxButton>
+      <ListboxOptions modal={false} className="side-menu-picker-options">
+        {options.map(({ code, countryCode, localizedName }) => (
+          <ListboxOption
+            key={code}
+            value={code}
+            aria-label={localizedName}
+            className="side-menu-picker-option"
           >
-            <ListboxOptions
-              className="absolute -bottom-[calc(100%-36px)] left-0 xsmall:left-auto xsmall:right-0 max-h-[442px] overflow-y-scroll z-[900] bg-paper-light border border-mist-strong shadow-lg text-storefront-small text-ink no-scrollbar w-full"
-              static
-            >
-              {options.map((o) => (
-                <ListboxOption
-                  key={o.code || "default"}
-                  value={o}
-                  className="py-2 hover:bg-paper-deep px-3 cursor-pointer flex items-center gap-x-2"
-                >
-                  {o.countryCode ? (
-                    /* @ts-ignore */
-                    <ReactCountryFlag
-                      svg
-                      style={{
-                        width: "16px",
-                        height: "16px",
-                      }}
-                      countryCode={o.countryCode}
-                    />
-                  ) : (
-                    <span style={{ width: "16px", height: "16px" }} />
-                  )}
-                  {o.localizedName}
-                </ListboxOption>
-              ))}
-            </ListboxOptions>
-          </Transition>
-        </div>
-      </Listbox>
-    </div>
+            {countryCode ? (
+              <ReactCountryFlag
+                svg
+                aria-hidden="true"
+                className="shrink-0"
+                style={{ width: "16px", height: "16px" }}
+                countryCode={countryCode}
+              />
+            ) : (
+              <span className="w-4 shrink-0" />
+            )}
+            <span className="min-w-0 break-words">{localizedName}</span>
+            <CheckMini className="side-menu-picker-check" aria-hidden="true" />
+          </ListboxOption>
+        ))}
+      </ListboxOptions>
+    </Listbox>
   )
 }
 

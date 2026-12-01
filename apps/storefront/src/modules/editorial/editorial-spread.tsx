@@ -15,6 +15,8 @@ type EditorialSpreadProps = {
   imageAspect?: "portrait" | "landscape" | "wide"
   imageClassName?: string
   surface?: "paper" | "paper-deep" | "paper-light"
+  /** Photos that belong to this chapter, shown under its text. */
+  gallery?: React.ReactNode
   id?: string
 }
 
@@ -27,6 +29,8 @@ const SURFACE_CLASS: Record<NonNullable<EditorialSpreadProps["surface"]>, string
 /**
  * Alternating editorial chapter pairing a portrait-friendly photograph with a
  * 420–520px reading column and understated 1px mist divider rules.
+ * Stacked, every chapter reads heading, photo, text. Side by side, the empty
+ * outer rows centre the heading and text on the photo.
  */
 export function EditorialSpread({
   eyebrow,
@@ -39,27 +43,41 @@ export function EditorialSpread({
   imageAspect = "portrait",
   imageClassName = "object-cover object-center",
   surface = "paper",
+  gallery,
   id,
 }: EditorialSpreadProps) {
   const aspectClass =
     imageAspect === "portrait"
-      ? "aspect-[4/5]"
+      ? "aspect-square small:aspect-[4/5]"
       : imageAspect === "wide"
         ? "aspect-[16/10]"
         : "aspect-[4/3]"
+
+  const textColumn = clx(
+    "w-full max-w-[480px] small:col-span-6",
+    imagePosition === "left"
+      ? "small:col-start-7 small:pl-6"
+      : "small:col-start-1"
+  )
 
   return (
     <section
       id={id}
       className={clx("border-b border-mist", SURFACE_CLASS[surface])}
     >
-      <div className="content-container grid items-center gap-4 py-16 small:grid-cols-12 small:gap-6 small:py-24">
+      <div className="content-container grid gap-6 py-14 small:grid-cols-12 small:grid-rows-[1fr_auto_auto_1fr] small:gap-x-6 small:gap-y-0 small:py-24">
+        <div className={clx("flex flex-col gap-2.5 small:row-start-2", textColumn)}>
+          <Eyebrow>{eyebrow}</Eyebrow>
+          <h2 className="editorial-heading text-storefront-mobile-heading small:text-storefront-section">
+            {title}
+          </h2>
+        </div>
         <figure
           className={clx(
-            "small:col-span-6 w-full",
+            "w-full small:col-span-6 small:row-span-full small:self-center",
             imagePosition === "left"
-              ? "small:col-start-1 small:row-start-1 small:pr-4"
-              : "small:col-start-7 small:row-start-1 small:pl-4"
+              ? "small:col-start-1 small:pr-4"
+              : "small:col-start-7 small:pl-4"
           )}
         >
           <div
@@ -87,23 +105,20 @@ export function EditorialSpread({
 
         <div
           className={clx(
-            "small:col-span-6 w-full max-w-[480px] flex flex-col gap-5",
-            imagePosition === "left"
-              ? "small:col-start-7 small:row-start-1 small:pl-6"
-              : "small:col-start-1 small:row-start-1"
+            "flex flex-col small:row-start-3 small:pt-5",
+            textColumn
           )}
         >
-          <div className="flex flex-col gap-2.5">
-            <Eyebrow>{eyebrow}</Eyebrow>
-            <h2 className="editorial-heading text-storefront-mobile-heading small:text-storefront-section">
-              {title}
-            </h2>
-          </div>
           <div className="flex max-w-prose flex-col gap-4 text-storefront-body text-ink-muted">
             {children}
           </div>
         </div>
       </div>
+      {gallery && (
+        <div className="content-container pb-14 small:border-t small:border-mist small:py-16">
+          {gallery}
+        </div>
+      )}
     </section>
   )
 }

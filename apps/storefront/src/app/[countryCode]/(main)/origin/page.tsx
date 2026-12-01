@@ -105,9 +105,15 @@ const MOUNTAIN_PHOTOS = [
 
 type Photo = { src: string; alt: string; caption: string }
 
-function CaptionedPhoto({ src, alt, caption, sizes }: Photo & { sizes: string }) {
+function CaptionedPhoto({
+  src,
+  alt,
+  caption,
+  sizes,
+  className,
+}: Photo & { sizes: string; className?: string }) {
   return (
-    <figure>
+    <figure className={className}>
       <div className="relative aspect-[4/3] overflow-hidden bg-paper-deep">
         <Image
           src={src}
@@ -211,28 +217,30 @@ export default function OriginPage() {
       </section>
 
       <section aria-labelledby="garden" className="border-b border-mist bg-paper">
-        <div className="content-container grid gap-10 py-16 small:grid-cols-12 small:gap-12 small:py-24">
-          <div className="flex flex-col gap-6 small:col-span-6">
-            <div className="flex flex-col gap-2.5">
+        <div className="content-container grid gap-6 py-14 small:grid-cols-12 small:gap-12 small:py-24">
+          {/* Stacked, the columns dissolve so this reads heading, photo, text too. */}
+          <div className="contents small:col-span-6 small:flex small:flex-col small:gap-6">
+            <div className="order-1 flex flex-col gap-2.5">
               <Eyebrow>The garden</Eyebrow>
               <h2 id="garden" className="editorial-heading">
                 The craft begins with the tree
               </h2>
             </div>
-            <p className="max-w-prose text-storefront-body text-ink-muted">
+            <p className="order-3 max-w-prose text-storefront-body text-ink-muted">
               The work we are proudest of happens in the garden, long before a
               leaf is picked.
             </p>
-            <EditorialFacts rows={GARDEN_PRACTICES} />
+            <EditorialFacts rows={GARDEN_PRACTICES} className="order-4" />
           </div>
-          <div className="flex flex-col gap-6 small:col-span-6">
+          <div className="contents small:col-span-6 small:flex small:flex-col small:gap-6">
             <CaptionedPhoto
+              className="order-2"
               src={photos.harvestLeaves}
               alt="A picker's hands holding freshly picked tea leaves"
               caption="Fresh leaves, picked by hand"
               sizes="(min-width: 1024px) 44vw, 100vw"
             />
-            <div className="grid grid-cols-2 gap-4 small:gap-6">
+            <div className="order-5 grid grid-cols-2 gap-4 small:gap-6">
               {GARDEN_PHOTOS.map((photo) => (
                 <CaptionedPhoto
                   key={photo.src}
@@ -252,6 +260,17 @@ export default function OriginPage() {
         imageAlt="A temple-topped peak of Fanjing Mountain rising above the clouds, framed by a rock overhang"
         imagePosition="right"
         imageClassName="object-cover object-[38%_center]"
+        gallery={
+          <div
+            role="group"
+            aria-label="Photographs of Fanjing Mountain"
+            className="grid grid-cols-2 gap-x-4 gap-y-6 small:gap-8"
+          >
+            {MOUNTAIN_PHOTOS.map((photo) => (
+              <CaptionedPhoto key={photo.src} {...photo} sizes="46vw" />
+            ))}
+          </div>
+        }
       >
         <p>
           {fanjingshan.name} ({fanjingshan.chineseName}) stands alone above the
@@ -266,21 +285,6 @@ export default function OriginPage() {
           to its temples for centuries.
         </p>
       </EditorialSpread>
-
-      <section
-        aria-label="Photographs of Fanjing Mountain"
-        className="border-b border-mist bg-paper"
-      >
-        <div className="content-container grid gap-6 py-12 xsmall:grid-cols-2 small:gap-8 small:py-16">
-          {MOUNTAIN_PHOTOS.map((photo) => (
-            <CaptionedPhoto
-              key={photo.src}
-              {...photo}
-              sizes="(min-width: 1024px) 46vw, (min-width: 512px) 46vw, 100vw"
-            />
-          ))}
-        </div>
-      </section>
 
       <EditorialSpread
         eyebrow="The tradition"

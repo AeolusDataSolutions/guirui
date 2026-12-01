@@ -34,10 +34,10 @@ type ProductActionsProps = {
   offer?: SubscriptionOffer | null
 }
 
-type CartConflictState = {
-  adding: PurchaseModeValue
-  reason: CartConflictReason
-}
+type AddSource = "inline" | "mobile"
+type AddFeedback =
+  | { kind: "error"; source: AddSource }
+  | { kind: "conflict"; source: AddSource; adding: PurchaseModeValue; reason: CartConflictReason }
 
 const optionsAsKeymap = (
   variantOptions: HttpTypes.StoreProductVariant["options"]
@@ -64,11 +64,11 @@ export default function ProductActions({
   )
   const [isAdding, setIsAdding] = useState(false)
   const [quantity, setQuantity] = useState(1)
-  const [addError, setAddError] = useState(false)
+  const [addStatus, setAddStatus] = useState("")
+  const [feedback, setFeedback] = useState<AddFeedback | null>(null)
   const [subscriptionOpen, setSubscriptionOpen] = useState(false)
   const subscriptionId = useId()
   const [purchaseKey, setPurchaseKey] = useState<string>(ONE_TIME_KEY)
-  const [conflict, setConflict] = useState<CartConflictState | null>(null)
   const countryCode = useParams().countryCode as string
 
   useEffect(() => {
@@ -110,8 +110,7 @@ export default function ProductActions({
   const subscribing = selectedFrequency !== null
 
   useEffect(() => {
-    setConflict(null)
-    setAddError(false)
+    setFeedback(null)
   }, [purchaseKey, selectedVariant?.id])
 
   useEffect(() => {
@@ -160,10 +159,11 @@ export default function ProductActions({
   const actionsRef = useRef<HTMLDivElement>(null)
   const inView = useIntersection(actionsRef, "0px")
 
-  const handleAddToCart = async (replaceCart = false) => {
+  const handleAddToCart = async (source: AddSource, replaceCart = false) => {
     if (purchaseDisabled || !selectedVariant?.id) return
 
-    setAddError(false)
+    if (!replaceCart) setFeedback(null)
+    setAddStatus("")
     setIsAdding(true)
 
     try {
@@ -181,17 +181,25 @@ export default function ProductActions({
       })
 
       if (result.status === "conflict") {
-        setConflict({ adding: result.adding, reason: result.reason })
-        setIsAdding(false)
+        setFeedback({
+          kind: "conflict",
+          source,
+          adding: result.adding,
+          reason: result.reason,
+        })
         return
       }
 
-      setConflict(null)
+      setFeedback(null)
       publishCart(result.cart)
+      const itemName = [product.title, selectedVariant.title].filter(Boolean).join(", ")
+      const amount = selectedQuantity > 1 ? `${selectedQuantity} × ` : ""
+      setAddStatus(`${amount}${itemName} added to cart.`)
     } catch {
-      setIsAdding(false)
-      setAddError(true)
+      setFeedback({ kind: "error", source })
       return
+    } finally {
+      setIsAdding(false)
     }
 
     track("Added to Cart", {
@@ -203,9 +211,23 @@ export default function ProductActions({
       Currency: selectedVariant.calculated_price?.currency_code,
       ImageURL: product.thumbnail,
     })
-
-    setIsAdding(false)
   }
+
+  const mobileFeedback = feedback?.source === "mobile" && !inView
+  const feedbackContent =
+    feedback?.kind === "error" ? (
+      <p role="alert" className="text-sm text-ember">
+        Couldn’t add this item. Please try again.
+      </p>
+    ) : feedback?.kind === "conflict" ? (
+      <CartConflict
+        adding={feedback.adding}
+        reason={feedback.reason}
+        busy={isAdding}
+        onReplace={() => handleAddToCart(feedback.source, true)}
+        onKeep={() => setFeedback(null)}
+      />
+    ) : null
 
   const subscriptionPrice = selectedFrequency
     ? frequencyPrice(grossAmount, selectedFrequency)
@@ -232,6 +254,7 @@ export default function ProductActions({
       className="flex flex-col gap-y-4 small:gap-y-5"
       ref={actionsRef}
     >
+      <div role="status" className="sr-only">{addStatus}</div>
       <ProductPrice product={product} variant={selectedVariant} />
 
       {(product.variants?.length ?? 0) > 1 && (
@@ -280,7 +303,7 @@ export default function ProductActions({
 
       <button
         type="button"
-        onClick={() => handleAddToCart()}
+        onClick={() => handleAddToCart("inline")}
         disabled={purchaseDisabled}
         className="btn-ink w-full"
         data-testid="add-product-button"
@@ -326,17 +349,7 @@ export default function ProductActions({
         </>
       )}
 
-      {addError && <p role="alert" className="text-sm text-ember">Couldn’t add this item. Please try again.</p>}
-
-      {conflict && (
-        <CartConflict
-          adding={conflict.adding}
-          reason={conflict.reason}
-          busy={isAdding}
-          onReplace={() => handleAddToCart(true)}
-          onKeep={() => setConflict(null)}
-        />
-      )}
+      {!mobileFeedback && feedbackContent}
 
       <MobileActions
         product={product}
@@ -344,7 +357,8 @@ export default function ProductActions({
         options={options}
         updateOptions={setOptionValue}
         inStock={inStock}
-        handleAddToCart={() => handleAddToCart()}
+        handleAddToCart={() => handleAddToCart("mobile")}
+        feedback={mobileFeedback ? feedbackContent : null}
         isAdding={isAdding}
         quantity={selectedQuantity}
         subscription={mobileSubscription}

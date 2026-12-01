@@ -18,20 +18,20 @@ const ItemsTemplate = ({ cart }: ItemsTemplateProps) => {
         <Eyebrow>Shopping Bag</Eyebrow>
         <h1 className="display text-storefront-section small:text-storefront-display">Cart</h1>
       </div>
-      <Table>
+      <Table className="max-xsmall:table-fixed">
         <Table.Header className="border-t-0 [&_tr]:border-b [&_tr]:border-mist">
           <Table.Row className="hover:bg-transparent">
-            <Table.HeaderCell className="!pl-0 label-eyebrow font-normal h-11">
+            <Table.HeaderCell scope="col" className="!pl-0 label-eyebrow font-normal h-11 max-xsmall:w-12">
               Item
             </Table.HeaderCell>
             <Table.HeaderCell className="h-11"></Table.HeaderCell>
-            <Table.HeaderCell className="label-eyebrow font-normal h-11">
+            <Table.HeaderCell scope="col" className="label-eyebrow font-normal h-11 max-xsmall:w-16 max-xsmall:px-0">
               Quantity
             </Table.HeaderCell>
-            <Table.HeaderCell className="hidden small:table-cell label-eyebrow font-normal h-11">
+            <Table.HeaderCell scope="col" className="hidden small:table-cell label-eyebrow font-normal h-11">
               Price
             </Table.HeaderCell>
-            <Table.HeaderCell className="!pr-0 text-right label-eyebrow font-normal h-11">
+            <Table.HeaderCell scope="col" className="!pr-0 text-right label-eyebrow font-normal h-11 max-xsmall:w-20">
               Total
             </Table.HeaderCell>
           </Table.Row>

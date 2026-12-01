@@ -5,7 +5,7 @@ import PaymentButton from "../payment-button"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { useSearchParams } from "next/navigation"
 import { HttpTypes } from "@medusajs/types"
-import { policyPaths, returnsPolicy } from "@lib/policies"
+import { policyPaths, returnsPolicy, sellerLine, supportEmail } from "@lib/policies"
 import type { SubscriptionOffer } from "@lib/util/subscription-types"
 import { isSubscriptionCart } from "@lib/util/subscriptions"
 import { useState } from "react"
@@ -55,7 +55,7 @@ const Review = ({
                   href={policyPaths.returns}
                   className="underline underline-offset-4 hover:text-matcha transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 >
-                  {returnsPolicy.name}
+                  returns policy
                 </LocalizedClientLink>
                 , and acknowledge our{" "}
                 <LocalizedClientLink
@@ -66,8 +66,12 @@ const Review = ({
                 </LocalizedClientLink>{" "}
                 policy.
               </p>
-              <p className="text-ink-soft mb-4">
+              <p className="text-ink-soft">
                 {returnsPolicy.openedNotReturnable}
+              </p>
+              <p className="text-ink-soft mb-4" data-testid="checkout-seller">
+                Sold by {sellerLine}. Email {supportEmail} and we&apos;ll send you
+                our legal name, address and returns policy.
               </p>
             </div>
           </div>

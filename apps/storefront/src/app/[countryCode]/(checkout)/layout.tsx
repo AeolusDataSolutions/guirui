@@ -40,9 +40,14 @@ export default function CheckoutLayout({
           <div className="flex-1 basis-0" />
         </nav>
       </header>
-      <div className="relative" data-testid="checkout-container">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="relative"
+        data-testid="checkout-container"
+      >
         {children}
-      </div>
+      </main>
     </div>
   )
 }
