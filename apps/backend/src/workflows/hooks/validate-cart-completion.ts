@@ -6,6 +6,7 @@ import {
 } from "@medusajs/framework/utils"
 import { usShippingAddressProblem } from "../../modules/us-sales-tax/cart-validation"
 import { isUsSalesTaxEnabled } from "../../modules/us-sales-tax/constants"
+import { assertRunCartMayComplete } from "./assert-run-cart"
 import { assertSampleLimits } from "./assert-sample-limits"
 import { assertWholesaleCartAccess } from "./assert-wholesale-access"
 import { getCartApprovalStatus } from "../../utils/get-cart-approval-status"
@@ -16,6 +17,7 @@ import { HttpTypes } from "@medusajs/framework/types"
 // in this single handler: the US sales tax address check, then the B2B checks.
 completeCartWorkflow.hooks.validate(async ({ cart }, { container }) => {
   await assertWholesaleCartAccess(container, cart.id)
+  await assertRunCartMayComplete(container, cart)
 
   // Stops a US cart without a valid ZIP from completing untaxed. Only reads the
   // cart (mutating here would not be rolled back). A cart that already

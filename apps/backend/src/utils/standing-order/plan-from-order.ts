@@ -1,6 +1,7 @@
 import { addMonths, firstShipOn, todayIn } from "./dates"
 import { parseChoice } from "./choice"
 import { isEnabled, percentOff, unitPrice } from "./pricing"
+import { RUN_ID_METADATA_KEY } from "./reserved-metadata"
 import { savedCardFrom, type PaymentLike } from "./saved-card"
 import { decideWholesaleCartAccess } from "../wholesale-gate"
 import { isSampleProduct } from "../wholesale-samples"
@@ -111,6 +112,8 @@ export async function planStandingOrder(
 
   if (
     !isEnabled(env) ||
+    // An order placed by a run never starts another standing order.
+    facts.cart?.metadata?.[RUN_ID_METADATA_KEY] ||
     !choice ||
     !card ||
     !shippingAddress ||

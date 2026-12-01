@@ -293,6 +293,52 @@ medusaIntegrationTestRunner({
         })
       })
 
+      const answering = (status: number, body: unknown) => {
+        const fetch = jest.fn(async () => ({ ok: status < 300, status, text: async () => JSON.stringify(body) }))
+        return { fetch, apiKey: "sk_test_fake" }
+      }
+      const savedById = { id: "pi_test", setup_future_usage: "off_session", payment_method: "pm_test" }
+
+      it("looks up a saved card that is only an id", async () => {
+        await clear(orderId)
+        await setPayment(orderId, "pp_stripe_stripe", savedById)
+        const stripe = answering(200, { id: "pm_test", type: "card", card: { brand: "visa", last4: "4242" } })
+        expect(await createStandingOrderFromOrder(container(), orderId, stripe)).toEqual(expect.any(String))
+        expect((await rowsFor(orderId))[0]).toMatchObject({
+          payment_method_id: "pm_test",
+          card_brand: "visa",
+          card_last4: "4242",
+        })
+        expect(stripe.fetch).toHaveBeenCalledTimes(1)
+      })
+
+      it("creates nothing when the id is not a card's", async () => {
+        await clear(orderId)
+        await setPayment(orderId, "pp_stripe_stripe", savedById)
+        const stripe = answering(200, { id: "pm_test", type: "us_bank_account" })
+        expect(await createStandingOrderFromOrder(container(), orderId, stripe)).toBeNull()
+        expect(await rowsFor(orderId)).toHaveLength(0)
+      })
+
+      it("creates one without the card's details when Stripe cannot answer", async () => {
+        await clear(orderId)
+        await setPayment(orderId, "pp_stripe_stripe", savedById)
+        expect(await createStandingOrderFromOrder(container(), orderId, answering(500, {}))).toEqual(expect.any(String))
+        expect((await rowsFor(orderId))[0]).toMatchObject({
+          payment_method_id: "pm_test",
+          card_brand: null,
+          card_last4: null,
+        })
+      })
+
+      it("does not call Stripe for the manual provider", async () => {
+        await clear(orderId)
+        await setPayment(orderId, "pp_system_default", {})
+        const stripe = answering(200, {})
+        expect(await createStandingOrderFromOrder(container(), orderId, stripe)).toEqual(expect.any(String))
+        expect(stripe.fetch).not.toHaveBeenCalled()
+      })
+
       it("creates nothing for a Stripe payment without a saved card", async () => {
         await clear(orderId)
         await setPayment(orderId, "pp_stripe_stripe", { id: "pi_test", payment_method: "pm_test" })

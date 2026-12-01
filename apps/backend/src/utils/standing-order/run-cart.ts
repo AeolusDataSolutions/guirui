@@ -36,7 +36,7 @@ export type RunCart = {
 }
 
 /** The id of the Wholesale sales channel. */
-async function wholesaleChannelId(container: MedusaContainer): Promise<string> {
+export async function wholesaleChannelId(container: MedusaContainer): Promise<string> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
     entity: "sales_channel",
@@ -77,6 +77,8 @@ export async function buildRunCart(
       customer_id: input.customerId,
       sales_channel_id: await wholesaleChannelId(container),
       shipping_address: input.shippingAddress as never,
+      // Checkout asks for a billing address; here the saved one serves as both.
+      billing_address: input.shippingAddress as never,
       items: input.lines.map(({ variant_id, quantity, unit }) => ({
         variant_id,
         quantity,

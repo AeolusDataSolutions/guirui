@@ -117,8 +117,10 @@ medusaIntegrationTestRunner({
           fields: ["id", "customer.email", "company.name"],
           filters: { id: order.id },
         })
-        expect(orders[0].customer.email).toBe("linked@example.com")
-        expect(orders[0].company.name).toBe("Linked Cafe")
+        // Read-only links are not in the types Medusa generates.
+        const [linked] = orders as any[]
+        expect(linked.customer.email).toBe("linked@example.com")
+        expect(linked.company.name).toBe("Linked Cafe")
 
         const { data: customers } = await query.graph({
           entity: "customer",

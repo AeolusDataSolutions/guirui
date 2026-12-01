@@ -124,6 +124,18 @@ describe("planStandingOrder", () => {
     ["the switch is off", facts(), {}],
     ["the switch is not exactly true", facts(), { STANDING_ORDERS_ENABLED: "1" }],
     ["no choice was made", facts({ cart: { metadata: {} } }), env],
+    [
+      "the order was placed by a run",
+      facts({
+        cart: {
+          metadata: {
+            standing_order: { weeks: 4, day: 1, consent_version: CONSENT_VERSION },
+            standing_order_run_id: "sorun_1",
+          },
+        },
+      }),
+      env,
+    ],
     ["there is no cart", facts({ cart: null }), env],
     [
       "the terms version is old",
