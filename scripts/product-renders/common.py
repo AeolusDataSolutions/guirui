@@ -7,14 +7,14 @@ import bpy
 
 HERE = os.environ["RENDER_DIR"]  # holds the logo textures; set by render.sh
 
-# ---------- real-world proportions, measured from the supplier photos ----------
-R = 30.0          # outer tin radius
-BODY = 65.0       # body height below the seam
-TOP = 93.0        # closed height
-REFILL_R = 27.5
-REFILL_H = 58.0
-LOGO_W = 29.0     # arc length of the wordmark on the body
-LOGO_Z = 35.5     # height of its centre
+# ---------- sizes: the tin is the seller's 75 x 80 mm, the refill a stock 65 x 50 mm can ----------
+R = 37.5          # outer tin radius
+BODY = 43.0       # body height below the seam (from the seller's photos)
+TOP = 80.0        # closed height
+REFILL_R = 31.75
+REFILL_H = 50.0
+LOGO_W = 33.0     # arc length of the wordmark on the body
+LOGO_Z = 22.5     # height of its centre
 LOGO_RATIO = 125.5 / 488
 # logo textures have a margin so the clip edge never touches the mark
 PAD, PAD_V = 1.10, 1.40

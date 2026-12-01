@@ -3,7 +3,7 @@
 Blender scenes for the Guirui packshots and the refillable tin animation. They need Blender 5.3,
 ImageMagick and librsvg. The renders use the wordmark in `apps/storefront/public/images/brand`.
 
-- `render.sh <out-dir>` renders the tin and stick-pack cut-outs used on the retail site.
+- `render.sh <out-dir>` renders the tin and stick-pack cut-outs and the scroll-apart layers used on the retail site.
 - `tin_parts.py` builds the tin's working parts, rigged and animated, as one `.blend`:
 
 ```sh
@@ -25,7 +25,11 @@ RENDER_DIR=/tmp/renders blender -b -P tin_parts.py -- /tmp/guirui-refillable-tin
 Timeline markers: 1 Open, 146 Remove empty, 234 Insert refill, 326 Peel seal, 428 Close, 585 End
 (30 fps).
 
-Sizes are proportions measured from supplier photos, with a 60 mm diameter assumed. The fit values are
-constants at the top of `tin_parts.py`. Check a change by moving through the timeline: no part should
-pass through another. The refill is 77 mm tall here so its rim can be gripped; the retail packshot
-still shows a shorter one (58 mm).
+The tin is the seller's size, 75 x 80 mm with a 0.5 mm wall; the refill is a stock 65 x 50 mm can.
+The seam height, mouth, inner lid and refill shape are estimates until samples are measured. The fit
+values are constants at the top of `tin_parts.py`. Check a change by moving through the timeline: no
+part should pass through another.
+
+`tin_layers.py` renders the same parts as transparent layers for the scroll-apart tin on the product
+pages (`apps/storefront/public/images/products/tin-parts`). If the offsets or the canvas change,
+update `.tin-reveal-*` in the storefront's `globals.css`.

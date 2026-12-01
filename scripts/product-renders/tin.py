@@ -41,7 +41,7 @@ def outer_tin(at):
             + arc(R - 0.4, BODY - 0.4, 0.4, 0, 90, 10)
             + [(R - 0.9, BODY), (R - 1.0, BODY - 0.02)])
     neck = [(R - 0.95, BODY - 1.0), (R - 0.95, BODY + 4.0)]
-    rt = 4.6
+    rt = 5.5
     s = BODY + 0.34
     cap = ([(R - 0.95, s + 1.5), (R - 0.85, s + 0.25)]
            + arc(R - 0.4, s + 0.4, 0.4, -150, 0, 12)
@@ -119,13 +119,13 @@ SET, _, PASS = SHOT.partition("-")
 objects = []
 if SET == "duo":
     if PASS in ("tin", "shadow"):
-        objects += outer_tin((-31.0, 0.0))
+        objects += outer_tin((-36.5, 0.0))
     if PASS in ("refill", "shadow"):
-        objects += refill((33.5, -9.0))
-    centre_x, span_w = 0.0, 133.0
+        objects += refill((40.0, -9.0))
+    centre_x, span_w = 0.0, 160.0
 else:
     objects += outer_tin((0.0, 0.0))
-    centre_x, span_w = 0.0, 66.0
+    centre_x, span_w = 0.0, 82.0
 
 # ---------- floor: catches only the shadow ----------
 bpy.ops.mesh.primitive_plane_add(size=1600, location=(0, 0, 0))
