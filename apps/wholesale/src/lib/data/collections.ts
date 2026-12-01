@@ -1,6 +1,7 @@
 "use server"
 
 import { sdk } from "@/lib/config"
+import { getAuthHeaders } from "@/lib/data/cookies"
 import { pricedFetchOptions } from "./fetch-options"
 import { HttpTypes } from "@medusajs/types"
 
@@ -9,6 +10,7 @@ export const retrieveCollection = async (id: string) => {
     .fetch<{ collection: HttpTypes.StoreCollection }>(
       `/store/collections/${id}`,
       {
+        headers: { ...(await getAuthHeaders()) },
         ...pricedFetchOptions,
       }
     )
@@ -26,6 +28,7 @@ export const listCollections = async (
       "/store/collections",
       {
         query: queryParams,
+        headers: { ...(await getAuthHeaders()) },
         ...pricedFetchOptions,
       }
     )
@@ -38,6 +41,7 @@ export const getCollectionByHandle = async (
   return sdk.client
     .fetch<HttpTypes.StoreCollectionListResponse>(`/store/collections`, {
       query: { handle },
+      headers: { ...(await getAuthHeaders()) },
       ...pricedFetchOptions,
     })
     .then(({ collections }) => collections[0])

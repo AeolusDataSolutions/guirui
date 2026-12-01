@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { it } from "node:test"
 
-import { faireDirectUrl } from "../faire-direct.ts"
+import { faireDirectUrl, faireDirectUrlFor } from "../faire-direct.ts"
 
 it("returns an https url as-is", () => {
   const url = "https://faire.com/direct/guirui"
@@ -30,4 +30,19 @@ it("rejects non-https, embedded credentials, and malformed values", () => {
   ]) {
     assert.equal(faireDirectUrl(bad), null)
   }
+})
+
+it("picks the shop for the buyer's country", () => {
+  const urls = {
+    us: "https://faire.com/direct/us-shop",
+    ca: "https://faire.com/direct/ca-shop",
+  }
+  assert.equal(faireDirectUrlFor("us", urls), urls.us)
+  assert.equal(faireDirectUrlFor("CA", urls), urls.ca)
+  assert.equal(faireDirectUrlFor(null, urls), urls.us)
+})
+
+it("never sends a Canadian buyer to the US shop", () => {
+  const urls = { us: "https://faire.com/direct/us-shop", ca: undefined }
+  assert.equal(faireDirectUrlFor("ca", urls), null)
 })

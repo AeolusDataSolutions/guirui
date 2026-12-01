@@ -1,5 +1,6 @@
 import { retrieveCustomer } from "@/lib/data/customer"
 import { companyAccess } from "@/lib/util/company-status"
+import { isOrderable, priceView } from "@/lib/util/price-visibility"
 import { isProductInStock } from "@/lib/util/inventory"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
 import type { HttpTypes } from "@medusajs/types"
@@ -20,6 +21,13 @@ export default async function ProductPreview({
     getTranslations("Product"),
   ])
   const access = companyAccess(customer)
+  // The button on the card adds the first variant.
+  const [firstVariant] = product.variants ?? []
+  const canOrder =
+    access === "approved" && Boolean(firstVariant && isOrderable(firstVariant))
+
+  // The sample box is limited, and its page says whether it was already ordered.
+  const isFree = canOrder && priceView(access, firstVariant).kind === "free"
 
   return (
     <article
@@ -52,9 +60,17 @@ export default async function ProductPreview({
           access={access}
           currencyCode={region.currency_code}
         />
-        {access === "approved" && (
-          <PreviewAddToCart product={product} region={region} />
-        )}
+        {canOrder &&
+          (isFree ? (
+            <LocalizedClientLink
+              href={`/products/${product.handle}`}
+              className="text-storefront-small underline underline-offset-4 hover:text-matcha"
+            >
+              {t("viewSampleBox")}
+            </LocalizedClientLink>
+          ) : (
+            <PreviewAddToCart product={product} region={region} />
+          ))}
       </div>
     </article>
   )

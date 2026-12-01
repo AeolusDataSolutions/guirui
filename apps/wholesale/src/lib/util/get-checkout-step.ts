@@ -1,3 +1,4 @@
+import { isFreeCart } from "@/lib/util/samples"
 import { B2BCart } from "@/types/global"
 
 export function getCheckoutStep(cart: B2BCart) {
@@ -8,8 +9,9 @@ export function getCheckoutStep(cart: B2BCart) {
   } else if (cart?.shipping_methods?.length === 0) {
     return "delivery"
   } else if (!cart.email) {
-    return "contact-information"
+    return "contact-details"
   } else if (
+    !isFreeCart(cart) &&
     !cart.payment_collection?.payment_sessions?.find(
       (paymentSession: any) => paymentSession.status === "pending"
     )

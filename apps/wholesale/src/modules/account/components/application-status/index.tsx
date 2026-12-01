@@ -40,7 +40,7 @@ export default async function ApplicationStatus({
             {t(`ApplicationStatus.${access}.description`)}
           </p>
         )}
-        {access === "suspended" && (
+        {(access === "suspended" || access === "rejected") && (
           <a href={retailLinks.contact} className="text-sm underline">
             {t("Layout.contact")}
           </a>

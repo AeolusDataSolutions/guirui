@@ -6,6 +6,7 @@ import {
 } from "@medusajs/framework/utils"
 import { usShippingAddressProblem } from "../../modules/us-sales-tax/cart-validation"
 import { isUsSalesTaxEnabled } from "../../modules/us-sales-tax/constants"
+import { assertSampleLimits } from "./assert-sample-limits"
 import { assertWholesaleCartAccess } from "./assert-wholesale-access"
 import { getCartApprovalStatus } from "../../utils/get-cart-approval-status"
 import { checkSpendingLimit } from "../../utils/check-spending-limit"
@@ -33,7 +34,13 @@ completeCartWorkflow.hooks.validate(async ({ cart }, { container }) => {
     data: [queryCart],
   } = await query.graph({
     entity: "cart",
-    fields: ["approvals.*", "customer_id", "total"],
+    fields: [
+      "approvals.*",
+      "customer_id",
+      "total",
+      "items.variant_id",
+      "items.quantity",
+    ],
     filters: {
       id: cart.id,
     },
@@ -46,6 +53,20 @@ completeCartWorkflow.hooks.validate(async ({ cart }, { container }) => {
     throw new MedusaError(
       MedusaError.Types.NOT_ALLOWED,
       "Cart is pending approval",
+    )
+  }
+
+  // A cart that already completed returns its existing order, whose samples
+  // would count against it.
+  if (!cart?.completed_at) {
+    await assertSampleLimits(
+      container,
+      queryCart.customer_id,
+      (queryCart.items ?? []).flatMap((item) =>
+        item
+          ? [{ variant_id: item.variant_id, quantity: Number(item.quantity) }]
+          : [],
+      ),
     )
   }
 

@@ -12,7 +12,11 @@
     "logIn": "Sign in",
     "cart": "Cart",
     "cartItems": "{count, plural, one {You have one item in your cart} other {You have # items in your cart}}",
+    "cartUpdated": "Cart updated. {count, plural, one {# item.} other {# items.}}",
+    "closeCart": "Close cart",
+    "escapeKey": "esc",
     "emptyCart": "Your cart is empty",
+    "emptyCartCheckout": "Add items to your cart to check out.",
     "subtotal": "Subtotal",
     "viewCart": "View cart",
     "secureCheckout": "Secure checkout",
@@ -29,6 +33,7 @@
     "approvalComplete": "This cart has been approved and can now be completed.",
     "wordmark": "GUIRUI",
     "staging": "Staging · test payments only",
+    "skipToContent": "Skip to content",
     "primaryNavigation": "Main navigation",
     "footerNavigation": "Footer navigation",
     "store": "Catalog",
@@ -46,7 +51,7 @@
     "footerDescription": "Matcha from our family’s tea garden on Fanjing Mountain, for cafés and shops.",
     "origin": "Grown on Fanjing Mountain, Guizhou",
     "checkout": "Checkout",
-    "faire": "Need net 60 terms? Order through our Faire shop"
+    "faire": "Prefer to pay later? Eligible businesses can get net 60 terms when they order through <link>our Faire shop</link>."
   },
   "CheckoutPayment": {
     "heading": "Payment method",
@@ -62,7 +67,8 @@
     "failed": "We couldn't process your payment. Please try again.",
     "authorizationFailed": "Your card authorization was unsuccessful. Please try again.",
     "processing": "Your payment is still processing. Please wait a moment and check your order, or try again.",
-    "incomplete": "Your payment wasn't completed. Please try again or use another card."
+    "incomplete": "Your payment wasn't completed. Please try again or use another card.",
+    "nothingToPay": "Nothing to pay for this order."
   },
   "AccountNav": {
     "account": "Account",
@@ -80,7 +86,9 @@
     "description": "We grow our matcha in our family’s tea garden on Fanjing Mountain, Guizhou. Apply for a wholesale account for your café or shop.",
     "shop": "Browse the catalog",
     "apply": "Apply for wholesale",
-    "viewCollection": "View collection"
+    "rangeTitle": "Our teas",
+    "rangeNote": "Wholesale prices, stock and full specifications are in the catalog, which is open to wholesale accounts.",
+    "samplesNote": "Approved accounts can order one free sample box: all six teas, 20 g of each."
   },
   "NotFound": {
     "title": "Page not found",
@@ -107,7 +115,8 @@
     "forgotPassword": "Forgot password?",
     "failed": "We couldn’t sign you in. Check your email and password and try again.",
     "signingIn": "Signing in…",
-    "apply": "Apply for a wholesale account"
+    "apply": "Apply for a wholesale account",
+    "catalogNote": "Sign in to see the wholesale catalog."
   },
   "Application": {
     "title": "Apply for a wholesale account",
@@ -202,14 +211,15 @@
     "noPreviousPurchases": "No previously purchased items"
   },
   "Price": {
-    "msrp": "Suggested retail",
     "yourPrice": "Your price",
     "sign_in": "Sign in to see wholesale prices",
     "signIn": "Sign in",
     "signInToOrder": "Sign in to order from the wholesale site.",
     "apply": "Apply to see wholesale prices",
     "under_review": "Application under review",
-    "inactive": "Wholesale ordering is unavailable for your account."
+    "inactive": "Wholesale ordering is unavailable for your account.",
+    "on_request": "Contact us for a price",
+    "free": "Free"
   },
   "Product": {
     "showImage": "Show image {number}",
@@ -250,7 +260,18 @@
     "specProducer": "Producer",
     "netWeightKg": "1 kg (2.2 lb)",
     "netWeightGrams": "{grams} g",
-    "servingsValue": "About {count} at 2 g"
+    "servingsValue": "About {count} at 2 g",
+    "quantityPrices": "Quantity prices for this tea",
+    "priceEach": "Price each",
+    "quantityRange": {
+      "single": "{from}",
+      "range": "{from}–{to}",
+      "open": "{from} or more"
+    },
+    "quotePrompt": "Ordering {quantity} or more? <link>Contact us for a quote</link>.",
+    "sampleOrdered": "Already ordered",
+    "sampleInCart": "In your cart",
+    "viewSampleBox": "View the sample box"
   },
   "Cart": {
     "itemCount": "{count, plural, one {# item} other {# items}}",

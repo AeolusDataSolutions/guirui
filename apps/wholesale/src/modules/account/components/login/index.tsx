@@ -6,7 +6,13 @@ import LocalizedClientLink from "@/modules/common/components/localized-client-li
 import { useTranslations } from "next-intl"
 import { useActionState } from "react"
 
-export default function Login({ countryCode }: { countryCode: string }) {
+export default function Login({
+  countryCode,
+  returnTo,
+}: {
+  countryCode: string
+  returnTo: string | null
+}) {
   const t = useTranslations("Login")
   const [error, formAction, pending] = useActionState(
     login.bind(null, countryCode),
@@ -16,7 +22,9 @@ export default function Login({ countryCode }: { countryCode: string }) {
   return (
     <div className="w-full max-w-sm space-y-6" data-testid="login-page">
       <h1 className="display text-4xl">{t("title")}</h1>
+      {returnTo && <p className="text-ink-soft">{t("catalogNote")}</p>}
       <form action={formAction} className="space-y-4">
+        {returnTo && <input type="hidden" name="next" value={returnTo} />}
         <Input
           label={t("email")}
           name="email"

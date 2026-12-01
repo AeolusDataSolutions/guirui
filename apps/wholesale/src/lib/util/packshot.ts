@@ -1,5 +1,5 @@
 const CUTOUT_PATTERN = /-cutout\.webp$/i
-const WHOLESALE_CUTOUT_PATTERN = /-1kg-cutout\.webp$/i
+const WHOLESALE_CUTOUT_PATTERN = /-(?:1kg|20g)-cutout\.webp$/i
 const PRODUCT_IMAGE_PREFIX = "/images/products/"
 
 const HTTPS_HOST_PATTERN =

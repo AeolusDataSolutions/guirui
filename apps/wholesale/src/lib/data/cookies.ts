@@ -59,7 +59,9 @@ export const setAuthToken = async (token: string) => {
   cookies.set("_medusa_jwt", token, {
     maxAge: 60 * 60 * 24 * 7,
     httpOnly: true,
-    sameSite: "strict",
+    // Not strict: the catalog needs sign-in, and strict would sign a buyer out
+    // of any product link opened from an email.
+    sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
   })
 }

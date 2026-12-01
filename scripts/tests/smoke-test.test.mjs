@@ -58,12 +58,17 @@ const wholesale = ({ expectedAuth, retailBuild = false } = {}) =>
       return res.end("<html>Apply for a wholesale account</html>")
     }
     if (req.url === "/us/store") {
-      const handle = retailBuild ? "ceremonial-matcha" : "mist-matcha-1kg"
-      return res.end(`<html><a href="/us/products/${handle}">Tea</a></html>`)
+      return res.end(
+        retailBuild
+          ? `<html><a href="/us/products/ceremonial-matcha">Tea</a></html>`
+          : "<html>Sign in to see the wholesale catalog.</html>"
+      )
     }
     const origin = retailBuild ? "https://guiruimatcha.com" : `http://${req.headers.host}`
     return res.end(
-      `<html><link rel="canonical" href="${origin}/us"/>Guirui Matcha Wholesale</html>`
+      `<html><link rel="canonical" href="${origin}/us"/>Guirui Matcha Wholesale ${
+        retailBuild ? "" : "mist-matcha-1kg-cutout.webp"
+      }</html>`
     )
   })
 
@@ -113,7 +118,7 @@ test("fails when the storefront never recovers", async () => {
   }
 })
 
-test("passes the wholesale checks when no anonymous variant carries a price list price", async () => {
+test("passes the wholesale checks when the API refuses anonymous visitors", async () => {
   const seenKeys = []
   let sawBackendAuth = false
   const expectedAuth = `Basic ${Buffer.from("user:pass").toString("base64")}`
@@ -121,14 +126,8 @@ test("passes the wholesale checks when no anonymous variant carries a price list
     seenKeys.push(req.headers["x-publishable-api-key"])
     if (req.headers.authorization) sawBackendAuth = true
     if (req.headers["x-publishable-api-key"] === "pk_wholesale") {
-      return json(res, {
-        products: [
-          {
-            handle: "x",
-            variants: [{ id: "var_1", calculated_price: { calculated_amount: 100 } }],
-          },
-        ],
-      })
+      res.writeHead(401)
+      return res.end("{}")
     }
     return json(res, { products: [{ handle: "x", variants: [] }] })
   })
@@ -144,7 +143,7 @@ test("passes the wholesale checks when no anonymous variant carries a price list
     assert.equal(code, 0, output)
     assert.equal(sawBackendAuth, false)
     assert.ok(seenKeys.includes("pk_wholesale"))
-    assert.match(output, /ok .*price list/)
+    assert.match(output, /ok .*\/store\/products refuses anonymous/)
     assert.match(output, /\/us renders \(200\)/)
     assert.match(output, /\/us\/apply renders \(200\)/)
   } finally {
@@ -154,34 +153,15 @@ test("passes the wholesale checks when no anonymous variant carries a price list
   }
 })
 
-test("fails when an anonymous wholesale product read exposes a price list price", async () => {
-  const b = await backend((req, res) => {
-    if (req.headers["x-publishable-api-key"] === "pk_wholesale") {
-      return json(res, {
-        products: [
-          {
-            handle: "x",
-            variants: [
-              {
-                id: "var_1",
-                calculated_price: { price_list_id: "plist_1", calculated_amount: 73 },
-              },
-            ],
-          },
-        ],
-      })
-    }
-    return json(res, { products: [{ handle: "x", variants: [] }] })
-  })
-  const s = await storefront(0)
-  const w = await wholesale()
+test("fails when an anonymous visitor can read wholesale products", async () => {
+  const [b, s, w] = [await backend(), await storefront(0), await wholesale()]
   try {
     const { code, output } = await runSmoke(b, s, {
       WHOLESALE_URL: `http://127.0.0.1:${w.address().port}`,
       WHOLESALE_PUBLISHABLE_KEY: "pk_wholesale",
     })
     assert.equal(code, 1, output)
-    assert.match(output, /FAIL .*price list/)
+    assert.match(output, /FAIL .*\/store\/products refuses anonymous/)
   } finally {
     b.close()
     s.close()
@@ -214,7 +194,7 @@ test("skips the wholesale section when WHOLESALE_URL is unset", async () => {
       WHOLESALE_PUBLISHABLE_KEY: "pk_wholesale",
     })
     assert.equal(code, 0, output)
-    assert.doesNotMatch(output, /price list/)
+    assert.doesNotMatch(output, /refuses anonymous/)
     assert.doesNotMatch(output, /\/us\/apply/)
   } finally {
     b.close()

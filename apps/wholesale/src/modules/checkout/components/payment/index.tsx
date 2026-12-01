@@ -3,6 +3,7 @@
 import { getPaymentInfo, isStripeLike } from "@/lib/constants"
 import { initiatePaymentSession } from "@/lib/data/cart"
 import { features } from "@/lib/features"
+import { isFreeCart } from "@/lib/util/samples"
 import ErrorMessage from "@/modules/checkout/components/error-message"
 import PaymentContainer, {
   StripePaymentContainer,
@@ -124,6 +125,19 @@ const Payment = ({
   }
 
   const activePaymentInfo = getPaymentInfo(activeSession?.provider_id)
+
+  if (isFreeCart(cart)) {
+    return (
+      <Container>
+        <Heading level="h2" className="text-storefront-card-lg">
+          {t("heading")}
+        </Heading>
+        <p className="pt-2 text-ink-soft" data-testid="nothing-to-pay">
+          {t("nothingToPay")}
+        </p>
+      </Container>
+    )
+  }
 
   return (
     <Container>

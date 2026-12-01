@@ -32,6 +32,7 @@ const guardWholesaleFulfillment = async (
       "sales_channel.id",
       "sales_channel.metadata",
       "payment_collections.status",
+      "total",
     ],
     filters: { id: req.params.id },
   })

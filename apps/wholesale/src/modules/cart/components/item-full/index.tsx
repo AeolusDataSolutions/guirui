@@ -2,6 +2,7 @@
 
 import type { CompanyAccess } from "@/lib/util/company-status"
 import { useCart } from "@/lib/context/cart-context"
+import { maxQuantity as quantityLimit } from "@/lib/util/samples"
 import AddNoteButton from "@/modules/cart/components/add-note-button"
 import DeleteButton from "@/modules/common/components/delete-button"
 import LineItemPrice from "@/modules/common/components/line-item-price"
@@ -89,7 +90,10 @@ const ItemFull = ({
     }
   }
 
-  const maxQuantity = item.variant?.inventory_quantity ?? 100
+  const maxQuantity = quantityLimit(
+    item.unit_price,
+    item.variant?.inventory_quantity ?? 100
+  )
 
   return (
     <div

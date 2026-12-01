@@ -1,5 +1,5 @@
 import type { CompanyAccess } from "@/lib/util/company-status"
-import { priceView } from "@/lib/util/price-visibility"
+import { priceView, type PriceView } from "@/lib/util/price-visibility"
 import WholesalePrice from "@/modules/products/components/wholesale-price"
 import type { HttpTypes } from "@medusajs/types"
 
@@ -14,24 +14,17 @@ export default function LineItemPrice({
   className?: string
   currencyCode: string
 }) {
-  const msrp =
-    item.variant?.calculated_price?.original_amount ??
-    (access === "approved" ? item.compare_at_unit_price : undefined)
-  const view = priceView(access, {
-    calculated_price: {
-      calculated_amount: item.unit_price,
-      original_amount: msrp,
-    },
-  })
+  // In the cart, show exactly what an approved buyer will be charged.
+  const view: PriceView =
+    access === "approved"
+      ? item.unit_price === 0
+        ? { kind: "free" }
+        : { kind: "wholesale", price: item.unit_price }
+      : priceView(access, {})
 
   return (
     <div className={className}>
-      <WholesalePrice
-        access={access}
-        view={view}
-        currencyCode={currencyCode}
-        showAmount={msrp != null}
-      />
+      <WholesalePrice view={view} currencyCode={currencyCode} />
     </div>
   )
 }

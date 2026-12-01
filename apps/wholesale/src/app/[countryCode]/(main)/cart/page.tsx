@@ -29,7 +29,7 @@ export default async function Cart({
   return (
     <CartProvider cart={cart}>
       <CartTemplate customer={customer}>
-        <FaireDirectLink className="inline-block py-4 text-sm underline" />
+        <FaireDirectLink className="py-4" />
       </CartTemplate>
     </CartProvider>
   )

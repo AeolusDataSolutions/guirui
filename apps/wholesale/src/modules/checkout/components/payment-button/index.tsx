@@ -3,6 +3,7 @@
 import { isStripeLike } from "@/lib/constants"
 import { createCartApproval, placeOrder } from "@/lib/data/cart"
 import { features } from "@/lib/features"
+import { isFreeCart } from "@/lib/util/samples"
 import { resolveConfirmPaymentOutcome } from "@/lib/util/payment-error"
 import ErrorMessage from "@/modules/checkout/components/error-message"
 import Button from "@/modules/common/components/button"
@@ -56,6 +57,16 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
     return <RequestApprovalButton cart={cart} notReady={notReady} />
   }
 
+  if (isFreeCart(cart)) {
+    return (
+      <FreeOrderButton
+        notReady={notReady}
+        cart={cart}
+        data-testid={dataTestId}
+      />
+    )
+  }
+
   const paymentSession = cart.payment_collection?.payment_sessions?.find(
     (session) => session.status === "pending"
   )
@@ -70,6 +81,51 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
       cart={cart}
       data-testid={dataTestId}
     />
+  )
+}
+
+const FreeOrderButton = ({
+  cart,
+  notReady,
+  "data-testid": dataTestId,
+}: {
+  cart: B2BCart
+  notReady: boolean
+  "data-testid"?: string
+}) => {
+  const t = useTranslations("CheckoutPayment")
+  const [submitting, setSubmitting] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+
+  const handleOrder = async () => {
+    setSubmitting(true)
+    setErrorMessage(null)
+    try {
+      await completeCart(cart)
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : t("failed"))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <>
+      <Button
+        className="w-full"
+        disabled={notReady}
+        onClick={handleOrder}
+        size="large"
+        isLoading={submitting}
+        data-testid={dataTestId}
+      >
+        {t("placeOrder")}
+      </Button>
+      <ErrorMessage
+        error={errorMessage}
+        data-testid="free-order-error-message"
+      />
+    </>
   )
 }
 

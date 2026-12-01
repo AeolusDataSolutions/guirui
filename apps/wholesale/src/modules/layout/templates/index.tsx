@@ -7,11 +7,13 @@ const Layout: React.FC<{
   children: React.ReactNode
 }> = ({ children }) => {
   return (
-    <div>
+    <>
       <NavigationHeader />
-      <main className="relative">{children}</main>
+      <main id="main-content" tabIndex={-1} className="relative scroll-mt-16">
+        {children}
+      </main>
       <Footer />
-    </div>
+    </>
   )
 }
 

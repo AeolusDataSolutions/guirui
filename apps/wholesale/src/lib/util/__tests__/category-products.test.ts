@@ -1,37 +1,37 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { keepListedProducts } from "../category-products.ts"
+import { assignProducts } from "../category-products.ts"
 import { filterCategoriesWithProducts } from "../filter-categories.ts"
 
-const categories = [
-  { id: "matcha", products: [{ id: "bag" }, { id: "retail-tin" }] },
-  { id: "teaware", products: [{ id: "whisk" }] },
-  { id: "empty", products: null },
+const categories = [{ id: "matcha" }, { id: "teaware" }]
+const products = [
+  { id: "bag", categories: [{ id: "matcha" }] },
+  { id: "uncategorised", categories: null },
 ]
 
-test("keeps only products listed in the sales channel", () => {
-  const result = keepListedProducts(categories, ["bag"])
-
+test("gives each category the products listed in it", () => {
   assert.deepEqual(
-    result.map(({ id, products }) => [id, products.map((p) => p.id)]),
+    assignProducts(categories, products).map(({ id, products }) => [
+      id,
+      products.map((product) => product.id),
+    ]),
     [
       ["matcha", ["bag"]],
       ["teaware", []],
-      ["empty", []],
     ]
   )
 })
 
-test("categories left without listed products are hidden", () => {
+test("categories left without products are hidden", () => {
   const visible = filterCategoriesWithProducts(
-    keepListedProducts(categories, ["bag"])
+    assignProducts(categories, products)
   )
 
   assert.deepEqual(visible.map(({ id }) => id), ["matcha"])
 })
 
 test("does not change the categories passed in", () => {
-  keepListedProducts(categories, [])
+  assignProducts(categories, products)
 
-  assert.equal(categories[0].products?.length, 2)
+  assert.deepEqual(categories, [{ id: "matcha" }, { id: "teaware" }])
 })

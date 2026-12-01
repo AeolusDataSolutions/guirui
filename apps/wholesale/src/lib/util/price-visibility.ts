@@ -1,35 +1,50 @@
 import type { CompanyAccess } from "./company-status.ts"
 
 export type PriceView =
-  | { kind: "msrp_only"; msrp: number; cta: "sign_in" }
+  | { kind: "wholesale"; price: number }
+  | { kind: "free" }
+  | { kind: "on_request" }
   | { kind: "under_review" }
   | { kind: "inactive" }
-  | { kind: "wholesale"; price: number; msrp: number }
+  | { kind: "sign_in" }
+  | { kind: "apply" }
 
+type PricedVariant = {
+  calculated_price?: {
+    calculated_amount?: number | null
+    original_amount?: number | null
+  } | null
+}
+
+const HIDDEN: Record<Exclude<CompanyAccess, "approved">, PriceView> = {
+  anonymous: { kind: "sign_in" },
+  no_company: { kind: "apply" },
+  pending: { kind: "under_review" },
+  rejected: { kind: "inactive" },
+  suspended: { kind: "inactive" },
+}
+
+/**
+ * Only an approved account sees a price. The base price is the suggested retail
+ * price, so a variant without its own wholesale price is on request, unless it
+ * costs nothing, like a sample.
+ */
 export function priceView(
   access: CompanyAccess,
-  variant: {
-    calculated_price?: {
-      calculated_amount?: number | null
-      original_amount?: number | null
-    } | null
-  }
+  variant: PricedVariant
 ): PriceView {
-  if (access === "pending") return { kind: "under_review" }
-  if (access === "rejected" || access === "suspended")
-    return { kind: "inactive" }
+  if (access !== "approved") return HIDDEN[access]
 
   const original = variant.calculated_price?.original_amount
   const price = variant.calculated_price?.calculated_amount
 
-  if (
-    access === "approved" &&
-    original != null &&
-    price != null &&
-    price !== original
-  ) {
-    return { kind: "wholesale", price, msrp: original }
-  }
+  if (price === 0) return { kind: "free" }
 
-  return { kind: "msrp_only", msrp: original ?? 0, cta: "sign_in" }
+  return price != null && original != null && price !== original
+    ? { kind: "wholesale", price }
+    : { kind: "on_request" }
 }
+
+/** True when an approved account may order the variant. */
+export const isOrderable = (variant: PricedVariant): boolean =>
+  priceView("approved", variant).kind !== "on_request"
