@@ -44,6 +44,13 @@ const RETAIL_CATALOG = {
   "ritual-preparation-set": { "GR-SET-RP": { usd: 72, cad: 99 } },
 }
 
+const RITUAL_PHOTOS = [
+  "ritual-chawan-cutout.webp",
+  "ritual-whisk-cutout.webp",
+  "ritual-whisk-stand-cutout.webp",
+  "ritual-spoon-cutout.webp",
+]
+
 let failures = 0
 const pass = (msg) => console.log(`  ok    ${msg}`)
 const fail = (msg) => {
@@ -185,7 +192,7 @@ async function storefrontChecks() {
     ["/us/faq", "Frequently asked questions"],
   ]
   if (MODE === "full") {
-    pages.push(["/images/products/ritual-preparation-set-cutout.webp", "WEBP"])
+    pages.push(...RITUAL_PHOTOS.map((file) => [`/images/products/${file}`, "WEBP"]))
     for (const country of ["us", "ca"]) {
       pages.push(
         [`/${country}`, "tea-garden.webp", "One mountain. One small farm."],
@@ -199,10 +206,10 @@ async function storefrontChecks() {
         [
           `/${country}/products/ritual-preparation-set`,
           "Ritual Preparation Set",
-          "ritual-preparation-set-cutout.webp",
-          "Four tools pictured. The set also includes a tea strainer.",
+          ...RITUAL_PHOTOS,
+          "The set also includes a tea strainer.",
         ],
-        [`/${country}/products/bamboo-whisk`, "ritual-preparation-set-cutout.webp"],
+        [`/${country}/products/bamboo-whisk`, "Ritual Preparation Set", RITUAL_PHOTOS[0]],
         [`/${country}/brew`, "whisking-matcha.mp4"],
         [`/${country}/brew/usucha`, "Step by step"],
         [`/${country}/journal/whisk-without-lumps`, "How to whisk matcha without lumps"],

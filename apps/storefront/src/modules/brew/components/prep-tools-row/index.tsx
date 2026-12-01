@@ -11,7 +11,7 @@ export default function PrepToolsRow() {
       </p>
       <div className="flex items-center gap-3">
         <Image
-          src="/images/products/ritual-preparation-set-cutout.webp"
+          src="/images/products/ritual-chawan-cutout.webp"
           alt=""
           width={56}
           height={56}
