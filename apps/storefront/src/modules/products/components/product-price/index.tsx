@@ -1,6 +1,4 @@
 import { getProductPrice } from "@lib/util/get-product-price"
-import { isTea, servingsFor } from "@lib/retail-catalog"
-import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 
 export default function ProductPrice({
@@ -21,8 +19,6 @@ export default function ProductPrice({
     return <div className="block w-32 h-8 bg-paper-deep animate-pulse" />
   }
 
-  const servings = isTea(product) ? servingsFor(product, variant) : null
-
   return (
     <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-ink tabular-nums">
       <span className="text-lg font-medium">
@@ -34,20 +30,6 @@ export default function ProductPrice({
           {selectedPrice.calculated_price}
         </span>
       </span>
-
-      {servings && (
-        <span
-          className="text-storefront-small text-ink-muted"
-          data-testid="price-per-serving"
-        >
-          ≈{" "}
-          {convertToLocale({
-            amount: selectedPrice.calculated_price_number / servings,
-            currency_code: selectedPrice.currency_code,
-          })}{" "}
-          a bowl
-        </span>
-      )}
 
       {selectedPrice.price_type === "sale" && (
         <span className="text-storefront-small">

@@ -162,6 +162,17 @@ describe("tea packshots", () => {
     ])
   })
 
+  it("describes each format's packaging on its own variant", () => {
+    for (const tea of teas) {
+      const [tin, sticks] = tea.variants.map(({ metadata }) => metadata?.packaging)
+      expect(tin).toContain("stainless steel")
+      expect(tin).not.toContain("sticks")
+      expect(sticks).toContain("sticks")
+      expect(sticks).not.toContain("tin")
+      expect(tea.metadata).not.toHaveProperty("packaging")
+    }
+  })
+
   it("uses the catalog thumbnail when present and falls back to the first image", () => {
     const [matcha] = teas
     expect(productInput(matcha, "sc", "sp").thumbnail).toBe(matcha.thumbnail)

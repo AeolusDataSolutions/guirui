@@ -80,12 +80,11 @@ describe("retail product actions", () => {
     renderActions()
 
     expect(screen.getByRole("button", { name: tin.title })).toHaveAttribute("aria-pressed", "true")
-    expect(screen.getByTestId("price-per-serving")).toHaveTextContent("$2.13 a bowl")
+    expect(screen.queryByText(/a bowl/)).not.toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: sticks.title }))
     expect(screen.getByRole("button", { name: sticks.title })).toHaveAttribute("aria-pressed", "true")
     expect(screen.getByTestId("product-price")).toHaveTextContent("$26.00")
-    expect(screen.getByTestId("price-per-serving")).toHaveTextContent("$2.17 a bowl")
 
     await user.click(screen.getByRole("button", { name: "Increase quantity" }))
     await user.click(screen.getByRole("button", { name: "Add to cart" }))
