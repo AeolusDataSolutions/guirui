@@ -24,21 +24,21 @@ OUT = sys.argv[sys.argv.index("--") + 1]
 FPS = 30
 
 # ---------- fit ----------
-INNER_R = 28.5        # bore of the tin
-COLLAR_R = 29.05      # collar the cap slides over
-CAP_BORE = 29.35      # 0.3 mm clearance on the collar
-COLLAR_TOP = 87.8     # stays below the cap's rounded inside shoulder
-FLOOR = 1.0
-CAN_R = 27.5
-CAN_RIM = CAN_R + 0.75  # 0.25 mm clearance in the bore
-CAN_H = 77.2          # reaches just under the inner lid, so it can be lifted out by its rim
-CAN_BORE = 27.0
+INNER_R = 36.4        # bore of the tin
+COLLAR_R = 36.9      # collar the cap slides over
+CAP_BORE = 37.0       # 0.1 mm clearance on the collar
+COLLAR_TOP = 72.0     # stays below the cap's rounded inside shoulder
+FLOOR = 0.5
+CAN_R = 31.75
+CAN_RIM = CAN_R + 0.75  # 3.9 mm clearance in the mouth
+CAN_H = 50.0
+CAN_BORE = 31.35
 LID_DISH = 8.6        # how far the inner lid drops into the collar
-SEAL_R = 26.0
+SEAL_R = 30.2
 SEAL_Z = CAN_H - 3.95
-POWDER_Z = 40.0
+POWDER_Z = 29.0
 PEEL_STEPS = 16
-PEEL_ROLL = 8.4
+PEEL_ROLL = 10.0
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -113,15 +113,16 @@ def tin_body() -> bpy.types.Object:
          + [(COLLAR_R + 0.1, BODY), (COLLAR_R, BODY + 0.1)]
          + line((COLLAR_R, BODY + 0.2), (COLLAR_R, COLLAR_TOP - 0.4), 20)
          + arc((COLLAR_R + INNER_R) / 2, COLLAR_TOP - 0.28, (COLLAR_R - INNER_R) / 2, 0, 180, 14)
-         + line((INNER_R, COLLAR_TOP - 0.4), (INNER_R, FLOOR + 3.2), 40)
-         + arc(INNER_R - 3.0, FLOOR + 3.0, 3.0, 0, -90, 18)
-         + [(INNER_R - 4, FLOOR), (INNER_R * 0.5, FLOOR), (0, FLOOR)])
+         + line((INNER_R, COLLAR_TOP - 0.4), (INNER_R, BODY - 0.2), 20)
+         + line((R - 0.5, BODY - 1.0), (R - 0.5, FLOOR + 3.9), 20)
+         + arc(R - 4.2, FLOOR + 3.7, 3.7, 0, -90, 18)
+         + [(R - 5, FLOOR), (INNER_R * 0.5, FLOOR), (0, FLOOR)])
     return move_to(lathe("Tin Body", p, METAL_LOGO), TIN)
 
 
 def tin_cap() -> bpy.types.Object:
     """Origin at the cap's lower edge, so z = 0 is the seam."""
-    rt, h, t = 4.6, TOP - BODY - 0.34, 0.65
+    rt, h, t = 5.5, TOP - BODY - 0.34, 0.5
     p = (arc(R - 0.32, 0.32, 0.32, 180, 360, 12)
          + line((R, 0.4), (R, h - rt), 30)
          + arc(R - rt, h - rt, rt, 0, 88, 30)
