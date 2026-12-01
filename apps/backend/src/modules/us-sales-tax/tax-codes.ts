@@ -20,8 +20,7 @@ export function taxCodeForProduct({ handle }: TaxCodeProduct): string {
   const normalized = (handle ?? "").trim().toLowerCase()
 
   if (
-    normalized.endsWith("-matcha") ||
-    normalized.endsWith("-hojicha") ||
+    /-(matcha|hojicha)(-1kg)?$/.test(normalized) ||
     normalized === "fanjingshan-flight"
   ) {
     return TAX_CODES.TEA
@@ -29,7 +28,11 @@ export function taxCodeForProduct({ handle }: TaxCodeProduct): string {
   if (normalized === "ritual-starter") {
     return TAX_CODES.BUNDLE
   }
-  if (normalized === "whisk-and-bowl-set") {
+  if (
+    normalized === "whisk-and-bowl-set" ||
+    normalized === "ritual-preparation-set" ||
+    normalized === "bamboo-whisk"
+  ) {
     return TAX_CODES.GENERAL
   }
   return DEFAULT

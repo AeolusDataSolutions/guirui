@@ -29,7 +29,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="flex w-full flex-col gap-1.5">
         {topLabel && <span className="label-eyebrow">{topLabel}</span>}
-        <label htmlFor={inputId} className="text-sm font-medium text-ink">
+        <label htmlFor={inputId} className="label-eyebrow">
           {label}
           {required && <span aria-hidden="true" className="ml-0.5 text-ember">*</span>}
         </label>
@@ -41,7 +41,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             name={name}
             required={required}
             className={clx(
-              "block min-h-12 w-full appearance-none rounded-none border border-mist-strong bg-paper-light px-3.5 py-2.5 text-base text-ink transition-colors hover:border-ink/60 disabled:opacity-50",
+              "storefront-field block w-full appearance-none px-3.5 text-base transition-colors hover:border-ink/60 disabled:opacity-50",
               isPassword && "pr-12",
               className
             )}

@@ -46,7 +46,7 @@ const FlightCredit = ({
 
   return (
     <section
-      className="bg-paper border border-mist p-5 small:p-6 flex flex-col gap-y-3"
+      className="bg-paper-deep p-5 small:p-6 flex flex-col gap-y-3"
       data-testid="flight-credit"
     >
       <Eyebrow>Fanjingshan Flight</Eyebrow>
@@ -56,7 +56,7 @@ const FlightCredit = ({
             Keep this code for your Fanjingshan Flight credit.
           </p>
           <p
-            className="font-mono text-lg tracking-label text-matcha-dark bg-matcha-pale border border-matcha/30 px-3 py-2 w-fit"
+            className="w-fit bg-paper-deep px-3 py-2 text-storefront-body font-medium text-ink"
             data-testid="flight-credit-code"
           >
             {state.code}

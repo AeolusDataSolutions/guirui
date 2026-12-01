@@ -1,29 +1,16 @@
-import { clx } from "@modules/common/components/ui"
 import { VariantPrice } from "types/global"
 
-export default async function PreviewPrice({ price }: { price: VariantPrice }) {
-  if (!price) {
-    return null
-  }
-
+export default function PreviewPrice({
+  price,
+  from,
+}: {
+  price: VariantPrice
+  from: boolean
+}) {
   return (
-    <span className="inline-flex items-baseline gap-1.5" data-testid="product-price">
-      {price.price_type === "sale" && (
-        <span
-          className="line-through text-ink-muted text-xs"
-          data-testid="original-price"
-        >
-          {price.original_price}
-        </span>
-      )}
-      <span
-        className={clx("text-ink tabular-nums", {
-          "text-matcha-dark": price.price_type === "sale",
-        })}
-        data-testid="price"
-      >
-        {price.calculated_price}
-      </span>
+    <span data-testid="product-price">
+      {from && "From "}
+      <span data-testid="price">{price.calculated_price}</span>
     </span>
   )
 }

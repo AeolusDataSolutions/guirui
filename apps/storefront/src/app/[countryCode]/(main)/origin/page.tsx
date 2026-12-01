@@ -5,224 +5,353 @@ import { brand, fanjingshan, photos } from "@lib/brand"
 import { canonicalUrl } from "@lib/util/seo"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Eyebrow } from "@modules/common/components/label"
-import { EditorialFacts, EditorialMetaStrip } from "@modules/editorial/editorial-facts"
-import { EditorialSplitHeader } from "@modules/editorial/editorial-header"
+import { EditorialFacts } from "@modules/editorial/editorial-facts"
+import { EditorialTitleHeader } from "@modules/editorial/editorial-header"
 import { EditorialSpread } from "@modules/editorial/editorial-spread"
 
 export const metadata: Metadata = {
-  title: `Origin: Fanjing Mountain | ${brand.name}`,
-  description: `Guirui matcha is grown on a ${brand.farmDescriptor} entirely inside Fanjing Mountain, a UNESCO World Heritage Site in Guizhou, China.`,
+  title: `Our origin: Fanjing Mountain | ${brand.name}`,
+  description: `We are a Tujia and Miao family growing tea on Fanjing Mountain, a UNESCO World Heritage Site in Guizhou, China. We don't source our matcha. We grow it.`,
   alternates: { canonical: canonicalUrl("/origin") },
 }
 
-const MOUNTAIN_GALLERY = [
+// Story copy comes from docs/brand/soul.md and must pass docs/brand-claims.md.
+
+const THREE_HEARTS = [
+  {
+    name: "Craft",
+    chinese: "匠心",
+    text: "Care in the making, which for us begins with the tree.",
+  },
+  {
+    name: "Patience",
+    chinese: "恒心",
+    text: "We grow only as fast as the trees and the village allow.",
+  },
+  {
+    name: "Kindness",
+    chinese: "仁心",
+    text: "Love and kindness to the people and the land around us.",
+  },
+]
+
+const GARDEN_PRACTICES = [
+  {
+    label: "Rest",
+    value: "Our trees rest in rotation, so each one can recover after picking.",
+  },
+  {
+    label: "Return",
+    value:
+      "Every few seasons we let a tree's leaves fall, so the nutrients go back to its roots.",
+  },
+  {
+    label: "Company",
+    value:
+      "Tea grows among other native species, which helps keep pests down. We have never sprayed our trees.",
+  },
+  {
+    label: "Soil",
+    value:
+      "We feed it with local plant ash and our own compost of fallen wood and leaves.",
+  },
+  {
+    label: "Picking",
+    value:
+      "By hand, in spring and summer. We take only what is needed and leave the rest on the tree.",
+  },
+  {
+    label: "Milling",
+    value:
+      "The leaves are steamed, dried and finely milled into powder by machine. We don't call it stone-milled.",
+  },
+]
+
+const GARDEN_PHOTOS = [
+  {
+    src: photos.shadedRows,
+    alt: "Long strips of shade netting covering rows of tea bushes",
+    caption: "Rows under shade netting",
+  },
+  {
+    src: photos.leavesUnderNetting,
+    alt: "Close-up of green tea shoots growing under shade netting",
+    caption: "Shoots beneath the netting",
+  },
+]
+
+const MOUNTAIN_PHOTOS = [
+  {
+    src: photos.seaOfClouds,
+    alt: "Pink rhododendrons on a green ridge of Fanjing Mountain above a sea of clouds",
+    caption: "Rhododendrons above the clouds",
+  },
+  {
+    src: photos.twinPeaks,
+    alt: "Two temples on the split summit of a rock spire on Fanjing Mountain, seen from above in mist",
+    caption: "Red Clouds Golden Summit from above",
+  },
   {
     src: photos.cliffPavilion,
     alt: "A red temple pavilion on a green mountainside below misty cliffs",
-    caption: "Misty cliffs · Fanjing Mountain",
+    caption: "A pavilion below the cliffs",
   },
   {
     src: photos.summitTemple,
     alt: "Temple halls on the summit of Fanjing Mountain with clouds in the valley below",
-    caption: "Summit halls above the cloud line",
-  },
-  {
-    src: photos.summitAerial,
-    alt: "Temple buildings on a sheer summit of Fanjing Mountain, above the clouds",
-    caption: "The Golden Summit spire",
+    caption: "Temple halls near the summit",
   },
 ]
+
+type Photo = { src: string; alt: string; caption: string }
+
+function CaptionedPhoto({ src, alt, caption, sizes }: Photo & { sizes: string }) {
+  return (
+    <figure>
+      <div className="relative aspect-[4/3] overflow-hidden bg-paper-deep">
+        <Image
+          src={src}
+          alt={alt}
+          fill
+          loading="lazy"
+          sizes={sizes}
+          className="object-cover object-center"
+        />
+      </div>
+      <figcaption className="mt-3 text-storefront-small text-ink-muted">
+        {caption}
+      </figcaption>
+    </figure>
+  )
+}
 
 export default function OriginPage() {
   return (
     <>
-      <EditorialSplitHeader
-        eyebrow={`Origin · ${fanjingshan.province}`}
-        title={fanjingshan.name}
-        image={photos.redClouds}
-        imageAlt="The twin peaks of the Red Clouds Golden Summit on Fanjing Mountain, joined by a stone bridge, above the clouds"
-        imageCaption="Red Clouds Golden Summit · Fanjing Mountain, Guizhou"
-        imageAspect="portrait"
-        imageClassName="object-cover object-center"
+      <EditorialTitleHeader
+        eyebrow={`Our origin · ${fanjingshan.province}`}
+        title="The mountains are our home"
+        image={photos.teaGarden}
+        imageAlt="Terraced rows of tea bushes among forest and farm buildings on the slopes of Fanjing Mountain"
         intro={
           <p>
-            Fanjing Mountain ({fanjingshan.chineseName}) rises out of the cloud
-            forests of northeastern Guizhou. It has been a UNESCO Biosphere
-            Reserve since {fanjingshan.biosphereYear} and a UNESCO World
-            Heritage Site since {fanjingshan.heritageYear}. Our farm sits
-            entirely inside the protected site.
+            We grew up in a tea garden on {fanjingshan.name}, in Guizhou,
+            southwest China. Our grandparents tended these trees, and so do we.
           </p>
-        }
-        meta={
-          <EditorialMetaStrip
-            items={[
-              { label: "Location", value: "Tongren, Guizhou" },
-              {
-                label: "Protected",
-                value: `UNESCO WHS ${fanjingshan.heritageYear}`,
-              },
-              { label: "Cultivation", value: brand.farmingShort },
-            ]}
-          />
         }
       />
 
       <EditorialSpread
-        eyebrow="The place"
-        title="An island in the clouds"
-        image={photos.caveOverlook}
-        imageAlt="A temple-topped peak of Fanjing Mountain rising above the clouds, framed by a rock overhang"
-        imageCaption={`Biosphere Reserve since ${fanjingshan.biosphereYear} · Cloud forest habitat`}
+        eyebrow="Growing up"
+        title="The tea trees were our playground"
+        image={photos.handsAmongTea}
+        imageAlt="A picker's hands gathering shoots among tea bushes and other native plants"
         imagePosition="left"
-        imageAspect="portrait"
-        imageClassName="object-cover object-[38%_center]"
-        surface="paper-deep"
       >
         <p>
-          Fanjing Mountain stands alone above the surrounding hills, wrapped in
-          mist for much of the year. That isolation is why UNESCO protects it:
-          ancient forests, rare plants and animals such as the Guizhou
-          snub-nosed monkey, which lives nowhere else on earth.
+          We worked beside our grandparents all year round: feeding the soil,
+          weeding, picking the fresh leaves, drying and roasting them. The
+          garden always smelled of wet earth, young leaves and rain.
         </p>
         <p>
-          It is also a sacred Buddhist mountain, with temples built on its
-          sheerest peaks. Pilgrims have climbed it for centuries; the names of
-          our grades follow the same path, from the mist at the foot to the
-          summit.
+          It rains a great deal here, and the rain is what feeds the land and
+          the trees.
+        </p>
+      </EditorialSpread>
+
+      <EditorialSpread
+        eyebrow="The village"
+        title="It takes a village to raise a tea farm"
+        image={photos.harvestPickers}
+        imageAlt="Tea pickers gathering leaves among the rows in the Guirui garden"
+        imagePosition="right"
+      >
+        <p>
+          For twenty years, almost everyone in our village has picked and
+          roasted tea with us, season after season. When we hire, we start with
+          our neighbours.
+        </p>
+        <p>
+          Our family is Tujia and Miao, like the village, and our year still
+          turns with its festivals. We help fund them, so that everyone can
+          come together to celebrate.
         </p>
       </EditorialSpread>
 
       <section
-        aria-label="Photographs from Fanjing Mountain and the tea garden"
-        className="border-b border-mist bg-paper-light"
+        aria-labelledby="three-hearts"
+        className="border-b border-mist bg-paper-deep/55"
       >
-        <div className="content-container py-12 small:py-20 flex flex-col gap-8">
-          <div className="flex flex-col small:flex-row small:items-end justify-between gap-4">
-            <div className="flex flex-col gap-2 max-w-[480px]">
-              <Eyebrow>Field notes · Real terrain</Eyebrow>
-              <h2 className="editorial-heading text-3xl xsmall:text-4xl leading-[1.1]">
-                One tea garden inside a protected mountain
-              </h2>
-            </div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">
-              {fanjingshan.province} · {fanjingshan.heritageLine}
+        <div className="content-container flex flex-col gap-10 py-16 small:gap-14 small:py-24">
+          <div className="flex max-w-prose flex-col gap-4">
+            <Eyebrow>Our name</Eyebrow>
+            <h2 id="three-hearts" className="editorial-heading">
+              Made with three hearts
+            </h2>
+            <p className="text-storefront-body text-ink-muted">
+              The second character of Guirui, <span lang="zh">蕊</span>, is the
+              innermost heart of a flower. It is written with three hearts,{" "}
+              <span lang="zh">心</span>. They are how we work.
             </p>
           </div>
-
-          <figure>
-            <div className="relative w-full aspect-[16/9] small:aspect-[21/10] overflow-hidden border border-mist bg-paper-deep">
-              <Image
-                src={photos.teaGarden}
-                alt="Terraced rows of tea bushes among forest and farm buildings on the slopes of Fanjing Mountain"
-                fill
-                loading="lazy"
-                sizes="(min-width: 1440px) 1344px, (min-width: 1024px) 92vw, 100vw"
-                className="object-cover object-center"
-              />
-            </div>
-            <figcaption className="mt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">
-              The Guirui tea garden and farm buildings nestled among forest rows
-            </figcaption>
-          </figure>
-
-          <div className="grid small:grid-cols-3 gap-6">
-            {MOUNTAIN_GALLERY.map((photo) => (
-              <figure key={photo.src} className="flex flex-col gap-2.5">
-                <div className="relative aspect-[3/2] overflow-hidden border border-mist bg-paper-deep">
-                  <Image
-                    src={photo.src}
-                    alt={photo.alt}
-                    fill
-                    loading="lazy"
-                    sizes="(min-width: 1024px) 29vw, 100vw"
-                    className="object-cover object-center"
-                  />
-                </div>
-                <figcaption className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">
-                  {photo.caption}
-                </figcaption>
-              </figure>
+          <dl className="grid gap-8 small:grid-cols-3 small:gap-12">
+            {THREE_HEARTS.map(({ name, chinese, text }) => (
+              <div key={name} className="flex flex-col gap-3 border-t border-mist-strong pt-5">
+                <dt className="flex items-baseline gap-3 font-serif text-storefront-card-lg text-ink">
+                  {name}
+                  <span lang="zh" className="text-storefront-small text-ink-muted">
+                    {chinese}
+                  </span>
+                </dt>
+                <dd className="text-storefront-body text-ink-muted">{text}</dd>
+              </div>
             ))}
+          </dl>
+        </div>
+      </section>
+
+      <section aria-labelledby="garden" className="border-b border-mist bg-paper">
+        <div className="content-container grid gap-10 py-16 small:grid-cols-12 small:gap-12 small:py-24">
+          <div className="flex flex-col gap-6 small:col-span-6">
+            <div className="flex flex-col gap-2.5">
+              <Eyebrow>The garden</Eyebrow>
+              <h2 id="garden" className="editorial-heading">
+                The craft begins with the tree
+              </h2>
+            </div>
+            <p className="max-w-prose text-storefront-body text-ink-muted">
+              The work we are proudest of happens in the garden, long before a
+              leaf is picked.
+            </p>
+            <EditorialFacts rows={GARDEN_PRACTICES} />
+          </div>
+          <div className="flex flex-col gap-6 small:col-span-6">
+            <CaptionedPhoto
+              src={photos.harvestLeaves}
+              alt="A picker's hands holding freshly picked tea leaves"
+              caption="Fresh leaves, picked by hand"
+              sizes="(min-width: 1024px) 44vw, 100vw"
+            />
+            <div className="grid grid-cols-2 gap-4 small:gap-6">
+              {GARDEN_PHOTOS.map((photo) => (
+                <CaptionedPhoto
+                  key={photo.src}
+                  {...photo}
+                  sizes="(min-width: 1024px) 21vw, 46vw"
+                />
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
       <EditorialSpread
-        eyebrow="The farm"
-        title={`A ${brand.farmDescriptor}`}
-        image={photos.harvestPickers}
-        imageAlt="Tea pickers gathering leaves among the rows in the Guirui garden"
-        imageCaption="Picking tea in the Guirui garden"
+        eyebrow="The mountain"
+        title="An island in the clouds"
+        image={photos.caveOverlook}
+        imageAlt="A temple-topped peak of Fanjing Mountain rising above the clouds, framed by a rock overhang"
         imagePosition="right"
-        imageAspect="portrait"
-        surface="paper"
+        imageClassName="object-cover object-[38%_center]"
       >
         <p>
-          We are one independent grower working one plot inside the protected
-          zone. There is no co-op blending and no buying in from other farms,
-          and we cannot clear more land, so the size of every harvest is set by
-          the mountain.
+          {fanjingshan.name} ({fanjingshan.chineseName}) stands alone above the
+          hills around it, wrapped in mist for much of the year. It has been a
+          UNESCO Biosphere Reserve since {fanjingshan.biosphereYear} and a World
+          Heritage Site since {fanjingshan.heritageYear}.
         </p>
         <p>
-          The tea bushes are shaded before the spring pick, the leaves are
-          picked by hand, steamed, dried and finely milled into powder.{" "}
-          {brand.farming}
+          Its forests shelter plants and animals found in few other places,
+          such as the Guizhou snub-nosed monkey, which lives nowhere else on
+          earth. It is also a sacred Buddhist mountain. Pilgrims have climbed
+          to its temples for centuries.
         </p>
-        <EditorialFacts
-          className="mt-2"
-          rows={[
-            {
-              label: "Origin",
-              value: `${fanjingshan.name}, Tongren, ${fanjingshan.province}`,
-            },
-            {
-              label: "Designations",
-              value: `UNESCO Biosphere Reserve (${fanjingshan.biosphereYear}) · World Heritage Site (${fanjingshan.heritageYear})`,
-            },
-            { label: "Cultivation", value: brand.farmingShort },
-            {
-              label: "Harvest",
-              value: "Single plot · shaded, hand-picked, steamed, dried and finely milled",
-            },
-            { label: "Producer", value: brand.legalName },
-            { label: "Importer", value: brand.importer },
-          ]}
-        />
       </EditorialSpread>
+
+      <section
+        aria-label="Photographs of Fanjing Mountain"
+        className="border-b border-mist bg-paper"
+      >
+        <div className="content-container grid gap-6 py-12 xsmall:grid-cols-2 small:gap-8 small:py-16">
+          {MOUNTAIN_PHOTOS.map((photo) => (
+            <CaptionedPhoto
+              key={photo.src}
+              {...photo}
+              sizes="(min-width: 1024px) 46vw, (min-width: 512px) 46vw, 100vw"
+            />
+          ))}
+        </div>
+      </section>
 
       <EditorialSpread
         eyebrow="The tradition"
-        title="Back where it began"
-        image={photos.whisking}
-        imageAlt="A bamboo whisk frothing bright green matcha in a dark bowl"
-        imageCaption="Whisked tea culture returned to its Chinese mountain roots"
+        title="Carrying it forward"
+        image={photos.whiskInFoam}
+        imageAlt="The tines of a bamboo whisk in bright green matcha foam"
         imagePosition="left"
-        imageAspect="portrait"
+      >
+        <p>
+          Whisked powdered tea was central to the tea culture of Song-dynasty
+          China. In 1191 the monk Eisai carried tea seeds and the practice to
+          Japan, which made matcha famous. Now it is loved all over the world.
+        </p>
+        <p>
+          In 2015 we began shading our decades-old tea trees and milling their
+          leaves into matcha. To us it wasn&apos;t something new. We are
+          carrying an old tradition forward, in the garden we grew up in.
+        </p>
+      </EditorialSpread>
+
+      <EditorialSpread
+        eyebrow="The taste"
+        title="The first clear morning"
+        image={photos.redClouds}
+        imageAlt="The twin peaks of the Red Clouds Golden Summit on Fanjing Mountain under a clear sky"
+        imagePosition="right"
         surface="paper-deep"
       >
         <p>
-          Whisking powdered tea into a froth was the height of tea culture in
-          Song-dynasty China. In 1191 the monk Eisai carried tea seeds and the
-          whisking ritual from China to Japan, where it grew into the matcha
-          tradition the world knows today.
+          Once, after months of rain, the sky cleared. One of us stayed up all
+          night spreading fresh leaves on the lawn, so that the
+          sun could dry them when it rose.
         </p>
         <p>
-          We are proud of both histories. Guirui brings whisked green tea back
-          to the Chinese mountains where the practice started, grown in a place
-          protected for the whole world.
+          That was green tea, when we were young. Our matcha is steamed and
+          dried another way, but its taste still brings that morning back.
         </p>
-        <div className="pt-2 flex flex-wrap items-center gap-4">
-          <LocalizedClientLink href="/find-your-matcha" className="btn-ink">
-            Find your grade
-          </LocalizedClientLink>
-          <LocalizedClientLink
-            href="/quality"
-            className="font-mono text-xs uppercase tracking-[0.14em] text-ink border-b border-mist-strong pb-1.5 transition-colors hover:text-matcha hover:border-matcha"
-          >
-            How it&apos;s made →
-          </LocalizedClientLink>
-        </div>
       </EditorialSpread>
+
+      <section aria-labelledby="we-grow-it" className="bg-paper">
+        <div className="content-container grid gap-10 py-16 small:grid-cols-12 small:gap-12 small:py-24">
+          <div className="flex flex-col items-start gap-6 small:col-span-6">
+            <h2 id="we-grow-it" className="display">
+              We don&apos;t source our matcha.
+              <br />
+              We grow it.
+            </h2>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+              <LocalizedClientLink href="/store" className="btn-ink">
+                Shop the tea
+              </LocalizedClientLink>
+              <LocalizedClientLink
+                href="/quality"
+                className="text-storefront-small underline underline-offset-4 hover:text-matcha"
+              >
+                How it&apos;s made
+              </LocalizedClientLink>
+            </div>
+          </div>
+          <EditorialFacts
+            className="small:col-span-6"
+            rows={[
+              { label: "Origin", value: `${fanjingshan.name}, Tongren, ${fanjingshan.province}` },
+              { label: "Cultivation", value: brand.farmingShort },
+              { label: "Harvest", value: "Spring and summer, picked by hand" },
+              { label: "Producer", value: brand.legalName },
+              { label: "Importer", value: brand.importer },
+            ]}
+          />
+        </div>
+      </section>
     </>
   )
 }

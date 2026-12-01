@@ -61,7 +61,7 @@ const Addresses = ({
 
             {!sameAsBilling && (
               <div>
-                <h3 className="editorial-heading font-serif text-xl small:text-2xl text-ink pb-5 pt-8">
+                <h3 className="editorial-heading text-ink pb-5 pt-8 text-storefront-mobile-heading">
                   Billing address
                 </h3>
 

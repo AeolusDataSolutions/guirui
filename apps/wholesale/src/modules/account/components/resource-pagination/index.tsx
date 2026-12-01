@@ -71,7 +71,7 @@ export default function ResourcePagination({
             key={page}
             onClick={() => handlePageChange(page as number)}
             isLoading={pending && page === pendingPage}
-            className="px-1 py-1 rounded-full min-w-8 text-center"
+            className="px-1 py-1 min-w-8 text-center"
             variant={currentPage === page ? "primary" : "secondary"}
           >
             {page}

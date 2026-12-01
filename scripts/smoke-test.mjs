@@ -32,18 +32,18 @@ const BASIC_AUTH_HEADER =
     ? `Basic ${Buffer.from(`${BASIC_AUTH_USER}:${BASIC_AUTH_PASSWORD}`).toString("base64")}`
     : ""
 
-const CATALOG_HANDLES = [
-  "01-mist-matcha",
-  "02-dew-matcha",
-  "03-grove-matcha",
-  "04-ridge-matcha",
-  "05-summit-matcha",
-  "06-ember-hojicha",
-  "fanjingshan-flight",
-  "whisk-and-bowl-set",
-  "ritual-starter",
-  "tin-and-refill",
-]
+const RETAIL_CATALOG = {
+  "ceremonial-matcha": {
+    "GR-CM-T30": { usd: 32, cad: 44 },
+    "GR-CM-S12": { usd: 26, cad: 36 },
+  },
+  "roasted-hojicha": {
+    "GR-HJ-T30": { usd: 22, cad: 30 },
+    "GR-HJ-S12": { usd: 18, cad: 25 },
+  },
+  "ritual-preparation-set": { "GR-SET-RP": { usd: 72, cad: 99 } },
+  "bamboo-whisk": { "GR-WHISK": { usd: 24, cad: 33 } },
+}
 
 let failures = 0
 const pass = (msg) => console.log(`  ok    ${msg}`)
@@ -84,6 +84,29 @@ async function waitForHealth() {
   return false
 }
 
+async function regionalCatalog(regionId) {
+  const { products } = await store(
+    `/store/products?limit=100&region_id=${regionId}&fields=handle,*variants,*variants.calculated_price`
+  )
+  return new Map(products.map((product) => [product.handle, product]))
+}
+
+function checkRetailCatalog(products, currency) {
+  for (const [handle, variants] of Object.entries(RETAIL_CATALOG)) {
+    const product = products.get(handle)
+    check(product, `${handle} is published in ${currency.toUpperCase()}`)
+    if (!product) continue
+    for (const [sku, prices] of Object.entries(variants)) {
+      const variant = product.variants?.find((v) => v.sku === sku)
+      const price = variant?.calculated_price
+      check(
+        price?.currency_code === currency && Number(price.calculated_amount) === prices[currency],
+        `${sku} costs ${prices[currency]} ${currency.toUpperCase()} (got ${price?.calculated_amount ?? "no price"})`
+      )
+    }
+  }
+}
+
 async function backendChecks() {
   console.log(`Backend ${BACKEND_URL} (${MODE})`)
   check(await waitForHealth(), "/health responds")
@@ -94,38 +117,30 @@ async function backendChecks() {
   check(us && ca, "US and Canada regions exist")
   if (!us) return
 
-  const { products } = await store(
-    `/store/products?limit=100&region_id=${us.id}&fields=handle,*variants,*variants.calculated_price`
-  )
-  check(products.length > 0, `${products.length} published products`)
+  const usCatalog = await regionalCatalog(us.id)
+  check(usCatalog.size > 0, `${usCatalog.size} published products`)
 
   if (MODE === "readonly") return
 
-  const handles = new Set(products.map((p) => p.handle))
-  const missing = CATALOG_HANDLES.filter((h) => !handles.has(h))
-  check(missing.length === 0, `catalog complete${missing.length ? ` (missing ${missing.join(", ")})` : ""}`)
+  checkRetailCatalog(usCatalog, "usd")
+  if (ca) checkRetailCatalog(await regionalCatalog(ca.id), "cad")
 
-  const unpriced = products
-    .flatMap((p) => p.variants ?? [])
-    .filter((v) => !v.calculated_price?.calculated_amount)
-  check(unpriced.length === 0, "every variant has a USD price")
-
-  const tin = (handle) =>
-    products
-      .find((p) => p.handle === handle)
-      ?.variants?.find((v) => v.title === "30g Tin")
-  const tins = ["01-mist-matcha", "03-grove-matcha", "05-summit-matcha"].map(tin)
+  const tins = [
+    usCatalog.get("ceremonial-matcha")?.variants?.find((v) => v.sku === "GR-CM-T30"),
+    usCatalog.get("roasted-hojicha")?.variants?.find((v) => v.sku === "GR-HJ-T30"),
+  ]
   if (tins.some((v) => !v)) {
     fail("30g tin variants found")
     return
   }
 
   let { cart } = await store("/store/carts", { region_id: us.id })
-  for (const variant of tins) {
-    ;({ cart } = await store(`/store/carts/${cart.id}/line-items`, {
+  for (const [index, variant] of tins.entries()) {
+    const updated = await store(`/store/carts/${cart.id}/line-items`, {
       variant_id: variant.id,
-      quantity: 1,
-    }))
+      quantity: index === 0 ? 2 : 1,
+    })
+    cart = updated.cart
   }
   ;({ cart } = await store(
     `/store/carts/${cart.id}?fields=item_total,discount_total,*promotions`
@@ -164,15 +179,15 @@ async function storefrontChecks() {
   console.log(`Storefront ${STOREFRONT_URL}`)
   const pages = [
     ["/us", "Guirui Matcha", "guirui-wordmark.svg"],
-    ["/us/products/03-grove-matcha", "Grove"],
-    ["/us/find-your-matcha", "Find your matcha"],
+    ["/us/products/ceremonial-matcha", "Ceremonial Matcha"],
+    ["/us/store", "Ceremonial Matcha"],
     ["/us/policies/returns", "Guirui Promise"],
     ["/us/faq", "Frequently asked questions"],
   ]
   if (MODE === "full") {
     for (const country of ["us", "ca"]) {
       pages.push(
-        [`/${country}`, "harvest-leaves-in-hand.webp", "finely milled in small batches"],
+        [`/${country}`, "tea-garden.webp", "One mountain. One small farm."],
         [`/${country}/origin`, "harvest-tea-pickers.webp", "finely milled into powder"],
         [
           `/${country}/quality`,
@@ -183,7 +198,7 @@ async function storefrontChecks() {
         [`/${country}/brew`, "whisking-matcha.mp4"],
         [`/${country}/brew/usucha`, "Step by step"],
         [`/${country}/journal/whisk-without-lumps`, "How to whisk matcha without lumps"],
-        [`/${country}/cafes`, "iced-matcha-pour.mp4", "finely milled in small batches"],
+        [`/${country}/cafes/samples`, "Request wholesale samples"],
       )
     }
   }
@@ -217,11 +232,14 @@ async function wholesaleChecks() {
     `anonymous wholesale products do not expose price list prices${leaked.length ? ` (${leaked.length} leaked)` : ""}`
   )
 
-  for (const [path, text] of [
-    ["/us", "Wholesale"],
+  // These read the built site, not the API: the key and site URL are fixed at
+  // build time, so a wrong build shows retail products or a retail canonical.
+  for (const [path, ...texts] of [
+    ["/us", "Wholesale", `rel="canonical" href="${WHOLESALE_URL}/us"`],
+    ["/us/store", "/products/mist-matcha-1kg"],
     ["/us/apply", "Apply"],
   ]) {
-    const { ok, detail } = await waitForPage(path, [text], WHOLESALE_URL)
+    const { ok, detail } = await waitForPage(path, texts, WHOLESALE_URL)
     check(ok, `${path} renders (${detail})`)
   }
 }

@@ -3,7 +3,8 @@
 import Image from "next/image"
 import type { Hit as HitType } from "instantsearch.js"
 
-import { getEditorialProductImage, resolveProductImage } from "@lib/editorial-images"
+import { isCutoutImage } from "@lib/util/packshot"
+import { resolveProductImage } from "@lib/editorial-images"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PlaceholderImage from "@modules/common/icons/placeholder-image"
 import { Text } from "@modules/common/components/ui"
@@ -24,7 +25,7 @@ const SearchHit = ({ hit, onNavigate }: SearchHitProps) => {
     return null
   }
 
-  const image = getEditorialProductImage(hit.handle) || resolveProductImage(hit.thumbnail)
+  const image = resolveProductImage(hit.thumbnail)
 
   return (
     <li>
@@ -34,14 +35,14 @@ const SearchHit = ({ hit, onNavigate }: SearchHitProps) => {
         className="flex items-center gap-x-4 px-5 py-3 hover:bg-paper transition-colors"
         data-testid="search-hit-link"
       >
-        <div className="relative h-16 w-14 shrink-0 overflow-hidden border border-mist bg-paper">
+        <div className={`relative h-16 w-14 shrink-0 overflow-hidden border ${isCutoutImage(image) ? "border-transparent" : "border-mist bg-paper"}`}>
           {image ? (
             <Image
               src={image}
               alt=""
               fill
               sizes="56px"
-              className="object-cover object-center"
+              className={isCutoutImage(image) ? "object-contain object-center p-[12%]" : "object-cover object-center"}
               draggable={false}
             />
           ) : (

@@ -1,4 +1,5 @@
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
+import Wordmark from "@/modules/common/components/wordmark"
 import { getTranslations } from "next-intl/server"
 
 export default async function CheckoutLayout({
@@ -10,13 +11,14 @@ export default async function CheckoutLayout({
 
   return (
     <div className="mb-2 w-full bg-paper relative small:min-h-screen">
-      <div className="h-16 bg-paper">
+      <div className="h-16 border-b border-mist bg-paper">
         <nav className="flex h-full items-center content-container justify-between">
           <LocalizedClientLink
-            className="display text-3xl hover:text-matcha-dark"
+            className="inline-flex min-h-11 items-center hover:text-matcha"
+            aria-label={t("brand")}
             href="/"
           >
-            {t("wordmark")}
+            <Wordmark className="block h-auto w-[88px] small:w-[130px]" />
           </LocalizedClientLink>
         </nav>
       </div>

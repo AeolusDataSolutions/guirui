@@ -79,10 +79,10 @@ export default function PurchaseMode({
           className={optionClass(selected === ONE_TIME_KEY)}
           data-testid="purchase-one-time"
         >
-          <span className="font-mono text-xs uppercase tracking-[0.12em]">
+          <span className="text-storefront-small">
             One-time purchase
           </span>
-          <span className="font-mono text-xs tabular-nums">
+          <span className="text-storefront-small tabular-nums">
             {money(grossAmount)}
           </span>
         </button>
@@ -107,19 +107,19 @@ export default function PurchaseMode({
               data-testid="purchase-subscribe"
             >
               <span className="flex flex-col gap-0.5">
-                <span className="font-mono text-xs uppercase tracking-[0.12em]">
+                <span className="text-storefront-small">
                   {discount ? `Subscribe & save ${discount}` : "Subscribe"}
                 </span>
                 <span
                   className={clx(
-                    "text-[11px]",
+                    "text-xs",
                     isSelected ? "text-paper-light/75" : "text-ink-muted"
                   )}
                 >
                   {formatCadence(frequency)}
                 </span>
               </span>
-              <span className="flex items-baseline gap-2 font-mono text-xs tabular-nums">
+              <span className="flex items-baseline gap-2 text-storefront-small tabular-nums">
                 {price !== null && price !== grossAmount && (
                   <span
                     className={clx(

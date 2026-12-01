@@ -35,7 +35,7 @@ export default function ReturnsPolicyPage() {
         <p>{returnsPolicy.canada}</p>
       </ContentRow>
 
-      <ContentRow label="Not the right grade?" title="Tell us first">
+      <ContentRow label="Need brewing help?" title="Tell us first">
         <p>{returnsPolicy.lowRating}</p>
       </ContentRow>
 

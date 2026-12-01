@@ -1,0 +1,71 @@
+import Image from "next/image"
+
+import { photos } from "@lib/brand"
+import { wholesaleUrl } from "@lib/wholesale-url"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+
+const stories = [
+  {
+    id: "home-origin",
+    title: "Fanjing Mountain",
+    label: "Origin",
+    description: "Our family has tended the same tea garden inside this World Heritage Site for generations.",
+    image: photos.caveOverlook,
+    alt: "A temple-topped peak of Fanjing Mountain seen from a rock overhang",
+    href: "/origin",
+    action: "Read our origin story",
+  },
+  {
+    id: "home-cafes",
+    title: "For cafés",
+    description: "We pack our matcha and hojicha in 1 kg bags for cafés. Ask us for a sample.",
+    image: photos.icedLatte,
+    alt: "Whisked matcha poured over iced milk in a glass",
+    href: wholesaleUrl("/"),
+    action: "Explore wholesale",
+  },
+  {
+    id: "home-journal",
+    title: "Journal",
+    description: "Notes from our garden and stories of how people have prepared tea over the centuries.",
+    image: "/images/brew/journal-diancha.webp",
+    alt: "An illustration of people gathered around a table to prepare tea",
+    href: "/journal",
+    action: "Read the journal",
+  },
+]
+
+export default function HomeStories() {
+  return (
+    <div className="content-container space-y-16 small:space-y-28">
+      {stories.map(({ id, title, label, description, image, alt, href, action }, index) => (
+        <section
+          key={id}
+          aria-labelledby={id}
+          className="grid items-center gap-6 small:grid-cols-2"
+        >
+          <div className={`relative aspect-[4/3] bg-paper-deep ${index % 2 ? "small:order-last" : ""}`}>
+            <Image
+              src={image}
+              alt={alt}
+              fill
+              sizes="(min-width: 1500px) 688px, (min-width: 1024px) 50vw, 100vw"
+              className="object-cover"
+            />
+          </div>
+          <div className="flex max-w-md flex-col items-start gap-3 small:mx-auto small:gap-4 small:px-6">
+            {label && <p className="label-eyebrow">{label}</p>}
+            <h2 id={id} className="editorial-heading">{title}</h2>
+            <p className="text-ink-soft">{description}</p>
+            <LocalizedClientLink
+              href={href}
+              className="text-storefront-small underline underline-offset-4 hover:text-matcha"
+            >
+              {action}
+            </LocalizedClientLink>
+          </div>
+        </section>
+      ))}
+    </div>
+  )
+}

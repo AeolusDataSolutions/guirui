@@ -7,7 +7,8 @@ import { SortOptions } from "@/modules/store/components/refinement-list/sort-pro
 import PaginatedProducts from "@/modules/store/templates/paginated-products"
 import { ArrowUturnLeft } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
-import { Container, Text } from "@medusajs/ui"
+import Container from "@/modules/common/components/panel"
+import { Text } from "@medusajs/ui"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
 
@@ -30,16 +31,16 @@ export default function CategoryTemplate({
   if (!currentCategory || !countryCode) notFound()
 
   return (
-    <div className="bg-neutral-100">
+    <div className="bg-paper">
       <div
-        className="flex flex-col py-6 content-container gap-4"
+        className="content-container flex flex-col gap-6 py-10 small:py-16"
         data-testid="category-container"
       >
         <CategoryBreadcrumb
           categories={categories}
           category={currentCategory}
         />
-        <div className="flex flex-col small:flex-row small:items-start gap-3">
+        <div className="flex flex-col gap-6 medium:flex-row medium:items-start medium:gap-8">
           <RefinementList
             sortBy={sort}
             categories={categories}
@@ -47,9 +48,9 @@ export default function CategoryTemplate({
             data-testid="sort-by-container"
             hideOptionsPicker
           />
-          <div className="w-full">
+          <div className="w-full min-w-0">
             {currentCategory.products?.length === 0 ? (
-              <Container className="flex flex-col gap-2 justify-center text-center items-center text-sm text-neutral-500">
+              <Container className="flex flex-col gap-2 justify-center text-center items-center text-sm text-ink-muted">
                 <Text className="font-medium">
                   No products found for this category.
                 </Text>

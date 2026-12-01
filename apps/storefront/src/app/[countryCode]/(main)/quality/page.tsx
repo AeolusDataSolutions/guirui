@@ -49,7 +49,7 @@ export default function QualityPage() {
           matcha in small batches.
         </p>
         <div className="pt-2">
-          <LocalizedClientLink href="/origin" className="btn-outline">
+          <LocalizedClientLink href="/origin" className="btn-secondary">
             More about the mountain
           </LocalizedClientLink>
         </div>
@@ -73,7 +73,7 @@ export default function QualityPage() {
               width={1260}
               height={887}
               sizes="(min-width: 1024px) 260px, (min-width: 512px) 42vw, 90vw"
-              className="aspect-[4/3] w-full border border-mist object-cover"
+              className="aspect-[4/3] w-full object-cover"
             />
             <figcaption className="mt-2 text-sm text-ink-muted">
               Shade netting over the tea rows.
@@ -86,7 +86,7 @@ export default function QualityPage() {
               width={1260}
               height={944}
               sizes="(min-width: 1024px) 260px, (min-width: 512px) 42vw, 90vw"
-              className="aspect-[4/3] w-full border border-mist object-cover"
+              className="aspect-[4/3] w-full object-cover"
             />
             <figcaption className="mt-2 text-sm text-ink-muted">
               Tea shoots beneath the netting.
@@ -107,31 +107,24 @@ export default function QualityPage() {
             },
             {
               label: "Picked",
-              value: "By hand, youngest leaves for the higher grades",
+              value: "Hand-picked",
             },
             { label: "Milled", value: "Finely milled into powder" },
-            { label: "Packed", value: "Sealed 30g tins and 100g pouches" },
+            { label: "Packed", value: "30g refillable tins and 12-stick packs" },
             { label: "Producer", value: brand.legalName },
             { label: "Importer", value: brand.importer },
           ]}
         />
       </EditorialRow>
 
-      <EditorialRow label="Taste it" title="Find your grade" surface="paper">
+      <EditorialRow label="Taste it" title="Tea from the garden" surface="paper">
         <p>
-          Five matcha grades and a roasted hojicha, named for the climb from the
-          mist at the foot of the mountain to its summit. Start with the one
-          that suits how you drink matcha.
+          We offer a ceremonial matcha and a roasted hojicha in 30g refillable
+          tins and 12-stick packs.
         </p>
         <div className="pt-2 flex flex-wrap items-center gap-4">
-          <LocalizedClientLink href="/find-your-matcha" className="btn-ink">
-            Find your matcha
-          </LocalizedClientLink>
-          <LocalizedClientLink
-            href="/store"
-            className="font-mono text-xs uppercase tracking-[0.14em] text-ink border-b border-mist-strong pb-1.5 transition-colors hover:text-matcha hover:border-matcha"
-          >
-            Shop all grades →
+          <LocalizedClientLink href="/store" className="btn-ink">
+            Shop the teas
           </LocalizedClientLink>
         </div>
       </EditorialRow>

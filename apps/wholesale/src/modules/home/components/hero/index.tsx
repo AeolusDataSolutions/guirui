@@ -6,8 +6,8 @@ export default async function Hero() {
 
   return (
     <section className="content-container py-10 small:py-16">
-      <div className="border-rule border-ink bg-paper-deep px-6 py-12 sm:px-12 small:px-20 small:py-24">
-        <h1 className="display max-w-3xl text-5xl sm:text-7xl">
+      <div className="border border-mist bg-paper-deep px-6 py-12 sm:px-12 small:px-20 small:py-24">
+        <h1 className="display max-w-reading">
           {t("Layout.brand")}
         </h1>
         <p className="mt-6 max-w-lg text-base leading-relaxed text-ink-soft sm:text-lg">
@@ -17,7 +17,7 @@ export default async function Hero() {
           <LocalizedClientLink href="/apply" className="btn-ink">
             {t("Home.apply")}
           </LocalizedClientLink>
-          <LocalizedClientLink href="/store" className="btn-outline">
+          <LocalizedClientLink href="/store" className="btn-secondary">
             {t("Home.shop")}
           </LocalizedClientLink>
         </div>

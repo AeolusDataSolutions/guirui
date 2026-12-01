@@ -2,7 +2,8 @@
 
 import { OPTION_VALUE_QUERY_KEY } from "@/lib/util/option-value-query"
 import { HttpTypes } from "@medusajs/types"
-import { Container, Text, clx } from "@medusajs/ui"
+import Container from "@/modules/common/components/panel"
+import { Text, clx } from "@medusajs/ui"
 import {
   Disclosure,
   DisclosureButton,
@@ -63,7 +64,7 @@ const OptionsPicker = ({ options }: OptionsPickerProps) => {
 
   return (
     <Container className="p-0">
-      <div className="divide-y divide-neutral-200">
+      <div className="divide-y divide-mist">
         {options.map((option) => (
           <Disclosure
             as="div"
@@ -73,7 +74,7 @@ const OptionsPicker = ({ options }: OptionsPickerProps) => {
           >
             <h3>
               <DisclosureButton className="group flex w-full items-center justify-between">
-                <Text className="text-sm font-medium text-neutral-950">
+                <Text className="text-sm font-medium text-ink">
                   {option.title}
                 </Text>
                 <div className="relative w-[18px] h-[18px]">
@@ -92,10 +93,10 @@ const OptionsPicker = ({ options }: OptionsPickerProps) => {
                       type="button"
                       onClick={() => toggleValue(value.id)}
                       className={clx(
-                        "px-3 py-1 text-xs rounded-full border transition-colors",
+                        "px-3 py-1 text-xs border transition-colors",
                         active
-                          ? "bg-neutral-900 text-white border-neutral-900"
-                          : "bg-white text-neutral-700 border-neutral-200 hover:border-neutral-400"
+                          ? "bg-ink text-paper border-ink"
+                          : "bg-paper text-ink border-mist hover:border-ink-muted"
                       )}
                       aria-pressed={active}
                     >

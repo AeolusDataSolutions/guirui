@@ -9,7 +9,7 @@ import LocalizedClientLink from "@/modules/common/components/localized-client-li
 import Spinner from "@/modules/common/icons/spinner"
 import Thumbnail from "@/modules/products/components/thumbnail"
 import { HttpTypes } from "@medusajs/types"
-import { clx, Container, Input } from "@medusajs/ui"
+import { clx } from "@medusajs/ui"
 import { startTransition, useState } from "react"
 
 type ItemProps = {
@@ -92,10 +92,11 @@ const ItemFull = ({
   const maxQuantity = item.variant?.inventory_quantity ?? 100
 
   return (
-    <Container
-      className={clx("flex gap-4 w-full h-full items-center justify-between", {
-        "shadow-none": !showBorders,
-      })}
+    <div
+      className={clx(
+        "flex w-full items-start justify-between gap-4 py-6",
+        showBorders && "border-b border-mist"
+      )}
     >
       <div className="flex gap-x-4 items-start">
         <LocalizedClientLink href={`/products/${item.product_handle}`}>
@@ -103,30 +104,30 @@ const ItemFull = ({
             thumbnail={item.thumbnail}
             size="square"
             type="full"
-            className="bg-neutral-100 rounded-lg w-20 h-20"
+            className="w-20 h-20"
           />
         </LocalizedClientLink>
         <div className="flex flex-col gap-y-2 justify-between min-h-full self-stretch">
           <div className="flex flex-col">
-            <span className="txt-medium-plus text-neutral-950">
+            <span className="font-serif text-base small:text-lg leading-snug text-ink">
               {item.product?.title}
             </span>
-            <span className="text-neutral-600 text-xs">
+            <span className="text-storefront-small text-ink-muted">
               {item.variant?.title}
             </span>
           </div>
-          <div className="flex small:flex-row flex-col gap-2">
+          <div className="flex flex-col gap-3 small:flex-row small:flex-wrap small:items-center">
             <LineItemPrice
               className="flex small:hidden self-start"
               item={item}
               currencyCode={currencyCode}
               access={access}
             />
-            <div className="flex gap-x-2">
-              <div className="flex gap-x-3 shadow-[0_0_0_1px_rgba(0,0,0,0.1)] rounded-full w-fit p-px items-center">
+            <div className="flex items-center gap-x-3">
+              <div className="flex w-fit items-center border border-mist">
                 <button
                   className={clx(
-                    "w-4 h-4 flex items-center justify-center text-neutral-600 hover:bg-neutral-100 rounded-full text-md",
+                    "flex min-h-control w-8 items-center justify-center hover:bg-paper-deep",
                     disabled ? "opacity-50 pointer-events-none" : "opacity-100"
                   )}
                   onClick={() => changeQuantity(item.quantity - 1)}
@@ -134,13 +135,13 @@ const ItemFull = ({
                 >
                   -
                 </button>
-                <span className="w-4 h-4 flex items-center justify-center text-neutral-950 text-xs">
+                <span className="flex w-12 items-center justify-center text-ink">
                   {updating ? (
                     <Spinner size="12" />
                   ) : (
-                    <Input
+                    <input
                       className={clx(
-                        "w-10 h-4 flex items-center justify-center text-center text-neutral-950 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none bg-transparent shadow-none",
+                        "storefront-field w-full border-y-0 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",
                         disabled
                           ? "opacity-50 pointer-events-none"
                           : "opacity-100"
@@ -160,7 +161,7 @@ const ItemFull = ({
                 </span>
                 <button
                   className={clx(
-                    "w-4 h-4 flex items-center justify-center text-neutral-600 hover:bg-neutral-100 rounded-full text-md",
+                    "flex min-h-control w-8 items-center justify-center hover:bg-paper-deep",
                     disabled ? "opacity-50 pointer-events-none" : "opacity-100"
                   )}
                   onClick={() => changeQuantity(item.quantity + 1)}
@@ -187,7 +188,7 @@ const ItemFull = ({
           access={access}
         />
       </div>
-    </Container>
+    </div>
   )
 }
 

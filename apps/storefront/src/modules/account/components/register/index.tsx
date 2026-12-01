@@ -19,20 +19,19 @@ const Register = ({ setCurrentView }: Props) => {
 
   return (
     <div
-      className="bg-paper-light border border-mist p-7 small:p-10 max-w-md w-full flex flex-col"
+      className="max-w-md w-full flex flex-col"
       data-testid="register-page"
     >
       <Eyebrow>Tea Circle</Eyebrow>
-      <h1 className="editorial-heading text-3xl small:text-4xl mt-2 mb-2">
+      <h1 className="display mt-2 mb-2 text-storefront-section small:text-storefront-display">
         Join the Guirui Tea Circle
       </h1>
       <p className="font-sans text-sm leading-relaxed text-ink-soft mb-6">
-        Create your Guirui profile to access exclusive single-origin harvest
-        releases, seasonal flights, and private tea reserve allocations.
+        Create a Guirui profile to manage your orders and subscriptions.
       </p>
       {message?.state === "verification_required" && (
         <div
-          className="w-full mb-6 font-sans text-sm text-ink bg-matcha-pale border border-matcha/30 p-4"
+          className="w-full mb-6 font-sans text-sm text-ink bg-paper-deep p-4"
           data-testid="register-verification-message"
         >
           We sent a verification link to <strong>{message.email}</strong>.
@@ -40,7 +39,7 @@ const Register = ({ setCurrentView }: Props) => {
         </div>
       )}
       <form className="w-full flex flex-col" action={formAction}>
-        <div className="flex flex-col w-full gap-y-3">
+        <div className="flex flex-col w-full gap-y-4">
           <Input
             label="First name"
             name="first_name"

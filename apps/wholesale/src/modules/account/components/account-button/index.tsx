@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
-import User from "@/modules/common/icons/user"
+import { User } from "@medusajs/icons"
 import { B2BCustomer } from "@/types/global"
 
 export default function AccountButton({
@@ -9,16 +9,18 @@ export default function AccountButton({
   customer: B2BCustomer | null
 }) {
   const t = useTranslations("Layout")
+  const label = t(customer ? "account" : "logIn")
   return (
     <LocalizedClientLink
-      className="flex items-center gap-1.5 rounded-2xl px-2 py-1 hover:bg-neutral-100 hover:text-ui-fg-base"
+      className="nav-icon relative"
       href="/account"
-      aria-label={t(customer ? "account" : "logIn")}
+      aria-label={label}
+      title={customer?.first_name || label}
     >
-      <User />
-      <span className="hidden small:inline-block">
-        {customer?.first_name || t(customer ? "account" : "logIn")}
-      </span>
+      <User className="size-5" aria-hidden="true" />
+      {customer && (
+        <span className="absolute right-2 top-2 size-1.5 rounded-full bg-current" aria-hidden="true" />
+      )}
     </LocalizedClientLink>
   )
 }

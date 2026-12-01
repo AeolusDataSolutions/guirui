@@ -26,21 +26,21 @@ export default async function Approvals({
     <div className="w-full flex flex-col gap-y-4">
       <Heading>Approvals</Heading>
 
-      <Heading level="h2" className="text-neutral-700">
+      <Heading level="h2" className="text-ink">
         Pending
       </Heading>
       <Suspense fallback={<div>Loading...</div>}>
         <PendingApprovalRequestsAdminList searchParams={urlSearchParams} />
       </Suspense>
 
-      <Heading level="h2" className="text-neutral-700">
+      <Heading level="h2" className="text-ink">
         Approved
       </Heading>
       <Suspense fallback={<div>Loading...</div>}>
         <ApprovedApprovalRequestsAdminList searchParams={urlSearchParams} />
       </Suspense>
 
-      <Heading level="h2" className="text-neutral-700">
+      <Heading level="h2" className="text-ink">
         Rejected
       </Heading>
       <Suspense fallback={<div>Loading...</div>}>

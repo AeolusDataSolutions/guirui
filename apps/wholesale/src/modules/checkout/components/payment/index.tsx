@@ -13,7 +13,8 @@ import { ApprovalStatusType, type B2BCart } from "@/types"
 import { RadioGroup } from "@headlessui/react"
 import { CheckCircleSolid, CreditCard } from "@medusajs/icons"
 import type { HttpTypes } from "@medusajs/types"
-import { Container, Heading, Text, clx } from "@medusajs/ui"
+import Container from "@/modules/common/components/panel"
+import { Heading, Text, clx } from "@medusajs/ui"
 import { useTranslations } from "next-intl"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useState } from "react"
@@ -130,7 +131,7 @@ const Payment = ({
         <div className="flex flex-row items-center justify-between w-full">
           <Heading
             level="h2"
-            className={clx("flex flex-row text-xl gap-x-2 items-center", {
+            className={clx("flex flex-row text-storefront-card-lg gap-x-2 items-center", {
               "opacity-50 pointer-events-none select-none":
                 !isOpen && !paymentReady,
             })}
@@ -145,7 +146,7 @@ const Payment = ({
                 <button
                   type="button"
                   onClick={handleEdit}
-                  className="text-ui-fg-interactive hover:text-ui-fg-interactive-hover"
+                  className="min-h-11 px-2 text-sm text-ink underline underline-offset-4 hover:text-matcha"
                   data-testid="edit-payment-button"
                 >
                   {t("edit")}
@@ -226,9 +227,9 @@ const Payment = ({
                   className="flex gap-2 txt-medium text-ui-fg-subtle items-center"
                   data-testid="payment-details-summary"
                 >
-                  <Container className="flex items-center h-7 w-fit p-2 bg-ui-button-neutral-hover">
+                  <span className="flex h-7 w-fit items-center">
                     {activePaymentInfo?.icon || <CreditCard />}
-                  </Container>
+                  </span>
                   <Text>
                     {activePaymentInfo
                       ? t(activePaymentInfo.title)

@@ -12,11 +12,11 @@ const GRADES = [
   "03 Grove",
   "04 Ridge",
   "05 Summit",
-  "06 Ember",
+  "07 Ember",
 ]
 
 const field =
-  "w-full min-h-[48px] bg-paper-light border border-mist-strong px-3.5 py-2.5 font-sans text-base text-ink transition-colors focus:border-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha"
+  "storefront-field w-full px-3.5 text-base hover:border-ink/60 motion-safe:transition-colors"
 
 export default function CafeInquiryForm() {
   const [state, action, pending] = useActionState(submitCafeInquiry, initial)
@@ -39,14 +39,14 @@ export default function CafeInquiryForm() {
   if (state.status === "success") {
     return (
       <div
-        className="border border-mist-strong p-8 bg-matcha-pale"
+        className="border-mist-strong p-8 bg-paper-deep text-ink"
         role="status"
         data-testid="cafe-inquiry-success"
       >
-        <p className="editorial-heading text-3xl">Thank you</p>
+        <p className="editorial-heading">Thank you</p>
         <p className="text-base text-ink-soft leading-relaxed mt-3 max-w-[460px]">
           We have your details and will be in touch soon with wholesale pricing
-          and Flight details for your bar.
+          and sample availability.
         </p>
       </div>
     )
@@ -157,7 +157,7 @@ export default function CafeInquiryForm() {
               <label
                 key={g}
                 htmlFor={gradeId}
-                className="min-h-[40px] flex items-center gap-2 border border-mist-strong bg-paper px-3.5 py-2 font-mono text-xs text-ink cursor-pointer transition-colors hover:border-ink has-[:checked]:bg-ink has-[:checked]:text-paper-light has-[:checked]:border-ink has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-matcha"
+                className="flex min-h-control cursor-pointer items-center border border-mist bg-paper px-3.5 py-2 text-storefront-small hover:border-ink/60 has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink motion-safe:transition-colors"
               >
                 <input
                   id={gradeId}
@@ -180,8 +180,9 @@ export default function CafeInquiryForm() {
         <textarea
           id={messageId}
           name="message"
+          placeholder="Tell us if you’d like samples"
           rows={4}
-          className="w-full bg-paper-light border border-mist-strong px-3.5 py-2.5 font-sans text-base text-ink transition-colors focus:border-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha"
+          className={`${field} py-2.5`}
         />
       </div>
 
@@ -190,7 +191,7 @@ export default function CafeInquiryForm() {
           id={consentId}
           type="checkbox"
           name="marketing_consent"
-          className="mt-1 h-4 w-4 accent-matcha border border-mist-strong"
+          className="mt-1 h-4 w-4 accent-ink border border-mist-strong"
         />
         <label htmlFor={consentId} className="text-sm text-ink-soft leading-snug">
           Send me harvest updates and new-lot offers for cafés.
@@ -198,7 +199,7 @@ export default function CafeInquiryForm() {
       </div>
 
       {state.status === "error" && (
-        <p className="font-mono text-xs text-ember" role="alert">
+        <p className="text-ember text-storefront-small" role="alert">
           {state.message}
         </p>
       )}

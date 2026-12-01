@@ -8,10 +8,9 @@ import {
   type ReviewSummary,
   type StoreReview,
 } from "@lib/data/reviews"
-import { Eyebrow } from "@modules/common/components/label"
 import { clx } from "@modules/common/components/ui"
 import ReviewCard from "./review-card"
-import StarRating, { formatRating } from "./star-rating"
+import { formatRating } from "./star-rating"
 
 const PAGE_SIZE = 10
 
@@ -26,8 +25,6 @@ type ProductReviewsProps = {
   productId: string
   initial: ReviewPage
 }
-
-const STAR_LEVELS = [5, 4, 3, 2, 1] as const
 
 export default function ProductReviews({
   productId,
@@ -69,74 +66,32 @@ export default function ProductReviews({
     <section
       id="reviews"
       aria-labelledby="reviews-heading"
-      className="content-container py-12 small:py-16 scroll-mt-28 flex flex-col gap-10"
+      className="content-container flex scroll-mt-28 flex-col gap-10 py-16 small:py-24"
       data-testid="product-reviews"
     >
-      <div className="flex flex-col gap-3">
-        <Eyebrow>Reviews from verified buyers</Eyebrow>
-        <h2
-          id="reviews-heading"
-          className="editorial-heading text-3xl small:text-5xl"
-        >
-          Reviews
-        </h2>
-      </div>
+      <h2 id="reviews-heading" className="editorial-heading text-storefront-mobile-heading small:text-storefront-section">
+        Reviews
+      </h2>
 
       {summary.count > 0 && summary.average !== null ? (
-        <div className="grid grid-cols-1 small:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-8">
-          <div className="flex flex-col gap-3">
-            <p className="display text-6xl tabular-nums text-ink">
-              {formatRating(summary.average)}
-            </p>
-            <StarRating value={summary.average} size={20} />
-            <p className="font-mono text-xs uppercase tracking-label text-ink-muted">
-              Based on {summary.count}{" "}
-              {summary.count === 1 ? "review" : "reviews"}
-            </p>
-          </div>
-          <ul className="flex flex-col gap-2" aria-label="Ratings breakdown">
-            {STAR_LEVELS.map((level) => {
-              const count = summary.distribution[String(level) as "5"] ?? 0
-              const percent = summary.count
-                ? Math.round((count / summary.count) * 100)
-                : 0
-              return (
-                <li
-                  key={level}
-                  className="grid grid-cols-[3.5rem_1fr_2.5rem] items-center gap-3 font-mono text-xs"
-                >
-                  <span className="uppercase tracking-label">{level} star</span>
-                  <span
-                    className="block h-3 border border-mist bg-paper-light"
-                    role="presentation"
-                  >
-                    <span
-                      className="block h-full bg-matcha"
-                      style={{ width: `${percent}%` }}
-                    />
-                  </span>
-                  <span className="tabular-nums text-right">{count}</span>
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-      ) : (
-        <p className="bg-paper-light border border-mist p-6 font-sans text-sm text-ink-soft max-w-xl">
-          No reviews yet. Reviews come only from verified buyers.
+        <p className="text-sm text-ink-soft">
+          {formatRating(summary.average)} out of 5 from {summary.count}{" "}
+          {summary.count === 1 ? "review" : "reviews"}
         </p>
+      ) : (
+        <p className="text-sm text-ink-soft">No reviews yet.</p>
       )}
 
       {reviews.length > 0 && (
         <>
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <label className="flex flex-col gap-1 font-mono text-xs uppercase tracking-label">
+            <label className="flex flex-col gap-1 text-sm">
               <span className="text-ink-muted">Sort by</span>
               <select
                 value={order}
                 onChange={(e) => changeOrder(e.target.value as ReviewOrder)}
                 disabled={pending}
-                className="border border-mist-strong bg-paper-light px-3 py-2 font-mono text-sm text-ink focus:border-matcha focus:outline-none"
+                className="storefront-field px-3 text-sm"
                 data-testid="review-sort"
               >
                 {SORT_OPTIONS.map((opt) => (
@@ -150,7 +105,7 @@ export default function ProductReviews({
 
           <ul
             className={clx(
-              "grid grid-cols-1 small:grid-cols-2 gap-5",
+              "divide-y divide-mist border-y border-mist",
               pending && "opacity-60"
             )}
             aria-busy={pending}
@@ -168,7 +123,7 @@ export default function ProductReviews({
                 type="button"
                 onClick={loadMore}
                 disabled={pending}
-                className="btn-outline"
+                className="btn-secondary"
               >
                 {pending ? "Loading" : "Load more"}
               </button>

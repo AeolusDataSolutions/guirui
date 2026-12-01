@@ -37,7 +37,7 @@ const NextSteps = () => (
     aria-labelledby="next-steps-heading"
   >
     <Eyebrow>Next</Eyebrow>
-    <h2 id="next-steps-heading" className="editorial-heading text-2xl">
+    <h2 id="next-steps-heading" className="editorial-heading text-storefront-mobile-heading">
       What happens next
     </h2>
     <ol className="flex flex-col gap-y-4">

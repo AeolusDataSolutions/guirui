@@ -83,7 +83,7 @@ export default function PrepSpecs({ step }: { step: PrepStep }) {
   }
 
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs text-ink">
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-ink text-storefront-small">
       {items.map((item) => (
         <li key={item.key} className="inline-flex items-center gap-1.5">
           {item.icon}

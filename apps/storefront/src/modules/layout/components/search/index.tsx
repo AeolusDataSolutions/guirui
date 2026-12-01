@@ -13,6 +13,7 @@ import {
 
 import useSearchSettled from "@lib/hooks/use-search-settled"
 import useToggleState from "@lib/hooks/use-toggle-state"
+import { retailHandles } from "@lib/retail-catalog"
 import { PRODUCT_INDEX_NAME, searchClient } from "@lib/search-client"
 import { Text } from "@modules/common/components/ui"
 import SearchDrawer from "./drawer"
@@ -34,6 +35,7 @@ const SearchPanel = ({ onNavigate }: { onNavigate: () => void }) => {
 
   const { query, refine } = useSearchBox({ queryHook })
   const { items } = useHits<ProductHit>()
+  const retailItems = items.filter(({ handle }) => handle && retailHandles.includes(handle))
   const { status, error } = useInstantSearch()
   const { isSettled } = useSearchSettled()
 
@@ -43,12 +45,12 @@ const SearchPanel = ({ onNavigate }: { onNavigate: () => void }) => {
 
   const hasInput = Boolean(inputValue.trim())
   const isPending = inputValue.trim() !== query.trim()
-  const hasResults = Boolean(query.trim()) && items.length > 0
+  const hasResults = Boolean(query.trim()) && retailItems.length > 0
 
   return (
     <>
-      <div className="flex items-center gap-x-3 border-b border-mist px-5 bg-paper-light">
-        <MagnifyingGlass className="shrink-0 text-ink-muted" />
+      <div className="relative mx-5 my-3">
+        <MagnifyingGlass aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
         <input
           type="search"
           value={inputValue}
@@ -59,7 +61,7 @@ const SearchPanel = ({ onNavigate }: { onNavigate: () => void }) => {
           placeholder="Search matcha, hojicha, teaware"
           aria-label="Search products"
           autoFocus
-          className="txt-medium w-full bg-transparent py-4 text-ink outline-none placeholder:text-ink-muted"
+          className="storefront-field w-full pl-9 pr-3 text-base"
           data-testid="search-input"
         />
       </div>
@@ -89,7 +91,7 @@ const SearchPanel = ({ onNavigate }: { onNavigate: () => void }) => {
           </Text>
         ) : hasResults ? (
           <ul className="py-2" data-testid="search-results">
-            {items.map((hit) => (
+            {retailItems.map((hit) => (
               <SearchHit key={hit.objectID} hit={hit} onNavigate={onNavigate} />
             ))}
           </ul>
@@ -122,10 +124,12 @@ const Search = () => {
         type="button"
         onClick={open}
         aria-label="Search products"
-        className="flex items-center text-ink hover:text-matcha transition-colors"
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        className="nav-icon"
         data-testid="nav-search-button"
       >
-        <MagnifyingGlass />
+        <MagnifyingGlass className="h-5 w-5" aria-hidden="true" />
       </button>
 
       <SearchDrawer isOpen={isOpen} close={close}>

@@ -20,7 +20,7 @@ export default function RatingSummary({ summary, className }: RatingSummaryProps
     <Link
       href="#reviews"
       className={clx(
-        "inline-flex items-center gap-3 font-mono text-xs uppercase tracking-label text-ink hover:text-matcha-dark",
+        "inline-flex items-center gap-3 text-ink hover:text-matcha-dark text-storefront-small",
         className
       )}
       data-testid="rating-summary"

@@ -95,55 +95,55 @@ const ProductVariantsTable = ({
       method="post"
       action={`/${countryCode}/cart/add`}
       onSubmit={handleAddToCart}
-      className="flex flex-col gap-6"
+      className="flex flex-col gap-4"
     >
-      <div className="overflow-x-auto p-px">
-        <Table className="w-full rounded-xl overflow-hidden shadow-borders-base border-none ">
-          <Table.Header className="border-t-0">
-            <Table.Row className="bg-neutral-100 border-none hover:!bg-neutral-100">
-              <Table.HeaderCell className="px-4">{t("sku")}</Table.HeaderCell>
+      <div className="overflow-x-auto">
+        <Table className="w-full border-0 text-storefront-small">
+          <Table.Header className="border-t-0 [&_tr]:border-b [&_tr]:border-mist">
+            <Table.Row className="border-mist hover:!bg-transparent">
+              <Table.HeaderCell className="hidden xlarge:table-cell whitespace-nowrap px-2 py-2 text-xs font-normal text-ink-muted !pl-0">{t("sku")}</Table.HeaderCell>
               {product.options?.map((option) => {
                 if (option.title === "Default option") {
                   return null
                 }
                 return (
-                  <Table.HeaderCell key={option.id} className="px-4 border-x">
+                  <Table.HeaderCell key={option.id} className="whitespace-nowrap px-2 py-2 text-xs font-normal text-ink-muted">
                     {option.title}
                   </Table.HeaderCell>
                 )
               })}
-              <Table.HeaderCell className="px-4 border-x">
+              <Table.HeaderCell className="whitespace-nowrap px-2 py-2 text-xs font-normal text-ink-muted">
                 {t("price")}
               </Table.HeaderCell>
-              <Table.HeaderCell className="px-4 border-x">
+              <Table.HeaderCell className="hidden xlarge:table-cell whitespace-nowrap px-2 py-2 text-xs font-normal text-ink-muted">
                 {t("availability")}
               </Table.HeaderCell>
-              <Table.HeaderCell className="px-4">
+              <Table.HeaderCell className="whitespace-nowrap px-2 py-2 text-xs font-normal text-ink-muted !pr-0">
                 {t("quantity")}
               </Table.HeaderCell>
             </Table.Row>
           </Table.Header>
-          <Table.Body className="border-none">
+          <Table.Body className="border-none [&_tr]:border-mist">
             {product.variants?.map((variant, index) => {
               return (
                 <Table.Row
                   key={variant.id}
-                  className={clx({
+                  className={clx("hover:!bg-transparent", {
                     "border-b-0": index === product.variants?.length! - 1,
                   })}
                 >
-                  <Table.Cell className="px-4">{variant.sku}</Table.Cell>
+                  <Table.Cell className="hidden xlarge:table-cell whitespace-nowrap !pl-0 pr-2 py-2">{variant.sku}</Table.Cell>
                   {variant.options?.map((option, index) => {
                     if (option.value === "Default option value") {
                       return null
                     }
                     return (
-                      <Table.Cell key={option.id} className="px-4 border-x">
+                      <Table.Cell key={option.id} className="whitespace-nowrap px-2 py-2">
                         {option.value}
                       </Table.Cell>
                     )
                   })}
-                  <Table.Cell className="px-4 border-x">
+                  <Table.Cell className="px-2 py-2">
                     <WholesalePrice
                       access="approved"
                       currencyCode={region.currency_code}
@@ -153,10 +153,10 @@ const ProductVariantsTable = ({
                       }
                     />
                   </Table.Cell>
-                  <Table.Cell className="px-4 border-x">
+                  <Table.Cell className="hidden xlarge:table-cell whitespace-nowrap px-2 py-2">
                     {t(isVariantInStock(variant) ? "inStock" : "outOfStock")}
                   </Table.Cell>
-                  <Table.Cell className="pl-1 !pr-1">
+                  <Table.Cell className="py-2 pl-1 !pr-0">
                     <BulkTableQuantity
                       variantId={variant.id}
                       label={t("variantQuantity", {
@@ -174,14 +174,14 @@ const ProductVariantsTable = ({
       <Button
         type="submit"
         variant="primary"
-        className="w-full h-10"
+        className="w-full"
         isLoading={isAdding}
         disabled={isHydrated && totalQuantity === 0}
         data-testid="add-product-button"
       >
         <ShoppingBag
-          className="text-white"
-          fill={totalQuantity === 0 ? "none" : "#fff"}
+          aria-hidden="true"
+          fill="currentColor"
         />
         {isHydrated && totalQuantity === 0
           ? t("chooseVariants")

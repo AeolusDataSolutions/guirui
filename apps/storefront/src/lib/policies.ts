@@ -35,7 +35,7 @@ export const shippingPolicy = {
 }
 
 export type ReturnCase = {
-  key: "problem" | "unopened" | "opened" | "flight" | "bundle" | "cancel"
+  key: "problem" | "unopened" | "opened" | "bundle" | "cancel"
   title: string
   remedy: string
   action: string
@@ -61,7 +61,7 @@ export const returnsPolicy = {
     },
     {
       key: "unopened",
-      title: "Unopened, sealed tea, or an unused Whisk & Bowl Set in its original packaging",
+      title: "Unopened, sealed tea, or an unused Ritual Preparation Set or Bamboo Whisk in its original packaging",
       remedy:
         "Refund to your original payment method, minus the original shipping. Return postage is paid by you.",
       action: "Use “Start a return” on your order.",
@@ -69,19 +69,12 @@ export const returnsPolicy = {
     },
     {
       key: "opened",
-      title: "An opened tin or pouch, including one that isn't to your taste",
+      title: "An opened tin or stick, including one that isn't to your taste",
       remedy:
         "We can't accept returns or give refunds on opened tea. It's food, so for safety we can't resell it once the seal is broken.",
       action:
-        "Not sure which grade suits you? The Fanjingshan Flight (6 × 20 g) is the low-risk way to try them before buying a full tin.",
+        "Write to us if you would like help preparing your tea.",
       window: "Not applicable.",
-    },
-    {
-      key: "flight",
-      title: "The Fanjingshan Flight",
-      remedy: "Covered for damage, wrong items and lost parcels, as above.",
-      action: "Use “Report a problem” on your order.",
-      window: "Within 14 days of delivery.",
     },
     {
       key: "bundle",
@@ -104,7 +97,7 @@ export const returnsPolicy = {
   canada:
     "The same terms apply in Canada. Return postage to our US warehouse is at your cost, so unless an item arrived damaged we usually suggest keeping it.",
   lowRating:
-    "Not loving a grade? Write to us. We'll reply personally with brewing help, though we can't refund opened tea.",
+    "Need help brewing your tea? Write to us. We'll reply personally with brewing help, though we can't refund opened tea.",
   /** One line shown before purchase: product tab, checkout review step, confirmation. */
   openedNotReturnable:
     "Opened tea can't be returned. It's food, so we can't resell it once the seal is broken. Unopened items can be returned within 30 days.",
@@ -144,7 +137,7 @@ export const faq: FaqItem[] = [
   {
     question: "Can I return tea I've opened?",
     answer:
-      "No. Tea is food, so for safety we can't resell it once it's opened. If you're choosing between grades, the Fanjingshan Flight lets you taste six before you commit to a tin.",
+      "No. Tea is food, so for safety we can't resell it once it's opened.",
   },
   {
     question: "How do I return something unopened?",

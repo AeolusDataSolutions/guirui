@@ -1,35 +1,48 @@
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
+import MobileMenu from "@/modules/layout/components/mobile-menu"
 import NavSessionActions from "@/modules/layout/components/nav-session-actions"
+import Wordmark from "@/modules/common/components/wordmark"
 import { getTranslations } from "next-intl/server"
 
 export async function NavigationHeader() {
   const t = await getTranslations("Layout")
+  const links = [
+    { href: "/store", label: t("store") },
+    { href: "/apply", label: t("apply") },
+  ]
 
   return (
-    <div className="sticky top-0 z-50 border-b-rule border-ink bg-paper">
-      <header className="content-container flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
-        <LocalizedClientLink
-          href="/"
-          aria-label={t("brand")}
-          className="display text-3xl hover:text-matcha-dark"
-        >
-          {t("wordmark")}
-        </LocalizedClientLink>
-        <nav
-          aria-label={t("primaryNavigation")}
-          className="flex items-center gap-4 font-mono text-xs uppercase tracking-label sm:gap-6"
-        >
-          <LocalizedClientLink href="/store" className="hover:text-matcha-dark">
-            {t("store")}
+    <header className="sticky top-0 z-50 h-16 border-b border-mist bg-paper">
+      <nav
+        aria-label={t("primaryNavigation")}
+        className="content-container flex h-full items-center justify-between text-sm small:grid small:grid-cols-[1fr_auto_1fr]"
+      >
+        <div className="flex h-full items-center gap-1">
+          <MobileMenu links={links} />
+          <LocalizedClientLink
+            href="/"
+            aria-label={t("brand")}
+            className="inline-flex min-h-11 items-center hover:text-matcha"
+          >
+            <Wordmark className="block h-auto w-[88px] xsmall:w-28 small:w-[130px]" />
           </LocalizedClientLink>
-          <LocalizedClientLink href="/apply" className="hover:text-matcha-dark">
-            {t("apply")}
-          </LocalizedClientLink>
-        </nav>
-        <div className="flex items-center gap-1">
+        </div>
+        <ul className="hidden items-center gap-5 small:flex medium:gap-6">
+          {links.map(({ href, label }) => (
+            <li key={href}>
+              <LocalizedClientLink
+                href={href}
+                className="inline-flex min-h-11 items-center whitespace-nowrap underline-offset-4 hover:text-matcha hover:underline"
+              >
+                {label}
+              </LocalizedClientLink>
+            </li>
+          ))}
+        </ul>
+        <div className="flex h-full items-center justify-end small:gap-2">
           <NavSessionActions />
         </div>
-      </header>
-    </div>
+      </nav>
+    </header>
   )
 }

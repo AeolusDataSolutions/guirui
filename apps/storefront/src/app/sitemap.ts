@@ -23,10 +23,9 @@ const STATIC_PATHS = [
   "/brew",
   "/brew/tools",
   ...PREP_METHOD_ORDER.map(methodPath),
-  "/cafes",
+  "/cafes/samples",
   "/journal",
   ...JOURNAL_ARTICLES.map((article) => `/journal/${article.slug}`),
-  "/find-your-matcha",
   // Listed only once the family's content is filled in (src/lib/family.ts).
   ...(isFamilyPageReady(family) ? ["/family"] : []),
 ] as const
@@ -38,6 +37,9 @@ const toSitemapItem = (
   url: canonicalUrl(`${prefix}/${encodeURIComponent(entry.handle)}`),
   ...(entry.updatedAt ? { lastModified: entry.updatedAt } : {}),
 })
+
+/** Collections that now redirect to /store (see next.config.js). */
+const RETIRED_COLLECTIONS = new Set(["the-ladder", "sets"])
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (isStaging) {
@@ -57,7 +59,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...staticPages,
     ...products.map((entry) => toSitemapItem("/products", entry)),
-    ...collections.map((entry) => toSitemapItem("/collections", entry)),
+    ...collections
+      .filter(({ handle }) => !RETIRED_COLLECTIONS.has(handle))
+      .map((entry) => toSitemapItem("/collections", entry)),
     ...categories.map((entry) => toSitemapItem("/categories", entry)),
   ]
 }

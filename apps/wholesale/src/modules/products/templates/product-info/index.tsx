@@ -1,31 +1,27 @@
-import { HttpTypes } from "@medusajs/types"
-import { Heading, Text } from "@medusajs/ui"
+import type { HttpTypes } from "@medusajs/types"
+import { useTranslations } from "next-intl"
 
-type ProductInfoProps = {
-  product: HttpTypes.StoreProduct
-}
+export default function ProductInfo({ product }: { product: HttpTypes.StoreProduct }) {
+  const t = useTranslations("Layout")
+  const origin = product.metadata?.origin
+  const eyebrow = typeof origin === "string" && origin.trim()
+    ? origin
+    : product.collection?.title || t("wholesale")
 
-const ProductInfo = ({ product }: ProductInfoProps) => {
   return (
-    <div id="product-info">
-      <div className="flex flex-col gap-y-4 w-full">
-        <Heading
-          level="h1"
-          className="display text-4xl text-ink"
-          data-testid="product-title"
-        >
-          {product.title}
-        </Heading>
-
-        <Text
-          className="text-2xl text-ui-fg-subtle whitespace-pre-line"
-          data-testid="product-description"
-        >
-          {product.subtitle}
-        </Text>
-      </div>
+    <div id="product-info" className="flex flex-col gap-3">
+      <p className="label-eyebrow">{eyebrow}</p>
+      <h1
+        className="editorial-heading text-storefront-product"
+        data-testid="product-title"
+      >
+        {product.title}
+      </h1>
+      {product.subtitle && (
+        <div className="max-w-prose text-storefront-body text-ink-muted" data-testid="product-description">
+          <p>{product.subtitle}</p>
+        </div>
+      )}
     </div>
   )
 }
-
-export default ProductInfo

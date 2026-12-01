@@ -52,9 +52,9 @@ const Item: React.FC<AccordionItemProps> = ({
       )}
     >
       <AccordionPrimitive.Header>
-        <AccordionPrimitive.Trigger className="flex w-full items-center gap-2.5 text-left py-1">
+        <AccordionPrimitive.Trigger className="flex w-full items-center gap-2.5 text-left py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
           {customTrigger || <ChevronTrigger />}
-          <span className="label-eyebrow text-ink">{title}</span>
+          <span className="font-sans text-sm font-medium text-ink">{title}</span>
         </AccordionPrimitive.Trigger>
         {subtitle && (
           <span className="mt-1 block text-sm text-ink-soft">{subtitle}</span>
@@ -62,9 +62,9 @@ const Item: React.FC<AccordionItemProps> = ({
       </AccordionPrimitive.Header>
       <AccordionPrimitive.Content
         forceMount={forceMountContent}
-        className="radix-state-closed:animate-accordion-close radix-state-open:animate-accordion-open radix-state-closed:pointer-events-none pl-6"
+        className="pl-6 radix-state-closed:pointer-events-none motion-safe:radix-state-closed:animate-accordion-close motion-safe:radix-state-open:animate-accordion-open"
       >
-        <div className="text-sm text-ink-soft">
+        <div className="max-w-prose text-storefront-small text-ink-muted">
           {description && <p className="pb-2">{description}</p>}
           <div className="w-full">{children}</div>
         </div>

@@ -20,10 +20,10 @@ export default async function ReturnsPage() {
   const orders = await listOrders(5).catch(() => [])
 
   return (
-    <div className="w-full flex flex-col gap-y-10" data-testid="returns-page">
+    <div className="w-full flex flex-col gap-y-12 small:gap-y-16" data-testid="returns-page">
       <div className="pb-6 border-b border-mist flex flex-col gap-y-3">
         <Eyebrow>Returns & help</Eyebrow>
-        <h1 className="editorial-heading text-3xl small:text-4xl">
+        <h1 className="display text-storefront-section small:text-storefront-display">
           {returnsPolicy.name}
         </h1>
         <p className="font-sans text-sm leading-relaxed text-ink-soft max-w-2xl">
@@ -38,19 +38,19 @@ export default async function ReturnsPage() {
         className="flex flex-col gap-y-4"
         aria-labelledby="returns-cases"
       >
-        <h2 id="returns-cases" className="editorial-heading text-2xl">
+        <h2 id="returns-cases" className="editorial-heading text-storefront-mobile-heading">
           What we do, case by case
         </h2>
         <ul className="grid grid-cols-1 gap-y-4">
           {returnsPolicy.cases.map((item) => (
             <li
               key={item.key}
-              className="bg-paper-light border border-mist p-5 flex flex-col gap-y-2 font-sans text-sm text-ink-soft"
+              className="border-t border-mist pt-4 flex flex-col gap-y-2 font-sans text-sm text-ink-soft"
             >
               <span className="font-serif text-lg text-ink">{item.title}</span>
               <span className="text-ink">{item.remedy}</span>
               <span className="text-ink-muted">{item.action}</span>
-              <span className="font-mono text-xs text-ink-muted">
+              <span className="label-eyebrow">
                 Window: {item.window}
               </span>
             </li>
@@ -61,7 +61,7 @@ export default async function ReturnsPage() {
         </p>
         <LocalizedClientLink
           href={policyPaths.returns}
-          className="font-mono text-xs uppercase tracking-label underline underline-offset-4 text-ink hover:text-matcha w-fit transition-colors"
+          className="underline underline-offset-4 text-ink hover:text-matcha w-fit transition-colors text-storefront-small"
           data-testid="returns-policy-link"
         >
           Read the full returns policy
@@ -74,11 +74,11 @@ export default async function ReturnsPage() {
         className="flex flex-col gap-y-4"
         aria-labelledby="recent-orders"
       >
-        <h2 id="recent-orders" className="editorial-heading text-2xl">
+        <h2 id="recent-orders" className="editorial-heading text-storefront-mobile-heading">
           Your recent orders
         </h2>
         {orders.length ? (
-          <ul className="bg-paper-light border border-mist flex flex-col divide-y divide-mist">
+          <ul className="flex flex-col divide-y divide-mist border-y border-mist">
             {orders.map((order) => (
               <li
                 key={order.id}
@@ -93,7 +93,7 @@ export default async function ReturnsPage() {
                 </span>
                 <LocalizedClientLink
                   href={`/account/orders/details/${order.id}`}
-                  className="btn-outline"
+                  className="btn-secondary"
                   data-testid="returns-order-link"
                 >
                   Open order
@@ -102,7 +102,7 @@ export default async function ReturnsPage() {
             ))}
           </ul>
         ) : (
-          <p className="bg-paper-light border border-mist p-6 font-sans text-sm text-ink-soft">
+          <p className="bg-paper-deep p-5 font-sans text-sm text-ink-soft">
             You have no orders yet. Once you order, you can track it, report a
             problem or start a return from here.
           </p>
@@ -116,10 +116,10 @@ export default async function ReturnsPage() {
       <Divider className="border-mist" />
 
       <section
-        className="bg-paper-light border border-mist p-6 flex flex-col gap-y-2 font-sans text-sm text-ink-soft"
+        className="bg-paper-deep p-5 flex flex-col gap-y-2 font-sans text-sm text-ink-soft"
         aria-labelledby="contact-us"
       >
-        <h2 id="contact-us" className="editorial-heading text-xl">
+        <h2 id="contact-us" className="editorial-heading text-storefront-mobile-heading">
           Contact us
         </h2>
         <p>

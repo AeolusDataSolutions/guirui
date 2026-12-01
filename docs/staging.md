@@ -38,6 +38,9 @@ portal rollout.
      for example `echo "pk_$(openssl rand -hex 32)"`;
    - `WHOLESALE_PUBLISHABLE_KEY`: a second, distinct value starting with `pk_`
      for the Wholesale sales channel (registered by the migrator);
+     The wholesale image reads this name and `WHOLESALE_URL` at build time. Don't
+     rename them to the `NEXT_PUBLIC_` names: the storefront uses those, Coolify
+     passes one shared set of build args, and wholesale would be built as retail;
    - Stripe **test** keys;
    - optional `WHOLESALE_NOTIFY_EMAIL` (defaults to `cafes@guiruimatcha.com`),
      `FAIRE_DIRECT_URL` and `NEXT_PUBLIC_FAIRE_DIRECT_URL` (build-time for the
@@ -223,8 +226,8 @@ or deployed without the owner's go-ahead.
 - [ ] Retail regression: verify a card checkout on staging retail still works
   and emits its normal events, and searching staging retail for the test
   wholesale product returns nothing.
-- [ ] Confirm the `/cafes` Apply button and the three mega-menu links open
-  `staging-wholesale` (staging builds set `NEXT_PUBLIC_WHOLESALE_URL`).
+- [ ] Confirm `/cafes`, the Cafés menu link and the three mega-menu links open
+  `staging-wholesale`, and `/us/cafes/samples` shows the sample form (staging builds set `NEXT_PUBLIC_WHOLESALE_URL`).
 - [ ] Reject a second application and confirm the Faire link appears in the
   rejection event.
 

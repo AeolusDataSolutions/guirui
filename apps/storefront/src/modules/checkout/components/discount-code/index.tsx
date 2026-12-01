@@ -53,9 +53,9 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
       <form onSubmit={handleApply} className="w-full">
         <label
           htmlFor="promotion-input"
-          className="block font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted mb-1.5"
+          className="block mb-1.5 label-eyebrow"
         >
-          Coupon / Promo Code
+          Coupon or promo code
         </label>
         <div className="flex w-full gap-2">
           <input
@@ -69,13 +69,13 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
             autoCorrect="off"
             autoCapitalize="characters"
             spellCheck={false}
-            className="flex-1 min-w-0 min-h-[44px] px-3.5 text-sm font-mono tracking-wider uppercase bg-paper-light border border-mist-strong text-ink rounded-none placeholder:normal-case placeholder:font-sans placeholder:tracking-normal placeholder:text-ink-muted/75 hover:border-ink/60 focus:outline-none focus:border-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha transition-colors"
+            className="storefront-field min-w-0 flex-1 px-3.5 text-sm"
             data-testid="discount-input"
           />
           <button
             type="submit"
             disabled={isPending || !code.trim()}
-            className="min-h-[44px] px-4 bg-matcha text-paper-light border border-matcha text-xs font-mono uppercase tracking-label hover:bg-matcha-dark hover:border-matcha-dark transition-colors disabled:opacity-45 disabled:pointer-events-none flex items-center justify-center shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha"
+            className="btn-ink shrink-0 px-4"
             data-testid="discount-apply-button"
           >
             {isPending ? "Applying..." : "Apply"}
@@ -96,8 +96,8 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
       {/* Applied promotions */}
       {promotions.length > 0 && (
         <div className="w-full flex flex-col gap-y-2 mt-3 pt-3 border-t border-mist">
-          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">
-            Applied Promotions
+          <span className="label-eyebrow">
+            Applied promotions
           </span>
           {promotions.map((promotion) => {
             const isPercent =
@@ -119,23 +119,23 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
             return (
               <div
                 key={promotion.id}
-                className="flex items-center justify-between py-1.5 px-3 bg-paper-deep/50 border border-mist"
+                className="flex items-center justify-between border-b border-mist py-1.5"
                 data-testid="discount-row"
               >
                 <div className="flex items-center gap-2 truncate">
                   <span
-                    className="font-mono text-xs font-semibold text-ink uppercase tracking-wider"
+                    className="font-semibold text-ink text-storefront-small"
                     data-testid="discount-code"
                   >
                     {promotion.code}
                   </span>
                   {discountLabel && (
-                    <span className="text-xs font-mono text-matcha-dark font-medium">
+                    <span className="text-matcha-dark font-medium text-storefront-small">
                       ({discountLabel})
                     </span>
                   )}
                   {promotion.is_automatic && (
-                    <span className="text-[10px] font-mono text-ink-muted uppercase tracking-widest bg-paper-deep px-1.5 py-0.5 border border-mist">
+                    <span className="label-eyebrow">
                       Auto
                     </span>
                   )}
@@ -147,7 +147,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
                     onClick={() => handleRemove(promotion.code!)}
                     disabled={isPending}
                     aria-label={`Remove coupon ${promotion.code}`}
-                    className="min-h-[44px] min-w-[44px] -mr-2 inline-flex items-center justify-center text-ink-muted hover:text-ember transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha"
+                    className="min-h-[44px] min-w-[44px] -mr-2 inline-flex items-center justify-center text-ink-muted hover:text-ember transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                     data-testid="remove-discount-button"
                   >
                     <Trash size={14} />

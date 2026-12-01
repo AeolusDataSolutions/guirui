@@ -43,7 +43,6 @@ export type PrepMethod = {
   troubleshooting: PrepQA[]
   totalTime: string
   recipeYield: string
-  gradeLevels: number[]
   related: PrepMethodId[]
 }
 
@@ -133,7 +132,7 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
     whenToDrink: "Any time you want a clean lift. Lovely with something sweet.",
     temperature: "hot",
     kind: "matcha",
-    bestWith: "03 Grove, 04 Ridge",
+    bestWith: "Ceremonial Matcha",
     illustration: I.usucha,
     steps: [
       {
@@ -170,7 +169,6 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
     troubleshooting: TROUBLESHOOTING,
     totalTime: "PT2M",
     recipeYield: "1 bowl",
-    gradeLevels: [3, 4],
     related: ["koicha", "iced-matcha"],
   },
   koicha: {
@@ -181,7 +179,7 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
     whenToDrink: "A quiet moment, when you want to taste the leaf in full.",
     temperature: "hot",
     kind: "matcha",
-    bestWith: "05 Summit",
+    bestWith: "Ceremonial Matcha",
     illustration: I.koicha,
     steps: [
       {
@@ -205,12 +203,12 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
       },
     ],
     tips: [
-      "Use your highest grade. Koicha shows every detail of the leaf.",
+      "Whisk slowly to keep the texture smooth and glossy.",
       "Move the whisk slowly back and forth instead of whisking fast.",
     ],
     faq: [
       { q: "Why no foam?", a: "Koicha is kneaded, not whisked. Moving the whisk slowly keeps it glossy and thick instead of foamy." },
-      { q: "Which grade for koicha?", a: "We suggest 05 Summit. Koicha shows every detail of the leaf, so use your highest grade." },
+      { q: "Which tea for koicha?", a: "Use Ceremonial Matcha. The concentrated bowl brings out its creamy texture." },
       { q: "How is it different from usucha?", a: "It uses twice the matcha and half the water, so it is thicker and slower to drink." },
     ],
     troubleshooting: [
@@ -220,7 +218,6 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
     ],
     totalTime: "PT3M",
     recipeYield: "1 bowl",
-    gradeLevels: [5],
     related: ["usucha", "matcha-latte"],
   },
   "iced-matcha": {
@@ -232,7 +229,7 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
     whenToDrink: "Warm afternoons.",
     temperature: "iced",
     kind: "matcha",
-    bestWith: "02 Dew, 03 Grove",
+    bestWith: "Ceremonial Matcha",
     illustration: I.iced,
     steps: [
       {
@@ -272,7 +269,6 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
     troubleshooting: TROUBLESHOOTING,
     totalTime: "PT3M",
     recipeYield: "1 glass",
-    gradeLevels: [2, 3],
     related: ["usucha", "matcha-latte"],
   },
   "matcha-latte": {
@@ -284,7 +280,7 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
     whenToDrink: "Mornings, or whenever you want something comforting.",
     temperature: "latte",
     kind: "matcha",
-    bestWith: "01 Mist, 02 Dew",
+    bestWith: "Ceremonial Matcha",
     illustration: I.latte,
     steps: [
       {
@@ -316,7 +312,6 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
     troubleshooting: TROUBLESHOOTING,
     totalTime: "PT3M",
     recipeYield: "1 cup",
-    gradeLevels: [1, 2],
     related: ["iced-matcha", "hojicha-latte"],
   },
   "hojicha-latte": {
@@ -328,7 +323,7 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
     whenToDrink: "After dinner, or late in the day.",
     temperature: "evening",
     kind: "hojicha",
-    bestWith: "06 Ember",
+    bestWith: "Roasted Hojicha",
     illustration: I.hojicha,
     steps: [
       {
@@ -365,7 +360,6 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
     ],
     totalTime: "PT3M",
     recipeYield: "1 cup",
-    gradeLevels: [6],
     related: ["matcha-latte", "usucha"],
   },
 }
@@ -376,12 +370,6 @@ export function isPrepMethodId(value: string): value is PrepMethodId {
 
 export function methodPath(id: PrepMethodId): string {
   return `/brew/${id}`
-}
-
-export function methodsForGradeLevel(level: number): PrepMethod[] {
-  return PREP_METHOD_ORDER.map((id) => PREP_METHODS[id]).filter((m) =>
-    m.gradeLevels.includes(level),
-  )
 }
 
 export type MethodSelection = { method: PrepMethod; recommended: boolean }
@@ -419,9 +407,6 @@ export function selectMethods(input: {
         ...rest.map((id) => pick(id, false)),
       ]
     }
-    case "flight":
-    case "bundle":
-      return MATCHA_DEFAULTS.map((id) => pick(id, false))
     default:
       return []
   }

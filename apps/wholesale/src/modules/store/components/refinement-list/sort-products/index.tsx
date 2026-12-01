@@ -24,11 +24,11 @@ const SortProducts = ({
   }
 
   return (
-    <div className="flex items-center gap-2 text-sm p-2 justify-between">
-      <span className="text-neutral-500">{t("sort")}</span>
-      <div className="relative">
+    <div className="flex flex-wrap items-center gap-2 text-storefront-small">
+      <span className="text-ink-muted">{t("sort")}</span>
+      <div className="relative min-w-0 flex-1">
         <select
-          className="w-full pr-8 overflow-hidden focus:outline-none appearance-none"
+          className="storefront-field w-full appearance-none pl-2 pr-7"
           aria-label={t("sort")}
           value={sortBy}
           onChange={(e) => handleChange(e.target.value as SortOptions)}
@@ -41,7 +41,7 @@ const SortProducts = ({
           ))}
         </select>
         <div className="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none">
-          <ChevronUpDown className="w-4 h-4 text-neutral-500" />
+          <ChevronUpDown className="w-4 h-4 text-ink-muted" />
         </div>
       </div>
     </div>

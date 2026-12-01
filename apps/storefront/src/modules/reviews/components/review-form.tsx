@@ -39,13 +39,13 @@ export default function ReviewForm({
     return (
       <div
         className={clx(
-          "border border-matcha/30 p-6 bg-matcha-pale flex flex-col gap-3",
+          "border border-mist bg-paper-deep p-6 flex flex-col gap-3",
           className
         )}
         role="status"
         data-testid="review-form-success"
       >
-        <p className="editorial-heading text-2xl small:text-3xl">Thank you.</p>
+        <p className="editorial-heading text-storefront-mobile-heading">Thank you.</p>
         <p className="font-sans text-sm leading-relaxed text-ink-soft">
           Reviews are checked before they appear on the product page. Every
           genuine review is published, whatever its rating, so we can learn
@@ -62,7 +62,7 @@ export default function ReviewForm({
       data-testid="review-form"
       aria-describedby={state.status === "error" ? "review-form-error" : undefined}
     >
-      <p className="font-mono text-xs uppercase tracking-label text-ink-muted">
+      <p className="text-storefront-small text-ink-muted">
         Reviewing {productTitle}
       </p>
 
@@ -97,7 +97,7 @@ export default function ReviewForm({
           rows={5}
           maxLength={4000}
           defaultValue={state.values?.body ?? ""}
-          className="border border-mist-strong bg-paper-light px-4 py-3 font-sans text-sm text-ink focus:border-matcha focus:outline-none"
+          className="storefront-field px-4 py-3 text-storefront-small"
         />
       </div>
 
@@ -121,7 +121,7 @@ export default function ReviewForm({
           rows={3}
           maxLength={2000}
           defaultValue={state.values?.private_feedback ?? ""}
-          className="border border-mist-strong bg-paper-light px-4 py-3 font-sans text-sm text-ink focus:border-matcha focus:outline-none"
+          className="storefront-field px-4 py-3 text-storefront-small"
         />
       </div>
 
@@ -132,7 +132,7 @@ export default function ReviewForm({
           name="publish_consent"
           value="yes"
           required
-          className="mt-1 h-5 w-5 accent-matcha"
+          className="mt-1 h-5 w-5 accent-ink"
           data-testid="review-consent-checkbox"
         />
         <label

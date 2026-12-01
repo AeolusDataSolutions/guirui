@@ -32,7 +32,7 @@ export default function FamilyPage() {
   return (
     <>
       {!ready && (
-        <p className="border-b border-mist bg-matcha-pale px-5 small:px-12 py-3 text-center font-mono text-xs text-ink">
+        <p className="border-b border-mist bg-paper-deep px-5 small:px-12 py-3 text-center text-ink text-storefront-small">
           Draft preview: hidden from visitors until the family&apos;s content is
           added in src/lib/family.ts.
         </p>
@@ -100,12 +100,12 @@ export default function FamilyPage() {
 
       {family.quote && (
         <section className="border-b border-mist bg-paper-light">
-          <div className="content-container py-14 small:py-20">
+          <div className="content-container py-12 small:py-16">
             <figure className="max-w-[680px]">
-              <blockquote className="font-serif italic text-2xl xsmall:text-3xl small:text-4xl leading-[1.28] text-ink">
+              <blockquote className="font-serif italic text-storefront-mobile-heading small:text-storefront-section text-ink">
                 &ldquo;{family.quote.text}&rdquo;
               </blockquote>
-              <figcaption className="mt-5 font-mono text-xs uppercase tracking-[0.12em] text-ink-muted">
+              <figcaption className="mt-5 label-eyebrow">
                 {family.quote.name} · {family.quote.role}
               </figcaption>
             </figure>
@@ -136,7 +136,7 @@ export default function FamilyPage() {
             },
             {
               label: "Pick",
-              value: "By hand, youngest leaves for the higher grades",
+              value: "Hand-picked",
             },
             { label: "Steam and dry", value: "The leaf is steamed, then dried" },
             { label: "Mill", value: "Finely milled into powder, in small batches" },
@@ -144,7 +144,7 @@ export default function FamilyPage() {
         />
         {family.gardenDetail && <p>{family.gardenDetail}</p>}
         <div className="pt-1">
-          <LocalizedClientLink href="/quality" className="btn-outline">
+          <LocalizedClientLink href="/quality" className="btn-secondary">
             See the full process
           </LocalizedClientLink>
         </div>
@@ -181,7 +181,7 @@ export default function FamilyPage() {
           ]}
         />
         <div className="pt-1">
-          <LocalizedClientLink href="/origin" className="btn-outline">
+          <LocalizedClientLink href="/origin" className="btn-secondary">
             More about the mountain
           </LocalizedClientLink>
         </div>
@@ -214,23 +214,20 @@ export default function FamilyPage() {
       )}
 
       <section className="border-b border-mist bg-paper-light">
-        <div className="content-container py-14 small:py-20 grid small:grid-cols-12 gap-8 items-center">
+        <div className="content-container py-12 small:py-16 grid small:grid-cols-12 gap-8 items-center">
           <div className="small:col-span-6 flex flex-col gap-3 max-w-[480px]">
             <Eyebrow>Taste it</Eyebrow>
-            <h2 className="editorial-heading text-3xl xsmall:text-4xl leading-[1.1]">
+            <h2 className="editorial-heading">
               Taste what the family makes
             </h2>
             <p className="text-base text-ink-soft leading-relaxed">
-              Five matcha grades and a roasted hojicha, named for the climb from
-              the mist at the foot of the mountain to its summit.
+              The family makes a ceremonial matcha and a roasted hojicha, available
+              in 30g refillable tins and 12-stick packs.
             </p>
           </div>
           <div className="small:col-span-6 flex flex-wrap gap-3 small:justify-end">
-            <LocalizedClientLink href="/find-your-matcha" className="btn-ink">
-              Find your matcha
-            </LocalizedClientLink>
-            <LocalizedClientLink href="/store" className="btn-outline">
-              Shop all
+            <LocalizedClientLink href="/store" className="btn-ink">
+              Shop the teas
             </LocalizedClientLink>
           </div>
         </div>

@@ -47,6 +47,52 @@ function getApexRedirects() {
   }))
 }
 
+const legacyRetailPaths = {
+  "/products/01-mist-matcha": "/products/ceremonial-matcha",
+  "/products/02-dew-matcha": "/products/ceremonial-matcha",
+  "/products/03-grove-matcha": "/products/ceremonial-matcha",
+  "/products/04-ridge-matcha": "/products/ceremonial-matcha",
+  "/products/05-summit-matcha": "/products/ceremonial-matcha",
+  "/products/tin-and-refill": "/products/ceremonial-matcha",
+  "/products/06-ember-hojicha": "/products/roasted-hojicha",
+  "/products/whisk-and-bowl-set": "/products/ritual-preparation-set",
+  "/products/ritual-starter": "/products/ritual-preparation-set",
+  "/products/fanjingshan-flight": "/store",
+  "/find-your-matcha": "/store",
+  "/collections/the-ladder": "/store",
+  "/collections/sets": "/store",
+}
+
+/**
+ * Printed QR codes on the café samples. Their URLs have no country prefix, unlike
+ * every link on the site, so they can lead to the matching 1 kg wholesale page
+ * while /us/products/... stays retail. Temporary, so print can be repointed later.
+ */
+const sampleQrPaths = {
+  "/products/01-mist-matcha": "/products/mist-matcha-1kg",
+  "/products/02-dew-matcha": "/products/dew-matcha-1kg",
+  "/products/03-grove-matcha": "/products/grove-matcha-1kg",
+  "/products/04-ridge-matcha": "/products/ridge-matcha-1kg",
+  "/products/05-summit-matcha": "/products/summit-matcha-1kg",
+  // The sample is printed 06; the wholesale label is 07 Ember.
+  "/products/06-ember-hojicha": "/products/ember-hojicha-1kg",
+}
+
+// Same default as src/lib/wholesale-url.ts, which this file can't import.
+const wholesaleOrigin = () =>
+  (process.env.NEXT_PUBLIC_WHOLESALE_URL?.trim() ||
+    "https://wholesale.guiruimatcha.com").replace(/\/+$/, "")
+
+/** The Cafés page moved to the wholesale site. Temporary, so it can come back. */
+const getCafeRedirects = () => [
+  { source: "/cafes", destination: `${wholesaleOrigin()}/`, permanent: false },
+  {
+    source: "/:countryCode(\\w{2})/cafes",
+    destination: `${wholesaleOrigin()}/:countryCode`,
+    permanent: false,
+  },
+]
+
 /**
  * Origin of the Medusa backend, used by the CSP connect-src directive.
  * Staging builds point NEXT_PUBLIC_MEDUSA_BACKEND_URL at the staging API, so the
@@ -98,7 +144,20 @@ const nextConfig = {
     ignoreBuildErrors: true,
   },
   async redirects() {
-    return getApexRedirects()
+    return [
+      ...getApexRedirects(),
+      ...getCafeRedirects(),
+      ...Object.entries(sampleQrPaths).map(([source, destination]) => ({
+        source,
+        destination: `${wholesaleOrigin()}${destination}`,
+        permanent: false,
+      })),
+      ...Object.entries(legacyRetailPaths).map(([source, destination]) => ({
+        source: `/:countryCode${source}`,
+        destination: `/:countryCode${destination}`,
+        permanent: true,
+      })),
+    ]
   },
   async rewrites() {
     const baseUrl = new URL(

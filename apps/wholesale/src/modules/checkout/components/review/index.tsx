@@ -5,7 +5,6 @@ import { checkSpendingLimit } from "@/lib/util/check-spending-limit"
 import PaymentButton from "@/modules/checkout/components/payment-button"
 import Button from "@/modules/common/components/button"
 import { B2BCart, B2BCustomer } from "@/types"
-import { ExclamationCircle } from "@medusajs/icons"
 
 const Review = ({
   cart,
@@ -21,16 +20,15 @@ const Review = ({
     <div className="flex flex-col gap-y-2">
       {spendLimitExceeded ? (
         <>
-          <div className="flex items-center gap-x-2 bg-neutral-100 p-3 rounded-md shadow-borders-base">
-            <ExclamationCircle className="text-orange-500 w-fit overflow-visible" />
-            <p className="text-neutral-950 text-xs">
+          <div className="border-l-2 border-ink pl-3" role="status">
+            <p className="text-ink text-storefront-small">
               This order exceeds your spending limit.
               <br />
               Please contact your manager for approval.
             </p>
           </div>
-          <Button className="w-full h-10 rounded-full shadow-none" disabled>
-            Place Order
+          <Button className="w-full" disabled>
+            Place order
           </Button>
         </>
       ) : (

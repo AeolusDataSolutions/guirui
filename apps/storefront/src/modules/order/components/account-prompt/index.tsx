@@ -12,7 +12,7 @@ const AccountPrompt = ({ guest }: { guest: boolean }) => {
 
   return (
     <section
-      className="bg-paper border border-mist p-5 small:p-6 flex flex-col gap-y-3"
+      className="bg-paper-deep p-5 small:p-6 flex flex-col gap-y-3"
       data-testid="account-prompt"
     >
       <Eyebrow>Your order</Eyebrow>
@@ -22,7 +22,7 @@ const AccountPrompt = ({ guest }: { guest: boolean }) => {
       </p>
       <LocalizedClientLink
         href="/account"
-        className="btn-outline w-fit"
+        className="btn-secondary w-fit"
         data-testid="account-prompt-link"
       >
         Create an account to track this order

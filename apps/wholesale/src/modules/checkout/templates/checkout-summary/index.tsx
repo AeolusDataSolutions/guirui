@@ -6,13 +6,13 @@ import Review from "@/modules/checkout/components/review"
 import Divider from "@/modules/common/components/divider"
 import FaireDirectLink from "@/modules/common/components/faire-direct-link"
 import { B2BCart } from "@/types"
-import { Container } from "@medusajs/ui"
+import Container from "@/modules/common/components/panel"
 
 const CheckoutSummary = async ({ cart }: { cart: B2BCart }) => {
   const customer = await retrieveCustomer()
 
   return (
-    <Container className="sticky top-2 h-fit w-full flex flex-col small:mt-10">
+    <Container className="h-fit w-full flex flex-col border-0 bg-paper-deep p-6 small:sticky small:top-24 small:p-8">
       <ItemsPreviewTemplate
         items={cart?.items}
         access="approved"

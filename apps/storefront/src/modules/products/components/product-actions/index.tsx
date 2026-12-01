@@ -4,7 +4,7 @@ import { publishCart } from "@lib/cart-store"
 import { addToCart } from "@lib/data/cart"
 import { useIntersection } from "@lib/hooks/use-in-view"
 import { track } from "@lib/klaviyo"
-import { servingsFor, variantGrams } from "@lib/util/grade"
+import { initialVariant } from "@lib/retail-catalog"
 import { convertToLocale } from "@lib/util/money"
 import type {
   CartConflictReason,
@@ -22,7 +22,7 @@ import CartConflict from "@modules/products/components/purchase-mode/cart-confli
 import { useSelectedVariant } from "@modules/products/context/selected-variant"
 import { isEqual } from "lodash"
 import { useParams, useSearchParams } from "next/navigation"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useId, useMemo, useRef, useState } from "react"
 import ProductPrice from "../product-price"
 import MobileActions from "./mobile-actions"
 
@@ -58,23 +58,21 @@ export default function ProductActions({
 
   const [options, setOptions] = useState<Record<string, string | undefined>>(
     () => {
-      const fromUrl = product.variants?.find(
-        (v) => v.id === searchParams.get("v_id")
-      )
-      const initial = fromUrl ?? product.variants?.[0]
+      const initial = initialVariant(product, searchParams.get("v_id"))
       return initial ? optionsAsKeymap(initial.options) ?? {} : {}
     }
   )
   const [isAdding, setIsAdding] = useState(false)
+  const [quantity, setQuantity] = useState(1)
+  const [addError, setAddError] = useState(false)
+  const [subscriptionOpen, setSubscriptionOpen] = useState(false)
+  const subscriptionId = useId()
   const [purchaseKey, setPurchaseKey] = useState<string>(ONE_TIME_KEY)
   const [conflict, setConflict] = useState<CartConflictState | null>(null)
   const countryCode = useParams().countryCode as string
 
   useEffect(() => {
-    const fromUrl = product.variants?.find(
-      (v) => v.id === searchParams.get("v_id")
-    )
-    const initial = fromUrl ?? product.variants?.[0]
+    const initial = initialVariant(product, searchParams.get("v_id"))
     if (initial) {
       setOptions((prev) =>
         Object.keys(prev).length > 0
@@ -85,45 +83,16 @@ export default function ProductActions({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product.variants])
 
-  const captions = useMemo(() => {
-    const perGram = (v: HttpTypes.StoreProductVariant) => {
-      const grams = variantGrams(v)
-      const amount = v.calculated_price?.calculated_amount
-      return grams && amount ? amount / grams : null
-    }
-    const rates = (product.variants ?? [])
-      .map(perGram)
-      .filter((r): r is number => r !== null)
-    const highest = rates.length ? Math.max(...rates) : null
-
-    const result: Record<string, string | undefined> = {}
-    for (const variant of product.variants ?? []) {
-      const value = variant.options?.[0]?.value
-      const servings = servingsFor(variant)
-      const rate = perGram(variant)
-      if (!value || !servings) {
-        continue
-      }
-      const saving =
-        rate && highest && rate < highest
-          ? Math.round((1 - rate / highest) * 100)
-          : 0
-      result[value] = `~${servings} bowls${
-        saving ? ` · save ${saving}% per gram` : ""
-      }`
-    }
-    return result
-  }, [product.variants])
-
   const selectedVariant = useMemo(() => {
     if (!product.variants || product.variants.length === 0) {
       return
     }
 
-    return product.variants.find((v) => {
-      const variantOptions = optionsAsKeymap(v.options)
-      return isEqual(variantOptions, options)
-    })
+    if (product.variants.length === 1) {
+      return product.variants[0]
+    }
+
+    return product.variants.find((v) => isEqual(optionsAsKeymap(v.options), options))
   }, [product.variants, options])
 
   const setOptionValue = (optionId: string, value: string) => {
@@ -132,13 +101,6 @@ export default function ProductActions({
       [optionId]: value,
     }))
   }
-
-  const isValidVariant = useMemo(() => {
-    return product.variants?.some((v) => {
-      const variantOptions = optionsAsKeymap(v.options)
-      return isEqual(variantOptions, options)
-    })
-  }, [product.variants, options])
 
   const selectedFrequency =
     offer?.allowed_frequencies.find((f) => cadenceKey(f) === purchaseKey) ??
@@ -149,10 +111,11 @@ export default function ProductActions({
 
   useEffect(() => {
     setConflict(null)
+    setAddError(false)
   }, [purchaseKey, selectedVariant?.id])
 
   useEffect(() => {
-    const value = isValidVariant ? selectedVariant?.id ?? null : null
+    const value = selectedVariant?.id ?? null
     setVariantId(value)
 
     const url = new URL(window.location.href)
@@ -167,8 +130,7 @@ export default function ProductActions({
     }
 
     window.history.replaceState(window.history.state, "", url)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedVariant, isValidVariant])
+  }, [selectedVariant, setVariantId])
 
   const inStock = useMemo(() => {
     if (selectedVariant && !selectedVariant.manage_inventory) {
@@ -189,18 +151,25 @@ export default function ProductActions({
     return false
   }, [selectedVariant])
 
+  const stockLimit = selectedVariant?.manage_inventory && !selectedVariant.allow_backorder
+    ? Math.max(1, selectedVariant.inventory_quantity ?? 0)
+    : Number.MAX_SAFE_INTEGER
+  const selectedQuantity = subscribing ? 1 : Math.min(quantity, stockLimit)
+  const purchaseDisabled = !!disabled || !inStock || isAdding || !selectedVariant
+
   const actionsRef = useRef<HTMLDivElement>(null)
   const inView = useIntersection(actionsRef, "0px")
 
   const handleAddToCart = async (replaceCart = false) => {
-    if (!selectedVariant?.id) return null
+    if (purchaseDisabled || !selectedVariant?.id) return
 
+    setAddError(false)
     setIsAdding(true)
 
     try {
       const result = await addToCart({
         variantId: selectedVariant.id,
-        quantity: 1,
+        quantity: selectedQuantity,
         countryCode,
         replaceCart,
         subscription: selectedFrequency
@@ -219,9 +188,10 @@ export default function ProductActions({
 
       setConflict(null)
       publishCart(result.cart)
-    } catch (error) {
+    } catch {
       setIsAdding(false)
-      throw error
+      setAddError(true)
+      return
     }
 
     track("Added to Cart", {
@@ -259,9 +229,11 @@ export default function ProductActions({
 
   return (
     <div
-      className="flex flex-col gap-y-4 small:gap-y-5 pt-2 border-t border-mist"
+      className="flex flex-col gap-y-4 small:gap-y-5"
       ref={actionsRef}
     >
+      <ProductPrice product={product} variant={selectedVariant} />
+
       {(product.variants?.length ?? 0) > 1 && (
         <div className="flex flex-col gap-y-4">
           {(product.options || []).map((option) => (
@@ -271,7 +243,6 @@ export default function ProductActions({
                 current={options[option.id]}
                 updateOption={setOptionValue}
                 title={option.title ?? ""}
-                captions={captions}
                 data-testid="product-options"
                 disabled={!!disabled || isAdding}
               />
@@ -280,42 +251,82 @@ export default function ProductActions({
         </div>
       )}
 
-      <ProductPrice product={product} variant={selectedVariant} />
-
-      {offer && (
-        <PurchaseMode
-          offer={offer}
-          grossAmount={grossAmount}
-          currencyCode={currencyCode}
-          selected={purchaseKey}
-          onSelect={setPurchaseKey}
-          disabled={!!disabled || isAdding}
-        />
-      )}
+      <fieldset disabled={purchaseDisabled || subscribing}>
+        <legend className="mb-2 text-sm font-medium text-ink">Quantity</legend>
+        <div className="inline-flex h-control items-center border border-mist">
+          <button
+            type="button"
+            aria-label="Decrease quantity"
+            onClick={() => setQuantity(selectedQuantity - 1)}
+            disabled={selectedQuantity <= 1}
+            className="h-full w-11 text-ink enabled:hover:bg-paper-deep disabled:opacity-40"
+          >
+            −
+          </button>
+          <output aria-label="Quantity" className="min-w-9 text-center text-sm tabular-nums">
+            {selectedQuantity}
+          </output>
+          <button
+            type="button"
+            aria-label="Increase quantity"
+            onClick={() => setQuantity(selectedQuantity + 1)}
+            disabled={selectedQuantity >= stockLimit}
+            className="h-full w-11 text-ink enabled:hover:bg-paper-deep disabled:opacity-40"
+          >
+            +
+          </button>
+        </div>
+      </fieldset>
 
       <button
         type="button"
         onClick={() => handleAddToCart()}
-        disabled={
-          !inStock ||
-          !selectedVariant ||
-          !!disabled ||
-          isAdding ||
-          !isValidVariant
-        }
-        className="btn-matcha w-full"
+        disabled={purchaseDisabled}
+        className="btn-ink w-full"
         data-testid="add-product-button"
       >
         {isAdding
           ? "Adding…"
           : !selectedVariant
           ? "Select an option"
-          : !inStock || !isValidVariant
+          : !inStock
           ? "Out of stock"
           : subscribing
           ? "Subscribe"
           : "Add to cart"}
       </button>
+
+      {!!offer?.allowed_frequencies.length && (
+        <>
+          <button
+            type="button"
+            className="btn-secondary w-full"
+            aria-expanded={subscriptionOpen}
+            aria-controls={subscriptionId}
+            disabled={!!disabled || isAdding}
+            onClick={() => {
+              if (subscriptionOpen) setPurchaseKey(ONE_TIME_KEY)
+              setSubscriptionOpen(!subscriptionOpen)
+            }}
+          >
+            Subscribe &amp; save
+          </button>
+          <div id={subscriptionId} hidden={!subscriptionOpen}>
+            {subscriptionOpen && (
+              <PurchaseMode
+                offer={offer}
+                grossAmount={grossAmount}
+                currencyCode={currencyCode}
+                selected={purchaseKey}
+                onSelect={setPurchaseKey}
+                disabled={!!disabled || isAdding}
+              />
+            )}
+          </div>
+        </>
+      )}
+
+      {addError && <p role="alert" className="text-sm text-ember">Couldn’t add this item. Please try again.</p>}
 
       {conflict && (
         <CartConflict
@@ -335,6 +346,7 @@ export default function ProductActions({
         inStock={inStock}
         handleAddToCart={() => handleAddToCart()}
         isAdding={isAdding}
+        quantity={selectedQuantity}
         subscription={mobileSubscription}
         show={!inView}
         optionsDisabled={!!disabled || isAdding}

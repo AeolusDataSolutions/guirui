@@ -19,7 +19,15 @@ describe("taxCodeForProduct", () => {
     "04-ridge-matcha",
     "05-summit-matcha",
     "06-ember-hojicha",
-  ])("maps the grade handle %s to tea leaves", (handle) => {
+    "ceremonial-matcha",
+    "roasted-hojicha",
+    "mist-matcha-1kg",
+    "dew-matcha-1kg",
+    "grove-matcha-1kg",
+    "ridge-matcha-1kg",
+    "summit-matcha-1kg",
+    "ember-hojicha-1kg",
+  ])("maps %s to tea leaves", (handle) => {
     expect(taxCodeForProduct({ handle, productType: "Tea" })).toBe(TEA)
   })
 
@@ -31,9 +39,11 @@ describe("taxCodeForProduct", () => {
     expect(taxCodeForProduct({ handle: "ritual-starter" })).toBe(BUNDLE)
   })
 
-  it("maps the whisk and bowl set to general tangible goods", () => {
-    expect(taxCodeForProduct({ handle: "whisk-and-bowl-set" })).toBe(GENERAL)
-  })
+  it.each(["whisk-and-bowl-set", "ritual-preparation-set", "bamboo-whisk"])(
+    "maps %s to general tangible goods", (handle) => {
+      expect(taxCodeForProduct({ handle })).toBe(GENERAL)
+    },
+  )
 
   it("falls back to the default for unknown, empty or missing handles", () => {
     expect(taxCodeForProduct({ handle: "mystery-product" })).toBe(DEFAULT)
@@ -42,10 +52,11 @@ describe("taxCodeForProduct", () => {
     expect(taxCodeForProduct({ handle: undefined, productType: null })).toBe(DEFAULT)
   })
 
-  it("only treats -matcha and -hojicha as suffixes", () => {
+  it("requires a tea suffix for regular and 1 kg products", () => {
     expect(taxCodeForProduct({ handle: "matcha" })).toBe(DEFAULT)
     expect(taxCodeForProduct({ handle: "matcha-whisk" })).toBe(DEFAULT)
     expect(taxCodeForProduct({ handle: "iced-matcha-latte-kit" })).toBe(DEFAULT)
+    expect(taxCodeForProduct({ handle: "kitchen-tools-1kg" })).toBe(DEFAULT)
   })
 
   it("ignores case and surrounding whitespace in the handle", () => {

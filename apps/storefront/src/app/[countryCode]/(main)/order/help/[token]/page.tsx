@@ -37,15 +37,15 @@ const InvalidLink = ({ reason }: { reason: OrderLinkFailure }) => {
   const copy = FAILURE_COPY[reason]
 
   return (
-    <div className="bg-paper py-12 small:py-20">
+    <div className="bg-paper py-16 small:py-24">
       <div className="content-container">
         <div
-          className="bg-paper-light border border-mist p-7 small:p-10 flex flex-col gap-y-4 max-w-xl"
+          className="flex flex-col gap-y-4 max-w-xl"
           data-testid="order-help-invalid"
           data-reason={reason}
         >
           <Eyebrow>Order Help</Eyebrow>
-          <h1 className="editorial-heading text-3xl">{copy.heading}</h1>
+          <h1 className="display text-storefront-section small:text-storefront-display">{copy.heading}</h1>
           <p className="font-sans text-sm text-ink-soft leading-relaxed">
             {copy.body}
           </p>
@@ -78,7 +78,7 @@ export default async function GuestOrderHelpPage(props: Props) {
   }
 
   return (
-    <div className="bg-paper py-10 small:py-16">
+    <div className="bg-paper py-16 small:py-24">
       <div className="content-container flex flex-col w-full">
         <GuestOrderView token={token} view={result.link} />
       </div>

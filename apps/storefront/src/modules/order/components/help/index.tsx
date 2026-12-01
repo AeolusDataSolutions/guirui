@@ -4,7 +4,7 @@ import React from "react"
 const Help = () => {
   return (
     <div className="pt-4 border-t border-mist">
-      <h2 className="editorial-heading text-xl mb-3">Need help?</h2>
+      <h2 className="editorial-heading mb-3 text-storefront-mobile-heading">Need help?</h2>
       <div className="font-sans text-sm text-ink-soft">
         <ul className="gap-y-2 flex flex-col">
           <li>

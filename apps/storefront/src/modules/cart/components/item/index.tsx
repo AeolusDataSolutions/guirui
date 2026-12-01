@@ -56,7 +56,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
       <Table.Cell className="!pl-0 w-14 small:w-24 py-4">
         <LocalizedClientLink
           href={`/products/${item.product_handle}`}
-          className={clx("flex border border-mist bg-paper-light", {
+          className={clx("flex", {
             "w-16": type === "preview",
             "small:w-24 w-14": type === "full",
           })}
@@ -90,7 +90,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
                 onChange={(value) =>
                   changeQuantity(parseInt(value.target.value))
                 }
-                className="w-16 h-10"
+                className="w-16"
                 data-testid="product-select-button"
               >
                 {/* TODO: Update this with the v2 way of managing inventory */}
@@ -111,7 +111,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
               </CartItemSelect>
             ) : (
               <span
-                className="w-16 h-10 inline-flex items-center justify-center border border-mist bg-paper-deep/50 font-mono text-xs text-ink-soft tabular-nums"
+                className="inline-flex min-h-control w-16 items-center justify-center bg-paper-deep text-storefront-small text-ink-muted tabular-nums"
                 data-testid="subscription-fixed-quantity"
               >
                 1
@@ -124,7 +124,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
       )}
 
       {type === "full" && (
-        <Table.Cell className="hidden small:table-cell py-4 font-mono text-sm tabular-nums">
+        <Table.Cell className="hidden small:table-cell py-4 text-sm tabular-nums">
           <LineItemUnitPrice
             item={item}
             style="tight"
@@ -133,14 +133,14 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
         </Table.Cell>
       )}
 
-      <Table.Cell className="!pr-0 py-4 font-mono text-sm tabular-nums">
+      <Table.Cell className="!pr-0 py-4 text-sm tabular-nums">
         <span
           className={clx("!pr-0", {
             "flex flex-col items-end h-full justify-center": type === "preview",
           })}
         >
           {type === "preview" && item.quantity > 1 && (
-            <span className="flex gap-x-1 font-mono text-xs text-ink-muted">
+            <span className="flex gap-x-1 label-eyebrow">
               <Text className="text-ink-muted">{item.quantity}x </Text>
               <LineItemUnitPrice
                 item={item}

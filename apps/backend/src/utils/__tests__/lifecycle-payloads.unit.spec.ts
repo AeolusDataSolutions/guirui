@@ -544,6 +544,28 @@ describe("buildShippedOrder", () => {
     expect(flight.properties).toMatchObject({ IsFlight: true, ReviewDelayDays: 7 })
   })
 
+  it.each([
+    ["GR-CM-T30", true, false],
+    ["GR-HJ-T30", true, false],
+    ["GR-CM-S12", false, true],
+    ["GR-HJ-S12", false, true],
+    ["GR-SET-RP", false, false],
+    ["GR-WHISK", false, false],
+    ["GR-M03-1KG", false, false],
+  ])("flags the shipping format for %s", (sku, hasTin, hasSticks) => {
+    const item = { ...tinLine, variant_sku: sku }
+    const event = buildShippedOrder(makeOrder({ items: [item] }), {
+      ...tinFulfillment,
+      items: [{ line_item_id: item.id, quantity: 1, sku }],
+    })
+    expect(event.properties).toMatchObject({
+      IsFlight: false,
+      HasTin: hasTin,
+      HasPouch: false,
+      HasSticks: hasSticks,
+    })
+  })
+
   it("omits ReviewURL when ORDER_LINK_SECRET is missing and still builds the event", () => {
     delete process.env.ORDER_LINK_SECRET
     const event = buildShippedOrder(makeOrder(), tinFulfillment)

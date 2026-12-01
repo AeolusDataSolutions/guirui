@@ -34,14 +34,14 @@ export default function SubscriptionCard({
 
   return (
     <li
-      className="bg-paper-light border border-mist p-6 flex flex-col gap-5"
+      className="border-t border-mist pt-6 flex flex-col gap-5"
       data-testid="subscription-card"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-mist">
         <div className="flex flex-col gap-1">
-          <h2 className="editorial-heading text-xl small:text-2xl">{title}</h2>
+          <h2 className="editorial-heading text-storefront-mobile-heading">{title}</h2>
           {summary.variant_title && (
-            <span className="font-mono text-xs text-ink-muted">
+            <span className="label-eyebrow">
               {summary.variant_title}
             </span>
           )}
@@ -68,7 +68,7 @@ export default function SubscriptionCard({
         </div>
         <div>
           <dt className="label-eyebrow">Last order total</dt>
-          <dd className="mt-1 font-mono tabular-nums text-ink">
+          <dd className="mt-1 tabular-nums text-ink">
             {latestOrder && latestOrder.total !== null
               ? convertToLocale({
                   amount: latestOrder.total,
@@ -83,7 +83,7 @@ export default function SubscriptionCard({
         {state === "past_due" && (
           <LocalizedClientLink
             href={`${detailHref}#payment`}
-            className="btn-matcha"
+            className="btn-ink"
             data-testid="fix-payment-link"
           >
             Fix payment
@@ -91,7 +91,7 @@ export default function SubscriptionCard({
         )}
         <LocalizedClientLink
           href={detailHref}
-          className={state === "past_due" ? "btn-outline" : "btn-matcha"}
+          className={state === "past_due" ? "btn-secondary" : "btn-ink"}
           data-testid="manage-subscription-link"
         >
           Manage subscription

@@ -6,7 +6,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 function Block({ block }: { block: ArticleBlock }) {
   switch (block.type) {
     case "h2":
-      return <h2 className="display text-2xl small:text-3xl pt-4">{block.text}</h2>
+      return <h2 className="editorial-heading pt-6">{block.text}</h2>
     case "p":
       return <p className="leading-relaxed text-ink-soft">{block.text}</p>
     case "list":
@@ -20,7 +20,7 @@ function Block({ block }: { block: ArticleBlock }) {
     case "image":
       return (
         <figure className="flex flex-col gap-2">
-          <div className="relative aspect-[3/2] w-full border-rule border-ink">
+          <div className="relative aspect-[3/2] w-full bg-paper-deep">
             <Image
               src={block.src}
               alt={block.alt}
@@ -30,7 +30,7 @@ function Block({ block }: { block: ArticleBlock }) {
             />
           </div>
           {block.caption ? (
-            <figcaption className="text-sm text-ink-muted">{block.caption}</figcaption>
+            <figcaption className="label-eyebrow">{block.caption}</figcaption>
           ) : null}
         </figure>
       )
@@ -49,7 +49,7 @@ function Block({ block }: { block: ArticleBlock }) {
 /** Renders article blocks in a readable column. */
 export default function ArticleBody({ blocks }: { blocks: ArticleBlock[] }) {
   return (
-    <div className="flex max-w-2xl flex-col gap-5">
+    <div className="flex max-w-prose flex-col gap-6">
       {blocks.map((block, i) => (
         <Block key={i} block={block} />
       ))}

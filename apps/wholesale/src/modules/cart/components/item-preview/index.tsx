@@ -6,7 +6,7 @@ import LocalizedClientLink from "@/modules/common/components/localized-client-li
 import Thumbnail from "@/modules/products/components/thumbnail"
 import { HttpTypes } from "@medusajs/types"
 import { useTranslations } from "next-intl"
-import { clx, Container } from "@medusajs/ui"
+import { clx } from "@medusajs/ui"
 
 type ItemProps = {
   item: HttpTypes.StoreCartLineItem
@@ -25,12 +25,10 @@ const ItemPreview = ({
   const { handle } = item.product ?? {}
 
   return (
-    <Container
+    <div
       className={clx(
-        "flex gap-4 w-full h-full items-center justify-between p-0",
-        {
-          "shadow-none": !showBorders,
-        }
+        "flex h-full w-full items-center justify-between gap-4",
+        showBorders && "border-b border-mist py-4"
       )}
     >
       <div className="flex gap-x-4 items-start">
@@ -38,23 +36,23 @@ const ItemPreview = ({
           <Thumbnail
             thumbnail={item.thumbnail}
             size="square"
-            className="bg-neutral-100 rounded-lg w-10 h-10"
+            className="w-10 h-10"
           />
         </LocalizedClientLink>
         <div className="flex flex-col gap-y-2 justify-between min-h-full self-stretch">
           <div className="flex flex-col">
-            <span className="txt-medium-plus text-neutral-950">
+            <span className="font-serif text-base leading-snug text-ink">
               {item.product?.title}
             </span>
-            <span className="text-neutral-600 text-xs">
+            <span className="text-ink-muted text-xs">
               {item.variant?.title}
             </span>
           </div>
           <div className="flex small:flex-row flex-col gap-2">
             {(item.metadata?.note as string) && (
               <div className="flex gap-x-1">
-                <span className="text-neutral-950 text-xs">{t("note")}</span>
-                <span className="text-xs text-neutral-600 italic truncate max-w-44 pr-px">
+                <span className="text-ink text-xs">{t("note")}</span>
+                <span className="text-xs text-ink-muted italic truncate max-w-44 pr-px">
                   {item.metadata?.note as string}
                 </span>
               </div>
@@ -69,11 +67,11 @@ const ItemPreview = ({
           currencyCode={currencyCode}
           access={access}
         />
-        <span className="self-end text-xs text-neutral-600 italic">
+        <span className="self-end text-xs text-ink-muted italic">
           {item.quantity}x
         </span>
       </div>
-    </Container>
+    </div>
   )
 }
 

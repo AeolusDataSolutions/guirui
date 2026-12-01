@@ -1,4 +1,4 @@
-import { getGradeMeta, gradeCode, sortByGrade } from "@lib/util/grade"
+import { productsInOrder } from "@lib/retail-catalog"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import ProductPreview from "@modules/products/components/product-preview"
@@ -9,9 +9,9 @@ type LineupProps = {
 }
 
 export default function Lineup({ products, region }: LineupProps) {
-  const grades = sortByGrade(products.filter((product) => getGradeMeta(product)))
+  const lineup = productsInOrder(products)
 
-  if (!grades.length) {
+  if (!lineup.length) {
     return null
   }
 
@@ -19,34 +19,33 @@ export default function Lineup({ products, region }: LineupProps) {
     <section
       id="lineup"
       aria-labelledby="lineup-heading"
-      className="content-container py-12 small:py-14"
-      data-testid="grade-ladder"
+      className="content-container"
+      data-testid="retail-lineup"
     >
-      <div className="mb-8 flex flex-col justify-between gap-4 small:mb-10 small:flex-row small:items-end">
-        <div className="flex max-w-lg flex-col gap-3">
-          <h2 id="lineup-heading" className="editorial-heading text-3xl small:text-5xl">
-            Matcha and hojicha
-          </h2>
-          <p className="text-sm leading-relaxed text-ink-soft small:text-base">
-            Five matcha grades for lattes, thin tea, and thick tea, plus roasted hojicha.
-          </p>
-        </div>
+      <div className="mb-6 flex items-center justify-between gap-4">
+        <h2 id="lineup-heading" className="editorial-heading">
+          The tea
+        </h2>
         <LocalizedClientLink
-          href="/store#grade-comparison"
-          className="inline-flex min-h-11 items-center gap-2 self-start text-sm text-matcha underline underline-offset-4 hover:text-matcha-dark small:self-end"
-          data-testid="lineup-compare-link"
+          href="/store"
+          className="inline-flex min-h-11 items-center text-storefront-small underline underline-offset-4 hover:text-matcha"
+          data-testid="lineup-shop-link"
         >
-          Compare grades <span aria-hidden="true">→</span>
+          Shop all
         </LocalizedClientLink>
       </div>
 
-      <ol className="grid grid-cols-2 gap-x-4 gap-y-10 small:grid-cols-3 small:gap-x-8 small:gap-y-14">
-        {grades.map((product) => (
-          <li key={product.id} data-testid={`ladder-${gradeCode(getGradeMeta(product)!.level)}`}>
-            <ProductPreview product={product} region={region} />
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-8 small:grid-cols-4 small:gap-6">
+        {lineup.map((product) => (
+          <li key={product.id} data-testid={`lineup-${product.handle}`}>
+            <ProductPreview
+              product={product}
+              region={region}
+              sizes="(min-width: 1500px) 332px, (min-width: 1024px) 25vw, 50vw"
+            />
           </li>
         ))}
-      </ol>
+      </ul>
     </section>
   )
 }

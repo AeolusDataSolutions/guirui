@@ -22,7 +22,7 @@ export default function CheckoutLayout({
         >
           <LocalizedClientLink
             href="/cart"
-            className="font-mono text-xs uppercase tracking-label text-ink-soft hover:text-ink flex items-center gap-x-2 flex-1 basis-0 min-h-[44px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha"
+            className="text-ink-soft hover:text-ink flex items-center gap-x-2 flex-1 basis-0 min-h-[44px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink text-storefront-small"
             data-testid="back-to-cart-link"
           >
             <ChevronDown className="rotate-90 shrink-0" size={16} />
@@ -31,7 +31,7 @@ export default function CheckoutLayout({
           </LocalizedClientLink>
           <LocalizedClientLink
             href="/"
-            className="inline-flex min-h-11 items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matcha"
+            className="inline-flex min-h-11 items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             data-testid="store-link"
             aria-label={`${brand.name} home`}
           >

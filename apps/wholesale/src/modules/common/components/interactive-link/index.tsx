@@ -16,15 +16,15 @@ const InteractiveLink = ({
 }: InteractiveLinkProps) => {
   return (
     <LocalizedClientLink
-      className="flex gap-x-1 items-center group"
+      className="group flex items-center gap-x-1 underline underline-offset-4 hover:text-matcha"
       href={href}
       onClick={onClick}
       {...props}
     >
-      <Text className="text-neutral-600">{children}</Text>
+      <Text className="text-inherit">{children}</Text>
       <ArrowUpRightMini
-        className="group-hover:rotate-45 ease-in-out duration-150"
-        color="rgb(82 82 82)"
+        className="motion-safe:group-hover:rotate-45 motion-safe:transition-transform motion-safe:duration-150"
+        aria-hidden="true"
       />
     </LocalizedClientLink>
   )

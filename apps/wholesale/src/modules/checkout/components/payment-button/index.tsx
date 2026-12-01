@@ -8,7 +8,7 @@ import ErrorMessage from "@/modules/checkout/components/error-message"
 import Button from "@/modules/common/components/button"
 import { B2BCart } from "@/types"
 import { ApprovalStatusType } from "@/types/approval"
-import { Container, Text, toast } from "@medusajs/ui"
+import { toast } from "@medusajs/ui"
 import { useElements, useStripe } from "@stripe/react-stripe-js"
 import { useTranslations } from "next-intl"
 import { useParams } from "next/navigation"
@@ -102,23 +102,24 @@ const RequestApprovalButton = ({
 
   return (
     <>
-      <Container className="flex flex-col gap-y-2">
-        <Text className="text-neutral-700-950 text-xs text-center">
+      <div className="flex flex-col gap-y-2">
+        {/* A plain <p>: Medusa's Text merges classes and drops the custom size. */}
+        <p className="text-ink-muted text-storefront-small text-center">
           {requires_admin_approval && requires_sales_manager_approval
             ? "This order requires approval by both a company admin and a sales manager."
             : requires_admin_approval
             ? "This order requires approval by a company admin."
             : "This order requires approval by a sales manager."}
-        </Text>
+        </p>
         <Button
-          className="w-full h-10 rounded-full shadow-none"
+          className="w-full"
           disabled={notReady || isPendingAdminApproval}
           onClick={createApproval}
           isLoading={submitting}
         >
-          {isPendingAdminApproval ? "Approval Requested" : "Request Approval"}
+          {isPendingAdminApproval ? "Approval requested" : "Request approval"}
         </Button>
-      </Container>
+      </div>
     </>
   )
 }

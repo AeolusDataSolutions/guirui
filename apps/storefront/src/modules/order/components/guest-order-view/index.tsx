@@ -72,10 +72,10 @@ const GuestOrderView = ({ token, view }: GuestOrderViewProps) => {
       className="flex flex-col gap-y-8 max-w-3xl w-full"
       data-testid="guest-order-view"
     >
-      <header className="bg-paper-light border border-mist p-6 flex flex-col gap-y-2">
+      <header className="border-t border-mist pt-6 flex flex-col gap-y-2">
         <Eyebrow>Order help</Eyebrow>
         <h1
-          className="editorial-heading text-3xl small:text-4xl mt-1"
+          className="display mt-1 text-storefront-section small:text-storefront-display"
           data-testid="guest-order-number"
         >
           Order #{order.display_id}
@@ -85,7 +85,7 @@ const GuestOrderView = ({ token, view }: GuestOrderViewProps) => {
           {order.fulfillment_status.split("_").join(" ")}.
         </p>
         {addressLine ? (
-          <p className="font-mono text-xs text-ink-muted mt-1">
+          <p className="mt-1 label-eyebrow">
             Shipping to {addressLine}
           </p>
         ) : null}
@@ -93,7 +93,7 @@ const GuestOrderView = ({ token, view }: GuestOrderViewProps) => {
 
       <section className="flex flex-col gap-y-3">
         <Eyebrow>Items</Eyebrow>
-        <ul className="bg-paper-light border border-mist flex flex-col divide-y divide-mist px-5">
+        <ul className="flex flex-col divide-y divide-mist border-y border-mist">
           {order.items.map((item) => (
             <li
               key={item.id}
@@ -107,7 +107,7 @@ const GuestOrderView = ({ token, view }: GuestOrderViewProps) => {
                   ""
                 )}
               </span>
-              <span className="font-mono text-xs text-ink-muted tabular-nums shrink-0">
+              <span className="tabular-nums shrink-0 label-eyebrow">
                 {item.quantity} x
               </span>
             </li>
@@ -117,7 +117,7 @@ const GuestOrderView = ({ token, view }: GuestOrderViewProps) => {
 
       <FulfillmentTracking fulfillments={order.fulfillments} />
 
-      <div className="bg-paper-light border border-mist p-6 flex flex-col gap-y-8">
+      <div className="border-t border-mist pt-6 flex flex-col gap-y-8">
         <StartReturn
           mode="guest"
           token={token}

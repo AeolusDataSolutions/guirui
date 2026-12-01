@@ -19,7 +19,9 @@ describe("PrepSteps", () => {
 
   it("shows specs for each step", () => {
     render(<PrepSteps steps={steps} />)
+    expect(screen.getByText(/^2 g/)).toBeInTheDocument()
     expect(screen.getByText("70 ml water")).toBeInTheDocument()
+    expect(screen.getByText(/75°C/)).toBeInTheDocument()
   })
 
   it("compact variant renders a 64px thumbnail per illustrated step", () => {
@@ -33,7 +35,11 @@ describe("PrepSteps", () => {
   it("illustrated variant renders large images with sizes and a 3-column grid", () => {
     const { container } = render(<PrepSteps steps={steps} variant="illustrated" />)
     const imgs = screen.getAllByRole("img")
-    expect(imgs[0]).toHaveAttribute("sizes", "(min-width: 1024px) 33vw, 100vw")
+    expect(imgs).toHaveLength(steps.length)
+    steps.forEach((step, i) => {
+      expect(imgs[i]).toHaveAttribute("alt", step.illustration!.alt)
+      expect(imgs[i]).toHaveAttribute("sizes", "(min-width: 1024px) 33vw, 100vw")
+    })
     expect(container.querySelector("ol")!.className).toContain("small:grid-cols-3")
   })
 

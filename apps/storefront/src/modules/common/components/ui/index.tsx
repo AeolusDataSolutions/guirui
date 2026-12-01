@@ -82,14 +82,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={disabled || isLoading}
         className={clsx(
-          "inline-flex gap-2 items-center justify-center rounded-none font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
-          variant === "primary" && "bg-ink text-paper hover:bg-matcha-dark",
-          variant === "secondary" &&
-            "bg-transparent text-ink border border-ink hover:bg-paper-deep",
-          variant === "transparent" && "bg-transparent hover:bg-paper-deep",
-          size === "small" && "h-8 px-3 text-sm",
-          size === "medium" && "h-10 px-4",
-          size === "large" && "h-12 px-6 text-lg",
+          variant === "primary" && "btn-ink",
+          variant === "secondary" && "btn-secondary",
+          variant === "transparent" && "btn-plain",
+          size === "small" && "px-3",
+          size === "medium" && "px-4",
           className
         )}
         {...props}
@@ -221,7 +218,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         <input
           ref={ref}
           className={clsx(
-            "flex h-10 w-full rounded-none border border-ui-border-strong bg-ui-bg-field px-3 py-2 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+            "storefront-field w-full px-3 text-base disabled:cursor-not-allowed disabled:opacity-50",
             className
           )}
           {...props}

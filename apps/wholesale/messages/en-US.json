@@ -1,5 +1,7 @@
 {
   "Layout": {
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "brand": "Guirui Matcha Wholesale",
     "products": "Products",
     "categories": "Categories",
@@ -47,7 +49,7 @@
     "faire": "Need net 60 terms? Order through our Faire shop"
   },
   "CheckoutPayment": {
-    "heading": "Payment Method",
+    "heading": "Payment method",
     "edit": "Edit",
     "creditCard": "Credit card",
     "paymentDetails": "Enter your payment details",
@@ -210,6 +212,7 @@
     "inactive": "Wholesale ordering is unavailable for your account."
   },
   "Product": {
+    "showImage": "Show image {number}",
     "sku": "SKU",
     "price": "Price",
     "availability": "Availability",
@@ -232,13 +235,30 @@
     "grams": "{weight} g",
     "dimensions": "Dimensions (height × width × length)",
     "measurements": "{height} × {width} × {length} mm",
-    "mid": "MID {code}"
+    "mid": "MID {code}",
+    "specGrade": "Grade",
+    "specBestFor": "Best for",
+    "specTastingNotes": "Tasting notes",
+    "specIngredients": "Ingredients",
+    "specOrigin": "Origin",
+    "specSourcing": "Sourcing",
+    "specHarvest": "Harvest",
+    "specNetWeight": "Net weight",
+    "specServings": "Servings",
+    "specMilling": "Milling",
+    "specPackaging": "Packaging",
+    "specStorage": "Storage",
+    "specProducer": "Producer",
+    "netWeightKg": "1 kg (2.2 lb)",
+    "netWeightGrams": "{grams} g",
+    "servingsValue": "About {count} at 2 g"
   },
   "Cart": {
     "itemCount": "{count, plural, one {# item} other {# items}}",
     "note": "Note"
   },
   "Store": {
+    "clear": "Clear",
     "title": "Wholesale catalog",
     "description": "Browse the Guirui Matcha wholesale catalog.",
     "comingSoon": "Catalog coming soon",

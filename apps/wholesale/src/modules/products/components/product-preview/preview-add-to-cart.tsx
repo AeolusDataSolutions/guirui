@@ -2,7 +2,7 @@
 
 import { addToCartEventBus } from "@/lib/data/cart-event-bus"
 import { StoreProduct, StoreRegion } from "@medusajs/types"
-import { Button } from "@medusajs/ui"
+import Button from "@/modules/common/components/button"
 import ShoppingBag from "@/modules/common/icons/shopping-bag"
 import { useTranslations } from "next-intl"
 import { useState } from "react"
@@ -39,7 +39,9 @@ const PreviewAddToCart = ({
   }
   return (
     <Button
-      className="rounded-full p-3 border-none shadow-none"
+      type="button"
+      variant="secondary"
+      className="min-w-control px-0"
       aria-label={t("addProduct", { product: product.title })}
       onClick={(e) => {
         e.preventDefault()
@@ -47,7 +49,7 @@ const PreviewAddToCart = ({
       }}
       isLoading={isAdding}
     >
-      <ShoppingBag fill="#fff" />
+      <ShoppingBag fill="currentColor" aria-hidden="true" />
     </Button>
   )
 }

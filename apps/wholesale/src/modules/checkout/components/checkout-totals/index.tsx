@@ -23,7 +23,7 @@ const CheckoutTotals: React.FC<{
 
   return (
     <div>
-      <div className="flex flex-col gap-y-2 txt-medium text-ui-fg-subtle ">
+      <div className="flex flex-col gap-y-2 text-sm text-ink-muted">
         <div className="flex items-center justify-between">
           <Text className="flex gap-x-1 items-center">
             Subtotal (excl. shipping and taxes)
@@ -39,7 +39,7 @@ const CheckoutTotals: React.FC<{
           <div className="flex items-center justify-between">
             <Text>Discount</Text>
             <Text
-              className="text-ui-fg-interactive"
+              className="text-ink"
               data-testid="cart-discount"
               data-value={discount_total || 0}
             >
@@ -64,7 +64,7 @@ const CheckoutTotals: React.FC<{
           <div className="flex items-center justify-between">
             <Text>Gift card</Text>
             <Text
-              className="text-ui-fg-interactive"
+              className="text-ink"
               data-testid="cart-gift-card-amount"
               data-value={gift_card_total || 0}
             >
@@ -74,11 +74,11 @@ const CheckoutTotals: React.FC<{
           </div>
         )}
       </div>
-      <Divider className="my-2" />
-      <div className="flex items-center justify-between text-ui-fg-base mb-2 txt-medium ">
+      <Divider className="my-4" />
+      <div className="flex items-center justify-between mb-2 text-sm text-ink">
         <Text className="font-medium">Total</Text>
         <Text
-          className="txt-xlarge-plus"
+          className="font-serif text-xl"
           data-testid="cart-total"
           data-value={total || 0}
         >

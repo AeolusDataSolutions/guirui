@@ -50,11 +50,11 @@ export default async function ReviewPage(props: Props) {
       <div className="bg-paper py-16 small:py-24">
         <div className="content-container">
           <div
-            className="bg-paper-light border border-mist p-7 small:p-10 max-w-2xl flex flex-col gap-5"
+            className="max-w-2xl flex flex-col gap-5"
             data-testid={`review-link-${result.reason}`}
           >
             <Eyebrow>Review</Eyebrow>
-            <h1 className="editorial-heading text-3xl small:text-4xl">
+            <h1 className="display text-storefront-section small:text-storefront-display">
               {copy.heading}
             </h1>
             <p className="font-sans text-sm leading-relaxed text-ink-soft">
@@ -73,9 +73,9 @@ export default async function ReviewPage(props: Props) {
     return (
       <div className="bg-paper py-16 small:py-24">
         <div className="content-container">
-          <div className="bg-paper-light border border-mist p-7 small:p-10 max-w-2xl flex flex-col gap-5">
+          <div className="max-w-2xl flex flex-col gap-5">
             <Eyebrow>Review</Eyebrow>
-            <h1 className="editorial-heading text-3xl small:text-4xl">
+            <h1 className="display text-storefront-section small:text-storefront-display">
               We could not find that product.
             </h1>
             <p className="font-sans text-sm leading-relaxed text-ink-soft">
@@ -98,9 +98,9 @@ export default async function ReviewPage(props: Props) {
   const alreadyReviewed = order.reviewed_product_ids.includes(productId)
 
   return (
-    <div className="bg-paper py-12 small:py-16">
+    <div className="bg-paper py-16 small:py-24">
       <div className="content-container grid grid-cols-1 small:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-10 small:gap-16 items-start">
-        <aside className="bg-paper-light border border-mist p-6 flex flex-col gap-4">
+        <aside className="flex flex-col gap-4">
           <Eyebrow>Order #{order.display_id}</Eyebrow>
           {item.thumbnail && (
             <Image
@@ -108,18 +108,18 @@ export default async function ReviewPage(props: Props) {
               alt={productTitle}
               width={240}
               height={300}
-              className="w-40 h-auto border border-mist bg-paper"
+              className="w-40 h-auto"
             />
           )}
-          <h1 className="editorial-heading text-2xl small:text-3xl">
+          <h1 className="display text-storefront-section small:text-storefront-display">
             {productTitle}
           </h1>
         </aside>
 
-        <div className="bg-paper-light border border-mist p-6 small:p-8 flex flex-col gap-6 max-w-2xl w-full">
+        <div className="flex flex-col gap-8 max-w-2xl w-full">
           {alreadyReviewed ? (
-            <div className="border border-matcha/30 p-6 bg-matcha-pale flex flex-col gap-3">
-              <p className="editorial-heading text-2xl small:text-3xl">
+            <div className="p-6 bg-paper-deep flex flex-col gap-3 text-ink">
+              <p className="editorial-heading text-storefront-mobile-heading">
                 You&apos;ve already reviewed this.
               </p>
               <p className="font-sans text-sm leading-relaxed text-ink-soft">
@@ -128,7 +128,7 @@ export default async function ReviewPage(props: Props) {
             </div>
           ) : (
             <>
-              <h2 className="editorial-heading text-2xl small:text-3xl">
+              <h2 className="editorial-heading text-storefront-mobile-heading small:text-storefront-section">
                 Leave a review
               </h2>
               <ReviewForm

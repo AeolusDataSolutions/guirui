@@ -11,7 +11,7 @@ import {
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { clx } from "@modules/common/components/ui"
 import { usePathname } from "next/navigation"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { StoreFreeShippingPrice } from "types/global"
 
 const computeTarget = (
@@ -143,18 +143,18 @@ function FreeShippingInline({
   }
 }) {
   return (
-    <div className="bg-neutral-100 p-2 rounded-lg border">
-      <div className="space-y-1.5">
-        <div className="flex justify-between text-xs text-neutral-600">
+    <div className="bg-paper-deep p-4">
+      <div className="space-y-2">
+        <div className="label-eyebrow flex justify-between gap-3">
           <div>
             {price.target_reached ? (
               <div className="flex items-center gap-1.5">
                 {" "}
-                <CheckCircleSolid className="text-green-500 inline-block" />{" "}
-                Free Shipping unlocked!
+                <CheckCircleSolid className="inline-block text-ink" />{" "}
+                Free shipping unlocked
               </div>
             ) : (
-              `Unlock Free Shipping`
+              "Free standard shipping"
             )}
           </div>
 
@@ -164,7 +164,7 @@ function FreeShippingInline({
             })}
           >
             Only{" "}
-            <span className="text-neutral-950">
+            <span className="tabular-nums text-ink">
               {convertToLocale({
                 amount: price.target_remaining,
                 currency_code: cart.currency_code,
@@ -173,21 +173,35 @@ function FreeShippingInline({
             away
           </div>
         </div>
-        <div className="flex justify-between gap-1">
+        <div className="flex h-1.5 bg-mist">
           <div
-            className={clx(
-              "bg-gradient-to-r from-zinc-400 to-zinc-500 h-1 rounded-full max-w-full duration-500 ease-in-out",
-              {
-                "from-green-400 to-green-500": price.target_reached,
-              },
-            )}
+            className="h-full max-w-full bg-ink motion-safe:transition-[width] motion-safe:duration-300"
             style={{ width: `${price.remaining_percentage}%` }}
           ></div>
-          <div className="bg-neutral-300 h-1 rounded-full w-fit flex-grow"></div>
         </div>
       </div>
     </div>
   )
+}
+
+/** Remembers a closed card for the rest of the browser session. */
+const DISMISSED_KEY = "guirui:free-shipping-popup-dismissed"
+
+function readDismissed(): boolean {
+  try {
+    return window.sessionStorage.getItem(DISMISSED_KEY) === "1"
+  } catch {
+    // Storage can be unavailable (privacy modes); fall back to showing it.
+    return false
+  }
+}
+
+function writeDismissed(): void {
+  try {
+    window.sessionStorage.setItem(DISMISSED_KEY, "1")
+  } catch {
+    // Storage can be unavailable; the card still closes for this page view.
+  }
 }
 
 function FreeShippingPopup({
@@ -197,8 +211,18 @@ function FreeShippingPopup({
   cart: StoreCart
   price: StoreFreeShippingPrice
 }) {
-  const [isClosed, setIsClosed] = useState(false)
+  // Start hidden so a dismissed card never flashes in before the session check.
+  const [isClosed, setIsClosed] = useState(true)
   const pathname = usePathname()
+
+  useEffect(() => {
+    setIsClosed(readDismissed())
+  }, [])
+
+  const close = () => {
+    setIsClosed(true)
+    writeDismissed()
+  }
 
   // The cart page shows its own totals; a floating card there only covers
   // the line items.
@@ -211,7 +235,7 @@ function FreeShippingPopup({
   return (
     <div
       className={clx(
-        "fixed inset-x-4 small:inset-x-auto small:right-5 small:bottom-5 flex flex-col items-end gap-2 transition-all duration-500 ease-in-out z-40",
+        "fixed inset-x-4 small:inset-x-auto small:right-5 small:bottom-5 flex flex-col items-end gap-2 motion-safe:transition-opacity motion-safe:duration-300 z-40",
         {
           // Product pages have a sticky add-to-cart bar on mobile: sit above it.
           "bottom-32": onProductPage,
@@ -225,19 +249,19 @@ function FreeShippingPopup({
       <button
         type="button"
         aria-label="Close free shipping notice"
-        className="bg-ink text-paper p-2 border-rule border-paper/30 hover:bg-matcha-dark"
-        onClick={() => setIsClosed(true)}
+        className="nav-icon bg-paper-deep hover:bg-mist"
+        onClick={close}
       >
         <XMark />
       </button>
 
-      <div className="w-full small:w-[400px] bg-ink text-paper p-5 border-rule border-paper/30 shadow-[0_18px_40px_-12px_rgba(17,17,17,0.45)]">
+      <div className="w-full border border-mist bg-paper-deep p-4 small:w-[400px] small:p-5">
         <div className="pb-4 space-y-3">
-          <div className="flex justify-between gap-4 font-mono text-[11px] uppercase tracking-label text-paper/70">
+          <div className="label-eyebrow flex justify-between gap-4">
             <div>
               {price.target_reached ? (
                 <div className="flex items-center gap-1.5">
-                  <CheckCircleSolid className="text-matcha-pale inline-block" />{" "}
+                  <CheckCircleSolid className="inline-block text-ink" />{" "}
                   Free shipping unlocked
                 </div>
               ) : (
@@ -250,7 +274,7 @@ function FreeShippingPopup({
                 "opacity-0 invisible": price.target_reached,
               })}
             >
-              <span className="text-paper">
+              <span className="tabular-nums text-ink">
                 {convertToLocale({
                   amount: price.target_remaining,
                   currency_code: cart.currency_code,
@@ -259,27 +283,24 @@ function FreeShippingPopup({
               away
             </div>
           </div>
-          <div className="flex h-1.5 bg-paper/20">
+          <div className="flex h-1.5 bg-mist">
             <div
-              className={clx(
-                "h-full max-w-full bg-matcha-light duration-500 ease-in-out",
-                { "bg-matcha-pale": price.target_reached },
-              )}
+              className="h-full max-w-full bg-ink motion-safe:transition-[width] motion-safe:duration-300"
               style={{ width: `${price.remaining_percentage}%` }}
             ></div>
           </div>
         </div>
 
-        <div className="flex gap-3 font-mono text-xs uppercase tracking-label">
+        <div className="flex flex-wrap gap-2">
           <LocalizedClientLink
-            className="border-rule border-paper px-4 py-3 hover:bg-paper hover:text-ink transition-colors"
+            className="btn-ink flex-1 whitespace-nowrap px-3"
             href="/cart"
           >
             View cart
           </LocalizedClientLink>
 
           <LocalizedClientLink
-            className="flex-grow bg-paper text-ink border-rule border-paper px-4 py-3 text-center hover:bg-matcha-pale transition-colors"
+            className="btn-secondary flex-1 whitespace-nowrap bg-paper px-3"
             href="/store"
           >
             Keep shopping

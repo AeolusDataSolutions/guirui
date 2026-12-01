@@ -1,42 +1,51 @@
+import { filterCategoriesWithProducts } from "@/lib/util/filter-categories"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
-import Radio from "@/modules/common/components/radio"
 import SquareMinus from "@/modules/common/icons/square-minus"
 import SquarePlus from "@/modules/common/icons/square-plus"
-import { HttpTypes } from "@medusajs/types"
-import { Container, Text } from "@medusajs/ui"
+import type { HttpTypes } from "@medusajs/types"
+import { useTranslations } from "next-intl"
 import { usePathname, useSearchParams } from "next/navigation"
-import { useCallback, useState } from "react"
+import { useState } from "react"
+
+type Category = HttpTypes.StoreProductCategory
+
+function getCategoriesToExpand(categories: Category[], category?: Category) {
+  const expanded = new Set<string>()
+  let current = category
+  while (current && !expanded.has(current.id)) {
+    expanded.add(current.id)
+    const parentId = current.parent_category_id
+    current = categories.find((item) => item.id === parentId)
+  }
+  return [...expanded]
+}
 
 const CategoryList = ({
   categories,
   currentCategory,
 }: {
-  categories: HttpTypes.StoreProductCategory[]
-  currentCategory?: HttpTypes.StoreProductCategory
+  categories: Category[]
+  currentCategory?: Category
 }) => {
-  const getCategoriesToExpand = useCallback(
-    (category: HttpTypes.StoreProductCategory) => {
-      const categoriesToExpand = [category.id]
-      let current: HttpTypes.StoreProductCategory | undefined = category
-      while (
-        current?.parent_category_id &&
-        !categoriesToExpand.includes(current.parent_category_id)
-      ) {
-        categoriesToExpand.push(current.parent_category_id)
-        current = categories.find(
-          (cat) => cat.id === current?.parent_category_id
-        )
-      }
-      return categoriesToExpand
-    },
-    [categories]
-  )
-
-  const [expandedCategories, setExpandedCategories] = useState<string[]>(() =>
-    currentCategory ? getCategoriesToExpand(currentCategory) : []
-  )
-
+  const t = useTranslations()
   const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const [expandedCategories, setExpandedCategories] = useState(() =>
+    getCategoriesToExpand(categories, currentCategory)
+  )
+  const [previousCategory, setPreviousCategory] = useState(currentCategory?.id)
+  if (previousCategory !== currentCategory?.id) {
+    setPreviousCategory(currentCategory?.id)
+    setExpandedCategories([
+      ...new Set([
+        ...expandedCategories,
+        ...getCategoriesToExpand(categories, currentCategory),
+      ]),
+    ])
+  }
+
+  const visibleCategories = filterCategoriesWithProducts(categories)
+  if (!visibleCategories.length) return null
 
   const toggleCategory = (categoryId: string) => {
     setExpandedCategories((prev) =>
@@ -46,108 +55,63 @@ const CategoryList = ({
     )
   }
 
-  const searchParams = useSearchParams()
-
-  const isCurrentCategory = (handle: string) =>
-    pathname.split("/").slice(2).join("/") === `categories/${handle}`
-
-  const [previousCategory, setPreviousCategory] = useState(currentCategory?.id)
-  if (previousCategory !== currentCategory?.id) {
-    setPreviousCategory(currentCategory?.id)
-    if (currentCategory) {
-      setExpandedCategories([
-        ...new Set([
-          ...expandedCategories,
-          ...getCategoriesToExpand(currentCategory),
-        ]),
-      ])
-    }
-  }
-
-  const getCategoryMarginLeft = useCallback(
-    (category: HttpTypes.StoreProductCategory) => {
-      let level = 0
-      let parent: HttpTypes.StoreProductCategory | undefined = category
-      while (parent?.parent_category_id && level < categories.length) {
-        level++
-        parent = categories.find((cat) => cat.id === parent?.parent_category_id)
-      }
-      return level * 4
-    },
-    [categories]
-  )
-
-  const renderCategory = (category: HttpTypes.StoreProductCategory) => {
-    const hasChildren = category.category_children.length > 0
+  const renderCategory = (category: Category) => {
+    const children = visibleCategories.filter(
+      (child) => child.parent_category_id === category.id
+    )
     const isExpanded = expandedCategories.includes(category.id)
-    const paddingLeft = getCategoryMarginLeft(category)
+    const isCurrent = pathname.split("/").slice(2).join("/") ===
+      `categories/${category.handle}`
+    const count = category.products?.length ?? 0
 
     return (
       <li key={category.id}>
-        <div className={`flex items-center gap-2 mb-2 pl-${paddingLeft}`}>
-          {hasChildren ? (
-            <div className="flex items-center gap-2 hover:text-neutral-700">
-              <button onClick={() => toggleCategory(category.id)}>
-                {isExpanded ? (
-                  <SquareMinus className="h-3 mx-1" />
-                ) : (
-                  <SquarePlus className="h-3 mx-1" />
-                )}
-              </button>
-              <LocalizedClientLink
-                href={`/categories/${category.handle}${
-                  searchParams.size ? `?${searchParams.toString()}` : ""
-                }`}
-                className="flex gap-2 items-center hover:text-neutral-700"
-              >
-                {category.name} ({category.products?.length})
-              </LocalizedClientLink>
-            </div>
-          ) : (
-            <LocalizedClientLink
-              href={`/categories/${category.handle}${
-                searchParams.size ? `?${searchParams.toString()}` : ""
-              }`}
-              className="flex gap-2 items-center hover:text-neutral-700 text-start hover:cursor-pointer"
+        <div className="flex min-h-9 items-center gap-2">
+          {children.length > 0 && (
+            <button
+              type="button"
+              aria-expanded={isExpanded}
+              aria-label={category.name}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center hover:bg-paper-deep"
+              onClick={() => toggleCategory(category.id)}
             >
-              <Radio checked={isCurrentCategory(category.handle)} />
-              {category.name} ({category.products?.length})
-            </LocalizedClientLink>
+              {isExpanded ? <SquareMinus aria-hidden="true" /> : <SquarePlus aria-hidden="true" />}
+            </button>
           )}
+          <LocalizedClientLink
+            href={`/categories/${category.handle}${
+              searchParams.size ? `?${searchParams.toString()}` : ""
+            }`}
+            aria-current={isCurrent ? "page" : undefined}
+            className="underline-offset-4 hover:text-matcha hover:underline aria-[current=page]:font-medium aria-[current=page]:text-ink aria-[current=page]:underline"
+          >
+            {category.name}{count > 0 && ` (${count})`}
+          </LocalizedClientLink>
         </div>
-        {hasChildren && isExpanded && (
-          <ul>
-            {category.category_children.map((childId) => {
-              const childCategory = categories.find(
-                (cat) => cat.id === childId.id
-              )
-              return childCategory ? renderCategory(childCategory) : null
-            })}
-          </ul>
+        {children.length > 0 && isExpanded && (
+          <ul className="pl-4">{children.map(renderCategory)}</ul>
         )}
       </li>
     )
   }
 
   return (
-    <Container className="flex flex-col p-0 divide-y divide-neutral-200">
-      <div className="flex justify-between items-center p-3">
-        <Text className="text-sm font-medium">Categories</Text>
+    <nav aria-label={t("Layout.categories")} className="border-t border-mist pt-3">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-storefront-small font-medium">{t("Layout.categories")}</p>
         {pathname.includes("/categories") && (
           <LocalizedClientLink
             href="/store"
-            className="text-xs text-neutral-500 hover:text-neutral-700"
+            className="text-xs text-ink-muted underline underline-offset-4 hover:text-matcha"
           >
-            Clear
+            {t("Store.clear")}
           </LocalizedClientLink>
         )}
       </div>
-      <ul className="flex flex-col gap-3 text-sm p-3 text-neutral-500">
-        {categories
-          .filter((cat) => cat.parent_category_id === null)
-          .map(renderCategory)}
+      <ul className="mt-1 text-storefront-small text-ink-muted">
+        {visibleCategories.filter((category) => !category.parent_category_id).map(renderCategory)}
       </ul>
-    </Container>
+    </nav>
   )
 }
 

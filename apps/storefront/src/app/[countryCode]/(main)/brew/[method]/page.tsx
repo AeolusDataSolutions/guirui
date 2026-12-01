@@ -10,7 +10,7 @@ import {
 } from "@lib/preparation"
 import { ingredientsFor, recipeJsonLd } from "@lib/preparation/structured-data"
 import { canonicalUrl, getCanonicalBase, serializeJsonLd } from "@lib/util/seo"
-import GradesForMethod from "@modules/brew/components/grades-for-method"
+import TeasForMethod from "@modules/brew/components/teas-for-method"
 import MethodCard from "@modules/brew/components/method-card"
 import { TEMPERATURE_LABELS } from "@modules/brew/components/method-card/labels"
 import PrepSteps from "@modules/brew/components/prep-steps"
@@ -36,8 +36,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-const SECTION = "border-b-rule border-ink"
-const INNER = "content-container flex flex-col gap-8 py-10 small:py-14"
+const SECTION = "border-b border-mist"
+const INNER = "content-container flex flex-col gap-8 py-12 small:py-16"
 const pad = (n: number) => String(n).padStart(2, "0")
 
 export default async function BrewMethodPage({ params }: Props) {
@@ -63,8 +63,8 @@ export default async function BrewMethodPage({ params }: Props) {
       />
 
       <section className={SECTION}>
-        <div className="content-container grid gap-8 py-10 small:grid-cols-2 small:gap-12 small:py-14">
-          <div className="relative aspect-[4/5] w-full self-start border-rule border-ink">
+        <div className="content-container grid gap-8 py-12 small:grid-cols-2 small:gap-6 small:py-16">
+          <div className="relative aspect-[4/5] w-full self-start bg-paper-deep">
             <Image
               src={method.illustration.src}
               alt={method.illustration.alt}
@@ -77,22 +77,22 @@ export default async function BrewMethodPage({ params }: Props) {
           <div className="flex flex-col gap-5">
             <LocalizedClientLink
               href="/brew"
-              className="font-mono text-xs uppercase tracking-label text-ink underline underline-offset-4 hover:text-matcha-dark"
+              className="text-ink underline underline-offset-4 hover:text-matcha-dark text-storefront-small"
             >
               How to brew
             </LocalizedClientLink>
             <div className="flex flex-col gap-2">
               <Eyebrow>{TEMPERATURE_LABELS[method.temperature]}</Eyebrow>
-              <h1 className="editorial-heading text-4xl small:text-6xl">{method.name}</h1>
-              <p className="font-mono text-xs uppercase tracking-label text-ink-muted">
+              <h1 className="display text-storefront-section small:text-storefront-display">{method.name}</h1>
+              <p className="label-eyebrow">
                 {method.gloss}
               </p>
             </div>
             <p className="leading-relaxed text-ink-soft">{method.summary}</p>
             <p className="leading-relaxed text-ink-soft">{method.whenToDrink}</p>
-            <div className="flex flex-col gap-2 border-t-rule border-ink pt-4">
+            <div className="flex flex-col gap-2 border-t border-mist pt-4">
               <Eyebrow>You will need</Eyebrow>
-              <ul className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs uppercase tracking-label text-ink">
+              <ul className="flex flex-wrap gap-x-4 gap-y-1 text-ink text-storefront-small">
                 {ingredientsFor(method).map((item) => (
                   <li key={item}>{item}</li>
                 ))}
@@ -104,7 +104,7 @@ export default async function BrewMethodPage({ params }: Props) {
 
       <section aria-labelledby="steps-heading" className={SECTION}>
         <div className={INNER}>
-          <h2 id="steps-heading" className="display text-4xl">
+          <h2 id="steps-heading" className="editorial-heading">
             Step by step
           </h2>
           <PrepSteps steps={method.steps} variant="illustrated" idPrefix="step-" />
@@ -114,13 +114,13 @@ export default async function BrewMethodPage({ params }: Props) {
       {method.tips.length > 0 && (
         <section aria-labelledby="tips-heading" className={SECTION}>
           <div className={INNER}>
-            <h2 id="tips-heading" className="display text-4xl">
+            <h2 id="tips-heading" className="editorial-heading">
               Tips
             </h2>
             <ol className="flex max-w-2xl flex-col gap-3">
               {method.tips.map((tip, i) => (
                 <li key={tip} className="flex gap-3">
-                  <span className="font-mono text-xs text-ink-muted tabular-nums">
+                  <span className="tabular-nums label-eyebrow">
                     {pad(i + 1)}
                   </span>
                   <span className="text-sm leading-relaxed text-ink-soft">{tip}</span>
@@ -132,10 +132,10 @@ export default async function BrewMethodPage({ params }: Props) {
       )}
 
       <section aria-labelledby="trouble-heading" className={SECTION}>
-        <div className="content-container grid gap-8 py-10 small:grid-cols-[1fr_2fr] small:py-14">
+        <div className="content-container grid gap-8 py-12 small:grid-cols-[1fr_2fr] small:py-16">
           <div className="flex flex-col gap-2">
             <Eyebrow>Troubleshooting</Eyebrow>
-            <h2 id="trouble-heading" className="display text-4xl">
+            <h2 id="trouble-heading" className="editorial-heading">
               If it goes wrong
             </h2>
           </div>
@@ -145,14 +145,14 @@ export default async function BrewMethodPage({ params }: Props) {
 
       <section aria-labelledby="tools-heading" className={SECTION}>
         <div className={INNER}>
-          <h2 id="tools-heading" className="display text-4xl">
+          <h2 id="tools-heading" className="editorial-heading">
             Tools
           </h2>
           <div>
             <PrepToolsRow />
             <LocalizedClientLink
               href="/brew/tools"
-              className="mt-4 inline-block font-mono text-xs uppercase tracking-label text-ink underline underline-offset-4 hover:text-matcha-dark"
+              className="mt-4 inline-block text-ink underline underline-offset-4 hover:text-matcha-dark text-storefront-small"
             >
               About the tools →
             </LocalizedClientLink>
@@ -160,14 +160,14 @@ export default async function BrewMethodPage({ params }: Props) {
         </div>
       </section>
 
-      <GradesForMethod method={method} countryCode={countryCode} />
+      <TeasForMethod method={method} countryCode={countryCode} />
 
       {method.faq.length > 0 && (
         <section aria-labelledby="faq-heading" className={SECTION}>
-          <div className="content-container grid gap-8 py-10 small:grid-cols-[1fr_2fr] small:py-14">
+          <div className="content-container grid gap-8 py-12 small:grid-cols-[1fr_2fr] small:py-16">
             <div className="flex flex-col gap-2">
               <Eyebrow>FAQ</Eyebrow>
-              <h2 id="faq-heading" className="display text-4xl">
+              <h2 id="faq-heading" className="editorial-heading">
                 Questions
               </h2>
             </div>
@@ -179,12 +179,12 @@ export default async function BrewMethodPage({ params }: Props) {
       <section aria-labelledby="more-heading">
         <div className={INNER}>
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2 id="more-heading" className="display text-4xl">
+            <h2 id="more-heading" className="editorial-heading">
               More ways to prepare
             </h2>
             <LocalizedClientLink
               href="/brew"
-              className="font-mono text-xs uppercase tracking-label text-ink underline underline-offset-4 hover:text-matcha-dark"
+              className="text-ink underline underline-offset-4 hover:text-matcha-dark text-storefront-small"
             >
               All methods →
             </LocalizedClientLink>

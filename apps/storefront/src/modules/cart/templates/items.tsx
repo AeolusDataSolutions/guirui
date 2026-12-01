@@ -16,7 +16,7 @@ const ItemsTemplate = ({ cart }: ItemsTemplateProps) => {
     <div>
       <div className="pb-6 border-b border-mist flex flex-col gap-2">
         <Eyebrow>Shopping Bag</Eyebrow>
-        <h1 className="editorial-heading text-3xl small:text-4xl">Cart</h1>
+        <h1 className="display text-storefront-section small:text-storefront-display">Cart</h1>
       </div>
       <Table>
         <Table.Header className="border-t-0 [&_tr]:border-b [&_tr]:border-mist">

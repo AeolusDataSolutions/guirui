@@ -21,20 +21,20 @@ const ProductFacts = ({ product }: { product: HttpTypes.StoreProduct }) => {
   const hasManageInventory = !!managedVariants?.length
 
   return (
-    <div className="flex flex-col gap-y-2 w-full">
+    <div className="flex flex-col gap-y-2 w-full text-storefront-small text-ink-muted">
       {hasManageInventory &&
         (inventoryQuantity > 10 ? (
-          <span className="flex items-center gap-x-2 text-neutral-600 text-sm">
+          <span className="flex items-center gap-x-2">
             <CheckCircleSolid className="text-matcha-dark" />
             {t("inventory", { count: inventoryQuantity })}
           </span>
         ) : (
-          <span className="flex items-center gap-x-2 text-neutral-600 text-sm ">
+          <span className="flex items-center gap-x-2 ">
             <ExclamationCircleSolid className="text-ember" />
             {t("inventory", { count: inventoryQuantity })}
           </span>
         ))}
-      <span className="flex items-center gap-x-2 text-neutral-600 text-sm">
+      <span className="flex items-center gap-x-2">
         {product.mid_code && (
           <>
             <InformationCircleSolid />

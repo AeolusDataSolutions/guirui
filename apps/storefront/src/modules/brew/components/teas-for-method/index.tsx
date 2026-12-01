@@ -1,0 +1,72 @@
+import { getRegion } from "@lib/data/regions"
+import { listProducts } from "@lib/data/products"
+import { productsForMethod, type PrepMethod } from "@lib/preparation"
+import { HttpTypes } from "@medusajs/types"
+import { Eyebrow } from "@modules/common/components/label"
+import ProductPreview from "@modules/products/components/product-preview"
+
+/** Presentational grid of the teas that suit a method. */
+export function TeasForMethodView({
+  method,
+  products,
+  region,
+}: {
+  method: PrepMethod
+  products: HttpTypes.StoreProduct[]
+  region: HttpTypes.StoreRegion
+}) {
+  if (products.length === 0) {
+    return null
+  }
+
+  return (
+    <section
+      aria-labelledby="teas-heading"
+      className="border-b border-mist"
+    >
+      <div className="content-container flex flex-col gap-8 py-12 small:py-16">
+        <div className="flex flex-col gap-2">
+          <Eyebrow>Best with</Eyebrow>
+          <h2 id="teas-heading" className="editorial-heading">
+            Tea for {method.name}
+          </h2>
+        </div>
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-8 small:grid-cols-3">
+          {products.map((product) => (
+            <li key={product.id}>
+              <ProductPreview product={product} region={region} />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+/** Loads the catalog and shows the teas for a method; hides itself on any miss or error. */
+export default async function TeasForMethod({
+  method,
+  countryCode,
+}: {
+  method: PrepMethod
+  countryCode: string
+}) {
+  try {
+    const region = await getRegion(countryCode)
+    if (!region) {
+      return null
+    }
+
+    const { response } = await listProducts({
+      countryCode,
+      queryParams: { limit: 50 },
+    })
+    const products = productsForMethod(response.products, method)
+
+    return (
+      <TeasForMethodView method={method} products={products} region={region} />
+    )
+  } catch {
+    return null
+  }
+}

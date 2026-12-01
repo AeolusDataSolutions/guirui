@@ -17,20 +17,19 @@ export const StripeContext = createContext(false)
 const appearance: StripeElementsOptions["appearance"] = {
   theme: "flat",
   variables: {
-    colorPrimary: "#111111",
-    colorBackground: "#fbf9f4",
-    colorText: "#111111",
-    colorTextSecondary: "#3a3a36",
+    colorPrimary: "#34352A",
+    colorBackground: "#F8F1EC",
+    colorText: "#34352A",
+    colorTextSecondary: "#5B5C53",
     colorDanger: "#b42318",
-    fontFamily:
-      "\"Inter Variable\", Inter, -apple-system, BlinkMacSystemFont, sans-serif",
+    fontFamily: '"Montserrat Variable", system-ui, sans-serif',
     borderRadius: "0px",
     spacingUnit: "4px",
   },
   rules: {
-    ".Input": { border: "1px solid rgba(17, 17, 17, 0.4)" },
-    ".Input:focus": { border: "1px solid #111111", boxShadow: "none" },
-    ".AccordionItem": { border: "1px solid rgba(17, 17, 17, 0.16)" },
+    ".Input": { border: "1px solid #5B5C53", minHeight: "45px" },
+    ".Input:focus": { border: "1px solid #34352A", boxShadow: "0 0 0 1px #34352A" },
+    ".AccordionItem": { border: "1px solid #CCC4BF" },
   },
 }
 

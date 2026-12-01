@@ -1,0 +1,117 @@
+import { addToCart } from "@lib/data/cart"
+import type { SubscriptionOffer } from "@lib/util/subscription-types"
+import type { HttpTypes } from "@medusajs/types"
+import { SelectedVariantProvider } from "@modules/products/context/selected-variant"
+import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import ProductActions from "./index"
+
+vi.mock("@lib/data/cart", () => ({ addToCart: vi.fn() }))
+vi.mock("@lib/cart-store", () => ({ publishCart: vi.fn() }))
+vi.mock("@lib/hooks/use-in-view", () => ({ useIntersection: () => true }))
+vi.mock("next/navigation", () => ({
+  useParams: () => ({ countryCode: "us" }),
+  useSearchParams: () => new URLSearchParams(),
+}))
+
+function variant(id: string, title: string, format: string, netGrams: number, amount: number) {
+  return {
+    id,
+    title,
+    manage_inventory: true,
+    inventory_quantity: 10,
+    weight: 120,
+    metadata: { format, net_grams: netGrams },
+    options: [{ option_id: "format", value: title }],
+    calculated_price: {
+      calculated_amount: amount,
+      original_amount: amount,
+      calculated_price: { price_list_type: null },
+      currency_code: "usd",
+    },
+  }
+}
+
+const tin = variant("tin", "30g Refillable Tin", "tin", 30, 32)
+const sticks = variant("sticks", "12 Sticks", "sticks", 24, 26)
+const product = {
+  id: "prod_matcha",
+  handle: "ceremonial-matcha",
+  title: "Ceremonial Matcha",
+  metadata: { kind: "matcha", grams_per_serving: 2 },
+  options: [{ id: "format", title: "Format", values: [{ value: tin.title }, { value: sticks.title }] }],
+  variants: [sticks, tin],
+} as unknown as HttpTypes.StoreProduct
+const region = { id: "reg_us" } as HttpTypes.StoreRegion
+
+const offer: SubscriptionOffer = {
+  product_id: product.id,
+  variant_id: null,
+  allowed_frequencies: [{
+    label: "Monthly",
+    frequency_value: 1,
+    frequency_interval: "month",
+    discount: { type: "percentage", value: 10 },
+  }],
+  minimum_cycles: null,
+  trial_days: null,
+}
+
+function renderActions(subscriptionOffer?: SubscriptionOffer) {
+  render(
+    <SelectedVariantProvider initialVariantId="tin">
+      <ProductActions product={product} region={region} offer={subscriptionOffer} />
+    </SelectedVariantProvider>
+  )
+}
+
+describe("retail product actions", () => {
+  beforeEach(() => {
+    vi.mocked(addToCart).mockReset()
+    vi.mocked(addToCart).mockResolvedValue({
+      status: "added",
+      cart: { id: "cart_1" } as HttpTypes.StoreCart,
+    })
+  })
+
+  it("defaults to the tin, then sends the selected format and quantity to the cart", async () => {
+    const user = userEvent.setup()
+    renderActions()
+
+    expect(screen.getByRole("button", { name: tin.title })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByTestId("price-per-serving")).toHaveTextContent("$2.13 a bowl")
+
+    await user.click(screen.getByRole("button", { name: sticks.title }))
+    expect(screen.getByRole("button", { name: sticks.title })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByTestId("product-price")).toHaveTextContent("$26.00")
+    expect(screen.getByTestId("price-per-serving")).toHaveTextContent("$2.17 a bowl")
+
+    await user.click(screen.getByRole("button", { name: "Increase quantity" }))
+    await user.click(screen.getByRole("button", { name: "Add to cart" }))
+    expect(addToCart).toHaveBeenCalledWith({
+      variantId: "sticks",
+      quantity: 2,
+      countryCode: "us",
+      replaceCart: false,
+      subscription: undefined,
+    })
+  })
+
+  it("keeps the subscription cadence and adds a single unit", async () => {
+    const user = userEvent.setup()
+    renderActions(offer)
+
+    const toggle = screen.getByRole("button", { name: "Subscribe & save" })
+    expect(toggle).toHaveAttribute("aria-expanded", "false")
+    await user.click(toggle)
+    await user.click(screen.getByRole("radio", { name: /Subscribe & save/ }))
+    expect(screen.getByRole("button", { name: "Increase quantity" })).toBeDisabled()
+    await user.click(screen.getByRole("button", { name: "Subscribe" }))
+    expect(addToCart).toHaveBeenCalledWith(expect.objectContaining({
+      variantId: "tin",
+      quantity: 1,
+      subscription: { frequency_interval: "month", frequency_value: 1 },
+    }))
+  })
+})

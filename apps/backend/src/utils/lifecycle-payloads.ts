@@ -411,7 +411,7 @@ function hasSkuSuffix(lines: LineItem[], suffix: string): boolean {
   return lines.some((line) => (line.variant_sku ?? "").endsWith(suffix))
 }
 
-/** Kit SKUs (GR-KIT-<kit>-<grade>) don't carry the format suffix, so match them by kit. */
+/** Legacy kits can still ship on existing orders. Match their contents by SKU prefix. */
 const KIT_SKUS_WITH_TIN = ["GR-KIT-RS-", "GR-KIT-TR-"] // Ritual Starter, Tin + Refill
 const KIT_SKUS_WITH_POUCH = ["GR-KIT-TR-"] // Tin + Refill
 
@@ -448,6 +448,7 @@ function productFlags(lines: LineItem[]): Record<string, unknown> {
     IsFlight: isFlight,
     HasTin: hasSkuSuffix(lines, "-T30") || hasSkuPrefix(lines, KIT_SKUS_WITH_TIN),
     HasPouch: hasSkuSuffix(lines, "-P100") || hasSkuPrefix(lines, KIT_SKUS_WITH_POUCH),
+    HasSticks: hasSkuSuffix(lines, "-S12"),
   }
 }
 

@@ -4,7 +4,9 @@ import { createQuoteMessage } from "@/lib/data/quotes"
 import { StoreCreateQuoteMessage, StoreQuoteResponse } from "@/types/quote"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { AdminOrderLineItem, AdminOrderPreview } from "@medusajs/types"
-import { Button, clx, Container, Heading, Select, Textarea } from "@medusajs/ui"
+import Button from "@/modules/common/components/button"
+import Container from "@/modules/common/components/panel"
+import { clx, Heading, Select, Textarea } from "@medusajs/ui"
 import { useMemo, useState } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { z } from "zod"
@@ -85,7 +87,7 @@ const QuoteMessages = ({
             </div>
 
             {!!message.item_id && (
-              <div className="border border-dashed border-neutral-400 rounded-md my-2 px-4 py-2">
+              <div className="border-y border-mist my-2 px-4 py-2">
                 <QuoteTableItem
                   key={message.item_id}
                   item={previewItemsMap.get(message.item_id)!}
@@ -109,7 +111,7 @@ const QuoteMessages = ({
             <div className="flex-1">
               <div className="flex items-center gap-x-1">
                 <label className="font-sans txt-compact-small font-medium">
-                  Pick Quote Item
+                  Pick quote item
                 </label>
               </div>
               <span
@@ -125,9 +127,9 @@ const QuoteMessages = ({
                 control={control}
                 render={({ field: { onChange, ref, value, ...field } }) => (
                   <Select {...field} onValueChange={onChange} value={value ?? undefined}>
-                    <Select.Trigger className="bg-ui-bg-base" ref={ref}>
+                    <Select.Trigger className="storefront-field rounded-none px-3 shadow-none" ref={ref}>
                       <Select.Value />
-                      {value ? <Select.Value /> : "Select Item"}
+                      {value ? <Select.Value /> : "Select item"}
                     </Select.Trigger>
 
                     <Select.Content>
@@ -144,7 +146,7 @@ const QuoteMessages = ({
             </div>
           </div>
 
-          <Textarea {...register("text")} />
+          <Textarea className="storefront-field rounded-none p-3 shadow-none" {...register("text")} />
           {errors.text?.message && <p>{errors.text?.message}</p>}
 
           <Button

@@ -34,8 +34,10 @@ export default function MethodFilter({ methods }: { methods: PrepMethod[] }) {
               type="button"
               aria-pressed={pressed}
               onClick={() => setActive(value)}
-              className={`border-rule border-ink px-4 py-2 font-mono text-xs uppercase tracking-label transition-colors ${
-                pressed ? "bg-ink text-paper" : "bg-transparent text-ink hover:bg-ink hover:text-paper"
+              className={`min-h-11 px-3 text-storefront-small motion-safe:transition-colors ${
+                pressed
+                  ? "bg-paper-deep text-ink underline underline-offset-4"
+                  : "text-ink-muted hover:bg-paper-deep hover:text-ink"
               }`}
             >
               {label}

@@ -1,5 +1,6 @@
 import { resolveProductImage } from "@lib/editorial-images"
-import { Container, clx } from "@modules/common/components/ui"
+import { isCutoutImage } from "@lib/util/packshot"
+import { clx } from "@modules/common/components/ui"
 import Image from "next/image"
 import React from "react"
 
@@ -25,9 +26,10 @@ const Thumbnail: React.FC<ThumbnailProps> = ({
   const initialImage = resolveProductImage(thumbnail || images?.[0]?.url)
 
   return (
-    <Container
+    <div
       className={clx(
-        "relative w-full overflow-hidden rounded-none bg-paper-light border border-mist transition-opacity duration-150 group-hover:opacity-90",
+        "relative w-full overflow-hidden rounded-none border transition-opacity duration-150 group-hover:opacity-90",
+        isCutoutImage(initialImage) ? "border-transparent" : "border-mist bg-paper-light",
         className,
         {
           "aspect-[11/14]": isFeatured,
@@ -42,7 +44,7 @@ const Thumbnail: React.FC<ThumbnailProps> = ({
       data-testid={dataTestid}
     >
       <ImageOrPlaceholder image={initialImage} size={size} />
-    </Container>
+    </div>
   )
 }
 
@@ -54,7 +56,10 @@ const ImageOrPlaceholder = ({
     <Image
       src={image}
       alt="Thumbnail"
-      className="absolute inset-0 object-cover object-center"
+      className={clx(
+        "absolute inset-0 object-center",
+        isCutoutImage(image) ? "object-contain p-[12%]" : "object-cover"
+      )}
       draggable={false}
       sizes="(max-width: 576px) 280px, (max-width: 768px) 360px, (max-width: 992px) 480px, 800px"
       fill

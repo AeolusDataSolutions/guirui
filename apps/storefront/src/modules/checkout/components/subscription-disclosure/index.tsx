@@ -59,7 +59,7 @@ export default function SubscriptionDisclosure({
 
   return (
     <div
-      className="label-box bg-paper-light flex flex-col gap-y-3 p-5 mb-6"
+      className="flex flex-col gap-y-3 p-5 mb-6 bg-paper-deep"
       data-testid="subscription-disclosure"
     >
       <p className="label-eyebrow">Auto-renewal</p>

@@ -17,7 +17,7 @@ import {
 } from "../utils/wholesale"
 
 const STOCK_LOCATION_NAME = "North America Warehouse"
-const PRICE_LIST_TITLE = "Wholesale prices"
+export const WHOLESALE_PRICE_LIST_TITLE = "Wholesale prices"
 const PRICE_LIST_DESCRIPTION =
   "Wholesale prices for approved buyers. The base price stays the retail MSRP."
 const CUSTOMER_GROUP_RULE = "customer.groups.id"
@@ -66,7 +66,7 @@ function hasHandle(row: Row, handle: string): boolean {
   return (row.metadata as Row | null)?.handle === handle
 }
 
-function priceListTargetsGroup(priceList: Row, groupId: string): boolean {
+export function priceListTargetsGroup(priceList: Row, groupId: string): boolean {
   return (priceList.price_list_rules ?? []).some(
     (rule: Row) =>
       rule?.attribute === CUSTOMER_GROUP_RULE &&
@@ -260,7 +260,7 @@ export async function setupWholesale(
       input: {
         price_lists_data: [
           {
-            title: PRICE_LIST_TITLE,
+            title: WHOLESALE_PRICE_LIST_TITLE,
             description: PRICE_LIST_DESCRIPTION,
             status: "active",
             rules: { [CUSTOMER_GROUP_RULE]: [customerGroupId!] },
@@ -271,7 +271,7 @@ export async function setupWholesale(
     })
     priceListId = priceList.id
     created.push("price_list")
-    logger.info(`Created price list "${PRICE_LIST_TITLE}".`)
+    logger.info(`Created price list "${WHOLESALE_PRICE_LIST_TITLE}".`)
   }
 
   if (created.length === 0) {

@@ -1,3 +1,5 @@
+import { photos } from "./brand.ts"
+import { shopNav } from "./navigation.ts"
 import { wholesaleUrl } from "./wholesale-url.ts"
 
 export type MegaMenuLink = {
@@ -30,80 +32,18 @@ export const megaMenuItems: MegaMenuItem[] = [
     label: "Shop",
     href: "/store",
     featuredCard: {
-      image: "/images/products/flight-box-1.webp",
-      title: "The Fanjingshan Flight",
-      href: "/products/fanjingshan-flight",
+      image: photos.whisking,
+      title: "Ceremonial Matcha",
+      href: "/products/ceremonial-matcha",
     },
     sections: [
+      { title: "Shop the lineup", subColumns: [shopNav] },
       {
-        title: "The Mountain Ladder",
-        subColumns: [
-          [
-            { label: "01 Mist Matcha", href: "/products/01-mist-matcha" },
-            { label: "02 Dew Matcha", href: "/products/02-dew-matcha" },
-            { label: "03 Grove Matcha", href: "/products/03-grove-matcha" },
-          ],
-          [
-            { label: "04 Ridge Matcha", href: "/products/04-ridge-matcha" },
-            { label: "05 Summit Matcha", href: "/products/05-summit-matcha" },
-            { label: "06 Ember Hojicha", href: "/products/06-ember-hojicha" },
-          ],
-        ],
-      },
-      {
-        title: "By Format",
-        subColumns: [
-          [
-            { label: "The Ritual Starter Kit", href: "/products/ritual-starter" },
-            { label: "Whisk & Bowl Set", href: "/products/whisk-and-bowl-set" },
-            { label: "The Fanjingshan Flight", href: "/products/fanjingshan-flight" },
-          ],
-          [
-            { label: "30g Ceremonial Tins", href: "/store" },
-            { label: "100g Refill Pouches", href: "/store" },
-            { label: "View All Products →", href: "/store" },
-          ],
-        ],
-      },
-    ],
-  },
-  {
-    id: "find-your-matcha",
-    label: "Find your matcha",
-    href: "/find-your-matcha",
-    featuredCard: {
-      image: "/images/products/whisk-and-bowl-1.webp",
-      title: "Taste Profile Matcher",
-      href: "/find-your-matcha",
-    },
-    sections: [
-      {
-        title: "By Preparation",
-        subColumns: [
-          [
-            { label: "For Iced & Hot Lattes", href: "/products/01-mist-matcha" },
-            { label: "For Pure Water (Usucha)", href: "/products/03-grove-matcha" },
-          ],
-          [
-            { label: "For Intense Umami (Koicha)", href: "/products/05-summit-matcha" },
-            { label: "For Evening (Hojicha)", href: "/products/06-ember-hojicha" },
-          ],
-        ],
-      },
-      {
-        title: "Guides & Samplers",
-        subColumns: [
-          [
-            { label: "Take The Matcha Quiz", href: "/find-your-matcha" },
-            { label: "Order The Tasting Flight", href: "/products/fanjingshan-flight" },
-            { label: "Taste Profile Matrix", href: "/store" },
-          ],
-          [
-            { label: "The First Bowl Guide", href: "/brew#first-bowl" },
-            { label: "Ceremonial Teaware Set", href: "/products/whisk-and-bowl-set" },
-            { label: "Chawan & Chasen Care", href: "/brew/tools#care" },
-          ],
-        ],
+        title: "Teaware",
+        subColumns: [[
+          { label: "Ritual Preparation Set", href: "/products/ritual-preparation-set" },
+          { label: "Bamboo Whisk", href: "/products/bamboo-whisk" },
+        ]],
       },
     ],
   },
@@ -152,7 +92,7 @@ export const megaMenuItems: MegaMenuItem[] = [
     label: "Brew",
     href: "/brew",
     featuredCard: {
-      image: "/images/products/ritual-starter-1.webp",
+      image: photos.sifting,
       title: "The Art of the Bowl",
       href: "/brew",
     },
@@ -177,12 +117,13 @@ export const megaMenuItems: MegaMenuItem[] = [
         subColumns: [
           [
             { label: "The Chasen (Bamboo Whisk)", href: "/brew/tools#chasen" },
-            { label: "The Chawan (Matcha Bowl)", href: "/products/whisk-and-bowl-set" },
+            { label: "The Chawan (Matcha Bowl)", href: "/brew/tools#chawan" },
             { label: "Sifting Technique", href: "/brew/tools#sieve" },
+            { label: "Bamboo Whisk Care", href: "/brew/tools#care" },
           ],
           [
-            { label: "Whisk & Bowl Set", href: "/products/whisk-and-bowl-set" },
-            { label: "The Ritual Starter Kit", href: "/products/ritual-starter" },
+            { label: "Ritual Preparation Set", href: "/products/ritual-preparation-set" },
+            { label: "Bamboo Whisk", href: "/products/bamboo-whisk" },
             { label: "Bamboo Scoop (Chashaku)", href: "/brew/tools#chashaku" },
           ],
         ],
@@ -192,23 +133,22 @@ export const megaMenuItems: MegaMenuItem[] = [
   {
     id: "cafes",
     label: "For cafés",
-    href: "/cafes",
+    href: wholesaleUrl("/"),
     featuredCard: {
-      image: "/images/products/06-ember-hojicha-tin-2.webp",
+      image: photos.icedLatte,
       title: "Specialty Coffee & Bars",
-      href: "/cafes",
+      href: wholesaleUrl("/"),
     },
     sections: [
       {
         title: "Wholesale Program",
         subColumns: [
           [
-            { label: "Bulk Barista Bags (1kg)", href: wholesaleUrl("/store") },
-            { label: "Wholesale Sample Flight", href: "/cafes" },
+            { label: "Wholesale teas (1 kg)", href: wholesaleUrl("/store") },
+            { label: "Request samples", href: "/cafes/samples" },
           ],
           [
-            { label: "Custom Drink Formulation", href: "/cafes" },
-            { label: "Volume Pricing Tiers", href: wholesaleUrl("/") },
+            { label: "Wholesale site", href: wholesaleUrl("/") },
           ],
         ],
       },
@@ -216,14 +156,14 @@ export const megaMenuItems: MegaMenuItem[] = [
         title: "Barista & Inquiries",
         subColumns: [
           [
-            { label: "Staff Calibration & Training", href: "/cafes" },
-            { label: "Commercial Teaware Supply", href: "/cafes" },
-            { label: "Barista Workflow Guides", href: "/cafes" },
+            { label: "Staff Calibration & Training", href: wholesaleUrl("/") },
+            { label: "Commercial Teaware Supply", href: wholesaleUrl("/") },
+            { label: "Barista Workflow Guides", href: wholesaleUrl("/") },
           ],
           [
             { label: "Open Wholesale Account", href: wholesaleUrl("/apply") },
-            { label: "Request Cupping Call", href: "/cafes" },
-            { label: "Contact Origin Team", href: "/cafes" },
+            { label: "Request a cupping call", href: "/cafes/samples" },
+            { label: "Contact the team", href: "/cafes/samples" },
           ],
         ],
       },
