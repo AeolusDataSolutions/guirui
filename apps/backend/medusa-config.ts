@@ -8,6 +8,7 @@ const modules: any[] = [
   { resolve: "./src/modules/company" },
   { resolve: "./src/modules/quote" },
   { resolve: "./src/modules/approval" },
+  { resolve: "./src/modules/standing-order" },
 ]
 
 if (process.env.REDIS_URL) {
