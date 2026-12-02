@@ -13,42 +13,56 @@ type DiscountCodeProps = {
 const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
   const [code, setCode] = useState("")
   const [errorMessage, setErrorMessage] = useState("")
+  const [status, setStatus] = useState("")
   const [isPending, startTransition] = useTransition()
 
   const { promotions = [] } = cart
 
   const handleApply = async (e: React.FormEvent) => {
     e.preventDefault()
-    setErrorMessage("")
-
     const trimmed = code.trim().toUpperCase()
-    if (!trimmed) {
-      return
-    }
+    if (!trimmed || isPending) return
+
+    setErrorMessage("")
+    setStatus("")
 
     startTransition(async () => {
-      const res = await applyPromoCode(trimmed)
-      if (!res.success) {
-        setErrorMessage(res.error || "Invalid coupon code")
-      } else {
+      try {
+        const res = await applyPromoCode(trimmed)
+        if (!res.success) {
+          setErrorMessage(res.error || "Invalid coupon code")
+          return
+        }
+
         setCode("")
-        setErrorMessage("")
+        setStatus(`Coupon ${trimmed} applied.`)
+      } catch {
+        setErrorMessage("Couldn’t apply the coupon code. Please try again.")
       }
     })
   }
 
   const handleRemove = async (promoCode: string) => {
     setErrorMessage("")
+    setStatus("")
     startTransition(async () => {
-      const res = await removePromoCode(promoCode)
-      if (!res.success) {
-        setErrorMessage(res.error || "Failed to remove coupon code")
+      try {
+        const res = await removePromoCode(promoCode)
+        if (!res.success) {
+          setErrorMessage(res.error || "Failed to remove coupon code")
+          return
+        }
+
+        setStatus(`Coupon ${promoCode} removed.`)
+      } catch {
+        setErrorMessage("Couldn’t remove the coupon code. Please try again.")
       }
     })
   }
 
   return (
     <div className="w-full flex flex-col py-2" data-testid="discount-container">
+      <div role="status" className="sr-only">{status}</div>
       {/* Input row */}
       <form onSubmit={handleApply} className="w-full">
         <label

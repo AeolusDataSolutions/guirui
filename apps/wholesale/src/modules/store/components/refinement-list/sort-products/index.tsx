@@ -1,5 +1,7 @@
 "use client"
 
+import { useSession } from "@/lib/context/session-context"
+import { companyAccess } from "@/lib/util/company-status"
 import { ChevronUpDown } from "@medusajs/icons"
 import { useTranslations } from "next-intl"
 
@@ -19,9 +21,13 @@ const SortProducts = ({
   setQueryParams,
 }: SortProductsProps) => {
   const t = useTranslations("Store")
+  const { customer } = useSession()
   const handleChange = (value: SortOptions) => {
     setQueryParams("sortBy", value)
   }
+
+  // Accounts under review get no prices, so the only order left is the default.
+  if (companyAccess(customer) !== "approved") return null
 
   return (
     <div className="flex flex-wrap items-center gap-2 text-storefront-small">

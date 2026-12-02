@@ -84,7 +84,7 @@ export default async function OrderCompletedTemplate({
               href={returnsPolicy.path}
               className="underline underline-offset-4 text-ink hover:text-matcha w-fit transition-colors"
             >
-              Read the Guirui Promise
+              Read our returns policy
             </LocalizedClientLink>
           </section>
           <Help />

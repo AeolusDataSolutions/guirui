@@ -1,3 +1,4 @@
+import { isProductInStock } from "@/lib/util/inventory"
 import { useTranslations } from "next-intl"
 import {
   CheckCircleSolid,
@@ -12,26 +13,20 @@ const ProductFacts = ({ product }: { product: HttpTypes.StoreProduct }) => {
     (variant) => variant.manage_inventory !== false
   )
 
-  const inventoryQuantity =
-    managedVariants?.reduce(
-      (acc, variant) => acc + (variant.inventory_quantity ?? 0),
-      0
-    ) || 0
-
   const hasManageInventory = !!managedVariants?.length
 
   return (
     <div className="flex flex-col gap-y-2 w-full text-storefront-small text-ink-muted">
       {hasManageInventory &&
-        (inventoryQuantity > 10 ? (
+        (isProductInStock(product) ? (
           <span className="flex items-center gap-x-2">
             <CheckCircleSolid className="text-matcha-dark" />
-            {t("inventory", { count: inventoryQuantity })}
+            {t("inStock")}
           </span>
         ) : (
           <span className="flex items-center gap-x-2 ">
             <ExclamationCircleSolid className="text-ember" />
-            {t("inventory", { count: inventoryQuantity })}
+            {t("outOfStock")}
           </span>
         ))}
       <span className="flex items-center gap-x-2">

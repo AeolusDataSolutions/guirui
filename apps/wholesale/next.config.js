@@ -1,3 +1,5 @@
+const path = require("path")
+
 const createNextIntlPlugin = require("next-intl/plugin")
 const checkEnvVariables = require("./check-env-variables")
 
@@ -13,11 +15,11 @@ function getContentSecurityPolicy() {
     "form-action 'self' https://checkout.stripe.com",
     "frame-ancestors 'none'",
     "object-src 'none'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://*.stripe.com https://*.stripe.network",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://*.stripe.com https://*.stripe.network https://static.cloudflareinsights.com",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
-    `connect-src 'self' ${backendOrigin} https://api.stripe.com https://*.stripe.com https://*.stripe.network`,
+    `connect-src 'self' ${backendOrigin} https://api.stripe.com https://*.stripe.com https://*.stripe.network https://cloudflareinsights.com`,
     "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://*.stripe.com https://*.stripe.network",
     "worker-src 'self' blob:",
     "manifest-src 'self'",
@@ -25,9 +27,15 @@ function getContentSecurityPolicy() {
   ].join("; ")
 }
 
+// This repo's root. Without it, a git worktree inside another checkout makes Next
+// pick the outer folder and track every checkout in it.
+const REPO_ROOT = path.join(__dirname, "../..")
+
 /** @type {import("next").NextConfig} */
 const nextConfig = {
   output: "standalone",
+  outputFileTracingRoot: REPO_ROOT,
+  turbopack: { root: REPO_ROOT },
   poweredByHeader: false,
   reactStrictMode: true,
   experimental: {

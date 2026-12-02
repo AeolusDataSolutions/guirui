@@ -1,4 +1,6 @@
+import { requireCatalogAccess } from "@/lib/data/catalog-access"
 import { getCategoryByHandle, listCategories } from "@/lib/data/categories"
+import { filterCategoriesWithProducts } from "@/lib/util/filter-categories"
 import CategoryTemplate from "@/modules/categories/templates"
 import { SortOptions } from "@/modules/store/components/refinement-list/sort-products"
 import { Metadata } from "next"
@@ -14,8 +16,12 @@ type Props = {
   }>
 }
 
+const categoryPath = (category: string[]) =>
+  `/categories/${category.join("/")}`
+
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params
+  await requireCatalogAccess(params.countryCode, categoryPath(params.category))
 
   try {
     const product_category = await getCategoryByHandle(params.category)
@@ -27,9 +33,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     return {
       title: `${title} | Guirui Matcha Wholesale`,
       description,
-      alternates: {
-        canonical: `${params.category.join("/")}`,
-      },
+      robots: { index: false },
     }
   } catch (error) {
     notFound()
@@ -40,10 +44,11 @@ export default async function CategoryPage(props: Props) {
   const searchParams = await props.searchParams
   const params = await props.params
   const { sortBy, page } = searchParams
+  await requireCatalogAccess(params.countryCode, categoryPath(params.category))
 
   const categories = await listCategories()
 
-  const currentCategory = categories.find(
+  const currentCategory = filterCategoriesWithProducts(categories).find(
     (category) => category.handle === params.category.join("/")
   )
 

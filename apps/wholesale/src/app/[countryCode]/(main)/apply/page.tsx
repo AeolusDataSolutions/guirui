@@ -1,6 +1,7 @@
 import { retrieveCustomer } from "@/lib/data/customer"
 import { companyAccess } from "@/lib/util/company-status"
 import ApplicationForm from "@/modules/apply/components/application-form"
+import FaireDirectLink from "@/modules/common/components/faire-direct-link"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
 import { getTranslations } from "next-intl/server"
 import { redirect } from "next/navigation"
@@ -39,6 +40,7 @@ export default async function ApplyPage({
               </LocalizedClientLink>
             </p>
           )}
+          <FaireDirectLink />
         </header>
         <ApplicationForm
           countryCode={countryCode}

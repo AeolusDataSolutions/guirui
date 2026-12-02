@@ -5,7 +5,9 @@ import { updateLineItem } from "@lib/data/cart"
 import { HttpTypes } from "@medusajs/types"
 import { canChangeQuantity } from "@lib/util/subscriptions"
 import CartItemSelect from "@modules/cart/components/cart-item-select"
+import { useCartStatus } from "@modules/cart/components/cart-status"
 import SubscriptionLineLabel from "@modules/cart/components/subscription-line-label"
+import { getCartItemName } from "@modules/cart/util/item-name"
 import ErrorMessage from "@modules/checkout/components/error-message"
 import DeleteButton from "@modules/common/components/delete-button"
 import LineItemOptions from "@modules/common/components/line-item-options"
@@ -25,21 +27,25 @@ type ItemProps = {
 const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
   const [updating, setUpdating] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const announce = useCartStatus()
+  const itemName = getCartItemName(item)
+  const itemTitle = item.product_title || item.title
 
   const changeQuantity = async (quantity: number) => {
     setError(null)
     setUpdating(true)
 
-    await updateLineItem({
-      lineId: item.id,
-      quantity,
-    })
-      .catch((err) => {
-        setError(err.message)
+    try {
+      await updateLineItem({
+        lineId: item.id,
+        quantity,
       })
-      .finally(() => {
-        setUpdating(false)
-      })
+      announce(`Quantity for ${itemName} updated to ${quantity}.`)
+    } catch {
+      setError("Couldn’t change the quantity. Please try again.")
+    } finally {
+      setUpdating(false)
+    }
   }
 
   // TODO: Update this to grab the actual max inventory
@@ -53,43 +59,57 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
       className="w-full border-b border-mist hover:bg-paper-deep/35 transition-colors"
       data-testid="product-row"
     >
-      <Table.Cell className="!pl-0 w-14 small:w-24 py-4">
+      <Table.Cell className={clx("!pl-0 w-14 small:w-24 py-4", {
+        "max-xsmall:w-12": type === "full",
+      })}>
         <LocalizedClientLink
           href={`/products/${item.product_handle}`}
+          aria-label={itemTitle}
           className={clx("flex", {
             "w-16": type === "preview",
-            "small:w-24 w-14": type === "full",
+            "w-10 xsmall:w-14 small:w-24": type === "full",
           })}
         >
           <Thumbnail
             thumbnail={item.thumbnail}
             images={item.variant?.product?.images}
             size="square"
+            alt=""
           />
         </LocalizedClientLink>
       </Table.Cell>
 
-      <Table.Cell className="text-left py-4">
+      <Table.Cell className={clx("text-left py-4", {
+        "max-small:[overflow-wrap:anywhere]": type === "full",
+      })}>
         <Text
           className="font-serif text-base small:text-lg text-ink leading-snug"
           data-testid="product-title"
         >
-          {item.product_title}
+          {itemTitle}
         </Text>
         <LineItemOptions variant={item.variant} data-testid="product-variant" />
         <SubscriptionLineLabel item={item} />
       </Table.Cell>
 
       {type === "full" && (
-        <Table.Cell className="py-4">
-          <div className="flex gap-2 items-center small:w-28">
-            <DeleteButton id={item.id} data-testid="product-delete-button" />
+        <Table.Cell className="py-4 max-xsmall:px-0 [overflow-wrap:anywhere]">
+          <div className="flex gap-2 items-center small:w-28 small:gap-[3px] max-xsmall:flex-col max-xsmall:items-start max-xsmall:gap-1">
+            <DeleteButton
+              id={item.id}
+              itemName={itemName}
+              compact
+              onError={setError}
+              data-testid="product-delete-button"
+            />
             {quantityEditable ? (
               <CartItemSelect
                 value={item.quantity}
                 onChange={(value) =>
                   changeQuantity(parseInt(value.target.value))
                 }
+                aria-label={`Quantity for ${itemName}`}
+                disabled={updating}
                 className="w-16"
                 data-testid="product-select-button"
               >
@@ -104,10 +124,6 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
                     </option>
                   )
                 )}
-
-                <option value={1} key={1}>
-                  1
-                </option>
               </CartItemSelect>
             ) : (
               <span
@@ -133,7 +149,9 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
         </Table.Cell>
       )}
 
-      <Table.Cell className="!pr-0 py-4 text-sm tabular-nums">
+      <Table.Cell className={clx("!pr-0 py-4 text-sm tabular-nums", {
+        "max-xsmall:[overflow-wrap:anywhere]": type === "full",
+      })}>
         <span
           className={clx("!pr-0", {
             "flex flex-col items-end h-full justify-center": type === "preview",

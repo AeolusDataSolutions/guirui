@@ -1,8 +1,7 @@
 import { SessionProvider } from "@/lib/context/session-context"
 import { retrieveSession } from "@/lib/data/session"
 import { SessionCartMismatchBanner } from "@/modules/layout/components/session-banners"
-import Footer from "@/modules/layout/templates/footer"
-import { NavigationHeader } from "@/modules/layout/templates/nav"
+import Layout from "@/modules/layout/templates"
 
 export default async function PageLayout({
   children,
@@ -13,10 +12,10 @@ export default async function PageLayout({
 
   return (
     <SessionProvider session={session}>
-      <NavigationHeader />
-      <SessionCartMismatchBanner />
-      {children}
-      <Footer />
+      <Layout>
+        <SessionCartMismatchBanner />
+        {children}
+      </Layout>
     </SessionProvider>
   )
 }

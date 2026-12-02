@@ -3,6 +3,8 @@
 import { features } from "@/lib/features"
 import { useCart } from "@/lib/context/cart-context"
 import { getCheckoutStep } from "@/lib/util/get-checkout-step"
+import { canRepeat } from "@/lib/util/standing-order"
+import { companyAccess } from "@/lib/util/company-status"
 import CartToCsvButton from "@/modules/cart/components/cart-to-csv-button"
 import CartTotals from "@/modules/cart/components/cart-totals"
 import PromotionCode from "@/modules/checkout/components/promotion-code"
@@ -11,6 +13,7 @@ import Divider from "@/modules/common/components/divider"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
 import { RequestQuoteConfirmation } from "@/modules/quotes/components/request-quote-confirmation"
 import { RequestQuotePrompt } from "@/modules/quotes/components/request-quote-prompt"
+import RepeatOrder from "@/modules/standing-orders/components/repeat-order"
 import { B2BCustomer } from "@/types"
 import { ApprovalStatusType } from "@/types/approval"
 
@@ -51,6 +54,12 @@ const Summary = ({ customer, spendLimitExceeded }: SummaryProps) => {
             Please contact your manager for approval.
           </p>
         </div>
+      )}
+      {canRepeat(cart, companyAccess(customer)) && (
+        <>
+          <RepeatOrder cart={cart} />
+          <Divider className="my-0" />
+        </>
       )}
       <LocalizedClientLink
         href={checkoutButtonLink}

@@ -54,14 +54,17 @@ type ListedPrice = {
   price_rules?: unknown[] | null
 }
 
+/** True for a price with no quantity range, or for the first step of a ladder. */
+const coversOneUnit = ({ min_quantity }: ListedPrice) =>
+  min_quantity == null || Number(min_quantity) <= 1
+
 export function planWholesalePrices(
   variantsBySku: ReadonlyMap<string, WholesaleVariant>,
   listedPrices: (ListedPrice | null)[],
 ) {
   const existing = new Set(listedPrices
     .filter((price): price is ListedPrice => price != null &&
-      price.min_quantity == null && price.max_quantity == null &&
-      !price.price_rules?.length)
+      coversOneUnit(price) && !price.price_rules?.length)
     .map((price) => `${price.price_set_id}:${price.currency_code}`))
   return WHOLESALE_CATALOG.flatMap((product) => {
     const { sku } = product.variants[0]

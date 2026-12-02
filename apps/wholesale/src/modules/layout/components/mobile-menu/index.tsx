@@ -2,7 +2,7 @@
 
 import { BarsThree, XMark } from "@medusajs/icons"
 import { useTranslations } from "next-intl"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
 
 type MobileMenuLink = { href: string; label: string }
@@ -10,11 +10,18 @@ type MobileMenuLink = { href: string; label: string }
 export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
   const t = useTranslations("Layout")
   const [open, setOpen] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLUListElement>(null)
 
   useEffect(() => {
     if (!open) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false)
+      if (event.key !== "Escape" || event.defaultPrevented) return
+
+      if (panelRef.current?.contains(document.activeElement)) {
+        triggerRef.current?.focus()
+      }
+      setOpen(false)
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
@@ -23,6 +30,7 @@ export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
   return (
     <div className="small:hidden">
       <button
+        ref={triggerRef}
         type="button"
         className="nav-icon"
         aria-label={t("primaryNavigation")}
@@ -44,6 +52,7 @@ export default function MobileMenu({ links }: { links: MobileMenuLink[] }) {
             onClick={() => setOpen(false)}
           />
           <ul
+            ref={panelRef}
             id="mobile-menu-panel"
             className="absolute inset-x-0 top-full z-50 border-b border-mist bg-paper px-[15px] py-2"
           >

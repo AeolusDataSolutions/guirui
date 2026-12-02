@@ -1,15 +1,16 @@
 import { addToCart } from "@lib/data/cart"
+import { useIntersection } from "@lib/hooks/use-in-view"
 import type { SubscriptionOffer } from "@lib/util/subscription-types"
 import type { HttpTypes } from "@medusajs/types"
 import { SelectedVariantProvider } from "@modules/products/context/selected-variant"
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import ProductActions from "./index"
 
 vi.mock("@lib/data/cart", () => ({ addToCart: vi.fn() }))
 vi.mock("@lib/cart-store", () => ({ publishCart: vi.fn() }))
-vi.mock("@lib/hooks/use-in-view", () => ({ useIntersection: () => true }))
+vi.mock("@lib/hooks/use-in-view", () => ({ useIntersection: vi.fn() }))
 vi.mock("next/navigation", () => ({
   useParams: () => ({ countryCode: "us" }),
   useSearchParams: () => new URLSearchParams(),
@@ -68,6 +69,7 @@ function renderActions(subscriptionOffer?: SubscriptionOffer) {
 
 describe("retail product actions", () => {
   beforeEach(() => {
+    vi.mocked(useIntersection).mockReturnValue(true)
     vi.mocked(addToCart).mockReset()
     vi.mocked(addToCart).mockResolvedValue({
       status: "added",
@@ -80,12 +82,11 @@ describe("retail product actions", () => {
     renderActions()
 
     expect(screen.getByRole("button", { name: tin.title })).toHaveAttribute("aria-pressed", "true")
-    expect(screen.getByTestId("price-per-serving")).toHaveTextContent("$2.13 a bowl")
+    expect(screen.queryByText(/a bowl/)).not.toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: sticks.title }))
     expect(screen.getByRole("button", { name: sticks.title })).toHaveAttribute("aria-pressed", "true")
     expect(screen.getByTestId("product-price")).toHaveTextContent("$26.00")
-    expect(screen.getByTestId("price-per-serving")).toHaveTextContent("$2.17 a bowl")
 
     await user.click(screen.getByRole("button", { name: "Increase quantity" }))
     await user.click(screen.getByRole("button", { name: "Add to cart" }))
@@ -113,5 +114,35 @@ describe("retail product actions", () => {
       quantity: 1,
       subscription: { frequency_interval: "month", frequency_value: 1 },
     }))
+  })
+
+  it.each([
+    { inView: true, button: "add-product-button" },
+    { inView: false, button: "mobile-cart-button" },
+  ])("announces a successful add from $button once in a mounted status", async ({ inView, button }) => {
+    vi.mocked(useIntersection).mockReturnValue(inView)
+    const user = userEvent.setup()
+    renderActions()
+    const status = screen.getByRole("status", { name: "" })
+    expect(status).toBeEmptyDOMElement()
+
+    await user.click(screen.getByTestId(button))
+
+    expect(status).toHaveTextContent("Ceremonial Matcha, 30g Refillable Tin added to cart.")
+    expect(screen.getAllByRole("status", { name: "" })).toEqual([status])
+  })
+
+  it("shows a single alert in the sticky mobile bar when its add fails", async () => {
+    vi.mocked(useIntersection).mockReturnValue(false)
+    vi.mocked(addToCart).mockRejectedValueOnce(new Error("Cart unavailable"))
+    const user = userEvent.setup()
+    renderActions()
+
+    await user.click(screen.getByTestId("mobile-cart-button"))
+
+    const alert = within(screen.getByTestId("mobile-actions")).getByRole("alert")
+    expect(alert).toBeVisible()
+    expect(alert).toHaveTextContent("Couldn’t add this item. Please try again.")
+    expect(screen.getAllByRole("alert")).toEqual([alert])
   })
 })

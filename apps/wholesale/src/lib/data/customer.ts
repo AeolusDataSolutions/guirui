@@ -2,6 +2,7 @@
 
 import { sdk } from "@/lib/config"
 import medusaError from "@/lib/util/medusa-error"
+import { canSeeCatalog, inCountry, safeReturnPath } from "@/lib/util/catalog-access"
 import { companyAccess } from "@/lib/util/company-status"
 import type { StoreCompanyResponse } from "@/types"
 import type { B2BCustomer } from "@/types/global"
@@ -112,7 +113,12 @@ export async function login(
     }
   }
 
-  redirect(`${destination}/account`)
+  const next = safeReturnPath(formData.get("next"))
+  redirect(
+    next && canSeeCatalog(access)
+      ? inCountry(next, destination.slice(1))
+      : `${destination}/account`
+  )
 }
 
 export async function signout(countryCode: string) {

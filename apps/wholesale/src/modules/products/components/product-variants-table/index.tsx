@@ -1,7 +1,10 @@
 "use client"
 
 import { addToCartEventBus } from "@/lib/data/cart-event-bus"
-import { priceView } from "@/lib/util/price-visibility"
+import { breakForQuantity, type PriceBreak } from "@/lib/util/price-breaks"
+import { isOrderable, priceView, type PriceView } from "@/lib/util/price-visibility"
+import { useSession } from "@/lib/context/session-context"
+import { isSampleProduct, MAX_FREE_QUANTITY } from "@/lib/util/samples"
 import { useTranslations } from "next-intl"
 import WholesalePrice from "../wholesale-price"
 import { isVariantInStock } from "@/lib/util/inventory"
@@ -12,16 +15,23 @@ import ShoppingBag from "@/modules/common/icons/shopping-bag"
 import { useParams } from "next/navigation"
 import { FormEvent, useState, useSyncExternalStore } from "react"
 import BulkTableQuantity from "../bulk-table-quantity"
+import QuantityPrices from "../quantity-prices"
 
 const ProductVariantsTable = ({
   product,
   region,
+  priceBreaks,
+  orderedSampleIds,
 }: {
   product: HttpTypes.StoreProduct
   region: HttpTypes.StoreRegion
+  priceBreaks: Record<string, PriceBreak[]>
+  orderedSampleIds: readonly string[]
 }) => {
   const t = useTranslations("Product")
   const { countryCode } = useParams<{ countryCode: string }>()
+  const { cart } = useSession()
+  const isSample = isSampleProduct(product)
   const [isAdding, setIsAdding] = useState(false)
   // Keeps the submit button enabled in server HTML so the form posts without JavaScript.
   const isHydrated = useSyncExternalStore(
@@ -43,6 +53,29 @@ const ProductVariantsTable = ({
     (acc, curr) => acc + curr.quantity,
     0
   )
+
+  const variants = product.variants ?? []
+  const hasLadder = ({ id }: StoreProductVariant) =>
+    (priceBreaks[id]?.length ?? 0) > 1
+  const sampleStatus = (variantId: string) => {
+    if (!isSample) return null
+    if (orderedSampleIds.includes(variantId)) return t("sampleOrdered")
+
+    return cart?.items?.some((item) => item.variant_id === variantId)
+      ? t("sampleInCart")
+      : null
+  }
+  const currentBreak = (variantId: string) =>
+    breakForQuantity(
+      priceBreaks[variantId] ?? [],
+      Math.max(lineItemsMap.get(variantId)?.quantity ?? 0, 1)
+    )
+  const priceFor = (variant: StoreProductVariant): PriceView => {
+    const step = currentBreak(variant.id)
+    return step
+      ? { kind: "wholesale", price: step.amount }
+      : priceView("approved", variant)
+  }
 
   const handleQuantityChange = (variantId: string, quantity: number) => {
     setLineItemsMap((prev) => {
@@ -145,25 +178,24 @@ const ProductVariantsTable = ({
                   })}
                   <Table.Cell className="px-2 py-2">
                     <WholesalePrice
-                      access="approved"
                       currencyCode={region.currency_code}
-                      view={priceView("approved", variant)}
-                      showAmount={
-                        variant.calculated_price?.original_amount != null
-                      }
+                      view={priceFor(variant)}
                     />
                   </Table.Cell>
                   <Table.Cell className="hidden xlarge:table-cell whitespace-nowrap px-2 py-2">
                     {t(isVariantInStock(variant) ? "inStock" : "outOfStock")}
                   </Table.Cell>
                   <Table.Cell className="py-2 pl-1 !pr-0">
-                    <BulkTableQuantity
-                      variantId={variant.id}
-                      label={t("variantQuantity", {
-                        variant: variant.title ?? variant.sku ?? "",
-                      })}
-                      onChange={handleQuantityChange}
-                    />
+                    {sampleStatus(variant.id) ?? (isOrderable(variant) && (
+                      <BulkTableQuantity
+                        variantId={variant.id}
+                        max={isSample ? MAX_FREE_QUANTITY : undefined}
+                        label={t("variantQuantity", {
+                          variant: variant.title ?? variant.sku ?? "",
+                        })}
+                        onChange={handleQuantityChange}
+                      />
+                    ))}
                   </Table.Cell>
                 </Table.Row>
               )
@@ -171,6 +203,18 @@ const ProductVariantsTable = ({
           </Table.Body>
         </Table>
       </div>
+      {variants.filter(hasLadder).map(({ id, title }) => (
+        <div key={id} className="space-y-1">
+          {variants.length > 1 && (
+            <p className="text-storefront-small font-medium">{title}</p>
+          )}
+          <QuantityPrices
+            breaks={priceBreaks[id] ?? []}
+            current={currentBreak(id)}
+            currencyCode={region.currency_code}
+          />
+        </div>
+      ))}
       <Button
         type="submit"
         variant="primary"

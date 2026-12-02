@@ -26,7 +26,7 @@ const steps = [
     title: "Need help?",
     body: `${returnsPolicy.summary} Write to ${supportEmail} or open your order to report a problem.`,
     href: policyPaths.returns,
-    linkLabel: "Read the Guirui Promise",
+    linkLabel: "Read our returns policy",
   },
 ]
 

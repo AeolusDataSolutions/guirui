@@ -12,18 +12,18 @@ export default function ProductInfo({
   product: HttpTypes.StoreProduct
   reviewSummary?: ReviewSummary
 }) {
-  const origin = product.metadata?.origin
   const isRitualSet = product.handle === "ritual-preparation-set"
+  const eyebrow = isRitualSet && product.subtitle
+    ? product.subtitle
+    : isTea(product) ? null : "Teaware"
 
   return (
     <div id="product-info" className={clx("flex flex-col", isRitualSet ? "gap-2 small:gap-3" : "gap-3 small:gap-4")}>
-      <Eyebrow className={isRitualSet ? "text-xs uppercase tracking-label" : undefined}>
-        {isRitualSet && product.subtitle
-          ? product.subtitle
-          : typeof origin === "string"
-            ? origin
-            : isTea(product) ? "Fanjing Mountain, Guizhou" : "Teaware"}
-      </Eyebrow>
+      {eyebrow && (
+        <Eyebrow className={isRitualSet ? "text-xs uppercase tracking-label" : undefined}>
+          {eyebrow}
+        </Eyebrow>
+      )}
       <h1
         className={clx(
           "editorial-heading",

@@ -1,5 +1,7 @@
 import { retrieveCustomer } from "@/lib/data/customer"
 import { companyAccess } from "@/lib/util/company-status"
+import { isOrderable, priceView } from "@/lib/util/price-visibility"
+import { isProductInStock } from "@/lib/util/inventory"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
 import type { HttpTypes } from "@medusajs/types"
 import { getTranslations } from "next-intl/server"
@@ -19,11 +21,13 @@ export default async function ProductPreview({
     getTranslations("Product"),
   ])
   const access = companyAccess(customer)
-  const inventoryQuantity =
-    product.variants?.reduce(
-      (total, variant) => total + (variant.inventory_quantity ?? 0),
-      0
-    ) ?? 0
+  // The button on the card adds the first variant.
+  const [firstVariant] = product.variants ?? []
+  const canOrder =
+    access === "approved" && Boolean(firstVariant && isOrderable(firstVariant))
+
+  // The sample box is limited, and its page says whether it was already ordered.
+  const isFree = canOrder && priceView(access, firstVariant).kind === "free"
 
   return (
     <article
@@ -48,7 +52,7 @@ export default async function ProductPreview({
         </h2>
       </LocalizedClientLink>
       <p className="text-storefront-small text-ink-muted">
-        {t("inventory", { count: inventoryQuantity })}
+        {t(isProductInStock(product) ? "inStock" : "outOfStock")}
       </p>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <ProductPrice
@@ -56,9 +60,17 @@ export default async function ProductPreview({
           access={access}
           currencyCode={region.currency_code}
         />
-        {access === "approved" && (
-          <PreviewAddToCart product={product} region={region} />
-        )}
+        {canOrder &&
+          (isFree ? (
+            <LocalizedClientLink
+              href={`/products/${product.handle}`}
+              className="text-storefront-small underline underline-offset-4 hover:text-matcha"
+            >
+              {t("viewSampleBox")}
+            </LocalizedClientLink>
+          ) : (
+            <PreviewAddToCart product={product} region={region} />
+          ))}
       </div>
     </article>
   )

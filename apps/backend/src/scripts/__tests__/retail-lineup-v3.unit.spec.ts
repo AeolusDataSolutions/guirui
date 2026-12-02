@@ -76,6 +76,16 @@ describe("planWholesalePrices", () => {
     expect(planWholesalePrices(variants, listed)).toEqual([])
   })
 
+  it("does not add a price back once a ladder has capped it", () => {
+    const listed = planWholesalePrices(variants, []).map(({ variant_id, currency_code }) => ({
+      price_set_id: variants.get(variant_id)!.priceSetId,
+      currency_code,
+      min_quantity: 1,
+      max_quantity: 4,
+    }))
+    expect(planWholesalePrices(variants, listed)).toEqual([])
+  })
+
   it("fails if an expected variant or price set is missing", () => {
     expect(() => planWholesalePrices(new Map(), [])).toThrow("GR-M01-1KG")
   })
@@ -160,6 +170,17 @@ describe("tea packshots", () => {
       "/images/guirui/matcha-powder-spoon.webp",
       "/images/guirui/hojicha-powder-spoon.webp",
     ])
+  })
+
+  it("describes each format's packaging on its own variant", () => {
+    for (const tea of teas) {
+      const [tin, sticks] = tea.variants.map(({ metadata }) => metadata?.packaging)
+      expect(tin).toContain("stainless steel")
+      expect(tin).not.toContain("sticks")
+      expect(sticks).toContain("sticks")
+      expect(sticks).not.toContain("tin")
+      expect(tea.metadata).not.toHaveProperty("packaging")
+    }
   })
 
   it("uses the catalog thumbnail when present and falls back to the first image", () => {

@@ -64,23 +64,16 @@ medusaIntegrationTestRunner({
     })
 
     it("shows the wholesale price only to an approved buyer", async () => {
-      const anonymous = await api.get(productsUrl(), w.wholesale.headers)
-      expect(anonymous.data.products).toHaveLength(1)
-      expect(
-        anonymous.data.products[0].variants[0].calculated_price,
-      ).toMatchObject({ calculated_amount: 100, original_amount: 100 })
-      expect(JSON.stringify(anonymous.data)).not.toContain("73.17")
-
       const buyer = await createApplicant({
         api,
         world: w,
         email: "price@example.com",
       })
       const pending = await api.get(productsUrl(), buyer.headers)
-      expect(
-        pending.data.products[0].variants[0].calculated_price,
-      ).toMatchObject({ calculated_amount: 100, original_amount: 100 })
-      expect(JSON.stringify(pending.data)).not.toContain("73.17")
+      expect(pending.data.products).toHaveLength(1)
+      expect(JSON.stringify(pending.data)).not.toMatch(
+        /calculated_price|calculated_amount|73\.17/,
+      )
 
       await api.post(
         `/admin/companies/${buyer.companyId}/approve`,
@@ -93,7 +86,12 @@ medusaIntegrationTestRunner({
       })
     })
 
-    it("never leaks the wholesale amount to anonymous callers through extra fields", async () => {
+    it("never leaks a price to a pending buyer through extra fields", async () => {
+      const buyer = await createApplicant({
+        api,
+        world: w,
+        email: "fields@example.com",
+      })
       const variations = [
         "*variants.prices",
         "*variants.price_set",
@@ -106,11 +104,13 @@ medusaIntegrationTestRunner({
         const res = await api
           .get(
             `/store/products?region_id=${w.regionId}&fields=${encodeURIComponent(fields)}`,
-            w.wholesale.headers,
+            buyer.headers,
           )
           .catch((error) => error.response)
         if (res.status === 200) {
-          expect(JSON.stringify(res.data)).not.toContain("73.17")
+          expect(JSON.stringify(res.data)).not.toMatch(
+            /calculated_price|"amount"|73\.17/,
+          )
         } else {
           expect(res.status).toBe(400)
         }
@@ -136,8 +136,8 @@ medusaIntegrationTestRunner({
       )
       expect(suspended.data.company.status).toBe("suspended")
       expect(await groupIdsOf(getContainer(), buyer.customerId)).toEqual([])
-      expect(await calculatedPrice(buyer.headers)).toMatchObject({
-        calculated_amount: 100,
+      await expect(api.get(productsUrl(), buyer.headers)).rejects.toMatchObject({
+        response: { status: 403 },
       })
 
       const reinstated = await api.post(

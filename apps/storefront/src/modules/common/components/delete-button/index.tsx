@@ -1,40 +1,70 @@
 import { deleteLineItem } from "@lib/data/cart"
 import { Spinner, Trash } from "@medusajs/icons"
+import { useCartStatus } from "@modules/cart/components/cart-status"
+import ErrorMessage from "@modules/checkout/components/error-message"
 import { clx } from "@modules/common/components/ui"
 import { useState } from "react"
 
 const DeleteButton = ({
   id,
+  itemName,
   children,
   className,
+  compact = false,
+  onError,
+  "data-testid": dataTestId,
 }: {
   id: string
+  itemName: string
   children?: React.ReactNode
   className?: string
+  compact?: boolean
+  onError?: (error: string | null) => void
+  "data-testid"?: string
 }) => {
   const [isDeleting, setIsDeleting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const announce = useCartStatus()
+  const reportError = onError ?? setError
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async () => {
+    if (isDeleting) return
+
+    reportError(null)
     setIsDeleting(true)
-    await deleteLineItem(id).catch((_err) => {
+    try {
+      await deleteLineItem(id)
+      announce(`Removed ${itemName} from your cart.`)
+    } catch {
+      reportError("Couldn’t remove this item. Please try again.")
+    } finally {
       setIsDeleting(false)
-    })
+    }
   }
 
   return (
-    <div
-      className={clx(
-        "flex items-center justify-between text-small-regular",
-        className
-      )}
-    >
+    <div className={clx("min-w-0 text-small-regular", className)}>
       <button
-        className="flex gap-x-1 text-ui-fg-subtle hover:text-ui-fg-base cursor-pointer"
-        onClick={() => handleDelete(id)}
+        type="button"
+        aria-label={`Remove ${itemName}`}
+        aria-disabled={isDeleting || undefined}
+        className={clx(
+          "flex items-center gap-x-1 text-ui-fg-subtle hover:text-ui-fg-base cursor-pointer",
+          compact
+            ? "min-h-11 min-w-11 justify-center xsmall:min-w-6 xsmall:justify-start"
+            : "min-h-11 min-w-11"
+        )}
+        onClick={handleDelete}
+        data-testid={dataTestId}
       >
-        {isDeleting ? <Spinner className="animate-spin" /> : <Trash />}
-        <span>{children}</span>
+        {isDeleting ? (
+          <Spinner className="animate-spin" aria-hidden="true" />
+        ) : (
+          <Trash aria-hidden="true" />
+        )}
+        {children && <span>{children}</span>}
       </button>
+      <ErrorMessage error={error} />
     </div>
   )
 }

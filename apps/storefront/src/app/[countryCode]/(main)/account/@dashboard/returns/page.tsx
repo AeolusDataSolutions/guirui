@@ -27,9 +27,6 @@ export default async function ReturnsPage() {
           {returnsPolicy.name}
         </h1>
         <p className="font-sans text-sm leading-relaxed text-ink-soft max-w-2xl">
-          {returnsPolicy.intro}
-        </p>
-        <p className="font-sans text-sm leading-relaxed text-ink-soft max-w-2xl">
           {returnsPolicy.summary}
         </p>
       </div>
@@ -50,9 +47,9 @@ export default async function ReturnsPage() {
               <span className="font-serif text-lg text-ink">{item.title}</span>
               <span className="text-ink">{item.remedy}</span>
               <span className="text-ink-muted">{item.action}</span>
-              <span className="label-eyebrow">
-                Window: {item.window}
-              </span>
+              {item.window && (
+                <span className="text-ink-muted">{item.window}</span>
+              )}
             </li>
           ))}
         </ul>

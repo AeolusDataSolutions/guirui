@@ -22,12 +22,14 @@ import { AdminListOrderHelpQuery } from './admin/order-help/validators'
 import { adminApprovalsMiddlewares } from './admin/approvals/middlewares'
 import { adminCompaniesMiddlewares } from './admin/companies/middlewares'
 import { adminOrdersMiddlewares } from './admin/orders/middlewares'
+import { adminStandingOrdersMiddlewares } from './admin/standing-orders/middlewares'
 import { adminQuotesMiddlewares } from './admin/quotes/middlewares'
 import { storeApprovalsMiddlewares } from './store/approvals/middlewares'
 import { storeCartsMiddlewares } from './store/carts/middlewares'
 import { storeCompaniesMiddlewares } from './store/companies/middlewares'
 import { storeSafeCompanyFieldsAt } from './store/companies/query-config'
 import { storeQuotesMiddlewares } from './store/quotes/middlewares'
+import { storeStandingOrdersMiddlewares } from './store/standing-orders/middlewares'
 import { storeWholesaleMiddlewares } from './store/wholesale/middlewares'
 import { stripReservedCartMetadata } from '../utils/cart-metadata-guard'
 import { guardStaffOnlyReturnFields } from '../utils/return-guard'
@@ -92,6 +94,10 @@ const getAuthRateLimitTier = (pathname: string): AuthRateLimitTier | null => {
   ) {
     return 'auth'
   }
+
+  // Standing order routes are left out on purpose: they need a signed-in
+  // buyer, and the wholesale app calls them from its own server, so a bucket
+  // per client IP would be shared by every buyer.
 
   return null
 }
@@ -316,12 +322,14 @@ export default defineMiddlewares({
     ...adminCompaniesMiddlewares,
     ...adminOrdersMiddlewares,
     ...adminQuotesMiddlewares,
+    ...adminStandingOrdersMiddlewares,
     ...adminApprovalsMiddlewares,
     ...storeCartsMiddlewares,
     ...storeCompaniesMiddlewares,
     ...storeWholesaleMiddlewares,
     ...storeQuotesMiddlewares,
     ...storeApprovalsMiddlewares,
+    ...storeStandingOrdersMiddlewares,
     {
       matcher: '/store/customers/me',
       middlewares: [allowFields('employee')],

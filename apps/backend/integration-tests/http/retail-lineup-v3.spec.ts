@@ -8,6 +8,7 @@ import {
   updateProductVariantsWorkflow,
 } from "@medusajs/medusa/core-flows"
 import releaseRetailLineupV3 from "../../src/migration-scripts/release-2026-12-02-retail-lineup-v3"
+import releaseWholesaleQuantityBreaks from "../../src/migration-scripts/release-2026-12-04-wholesale-quantity-breaks"
 import updateRitualSetPrices from "../../src/migration-scripts/release-2026-12-05-ritual-set-prices"
 import { setupWholesale } from "../../src/scripts/wholesale-setup"
 
@@ -250,6 +251,32 @@ medusaIntegrationTestRunner({
       )
       expect(listPricesAfterRerun.map((price) => price.id).sort())
         .toEqual(listPrices.map((price) => price.id).sort())
+
+      // The quantity breaks build on these prices. Running either release again
+      // must not add or change a price.
+      const readLadder = async () => {
+        const prices = await getContainer().resolve(Modules.PRICING).listPrices(
+          { price_list_id: [priceListId] },
+          { take: 100 },
+        )
+        return prices
+          .map(({ price_set_id, currency_code, amount, min_quantity, max_quantity }) =>
+            [price_set_id, currency_code, Number(amount), min_quantity, max_quantity].join(":"))
+          .sort()
+      }
+      await releaseWholesaleQuantityBreaks(args)
+      const ladder = await readLadder()
+      expect(ladder).toHaveLength(36)
+      const mistSet = catalog.get("mist-matcha-1kg")!.variants![0]!.price_set!.id
+      expect(ladder.filter((price) => price.startsWith(`${mistSet}:usd`))).toEqual([
+        `${mistSet}:usd:104:10:`,
+        `${mistSet}:usd:109:5:9`,
+        `${mistSet}:usd:115:1:4`,
+      ])
+
+      await releaseWholesaleQuantityBreaks(args)
+      await releaseRetailLineupV3(args)
+      expect(await readLadder()).toEqual(ladder)
 
       const ritualVariant = catalog.get("ritual-preparation-set")!.variants![0]!
       await updateProductVariantsWorkflow(args.container).run({

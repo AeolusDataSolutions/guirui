@@ -9,6 +9,14 @@ import { brand } from "@lib/brand"
 
 export const supportEmail = brand.email
 
+/** Effective date of the Privacy and Terms pages. Change it with the text. */
+export const policiesUpdated = "December 1, 2026"
+
+/** Legal seller, with its street address once there is one to publish. */
+export const sellerLine = [brand.seller.name, brand.seller.address]
+  .filter(Boolean)
+  .join(", ")
+
 export const policyPaths = {
   returns: "/policies/returns",
   shipping: "/policies/shipping",
@@ -39,46 +47,44 @@ export type ReturnCase = {
   title: string
   remedy: string
   action: string
-  window: string
+  /** Absent when there is nothing to do by a date. */
+  window?: string
 }
 
 export const returnsPolicy = {
-  name: "The Guirui Promise",
+  name: "Returns",
   path: policyPaths.returns,
   problemWindowDays: 14,
   returnWindowDays: 30,
   refundBusinessDays: 3,
-  intro:
-    "If something goes wrong with your order, we put it right. If you change your mind about something you haven't opened, you can send it back.",
   cases: [
     {
       key: "problem",
-      title: "Damaged, leaking, wrong item or lost in transit",
+      title: "Damaged, wrong or lost",
       remedy:
-        "We reship it or refund you in full, shipping included. You don't need to send anything back.",
+        "If it arrives damaged or leaking, is the wrong item or gets lost, we reship it or refund you in full, shipping included. You don't need to send anything back.",
       action: "Use “Report a problem” on your order with a photo and your order number.",
       window: "Within 14 days of delivery. For a lost parcel, within 14 days after its expected delivery date.",
     },
     {
       key: "unopened",
-      title: "Unopened, sealed tea, or an unused Ritual Preparation Set or Bamboo Whisk in its original packaging",
+      title: "Unopened tea and unused teaware",
       remedy:
-        "Refund to your original payment method, minus the original shipping. Return postage is paid by you.",
+        "Refund to your original payment method, minus the original shipping. Tea must be sealed and teaware unused in its original packaging. Return postage is paid by you.",
       action: "Use “Start a return” on your order.",
       window: "Within 30 days of delivery.",
     },
     {
       key: "opened",
-      title: "An opened tin or stick, including one that isn't to your taste",
+      title: "Opened tea",
       remedy:
-        "We can't accept returns or give refunds on opened tea. It's food, so for safety we can't resell it once the seal is broken.",
+        "We can't accept returns or give refunds on opened tea, including tea that isn't to your taste. It's food, so for safety we can't resell it once the seal is broken.",
       action:
         "Write to us if you would like help preparing your tea.",
-      window: "Not applicable.",
     },
     {
       key: "bundle",
-      title: "Bundles and kits",
+      title: "Sets and bundles",
       remedy:
         "Unopened parts of a bundle can be returned and are refunded in proportion to their share of the bundle price.",
       action: "Use “Start a return” on your order.",
@@ -89,7 +95,6 @@ export const returnsPolicy = {
       title: "Cancelling an order",
       remedy: "Full refund at any time before your order ships.",
       action: `Email ${brand.email} with your order number.`,
-      window: "Until the order ships.",
     },
   ] satisfies ReturnCase[],
   refundTiming:

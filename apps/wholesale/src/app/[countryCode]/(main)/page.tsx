@@ -1,14 +1,12 @@
+import { retrieveCustomer } from "@/lib/data/customer"
 import { listRegions } from "@/lib/data/regions"
-import { toJsonLd } from "@/lib/util/product-structured-data"
+import { companyAccess } from "@/lib/util/company-status"
+import { toJsonLd } from "@/lib/util/json-ld"
 import { getSiteOrigin, listCountryCodes, STORE_NAME } from "@/lib/util/site"
 import { getTranslations } from "next-intl/server"
-import FeaturedProducts from "@/modules/home/components/featured-products"
 import Hero from "@/modules/home/components/hero"
-import SkeletonFeaturedProducts from "@/modules/skeletons/templates/skeleton-featured-products"
+import TeaRange from "@/modules/home/components/tea-range"
 import { Metadata } from "next"
-import { Suspense } from "react"
-
-export const revalidate = 60
 
 export async function generateMetadata(props: {
   params: Promise<{ countryCode: string }>
@@ -45,7 +43,11 @@ export default async function Home(props: {
 
   const { countryCode } = params
 
-  const origin = await getSiteOrigin()
+  const [origin, customer] = await Promise.all([
+    getSiteOrigin(),
+    retrieveCustomer(),
+  ])
+  const access = companyAccess(customer)
   const homeUrl = `${origin}/${countryCode}`
   const structuredData = [
     {
@@ -68,10 +70,8 @@ export default async function Home(props: {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: toJsonLd(structuredData) }}
       />
-      <Hero />
-      <Suspense fallback={<SkeletonFeaturedProducts />}>
-        <FeaturedProducts countryCode={countryCode} />
-      </Suspense>
+      <Hero access={access} />
+      <TeaRange access={access} />
     </div>
   )
 }

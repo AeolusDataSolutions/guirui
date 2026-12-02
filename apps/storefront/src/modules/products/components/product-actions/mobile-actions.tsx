@@ -18,6 +18,7 @@ type MobileActionsProps = {
   updateOptions: (title: string, value: string) => void
   inStock?: boolean
   handleAddToCart: () => void
+  feedback?: React.ReactNode
   isAdding?: boolean
   quantity: number
   show: boolean
@@ -33,6 +34,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
   updateOptions,
   inStock,
   handleAddToCart,
+  feedback,
   isAdding,
   quantity,
   show,
@@ -144,6 +146,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                   : "Add to cart"}
               </button>
             </div>
+            {feedback && <div className="pt-2">{feedback}</div>}
           </div>
         </Transition>
       </div>

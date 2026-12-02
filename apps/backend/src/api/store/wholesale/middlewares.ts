@@ -1,11 +1,45 @@
 import {
   authenticate,
   validateAndTransformBody,
+  validateAndTransformQuery,
 } from "@medusajs/framework/http"
 import type { MiddlewareRoute } from "@medusajs/framework/http"
+import {
+  gateWholesaleCatalog,
+  hideNestedProducts,
+} from "../../middlewares/gate-wholesale-catalog"
 import { StoreWholesaleApplication } from "./applications/validators"
+import { StoreWholesalePriceBreaksQuery } from "./price-breaks/validators"
+
+// Every Store API route that can return product data. Matchers without a method
+// also cover the routes below them, such as /store/products/:id.
+const CATALOG_ROUTES = [
+  "/store/products",
+  "/store/product-variants",
+  "/store/product-options",
+  "/store/product-types",
+  "/store/product-tags",
+  "/store/product-categories",
+  "/store/collections",
+  "/store/search",
+]
+
+const SHARED_TAXONOMY_ROUTES = ["/store/product-categories", "/store/collections"]
 
 export const storeWholesaleMiddlewares: MiddlewareRoute[] = [
+  ...CATALOG_ROUTES.map((matcher) => ({
+    matcher,
+    middlewares: [
+      authenticate("customer", ["session", "bearer"], {
+        allowUnauthenticated: true,
+      }),
+      gateWholesaleCatalog,
+    ],
+  })),
+  ...SHARED_TAXONOMY_ROUTES.map((matcher) => ({
+    matcher,
+    middlewares: [hideNestedProducts],
+  })),
   {
     method: ["POST"],
     matcher: "/store/wholesale/applications",
@@ -17,6 +51,19 @@ export const storeWholesaleMiddlewares: MiddlewareRoute[] = [
         allowUnregistered: true,
       }),
       validateAndTransformBody(StoreWholesaleApplication),
+    ],
+  },
+  {
+    method: ["GET"],
+    matcher: "/store/wholesale/samples",
+    middlewares: [authenticate("customer", ["session", "bearer"])],
+  },
+  {
+    method: ["GET"],
+    matcher: "/store/wholesale/price-breaks",
+    middlewares: [
+      authenticate("customer", ["session", "bearer"]),
+      validateAndTransformQuery(StoreWholesalePriceBreaksQuery, {}),
     ],
   },
 ]

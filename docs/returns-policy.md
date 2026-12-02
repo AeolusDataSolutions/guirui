@@ -1,6 +1,6 @@
 # Returns runbook
 
-Internal. How staff apply [The Guirui Promise](https://guiruimatcha.com/us/policies/returns)
+Internal. How staff apply [the returns policy](https://guiruimatcha.com/us/policies/returns)
 in Medusa Admin. The customer-facing wording lives in
 `apps/storefront/src/lib/policies.ts`. If a rule here and that file disagree,
 the file is the promise and this page is wrong: fix this page.

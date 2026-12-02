@@ -1,12 +1,12 @@
 import { Metadata } from "next"
 
 import { brand } from "@lib/brand"
-import { policyPaths, returnsPolicy, type ReturnCase } from "@lib/policies"
+import { policyPaths, returnsPolicy } from "@lib/policies"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
 
 export const metadata: Metadata = {
-  title: `Returns: ${returnsPolicy.name} | ${brand.name}`,
+  title: `${returnsPolicy.name} | ${brand.name}`,
   description: returnsPolicy.summary,
 }
 
@@ -14,63 +14,45 @@ export default function ReturnsPolicyPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Returns"
+        eyebrow="Help"
         title={returnsPolicy.name}
-        intro={<p>{returnsPolicy.intro}</p>}
+        intro={<p>{returnsPolicy.summary}</p>}
       />
 
-      <ContentRow label="By case" title="What happens when">
-        <div className="flex flex-col">
-          {returnsPolicy.cases.map((item) => (
-            <ReturnCaseRow key={item.key} item={item} />
+      <section className="border-b border-mist" aria-label="Return rules">
+        <dl className="content-container divide-y divide-mist">
+          {returnsPolicy.cases.map(({ key, title, remedy, action, window }) => (
+            <div
+              key={key}
+              className="grid gap-2 py-8 small:grid-cols-[1fr_2fr] small:gap-16"
+            >
+              <dt className="font-serif text-storefront-card-lg text-ink">{title}</dt>
+              <dd className="flex max-w-prose flex-col gap-2 text-ink-soft">
+                <p>{remedy}</p>
+                <p className="text-storefront-small text-ink-muted">
+                  {[window, action].filter(Boolean).join(" ")}
+                </p>
+              </dd>
+            </div>
           ))}
-        </div>
-      </ContentRow>
+        </dl>
+      </section>
 
-      <ContentRow label="Refunds" title="When your money comes back">
+      <ContentRow label="Refunds" title="Timing and Canada">
         <p>{returnsPolicy.refundTiming}</p>
-      </ContentRow>
-
-      <ContentRow label="Canada" title="Orders to Canada">
         <p>{returnsPolicy.canada}</p>
       </ContentRow>
 
-      <ContentRow label="Need brewing help?" title="Tell us first">
-        <p>{returnsPolicy.lowRating}</p>
-      </ContentRow>
-
-      <ContentRow label="How to start" title="Start a return or report">
+      <ContentRow label="Get started" title="Start a return">
         <p>
-          Sign in and open the order from your order history. Guests can use
-          the link in their order or shipping email instead.
-        </p>
-        <p>
-          Still stuck? <LocalizedClientLink href={policyPaths.contact} className="underline underline-offset-4">Contact us</LocalizedClientLink>{" "}
-          and we&apos;ll help you find the right option.
+          Sign in and open your order. If you checked out as a guest, use the link
+          in your order or shipping email. Stuck?{" "}
+          <LocalizedClientLink href={policyPaths.contact} className="underline underline-offset-4">
+            Contact us
+          </LocalizedClientLink>
+          .
         </p>
       </ContentRow>
     </>
-  )
-}
-
-function ReturnCaseRow({ item }: { item: ReturnCase }) {
-  return (
-    <article className="border-b-rule border-ink py-6 flex flex-col gap-3">
-      <h3 className="display text-2xl text-ink">{item.title}</h3>
-      <dl className="label-box divide-y-[1.5px] divide-ink text-sm">
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-          <dt className="label-eyebrow px-3 py-2.5 border-r-[1.5px] border-ink">What we do</dt>
-          <dd className="px-3 py-2.5 text-ink">{item.remedy}</dd>
-        </div>
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-          <dt className="label-eyebrow px-3 py-2.5 border-r-[1.5px] border-ink">What you do</dt>
-          <dd className="px-3 py-2.5 text-ink">{item.action}</dd>
-        </div>
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-          <dt className="label-eyebrow px-3 py-2.5 border-r-[1.5px] border-ink">Window</dt>
-          <dd className="px-3 py-2.5 text-ink">{item.window}</dd>
-        </div>
-      </dl>
-    </article>
   )
 }

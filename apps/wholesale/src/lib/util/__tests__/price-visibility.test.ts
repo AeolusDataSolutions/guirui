@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { it } from "node:test"
 
 import { companyAccess } from "../company-status.ts"
-import { priceView } from "../price-visibility.ts"
+import { isOrderable, priceView } from "../price-visibility.ts"
 
 const variant = (calculated_amount: number, original_amount: number) => ({
   calculated_price: { calculated_amount, original_amount },
@@ -11,49 +11,37 @@ const customerWith = (status?: string) => ({
   employee: { company: { status } },
 })
 
-it("shows MSRP and a sign-in prompt to anonymous visitors", () => {
-  assert.deepEqual(priceView("anonymous", variant(100, 100)), {
-    kind: "msrp_only",
-    msrp: 100,
-    cta: "sign_in",
-  })
-  assert.deepEqual(priceView("anonymous", variant(73.17, 100)), {
-    kind: "msrp_only",
-    msrp: 100,
-    cta: "sign_in",
-  })
-})
-
-it("says the application is under review while pending", () => {
-  assert.deepEqual(priceView("pending", variant(100, 100)), {
-    kind: "under_review",
-  })
-})
-
-it("marks rejected and suspended accounts inactive and shows no price", () => {
-  for (const status of ["rejected", "suspended"] as const) {
-    assert.equal(companyAccess(customerWith(status)), status)
-    assert.deepEqual(priceView(status, variant(73.17, 100)), {
-      kind: "inactive",
-    })
-  }
-})
-
-it("shows the wholesale price next to MSRP for an approved account", () => {
+it("shows an approved account its wholesale price", () => {
   assert.equal(companyAccess(customerWith("approved")), "approved")
   assert.deepEqual(priceView("approved", variant(73.17, 100)), {
     kind: "wholesale",
     price: 73.17,
-    msrp: 100,
   })
 })
 
-it("falls back to MSRP only when an approved account has no wholesale price yet", () => {
-  assert.deepEqual(priceView("approved", variant(100, 100)), {
-    kind: "msrp_only",
-    msrp: 100,
-    cta: "sign_in",
-  })
+it("never shows an approved account the retail price as its own", () => {
+  for (const item of [variant(100, 100), { calculated_price: null }, {}]) {
+    assert.deepEqual(priceView("approved", item), { kind: "on_request" })
+    assert.equal(isOrderable(item), false)
+  }
+  assert.equal(isOrderable(variant(73.17, 100)), true)
+})
+
+it("shows nobody else an amount", () => {
+  const expected = {
+    anonymous: "sign_in",
+    no_company: "apply",
+    pending: "under_review",
+    rejected: "inactive",
+    suspended: "inactive",
+  } as const
+
+  for (const [access, kind] of Object.entries(expected)) {
+    assert.deepEqual(
+      priceView(access as keyof typeof expected, variant(73.17, 100)),
+      { kind }
+    )
+  }
 })
 
 it("treats unknown and missing company statuses as pending", () => {
@@ -62,20 +50,19 @@ it("treats unknown and missing company statuses as pending", () => {
     "pending"
   )
   for (const status of ["weird", undefined]) {
-    const access = companyAccess(customerWith(status))
-    assert.equal(access, "pending")
-    assert.deepEqual(priceView(access, variant(73.17, 100)), {
-      kind: "under_review",
-    })
+    assert.equal(companyAccess(customerWith(status)), "pending")
   }
 })
 
-it("distinguishes a signed-in retail customer and keeps wholesale prices hidden", () => {
+it("distinguishes a signed-in retail customer", () => {
   assert.equal(companyAccess(null), "anonymous")
   assert.equal(companyAccess({ employee: { company: null } }), "no_company")
-  assert.deepEqual(priceView("no_company", variant(73.17, 100)), {
-    kind: "msrp_only",
-    msrp: 100,
-    cta: "sign_in",
+})
+
+it("calls a product that costs nothing free, to approved accounts only", () => {
+  assert.deepEqual(priceView("approved", variant(0, 0)), { kind: "free" })
+  assert.equal(isOrderable(variant(0, 0)), true)
+  assert.deepEqual(priceView("pending", variant(0, 0)), {
+    kind: "under_review",
   })
 })

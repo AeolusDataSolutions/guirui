@@ -10,7 +10,8 @@ packaging has to pass this page. Copy that matters legally lives in one place,
 > World Heritage Site in Guizhou, China. Farmed sustainably, in small batches,
 > the way the mountain allows.
 
-Short lines: "One mountain. One small farm." and "Grown inside a UNESCO World
+Short lines: "Home Grown." (landing page headline, owner 2026-12-01),
+"One mountain. One small farm." and "Grown inside a UNESCO World
 Heritage Site."
 
 ## The organic switch
@@ -96,7 +97,8 @@ These rules cover every customer-facing message, not only the site:
   These are the owner's figures. Put the farm's written confirmation on file, and
   don't present them as lab results.
 - Manufacturer: Guizhou Gui Rui Agricultural Development Co., Ltd., Tongren.
-  Importer: Easterlies Trading Co, San Francisco (from the packaging label).
+  Importer and seller: Easterlies Trading LLC, California (owner, 2026-12-01).
+  Packaging that says "Easterlies Trading Co" needs correcting before print.
 
 ## Still to confirm with the farm
 

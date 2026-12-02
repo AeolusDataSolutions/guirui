@@ -14,3 +14,14 @@ export function faireDirectUrl(value: string | undefined): string | null {
     return null
   }
 }
+
+/**
+ * The Faire shop for a buyer's country. The two shops are separate (LEON-377):
+ * the US shop doesn't ship to Canada, so Canada has no link until it has its own.
+ */
+export function faireDirectUrlFor(
+  countryCode: string | null | undefined,
+  urls: { us: string | undefined; ca: string | undefined }
+): string | null {
+  return faireDirectUrl(countryCode?.toLowerCase() === "ca" ? urls.ca : urls.us)
+}

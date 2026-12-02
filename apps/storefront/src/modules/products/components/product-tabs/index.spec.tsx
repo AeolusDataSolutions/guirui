@@ -12,14 +12,13 @@ const matcha = {
     tasting_notes: "Steamed edamame, cream, lingering sweetness",
     use: ["usucha", "latte"],
     grams_per_serving: 2,
-    packaging: "A replaceable sealed cartridge or single-serve sticks.",
     sourcing: "Single origin, single cultivar",
     harvest: "First harvest",
     milling: "Machine-milled to 10–15 µm",
   },
   variants: [
-    { id: "tin", title: "30g Refillable Tin", metadata: { format: "tin", net_grams: 30, servings: 15 } },
-    { id: "sticks", title: "12 Sticks", metadata: { format: "sticks", net_grams: 24, servings: 12 } },
+    { id: "tin", title: "30g Refillable Tin", metadata: { format: "tin", net_grams: 30, servings: 15, packaging: "A steel tin." } },
+    { id: "sticks", title: "12 Sticks", metadata: { format: "sticks", net_grams: 24, servings: 12, packaging: "Paper sticks." } },
   ],
 } as unknown as HttpTypes.StoreProduct
 
@@ -54,7 +53,8 @@ describe("product details accordions", () => {
     expect(details.getByText("30g Refillable Tin")).toBeVisible()
     expect(details.getByText("30 g")).toBeVisible()
     expect(details.getByText("15")).toBeVisible()
-    expect(details.getByText(matcha.metadata!.packaging as string)).toBeVisible()
+    expect(details.getByText("A steel tin.")).toBeVisible()
+    expect(details.getByText(/six weeks of opening/)).toBeVisible()
     expect(details.getByText("Green tea powder")).toBeVisible()
     expect(details.getByText("Single origin, single cultivar")).toBeVisible()
     expect(details.getByText("First harvest")).toBeVisible()
@@ -65,6 +65,10 @@ describe("product details accordions", () => {
     expect(details.getByText("24 g")).toBeVisible()
     expect(details.getByText("12")).toBeVisible()
     expect(details.queryByText("30 g")).not.toBeInTheDocument()
+    expect(details.getByText("Paper sticks.")).toBeVisible()
+    expect(details.queryByText("A steel tin.")).not.toBeInTheDocument()
+    expect(details.getByText(/Use each stick as soon/)).toBeVisible()
+    expect(details.queryByText(/six weeks of opening/)).not.toBeInTheDocument()
   })
 
   it("uses roasted ingredients and the three hojicha latte steps", async () => {

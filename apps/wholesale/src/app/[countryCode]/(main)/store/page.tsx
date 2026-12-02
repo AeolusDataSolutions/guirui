@@ -1,3 +1,4 @@
+import { requireCatalogAccess } from "@/lib/data/catalog-access"
 import { listCategories } from "@/lib/data/categories"
 import { getRegion } from "@/lib/data/regions"
 import type { SortOptions } from "@/modules/store/components/refinement-list/sort-products"
@@ -7,7 +8,11 @@ import { notFound } from "next/navigation"
 
 export async function generateMetadata() {
   const t = await getTranslations("Store")
-  return { title: t("title"), description: t("description") }
+  return {
+    title: t("title"),
+    description: t("description"),
+    robots: { index: false },
+  }
 }
 
 export default async function StorePage({
@@ -21,6 +26,8 @@ export default async function StorePage({
     params,
     searchParams,
   ])
+  await requireCatalogAccess(countryCode, "/store")
+
   const [region, categories] = await Promise.all([
     getRegion(countryCode),
     listCategories(),

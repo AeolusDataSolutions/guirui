@@ -13,7 +13,11 @@ type ProductStoryProps = {
   children: ReactNode
 }
 
-/** One photo set in from the margin, with a short text beside it and no rules. */
+/**
+ * One photo set in from the margin, with a short text beside it and no rules.
+ * Stacked, it always reads heading, photo, text. Side by side, the empty outer
+ * rows centre the heading and text on the photo.
+ */
 export default function ProductStory({
   title,
   image,
@@ -24,11 +28,22 @@ export default function ProductStory({
   children,
 }: ProductStoryProps) {
   const left = imagePosition === "left"
+  const textColumn = left
+    ? "small:col-span-5 small:col-start-7"
+    : "small:col-span-5 small:col-start-2"
   return (
-    <section className="content-container grid items-center gap-8 py-12 small:grid-cols-12 small:gap-6 small:py-16">
+    <section className="content-container grid gap-5 py-12 small:grid-cols-12 small:grid-rows-[1fr_auto_auto_1fr] small:gap-x-6 small:gap-y-0 small:py-16">
+      <h2
+        className={clx(
+          "editorial-heading max-w-[400px] text-storefront-mobile-heading small:row-start-2",
+          textColumn
+        )}
+      >
+        {title}
+      </h2>
       <div
         className={clx(
-          "relative w-full overflow-hidden bg-paper-deep small:row-start-1",
+          "relative w-full overflow-hidden bg-paper-deep small:row-span-full small:self-center",
           imageAspect === "portrait" ? "aspect-[4/5]" : "aspect-[4/3]",
           left ? "small:col-span-5 small:col-start-1" : "small:col-span-5 small:col-start-8"
         )}
@@ -44,12 +59,11 @@ export default function ProductStory({
       </div>
       <div
         className={clx(
-          "flex max-w-[400px] flex-col gap-3 small:row-start-1",
-          left ? "small:col-span-5 small:col-start-7" : "small:col-span-5 small:col-start-2"
+          "flex max-w-[400px] flex-col gap-4 text-storefront-body text-ink-muted small:row-start-3 small:pt-3",
+          textColumn
         )}
       >
-        <h2 className="editorial-heading text-storefront-mobile-heading">{title}</h2>
-        <div className="flex flex-col gap-4 text-storefront-body text-ink-muted">{children}</div>
+        {children}
       </div>
     </section>
   )
