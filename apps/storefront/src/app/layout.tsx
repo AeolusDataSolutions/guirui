@@ -28,7 +28,9 @@ export const metadata: Metadata = {
   openGraph: {
     siteName: brand.name,
     type: "website",
-    images: ["/images/fanjingshan/red-clouds-golden-summit.webp"],
+  },
+  twitter: {
+    card: "summary_large_image",
   },
 }
 
