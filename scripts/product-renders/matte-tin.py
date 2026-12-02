@@ -58,11 +58,27 @@ scene.render.image_settings.color_depth = "8"
 def frame(width, height, span, centre, elevation):
     scene.render.resolution_x = width
     scene.render.resolution_y = height
+    camera.data.type = "ORTHO"
+    camera.data.shift_y = 0
     camera.data.ortho_scale = span
     aim = Vector(centre)
     radians = math.radians(elevation)
     camera.location = aim + Vector((0, -900 * math.cos(radians), 900 * math.sin(radians)))
     camera.rotation_euler = (aim - camera.location).to_track_quat("-Z", "Y").to_euler()
+
+def frame_front_packshot(width, height, span, centre_height):
+    """Match the original 120 mm packshots while keeping the sides vertical."""
+    scene.render.resolution_x = width
+    scene.render.resolution_y = height
+    camera.data.type = "PERSP"
+    camera.data.lens = 120
+    camera.data.sensor_width = 36
+    slope = math.tan(math.radians(13))
+    distance = span * camera.data.lens / camera.data.sensor_width
+    camera.location = (0, -distance, centre_height + slope * distance)
+    camera.rotation_euler = (math.pi / 2, 0, 0)
+    camera.data.shift_y = -slope * camera.data.lens / camera.data.sensor_width
+
 
 def render(name, visible, ground=False):
     if requested and name not in requested:
@@ -87,14 +103,13 @@ for name, parts in (("body", tin[:1]), ("opening", [opening]), ("refill", refill
 render("shadow-composite", tin[:1], ground=True)
 
 # Similar product scale across the solo, assembled set and cartridge.
-tin_control.rotation_euler.z = math.radians(-21)
-frame(1250, 1250, 106, (0, 0, 39), 19)
+tin_control.rotation_euler.z = 0
+frame_front_packshot(1250, 1250, 106, 35)
 render("solo-tin", tin, ground=True)
 render("solo-tin-object", tin)
-tin_control.location = (-35, 2, 0)
-tin_control.rotation_euler.z = math.radians(-14)
-refill_control.location = (40, -3, .03)
-frame(1600, 1413, 160, (0, 0, 33), 19)
+tin_control.location = (-36.5, 0, 0)
+refill_control.location = (40, -9, .03)
+frame_front_packshot(1600, 1413, 169.6, 33)
 render("duo", tin + refill, ground=True)
 render("duo-object", tin + refill)
 refill_control.location = (0, 0, .03)
