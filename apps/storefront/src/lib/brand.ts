@@ -66,6 +66,7 @@ export const GRAMS_PER_SERVING = 2
 export const photos = {
   teaGarden: "/images/guirui/tea-garden.webp",
   teaGardenAerial: "/images/guirui/tea-garden-aerial.webp",
+  teaGardenMist: "/images/guirui/tea-garden-mist.webp",
   teaGardenLandscape: "/images/guirui/tea-garden-landscape.webp",
   teaGardenFarm: "/images/guirui/tea-garden-farm.webp",
   pickerStrawHat: "/images/guirui/picker-straw-hat.webp",
