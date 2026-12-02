@@ -48,6 +48,12 @@ jobs:
   validate:
     name: Lint, Typecheck & Script Tests
     runs-on: ubuntu-latest
+    # `next lint` loads next.config.js, which refuses to start without these.
+    env:
+      NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || 'pk_c862e348dcd623c2b73fc08dd7e9f75df7f1f0f07b744c1c63862b6a05fcaaa2' }}
+      NEXT_PUBLIC_MEDUSA_BACKEND_URL: http://localhost:9000
+      NEXT_PUBLIC_BASE_URL: http://localhost:8000
+      NEXT_PUBLIC_DEFAULT_REGION: us
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
