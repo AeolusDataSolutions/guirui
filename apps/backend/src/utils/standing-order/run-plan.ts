@@ -193,6 +193,16 @@ function settle({ completionAttempts, minutesSinceCompletion }: RunFacts): NextS
 }
 
 /**
+ * A run of a paused or canceled order that was started (it has a cart or a
+ * payment) and whose money is neither taken nor on its way. A pause cannot end
+ * it at once, since a payment at Stripe may belong to it: the job ends it as
+ * skipped, which cancels that payment, so a resume never charges it beside the
+ * new run. A processing payment is waited for; a taken one is settled.
+ */
+const isStoppedMidway = ({ orderStatus, cartId, intent }: RunFacts): boolean =>
+  orderStatus !== "active" && Boolean(cartId || intent) && intent?.status !== "processing"
+
+/**
  * What to do next with a run that is not finished. An order for the run's cart
  * wins over everything. Money already taken is settled whatever has changed
  * since, the switch included. Anything that could lead to a charge needs the
@@ -210,6 +220,9 @@ export function nextStep(facts: RunFacts): NextStep {
   }
   if (!facts.enabled) {
     return NOTHING
+  }
+  if (isStoppedMidway(facts)) {
+    return { do: "skip" }
   }
   return facts.intent ? charge(facts, facts.intent.status) : prepare(facts)
 }

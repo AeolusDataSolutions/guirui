@@ -30,6 +30,12 @@ export type FinishRunInput = {
   pauseReason?: string
 }
 
+/**
+ * What ending a run did: false when it had already ended, "paused" when the
+ * same transaction also paused its standing order, else "finished".
+ */
+export type FinishRunResult = false | "finished" | "paused"
+
 /** A buyer's change, worked out by the caller, applied at once. */
 export type StandingOrderChangeInput = {
   id: string
@@ -54,13 +60,13 @@ class StandingOrderModuleService extends MedusaService({
    * Ends a run, and plans the next one when the standing order is still active,
    * in one transaction: there is never a finished run without a next date, or
    * two next runs. Returns false, changing nothing, when the run had already
-   * ended.
+   * ended, and "paused" only when this call paused the order.
    */
   @InjectManager()
   async finishRun(
     input: FinishRunInput,
     @MedusaContext() sharedContext: Context = {},
-  ): Promise<boolean> {
+  ): Promise<FinishRunResult> {
     return this.finishRun_(input, sharedContext)
   }
 
@@ -68,7 +74,7 @@ class StandingOrderModuleService extends MedusaService({
   protected async finishRun_(
     { runId, today, run, pauseReason }: FinishRunInput,
     @MedusaContext() sharedContext: Context = {},
-  ): Promise<boolean> {
+  ): Promise<FinishRunResult> {
     const found = await this.retrieveStandingOrderRun(runId, {}, sharedContext)
     // Locks the standing order's row, so a pause or a cancel by the buyer comes
     // either before this, and is seen, or after it.
@@ -90,10 +96,11 @@ class StandingOrderModuleService extends MedusaService({
         { id: order.id, status: "paused", paused_reason: pauseReason },
         sharedContext,
       )
+      return "paused"
     } else if (order.status === "active") {
       await this.planNextRun_(order, current.ship_on, run.status === "skipped", today, sharedContext)
     }
-    return true
+    return "finished"
   }
 
   /**

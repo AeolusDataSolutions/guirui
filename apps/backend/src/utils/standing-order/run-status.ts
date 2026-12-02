@@ -16,7 +16,9 @@ export type RunState = {
 
 /**
  * A run nothing has started on: no cart and no payment. A buyer's change can
- * still move, re-tell or end it.
+ * still move, re-tell or end it. It is also the one definition of a run that a
+ * pause, a cancel or a company's suspension may end at once; a started run may
+ * have a payment at Stripe, so only the job ends it.
  */
 export const isOpenRun = (run: RunState): boolean =>
   (run.status === "scheduled" || run.status === "reminded") && !run.cart_id && !run.payment_intent_id

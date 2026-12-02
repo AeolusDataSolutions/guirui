@@ -287,6 +287,28 @@ medusaIntegrationTestRunner({
         expect(s.events(orderId).map(({ name }) => name)).toEqual(["standing_order.paused"])
       })
 
+      it("sends no second Paused when the order was paused while the run was ending", async () => {
+        const { orderId, runId } = await s.createOrder()
+        await s.setCompany("suspended")
+        // The suspension's own handler pauses the order (and tells the buyer)
+        // between the run's read and its end.
+        const real = s.service.finishRun
+        s.service.finishRun = async (...args: unknown[]) => {
+          s.restore()
+          await s.service.pauseStandingOrder({ id: orderId, reason: "company_suspended" })
+          return real.apply(s.service, args)
+        }
+        try {
+          expect(await run(runId)).toBe("pause")
+        } finally {
+          s.restore()
+          await s.setCompany("approved")
+        }
+        expect(await s.run(runId)).toMatchObject({ status: "held", last_error: RUN_REASONS.company })
+        expect(await s.order(orderId)).toMatchObject({ status: "paused", paused_reason: "company_suspended" })
+        expect(s.events(orderId)).toEqual([])
+      })
+
       it("is skipped when asked to, once", async () => {
         const { orderId, runId } = await s.createOrder({ skip_next: true })
         expect(await run(runId)).toBe("skip")

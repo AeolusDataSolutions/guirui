@@ -1,6 +1,7 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { RUN_REASONS } from "../../../src/utils/standing-order/run-plan"
+import { cancelByBuyer, pauseByBuyer, REFUSALS, resumeByBuyer } from "../../../src/workflows/standing-order/change"
 import { CHARGE_PROBLEMS } from "../../../src/workflows/standing-order/run-facts"
 import { adminHeaders } from "../../utils/admin"
 import { FakeStripe, installFakeStripe, STRIPE_PROVIDER } from "../../utils/fake-stripe"
@@ -188,6 +189,58 @@ medusaIntegrationTestRunner({
         expect(await run(runId, daysLater(2))).toBe("nothing")
         expect(stripe.confirms()).toHaveLength(1)
         expect((await s.run(runId)).status).toBe("processing")
+      })
+    })
+
+    describe("a run being charged when the buyer pauses", () => {
+      /** Declined once, then paused by the buyer while it waits for its retry. */
+      const pausedMidway = async () => {
+        const made = await create({ payment_method_id: "pm_bad" })
+        expect(await run(made.runId)).toBe("declined")
+        await useCard(made.orderId, "pm_good")
+        await pauseByBuyer(container(), made.orderId, minutesLater(5))
+        expect((await s.run(made.runId)).status).toBe("processing")
+        return made
+      }
+      const resumeLater = (orderId: string) => resumeByBuyer(container(), orderId, daysLater(1))
+
+      it("is ended by the next job, before its retry date, with its payment canceled", async () => {
+        const { orderId, runId } = await pausedMidway()
+        expect(await run(runId, minutesLater(15))).toBe("skip")
+        expect((await s.run(runId)).status).toBe("skipped")
+        expect(onlyIntent().status).toBe("canceled")
+        expect(await run(runId, daysLater(2))).toBe("nothing")
+        expect(stripe.confirms()).toHaveLength(1)
+        await expectNothingCharged(runId)
+        expect(await nextRuns(orderId)).toEqual([])
+      })
+
+      it("cannot be resumed until the job has ended it, then charges only the new run", async () => {
+        const { orderId, runId } = await pausedMidway()
+        await expect(resumeLater(orderId)).rejects.toThrow(REFUSALS.stillCharging)
+        expect((await s.order(orderId)).status).toBe("paused")
+
+        expect(await run(runId, minutesLater(15))).toBe("skip")
+        await resumeLater(orderId)
+        const [next] = (await s.order(orderId)).runs.filter(({ id }: { id: string }) => id !== runId)
+        expect(next).toMatchObject({ ship_on: "2027-01-19", status: "scheduled" })
+        await s.service.updateStandingOrderRuns({ id: next.id, status: "reminded", reminded_at: new Date(), told_amount: TOTAL })
+
+        expect(await run(runId, daysLater(2))).toBe("nothing")
+        expect(await run(next.id, daysLater(7))).toBe("adopt_order")
+        const newIntent = (await s.run(next.id)).payment_intent_id
+        expect(stripe.charges).toEqual([newIntent])
+        expect(stripe.intents.get((await s.run(runId)).payment_intent_id)!.status).toBe("canceled")
+        expect(await s.placed(runId)).toHaveLength(0)
+        expect(await s.placed(next.id)).toHaveLength(1)
+      })
+
+      it("is ended the same way when the order is canceled", async () => {
+        const { orderId, runId } = await pausedMidway()
+        await cancelByBuyer(container(), orderId, minutesLater(10))
+        expect(await run(runId, minutesLater(15))).toBe("skip")
+        expect(onlyIntent().status).toBe("canceled")
+        await expectNothingCharged(runId)
       })
     })
 

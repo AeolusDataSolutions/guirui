@@ -2,7 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { STANDING_ORDER_MODULE } from "../../modules/standing-order"
 import type StandingOrderModuleService from "../../modules/standing-order/service"
-import type { FinishRunInput } from "../../modules/standing-order/service"
+import type { FinishRunInput, FinishRunResult } from "../../modules/standing-order/service"
 import { addDays, todayIn } from "../../utils/standing-order/dates"
 import {
   StandingOrderEvents,
@@ -53,7 +53,10 @@ const isUniqueConflict = (error: unknown): boolean =>
   /unique|already exists/i.test(String((error as Error)?.message))
 
 /** Ends a run (see the service), once more when the next run was planned at the same moment. */
-export async function finishRun(service: StandingOrderModuleService, input: FinishRunInput): Promise<boolean> {
+export async function finishRun(
+  service: StandingOrderModuleService,
+  input: FinishRunInput,
+): Promise<FinishRunResult> {
   try {
     return await service.finishRun(input)
   } catch (error) {
@@ -145,11 +148,15 @@ export const hold = (context: RunContext, reason: string): Promise<Outcome> =>
     return "hold"
   })
 
-/** Stops the standing order: the card was declined twice, or the business is not approved. */
+/**
+ * Stops the standing order: the card was declined twice, or the business is not
+ * approved. Paused is sent only when this call paused it: a pause made meanwhile
+ * (the buyer's, or the suspension's) already told the buyer.
+ */
 export const pause = (context: RunContext, reason: string): Promise<Outcome> =>
   afterRelease(context, async () => {
     const status = reason === RUN_REASONS.declined ? "failed" : "held"
-    if (await finish(context, { run: { status, last_error: reason }, pauseReason: reason })) {
+    if ((await finish(context, { run: { status, last_error: reason }, pauseReason: reason })) === "paused") {
       await emit(context.container, ended(context), StandingOrderEvents.Paused, reason)
     }
     return "pause"

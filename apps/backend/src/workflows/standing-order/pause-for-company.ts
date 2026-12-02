@@ -4,12 +4,13 @@ import { STANDING_ORDER_MODULE } from "../../modules/standing-order"
 import type StandingOrderModuleService from "../../modules/standing-order/service"
 import { todayIn } from "../../utils/standing-order/dates"
 import { StandingOrderEvents } from "../../utils/standing-order/event-names"
+import { isOpenRun } from "../../utils/standing-order/run-status"
 import { describeError } from "./run-errors"
 import { whileRunLocked } from "./run-lock"
 
 export const COMPANY_SUSPENDED = "company_suspended"
 
-/** Ends the open runs of a paused order that have no payment: nothing is taken. */
+/** Ends the runs of a paused order that nothing has started on (`isOpenRun`): nothing is taken. */
 async function skipUnpaidRuns(
   container: MedusaContainer,
   service: StandingOrderModuleService,
@@ -24,8 +25,8 @@ async function skipUnpaidRuns(
     try {
       await whileRunLocked(container, id, async () => {
         const run = await service.retrieveStandingOrderRun(id)
-        // A worker may have started it since: it has a payment now, or soon.
-        if (!["scheduled", "reminded"].includes(run.status) || run.payment_intent_id) {
+        // A worker may have started it since. The job ends it then, as the order is paused.
+        if (!isOpenRun(run)) {
           return
         }
         // The order is paused, so no next run is planned.
@@ -40,8 +41,8 @@ async function skipUnpaidRuns(
 /**
  * Pauses every active standing order of a company that was suspended, and
  * tells the buyer and the owner once for each. The next ship date stays, for
- * when someone resumes. Runs with no payment end as skipped; a run that has a
- * payment is left to its own processing, which settles it. Reinstating the
+ * when someone resumes. Runs nothing started on end as skipped; a started run
+ * is left to the job, which ends it, or settles a payment that was taken. Reinstating the
  * company does not resume anything.
  */
 export async function pauseOrdersOfCompany(container: MedusaContainer, companyId: string): Promise<void> {
