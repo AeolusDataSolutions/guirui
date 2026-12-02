@@ -1,6 +1,7 @@
 import { brand, fanjingshan, isStaging, organic } from "@lib/brand"
 import { getBaseURL } from "@lib/util/env"
 import { buildWebSiteJsonLd, serializeJsonLd } from "@lib/util/seo"
+import CookieNotice from "@modules/layout/components/cookie-notice"
 import { Metadata } from "next"
 import Script from "next/script"
 import "@fontsource-variable/montserrat"
@@ -62,6 +63,7 @@ export default function RootLayout(props: { children: React.ReactNode }) {
     <html lang="en" data-mode="light">
       <body>
         <main className="relative">{props.children}</main>
+        <CookieNotice />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
