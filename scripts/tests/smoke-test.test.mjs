@@ -205,8 +205,8 @@ test("skips the wholesale section when WHOLESALE_URL is unset", async () => {
 })
 
 const retailCatalog = {
-  "ceremonial-matcha": { "GR-CM-T30": [32, 44], "GR-CM-S12": [26, 36] },
-  "roasted-hojicha": { "GR-HJ-T30": [22, 30], "GR-HJ-S12": [18, 25] },
+  "ceremonial-matcha": { "GR-CM-T30": [38, 52], "GR-CM-S12": [30, 42], "GR-CM-R30": [28, 39] },
+  "roasted-hojicha": { "GR-HJ-T30": [22, 30], "GR-HJ-S12": [18, 25], "GR-HJ-R30": [18, 25] },
   "ritual-preparation-set": { "GR-SET-RP": [79, 109] },
 }
 
@@ -227,7 +227,7 @@ function retailBackend(lineItems, { wrongCadPrice = false, missingHandle, publis
               calculated_price: {
                 currency_code: isCad ? "cad" : "usd",
                 calculated_amount: isCad
-                  ? (wrongCadPrice && sku === "GR-CM-S12" ? 37 : cad)
+                  ? (wrongCadPrice && sku === "GR-CM-S12" ? cad + 1 : cad)
                   : usd,
               },
             })),
@@ -265,7 +265,7 @@ test("checks all new retail SKUs in USD and CAD and adds three eligible tins for
   try {
     const { code, output } = await runSmoke(b, null, { SMOKE_MODE: "full" })
     assert.equal(code, 0, output)
-    assert.equal(output.match(/ok .*costs \d+ (USD|CAD)/g)?.length, 10)
+    assert.equal(output.match(/ok .*costs \d+ (USD|CAD)/g)?.length, 14)
     assert.deepEqual(lineItems, [
       { variant_id: "GR-CM-T30", quantity: 2 },
       { variant_id: "GR-HJ-T30", quantity: 1 },
@@ -282,7 +282,7 @@ test("fails on a missing set, wrong CAD price, and published standalone whisk", 
     assert.equal(code, 1, output)
     assert.match(output, /FAIL .*ritual-preparation-set is published/)
     assert.match(output, /FAIL .*standalone bamboo whisk is unpublished/)
-    assert.match(output, /FAIL .*GR-CM-S12 costs 36 CAD \(got 37\)/)
+    assert.match(output, /FAIL .*GR-CM-S12 costs 42 CAD \(got 43\)/)
   } finally {
     b.close()
   }

@@ -1,6 +1,12 @@
-import { LEGACY_RETAIL_HANDLES, RETAIL_CATALOG_V3 } from "../retail-catalog-v3"
+import {
+  LEGACY_RETAIL_HANDLES,
+  REFILL_SKUS,
+  RETAIL_CATALOG_V3,
+  RETAIL_TEA_PRICES,
+} from "../retail-catalog-v3"
 import {
   categoryIdsFor,
+  planMissingVariants,
   planRetailLineupV3,
   planTrioRuleUpdates,
   planVariantImages,
@@ -47,6 +53,69 @@ describe("planRetailLineupV3", () => {
       ...[...RETAIL_CATALOG_V3, ...WHOLESALE_CATALOG].map(({ handle }) => product(handle)),
       ...LEGACY_RETAIL_HANDLES.map((handle) => product(handle, "draft")),
     ])).toEqual({ retailToCreate: [], wholesaleToCreate: [], legacyToDraft: [] })
+  })
+})
+
+describe("planMissingVariants", () => {
+  const teas = RETAIL_CATALOG_V3.slice(0, 2)
+  const existing = (
+    handle: string,
+    skus: string[],
+    values = ["30g Refillable Tin", "12 Sticks"],
+  ) => ({
+    id: `prod_${handle}`,
+    handle,
+    options: [{ id: `opt_${handle}`, title: "Format", values: values.map((value) => ({ value })) }],
+    variants: skus.map((sku) => ({ sku })),
+  })
+  const launched = [
+    existing("ceremonial-matcha", ["GR-CM-T30", "GR-CM-S12"]),
+    existing("roasted-hojicha", ["GR-HJ-T30", "GR-HJ-S12"]),
+  ]
+
+  it("adds the refill format and its option value to teas launched with two formats", () => {
+    const plans = planMissingVariants(teas, launched)
+
+    expect(plans.map(({ productId, optionId, optionValuesToAdd, variants }) => ({
+      productId, optionId, optionValuesToAdd, skus: variants.map(({ sku }) => sku),
+    }))).toEqual([
+      {
+        productId: "prod_ceremonial-matcha",
+        optionId: "opt_ceremonial-matcha",
+        optionValuesToAdd: ["30g Refill"],
+        skus: ["GR-CM-R30"],
+      },
+      {
+        productId: "prod_roasted-hojicha",
+        optionId: "opt_roasted-hojicha",
+        optionValuesToAdd: ["30g Refill"],
+        skus: ["GR-HJ-R30"],
+      },
+    ])
+  })
+
+  it("plans nothing once every variant exists", () => {
+    const complete = teas.map(({ handle, variants }) => existing(
+      handle, variants.map(({ sku }) => sku), variants.map(({ title }) => title),
+    ))
+    expect(planMissingVariants(teas, complete)).toEqual([])
+  })
+
+  it("doesn't link the option value twice when an earlier run stopped before the variant", () => {
+    const [matcha] = planMissingVariants(teas, [existing(
+      "ceremonial-matcha", ["GR-CM-T30", "GR-CM-S12"], ["30g Refillable Tin", "12 Sticks", "30g Refill"],
+    )])
+    expect(matcha.optionValuesToAdd).toEqual([])
+    expect(matcha.variants.map(({ sku }) => sku)).toEqual(["GR-CM-R30"])
+  })
+
+  it("leaves products that don't exist yet to product creation", () => {
+    expect(planMissingVariants(RETAIL_CATALOG_V3, [])).toEqual([])
+  })
+
+  it("fails when the product has no matching option", () => {
+    const withoutOption = { ...launched[0], options: [] }
+    expect(() => planMissingVariants(teas, [withoutOption])).toThrow("GR-CM-R30")
   })
 })
 
@@ -181,6 +250,37 @@ describe("tea packshots", () => {
       expect(sticks).not.toContain("tin")
       expect(tea.metadata).not.toHaveProperty("packaging")
     }
+  })
+
+  it("offers each tea as a tin, sticks and a 30g refill", () => {
+    expect(teas.map(({ variants }) => variants.map(({ title }) => title))).toEqual([
+      ["30g Refillable Tin", "12 Sticks", "30g Refill"],
+      ["30g Refillable Tin", "12 Sticks", "30g Refill"],
+    ])
+    const refills = teas.map(({ variants }) => variants[2])
+    expect(refills.map(({ sku }) => sku)).toEqual(REFILL_SKUS)
+    expect(refills.map(({ prices }) => prices)).toEqual([
+      { usd: 28, cad: 39 },
+      { usd: 18, cad: 25 },
+    ])
+    for (const refill of refills) {
+      expect(refill.weight).toBe(55)
+      expect(refill.metadata).toMatchObject({ net_grams: 30, servings: 15, format: "refill" })
+      expect(refill.metadata?.packaging).toContain("refill")
+      expect(refill.images?.[0]).toMatch(/guirui-tin-and-refill-cutout\.webp$/)
+      expect(refill.thumbnail).toBe(refill.images?.[0])
+    }
+  })
+
+  it("prices each format at the owner's retail prices", () => {
+    expect(Object.fromEntries(RETAIL_TEA_PRICES)).toEqual({
+      "GR-CM-T30": { usd: 38, cad: 52 },
+      "GR-CM-S12": { usd: 30, cad: 42 },
+      "GR-CM-R30": { usd: 28, cad: 39 },
+      "GR-HJ-T30": { usd: 22, cad: 30 },
+      "GR-HJ-S12": { usd: 18, cad: 25 },
+      "GR-HJ-R30": { usd: 18, cad: 25 },
+    })
   })
 
   it("uses the catalog thumbnail when present and falls back to the first image", () => {
