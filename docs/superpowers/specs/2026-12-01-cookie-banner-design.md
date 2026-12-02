@@ -50,8 +50,8 @@ Checked against `origin/main` at `83b9a1c`.
 
 - **Component:** `apps/storefront/src/modules/layout/components/cookie-notice/index.tsx`, a client component like the other layout modules.
 - **Mount:** `apps/storefront/src/app/layout.tsx`, after `<main>`.
-- **State:** renders nothing on the server or on first paint. After mount, it shows unless `localStorage["guirui-cookie-notice"] === "1"`. Acknowledge sets that key and hides the notice. If storage is blocked, the notice still works for the session and shows again on the next visit.
-- **Position:** `z-40`, the same layer as the nudge and the mobile bar. Desktop: bottom-right (`small:right-5 small:bottom-60`), raised to clear the free-shipping nudge. Mobile: `inset-x-4`, `bottom-4`. On `/products/` pages, `bottom-32` clears the mobile add-to-cart bar, using the same check as the nudge.
+- **State:** renders nothing on the server or on first paint. After mount, it shows unless `localStorage["guirui-cookie-notice"] === "1"`. Acknowledge sets that key and hides the notice; `storage` and `pageshow` listeners keep already-open tabs and back/forward-cached views in sync so it never reappears after acknowledgement. If storage is blocked, the notice still closes for the current view and falls back to `sessionStorage` if available.
+- **Position:** `z-40`, the same layer as the nudge and the mobile bar. Desktop: bottom-right (`small:right-5 small:bottom-5`), dynamically raised to `small:bottom-60` only while the free-shipping nudge is visibly open so it sits at the bottom by default and never covers the cart nudge. Mobile: `inset-x-4`, `bottom-4`. On `/products/` pages, `bottom-32` clears the mobile add-to-cart bar, using the same check as the nudge.
 - **Look:** a card with `bg-paper`, a 1px `border-mist`, no radius and no shadow. No icon: the line and the button only. The line uses `text-storefront-small` in ink. The button is the primary `Button`. On mobile it is compact (36px high, 16px side padding, 12px text); from the `small:` breakpoint it returns to the primary size.
 - **Motion:** a 300ms fade, under `motion-safe:` only.
 - **Accessibility:** `<section aria-label="Cookie notice">`, a real `<button>`, the global focus ring, keyboard reachable, not a modal.
@@ -74,3 +74,4 @@ Checked against `origin/main` at `83b9a1c`.
 - Icon: removed on 2026-12-01 at the owner's request.
 - Owner change, 2026-12-01: the desktop notice moved from bottom-left to bottom-right, and the icon was removed. Mobile stays full width at the bottom.
 - Owner change, 2026-12-01: the desktop bottom offset went from bottom-5 to bottom-60, so the notice clears the free-shipping nudge (196px tall). The mobile Acknowledge button became compact.
+- Owner change, 2026-12-01: desktop stays at bottom-5 by default and shifts to bottom-60 only when the free-shipping nudge is open; added cross-tab `storage` and `pageshow` listeners to reinforce persistent dismissal.

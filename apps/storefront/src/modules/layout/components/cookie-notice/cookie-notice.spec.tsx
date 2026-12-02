@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react"
+import { setShippingNudgeVisible } from "@lib/util/shipping-nudge"
+import { act, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -20,10 +21,13 @@ const region = () => screen.queryByRole("region", { name: "Cookie notice" })
 describe("CookieNotice", () => {
   beforeEach(() => {
     localStorage.clear()
+    sessionStorage.clear()
+    setShippingNudgeVisible(false)
     usePathnameMock.mockReturnValue("/us")
   })
 
   afterEach(() => {
+    setShippingNudgeVisible(false)
     vi.restoreAllMocks()
   })
 
@@ -61,6 +65,28 @@ describe("CookieNotice", () => {
 
     expect(screen.queryByText(LINE)).toBeNull()
     expect(localStorage.getItem(STORAGE_KEY)).toBe("1")
+  })
+
+  it("hides when acknowledged in another tab or restored from bfcache", () => {
+    render(<CookieNotice />)
+    expect(region()).toBeInTheDocument()
+
+    localStorage.setItem(STORAGE_KEY, "1")
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent("storage", { key: STORAGE_KEY, newValue: "1" })
+      )
+    })
+
+    expect(region()).toBeNull()
+
+    render(<CookieNotice />)
+    localStorage.setItem(STORAGE_KEY, "1")
+    act(() => {
+      window.dispatchEvent(new Event("pageshow"))
+    })
+
+    expect(region()).toBeNull()
   })
 
   it("sets no cookies", async () => {
@@ -103,6 +129,27 @@ describe("CookieNotice", () => {
     render(<CookieNotice />)
 
     expect(region()).toHaveClass("bottom-32")
+  })
+
+  it("sits at bottom-5 on desktop by default and shifts to bottom-60 only while the shipping nudge is open", () => {
+    render(<CookieNotice />)
+
+    expect(region()).toHaveClass("small:bottom-5")
+    expect(region()).not.toHaveClass("small:bottom-60")
+
+    act(() => {
+      setShippingNudgeVisible(true)
+    })
+
+    expect(region()).toHaveClass("small:bottom-60")
+    expect(region()).not.toHaveClass("small:bottom-5")
+
+    act(() => {
+      setShippingNudgeVisible(false)
+    })
+
+    expect(region()).toHaveClass("small:bottom-5")
+    expect(region()).not.toHaveClass("small:bottom-60")
   })
 
   it("fades only under motion-safe", () => {
