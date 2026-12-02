@@ -7,9 +7,11 @@ import {
 } from "@medusajs/framework/utils"
 import {
   batchVariantImagesWorkflow,
+  createAndLinkProductOptionsToProductWorkflow,
   createInventoryLevelsWorkflow,
   createPriceListPricesWorkflow,
   createProductsWorkflow,
+  createProductVariantsWorkflow,
   updateProductsWorkflow,
   updatePromotionRulesWorkflow,
 } from "@medusajs/medusa/core-flows"
@@ -36,6 +38,55 @@ export function planRetailLineupV3(products: ExistingProduct[]) {
         product.status !== ProductStatus.DRAFT,
     ),
   }
+}
+
+type CatalogVariant = CatalogProduct["variants"][number]
+type ExistingOptionsAndVariants = {
+  id: string
+  handle: string
+  options?: ({ id: string; title: string; values?: ({ value: string } | null)[] | null } | null)[] | null
+  variants?: ({ sku?: string | null } | null)[] | null
+}
+
+export type MissingVariantsPlan = {
+  productId: string
+  handle: string
+  optionId: string
+  /** Option values the product doesn't offer yet; linked before the variants are created. */
+  optionValuesToAdd: string[]
+  variants: CatalogVariant[]
+}
+
+/**
+ * Catalog variants missing from products that already exist, such as a format
+ * added after launch. Products still to be created get every variant anyway.
+ */
+export function planMissingVariants(
+  catalog: CatalogProduct[],
+  products: ExistingOptionsAndVariants[],
+): MissingVariantsPlan[] {
+  return catalog.flatMap((entry) => {
+    const product = products.find(({ handle }) => handle === entry.handle)
+    if (!product) return []
+    const skus = new Set((product.variants ?? []).map((variant) => variant?.sku))
+    const variants = entry.variants.filter(({ sku }) => !skus.has(sku))
+    if (variants.length === 0) return []
+    const option = product.options?.find((candidate) => candidate?.title === entry.optionTitle)
+    if (!option) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        `${entry.handle} has no "${entry.optionTitle}" option to add ${variants.map(({ sku }) => sku).join(", ")} under.`,
+      )
+    }
+    const values = new Set((option.values ?? []).map((value) => value?.value))
+    return [{
+      productId: product.id,
+      handle: product.handle,
+      optionId: option.id,
+      optionValuesToAdd: variants.map(({ title }) => title).filter((title) => !values.has(title)),
+      variants,
+    }]
+  })
 }
 
 function currencyPrices(prices: CatalogPrices) {
@@ -171,14 +222,47 @@ export function productInput(
     shipping_profile_id: profileId,
     sales_channels: [{ id: channelId }],
     options: [{ title: optionTitle, values: variants.map((variant) => variant.title) }],
-    // Variant images are linked after creation, once the images have ids.
-    variants: variants.map(({ images: _variantImages, ...variant }) => ({
-      ...variant,
-      manage_inventory: true,
-      options: { [optionTitle]: variant.title },
-      prices: currencyPrices(variant.prices),
-    })),
+    variants: variants.map((variant) => variantInput(variant, optionTitle)),
   }
+}
+
+/** Variant images are linked after creation, once the images have ids. */
+function variantInput({ images: _variantImages, ...variant }: CatalogVariant, optionTitle: string) {
+  return {
+    ...variant,
+    manage_inventory: true,
+    options: { [optionTitle]: variant.title },
+    prices: currencyPrices(variant.prices),
+  }
+}
+
+async function addMissingVariants(
+  container: ExecArgs["container"],
+  plans: MissingVariantsPlan[],
+) {
+  for (const { productId, optionId, optionValuesToAdd } of plans) {
+    if (optionValuesToAdd.length > 0) {
+      await createAndLinkProductOptionsToProductWorkflow(container).run({
+        input: {
+          product_id: productId,
+          update: [{
+            product_option_id: optionId,
+            add: optionValuesToAdd.map((value) => ({ value })),
+          }],
+        },
+      })
+    }
+  }
+  const productVariants = plans.flatMap(({ productId, handle, variants }) => {
+    const { optionTitle } = RETAIL_CATALOG_V3.find((product) => product.handle === handle)!
+    return variants.map((variant) => ({ ...variantInput(variant, optionTitle), product_id: productId }))
+  })
+  if (productVariants.length > 0) {
+    await createProductVariantsWorkflow(container).run({
+      input: { product_variants: productVariants },
+    })
+  }
+  return productVariants.length
 }
 
 export async function applyRetailLineupV3(container: ExecArgs["container"]) {
@@ -236,10 +320,17 @@ export async function applyRetailLineupV3(container: ExecArgs["container"]) {
   const handles = catalog.map((product) => product.handle)
   const { data: existingProducts } = await query.graph({
     entity: "product",
-    fields: ["id", "handle", "status"],
+    fields: [
+      "id", "handle", "status",
+      "options.id", "options.title", "options.values.value", "variants.sku",
+    ],
     filters: { handle: [...handles, ...LEGACY_RETAIL_HANDLES] },
   })
   const plan = planRetailLineupV3(existingProducts)
+  const missingVariants = planMissingVariants(
+    RETAIL_CATALOG_V3,
+    existingProducts as ExistingOptionsAndVariants[],
+  )
   const toCreate = [
     ...plan.retailToCreate.map((product) => productInput(
       product, retailChannel.id, profile.id, categoryIdsFor(product.handle, categories),
@@ -251,6 +342,7 @@ export async function applyRetailLineupV3(container: ExecArgs["container"]) {
   if (toCreate.length > 0) {
     await createProductsWorkflow(container).run({ input: { products: toCreate } })
   }
+  const addedVariants = await addMissingVariants(container, missingVariants)
 
   // Re-read linked records so a retry can finish pricing and stocking products
   // that were already created on an earlier run.
@@ -351,7 +443,7 @@ export async function applyRetailLineupV3(container: ExecArgs["container"]) {
   }
 
   logger.info(
-    `Retail lineup v3: created ${toCreate.length} products, stocked ${unstocked.length} items, added ${prices.length} wholesale prices, updated ${ruleUpdates.length} TRIO rules, drafted ${plan.legacyToDraft.length} legacy products.`,
+    `Retail lineup v3: created ${toCreate.length} products and ${addedVariants} variants, stocked ${unstocked.length} items, added ${prices.length} wholesale prices, updated ${ruleUpdates.length} TRIO rules, drafted ${plan.legacyToDraft.length} legacy products.`,
   )
 }
 

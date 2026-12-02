@@ -44,11 +44,15 @@ export const LEGACY_RETAIL_HANDLES = [
 ]
 
 export const TRIO_TIN_SKUS = ["GR-CM-T30", "GR-HJ-T30"]
+/** Standalone refill cartridges for people who already own the tin. */
+export const REFILL_SKUS = ["GR-CM-R30", "GR-HJ-R30"]
 
 const TIN_PACKAGING =
   "A brushed stainless steel tin with a replaceable sealed aluminium refill, shipped in a square protective box."
 const STICKS_PACKAGING =
   "12 single-serve sticks of 2 g each, in matte white kraft paper with an aluminium-foil lining."
+const REFILL_PACKAGING =
+  "The sealed aluminium refill from the 30g Refillable Tin, in a small box. Fits the Guirui tin; the tin is not included."
 const imageNote = "Product photos are placeholders."
 
 export const RITUAL_SET_SKU = "GR-SET-RP"
@@ -81,8 +85,8 @@ function teaProduct(
     facts?: { sourcing: string; harvest: string; milling: string }
   },
   legacyHandle: string,
-  [tinSku, sticksSku]: [string, string],
-  [tinPrices, sticksPrices]: [CatalogPrices, CatalogPrices],
+  [tinSku, sticksSku, refillSku]: [string, string, string],
+  [tinPrices, sticksPrices, refillPrices]: [CatalogPrices, CatalogPrices, CatalogPrices],
 ): CatalogProduct {
   const grade = GRADES.find((entry) => entry.handle === legacyHandle)!
   const { packshotBackground, hoverImage, facts, ...catalogProduct } = product
@@ -127,6 +131,17 @@ function teaProduct(
         images: [STICKS_CUTOUT],
         thumbnail: STICKS_CUTOUT,
       },
+      // Proposed prices; the owner confirms them before release.
+      {
+        title: "30g Refill",
+        sku: refillSku,
+        weight: 55,
+        prices: refillPrices,
+        metadata: { net_grams: 30, servings: 15, format: "refill", packaging: REFILL_PACKAGING },
+        // The tin-and-refill cut-out stands in until the refill has its own photo.
+        images: [TIN_AND_REFILL_CUTOUT],
+        thumbnail: TIN_AND_REFILL_CUTOUT,
+      },
     ],
   }
 }
@@ -148,8 +163,8 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
       },
     },
     "03-grove-matcha",
-    [TRIO_TIN_SKUS[0], "GR-CM-S12"],
-    [{ usd: 32, cad: 44 }, { usd: 26, cad: 36 }],
+    [TRIO_TIN_SKUS[0], "GR-CM-S12", REFILL_SKUS[0]],
+    [{ usd: 32, cad: 44 }, { usd: 26, cad: 36 }, { usd: 26, cad: 36 }],
   ),
   teaProduct(
     {
@@ -161,8 +176,8 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
       hoverImage: "/images/guirui/hojicha-powder-spoon.webp",
     },
     "06-ember-hojicha",
-    [TRIO_TIN_SKUS[1], "GR-HJ-S12"],
-    [{ usd: 22, cad: 30 }, { usd: 18, cad: 25 }],
+    [TRIO_TIN_SKUS[1], "GR-HJ-S12", REFILL_SKUS[1]],
+    [{ usd: 22, cad: 30 }, { usd: 18, cad: 25 }, { usd: 18, cad: 25 }],
   ),
   {
     handle: "ritual-preparation-set",
