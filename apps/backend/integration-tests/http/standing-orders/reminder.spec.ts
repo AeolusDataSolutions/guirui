@@ -69,16 +69,19 @@ medusaIntegrationTestRunner({
 
     describe("a reminder", () => {
       it("tells the buyer the total, once, and stores what was told", async () => {
-        const { orderId, runId } = await s.createOrder({}, UNREMINDED)
+        const { orderId, runId } = await s.createOrder({ card_brand: "visa", card_last4: "4242" }, UNREMINDED)
         expect(await remind(runId)).toBe("reminded")
 
         const run = await s.run(runId)
-        expect(run).toMatchObject({ status: "reminded" })
+        expect(run).toMatchObject({
+          status: "reminded",
+          told_lines: [{ variant_id: s.w.wholesale.variantId, quantity: 5, unit: 73.17 }],
+        })
         expect(Number(run.told_amount)).toBe(TOTAL)
         expectAround(run.reminded_at, REMIND_AT)
         expect(await remind(runId)).toBe("nothing")
         expect(names(orderId)).toEqual(["standing_order.reminder"])
-        expect(s.events(orderId)[0].data).toMatchObject({ id: orderId, run_id: runId })
+        expect(s.events(orderId)[0].data).toEqual({ id: orderId, run_id: runId, at: expect.any(String) })
 
         await eventually(() => expect(sent("Standing Order Reminder")).toHaveLength(1))
         const [notice] = sent("Standing Order Reminder")
@@ -92,9 +95,23 @@ medusaIntegrationTestRunner({
           Total: TOTAL,
           Currency: "usd",
           CadenceWeeks: 4,
+          CardBrand: "visa",
+          CardLast4: "4242",
           AccountURL: `https://wholesale.example.com/us/account/standing-orders/${orderId}`,
         })
         expect(notice.properties.Items).toEqual([
+          { ProductTitle: expect.any(String), VariantTitle: expect.any(String), Quantity: 5, UnitPrice: 73.17 },
+        ])
+      })
+
+      it("tells the lines stored on the run, even after the items change", async () => {
+        const { orderId, runId } = await s.createOrder({}, UNREMINDED)
+        await remind(runId)
+        const { items } = await s.order(orderId)
+        await s.service.updateStandingOrderItems({ id: items[0].id, quantity: 9 })
+
+        await eventually(() => expect(sent("Standing Order Reminder")).toHaveLength(1))
+        expect(sent("Standing Order Reminder")[0].properties.Items).toEqual([
           { ProductTitle: expect.any(String), VariantTitle: expect.any(String), Quantity: 5, UnitPrice: 73.17 },
         ])
       })

@@ -3,8 +3,11 @@ import { StandingOrder } from "./standing-order"
 
 /**
  * One shipment of a standing order. `ship_on` and `retry_on` are `YYYY-MM-DD`
- * text. `told_amount` is in dollars. A standing order has at most one live run
- * per `ship_on`.
+ * text. `told_amount` is in dollars. `told_lines` are the items the reminder told
+ * the buyer, `{ variant_id, quantity, unit }` with `unit` in dollars: the run
+ * ships those quantities, so an edit made after the reminder that was not told
+ * is for the following run. A standing order has at most one live run per
+ * `ship_on`.
  */
 export const StandingOrderRun = model
   .define("standing_order_run", {
@@ -23,6 +26,7 @@ export const StandingOrderRun = model
       ])
       .default("scheduled"),
     told_amount: model.bigNumber().nullable(),
+    told_lines: model.json().nullable(),
     reminded_at: model.dateTime().nullable(),
     attempt: model.number().default(1),
     confirmed_attempt: model.number().default(0),

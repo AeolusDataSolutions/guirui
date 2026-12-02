@@ -95,6 +95,21 @@ medusaIntegrationTestRunner({
         expect(Number((await s.placed(runId))[0].total)).toBe(estimate.total)
       })
 
+      it("ships what the reminder told, not items saved since", async () => {
+        const told = [{ variant_id: s.w.wholesale.variantId, quantity: QUANTITY, unit: 73.17 }]
+        const { orderId, runId } = await s.createOrder({}, { told_lines: told }, [
+          { variant_id: s.w.wholesale.variantId, quantity: 2 },
+        ])
+        expect(await run(runId)).toBe("adopt_order")
+        const [placed] = await s.placed(runId)
+        expect(placed.items.map((item) => [item.variant_id, Number(item.quantity)])).toEqual([
+          [s.w.wholesale.variantId, QUANTITY],
+        ])
+        expect(Number(placed.total)).toBe(TOTAL)
+        // The saved items are for the following run.
+        expect((await s.order(orderId)).items.map(({ quantity }) => Number(quantity))).toEqual([2])
+      })
+
       it("places one order when processed twice", async () => {
         const { orderId, runId } = await s.createOrder()
         await run(runId)

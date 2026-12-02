@@ -50,6 +50,8 @@ describe("buildStandingOrderNotices", () => {
       Items: [{ ProductTitle: "Ceremonial", VariantTitle: "100 g", Quantity: 5, UnitPrice: 73.17 }],
       Total: 365.85,
       Currency: "usd",
+      CardBrand: "visa",
+      CardLast4: "4242",
       CadenceWeeks: 4,
       AccountURL: "https://wholesale.example.com/us/account/standing-orders/sord_1",
     })
@@ -183,7 +185,7 @@ describe("buildStandingOrderNotices", () => {
   })
 
   describe("the card", () => {
-    it.each([StandingOrderEvents.PaymentFailed, StandingOrderEvents.NeedsAttention])(
+    it.each([StandingOrderEvents.Reminder, StandingOrderEvents.PaymentFailed, StandingOrderEvents.NeedsAttention])(
       "is named in %s, to the owner too",
       (event) => {
         const notices = buildStandingOrderNotices(input({ event }))
@@ -196,7 +198,6 @@ describe("buildStandingOrderNotices", () => {
 
     it.each([
       StandingOrderEvents.Started,
-      StandingOrderEvents.Reminder,
       StandingOrderEvents.Held,
       StandingOrderEvents.Paused,
       StandingOrderEvents.Canceled,

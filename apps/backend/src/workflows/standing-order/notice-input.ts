@@ -2,7 +2,11 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { STANDING_ORDER_MODULE } from "../../modules/standing-order"
 import type StandingOrderModuleService from "../../modules/standing-order/service"
-import type { StandingOrderEventData } from "../../utils/standing-order/event-names"
+import {
+  StandingOrderEvents,
+  type StandingOrderEventData,
+  type ToldLine,
+} from "../../utils/standing-order/event-names"
 import type { NoticeInput, NoticeItem } from "../../utils/standing-order/events"
 
 type Titles = Map<string, { product?: string | null; variant?: string | null }>
@@ -50,11 +54,11 @@ export async function loadNoticeInput(
     query.graph({ entity: "company", fields: ["name"], filters: { id: order.company_id } }),
   ])
 
-  // Prices are only those a reminder told the buyer, which it carries. No
-  // other event works prices out: they could differ from the told total.
-  const sources: { variant_id: string; quantity: number; unit?: number }[] = data.lines?.length
-    ? data.lines
-    : order.items
+  // Prices are only those a reminder told the buyer, stored on the run with
+  // the total. No other event works prices out: they could differ from it.
+  const told = run?.told_lines as ToldLine[] | null | undefined
+  const sources: { variant_id: string; quantity: number; unit?: number }[] =
+    event === StandingOrderEvents.Reminder && told?.length ? told : order.items
   const titles = await titlesOf(container, sources.map(({ variant_id }) => variant_id))
   const items: NoticeItem[] = sources.map(({ variant_id, quantity, unit }) => ({
     product_title: titles.get(variant_id)?.product,

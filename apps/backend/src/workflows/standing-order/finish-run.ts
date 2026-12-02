@@ -35,14 +35,12 @@ export async function emit(
   { orderId, runId }: Ended,
   name: EventName,
   reason?: string,
-  lines?: StandingOrderEventData["lines"],
 ) {
   const data: StandingOrderEventData = {
     id: orderId,
     run_id: runId,
     at: new Date().toISOString(),
     ...(reason ? { reason } : {}),
-    ...(lines ? { lines } : {}),
   }
   try {
     await container.resolve(Modules.EVENT_BUS).emit({ name, data })

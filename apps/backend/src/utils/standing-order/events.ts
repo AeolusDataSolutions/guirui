@@ -61,8 +61,12 @@ const COPIED_TO_OWNER: readonly EventName[] = [
   StandingOrderEvents.Paused,
 ]
 
-/** Events that name the card; the others do not. */
-const NAMES_CARD: readonly EventName[] = [StandingOrderEvents.PaymentFailed, StandingOrderEvents.NeedsAttention]
+/** Events that name the card; the others do not. A reminder names the card it will charge. */
+const NAMES_CARD: readonly EventName[] = [
+  StandingOrderEvents.Reminder,
+  StandingOrderEvents.PaymentFailed,
+  StandingOrderEvents.NeedsAttention,
+]
 
 /** Events that happen again for one run or order (a retried hold, a pause after a resume). */
 const REPEATS: readonly EventName[] = [

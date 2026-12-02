@@ -4,7 +4,7 @@ import { checkSpendingLimit } from "../../utils/check-spending-limit"
 import { chargeOn } from "../../utils/standing-order/dates"
 import { isEnabled } from "../../utils/standing-order/pricing"
 import type { RunCartLine } from "../../utils/standing-order/run-cart"
-import { checkRunItems } from "../../utils/standing-order/run-items"
+import { checkRunItems, type RunItem } from "../../utils/standing-order/run-items"
 import { isPastLateLimit, toCents, type RunFacts } from "../../utils/standing-order/run-plan"
 import type { RunContext } from "./run-context"
 
@@ -76,8 +76,9 @@ async function chargeProblem(
   const { lines, problem } = await checkRunItems(
     container,
     order,
-    // Edits made since the cart was built are for the following run.
-    cart ? cart.items : order.items,
+    // Edits made since the cart was built, or since the reminder told its
+    // lines, are for the following run.
+    cart ? cart.items : ((run.told_lines as RunItem[] | null) ?? order.items),
     on > today ? on : today,
   )
   return { lines, problem: problem ?? cartProblem(context) ?? (await cardProblem(context)) }

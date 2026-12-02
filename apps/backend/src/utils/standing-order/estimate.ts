@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { STANDING_ORDER_MODULE } from "../../modules/standing-order"
 import type StandingOrderModuleService from "../../modules/standing-order/service"
 import { chargeOn, todayIn } from "./dates"
+import type { ToldLine } from "./event-names"
 import { itemsTotal } from "./pricing"
 import {
   buildRunCart,
@@ -18,6 +19,10 @@ export type RunEstimate = {
   total: number
   problem: string | null
 }
+
+/** The lines a run stores as told: only variant, quantity and unit price. */
+export const toldLines = (lines: readonly RunCartLine[]): ToldLine[] =>
+  lines.map(({ variant_id, quantity, unit }) => ({ variant_id, quantity, unit }))
 
 /** Same texts as a run's own checks. */
 export const ESTIMATE_PROBLEMS = ITEM_PROBLEMS
