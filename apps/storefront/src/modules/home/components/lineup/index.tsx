@@ -1,4 +1,4 @@
-import { productsInOrder } from "@lib/retail-catalog"
+import { productsInOrder, refillProduct, teaHandles } from "@lib/retail-catalog"
 import { HttpTypes } from "@medusajs/types"
 import ProductPreview from "@modules/products/components/product-preview"
 
@@ -8,7 +8,8 @@ type LineupProps = {
 }
 
 export default function Lineup({ products, region }: LineupProps) {
-  const lineup = productsInOrder(products)
+  const refills = productsInOrder(products, teaHandles).flatMap((tea) => refillProduct(tea) ?? [])
+  const lineup = [...productsInOrder(products), ...refills]
 
   if (!lineup.length) {
     return null
