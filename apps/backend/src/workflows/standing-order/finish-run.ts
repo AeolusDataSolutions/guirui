@@ -40,6 +40,7 @@ export async function emit(
   const data: StandingOrderEventData = {
     id: orderId,
     run_id: runId,
+    at: new Date().toISOString(),
     ...(reason ? { reason } : {}),
     ...(lines ? { lines } : {}),
   }

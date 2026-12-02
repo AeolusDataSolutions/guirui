@@ -13,5 +13,7 @@ export type StandingOrderEventData = {
   id: string
   run_id?: string
   reason?: string
+  /** ISO time the event happened. */
+  at?: string
   lines?: { variant_id: string; quantity: number; unit: number }[]
 }

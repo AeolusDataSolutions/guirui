@@ -59,7 +59,7 @@ export async function pauseOrdersOfCompany(container: MedusaContainer, companyId
       await skipUnpaidRuns(container, service, id)
       await container
         .resolve(Modules.EVENT_BUS)
-        .emit({ name: StandingOrderEvents.Paused, data: { id, reason: COMPANY_SUSPENDED } })
+        .emit({ name: StandingOrderEvents.Paused, data: { id, reason: COMPANY_SUSPENDED, at: new Date().toISOString() } })
     } catch (error) {
       logger.error(`[Standing order] Order ${id} was not paused: ${describeError(error)}`)
     }
