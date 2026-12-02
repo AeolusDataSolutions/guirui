@@ -46,8 +46,8 @@ async function cartTotal(container: MedusaContainer, cartId: string): Promise<nu
  * `items` replaces the saved items, and `shippingAddress` the saved address,
  * before an edit is saved. A held price keeps applying to an item only when the
  * same variant is already on the order at a quantity no greater than the new
- * one. Prices are those of the day the run charges, or today when that day has
- * passed.
+ * one. Prices are those of `on`, else of the day the run charges, or today when
+ * that day has passed.
  *
  * `problem` is set when the run could not go ahead: an unpublished, non-
  * Wholesale or sample variant, an item with no price, too little stock, or a
@@ -58,6 +58,7 @@ export async function estimateRun(
   standingOrderId: string,
   items?: readonly RunItem[],
   shippingAddress?: Record<string, unknown>,
+  on?: string,
 ): Promise<RunEstimate> {
   const service: StandingOrderModuleService = container.resolve(STANDING_ORDER_MODULE)
   const order = await service.retrieveStandingOrder(standingOrderId, { relations: ["items"] })
@@ -68,7 +69,7 @@ export async function estimateRun(
     container,
     order,
     items ?? order.items,
-    chargeDay > today ? chargeDay : today,
+    on ?? (chargeDay > today ? chargeDay : today),
   )
   if (problem) {
     return { lines, total: itemsTotal(lines), problem }

@@ -71,6 +71,8 @@ medusaIntegrationTestRunner({
         // % and _ are plain characters in a search.
         expect(await admin.get("?q=%25")).toMatchObject({ data: { count: 0 } })
         expect((await admin.get("?status=weekly")).status).toBe(400)
+        expect((await admin.get("?limit=100")).status).toBe(200)
+        expect((await admin.get("?limit=101")).status).toBe(400)
       })
 
       it("pages, and shows each order's business, buyer, next date, cadence and last run", async () => {
@@ -215,6 +217,16 @@ medusaIntegrationTestRunner({
         expect(data.standing_order).toMatchObject({ status: "active", paused_reason: null })
         expect(data.standing_order.next_ship_on).toEqual(expect.any(String))
         expect((await admin.post(`/${orderId}/resume`)).status).toBe(409)
+      })
+
+      it("a buyer cannot resume what an admin paused, and the admin can", async () => {
+        const { orderId } = await t.createUpcoming()
+        expect((await admin.post(`/${orderId}/pause`)).status).toBe(200)
+        const refused = await t.post(`/${orderId}/resume`)
+        expect(refused.status).toBe(409)
+        expect(refused.data.message).toMatch(/Guirui/)
+        expect((await t.s.order(orderId)).status).toBe("paused")
+        expect((await admin.post(`/${orderId}/resume`)).status).toBe(200)
       })
 
       it("cancel works with the switch off and from a suspended business, once", async () => {

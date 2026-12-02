@@ -37,6 +37,7 @@ export const REFUSALS = {
   notActive: "Only an active standing order can be changed this way.",
   notPaused: "Only a paused standing order can be resumed.",
   companyNotApproved: "The business is not approved, so its standing order can't be resumed.",
+  adminPaused: "Guirui paused this standing order. Contact Guirui to resume it.",
   noCard: "Add a card before resuming this standing order.",
   noOpenRun: "There is no upcoming shipment to skip.",
   tooLate: "The next shipment is already being charged, so it can no longer be skipped.",
@@ -95,6 +96,13 @@ async function endOpenRuns(container: MedusaContainer, runs: readonly Run[], tod
     await finishRun(serviceOf(container), { runId: run.id, today, run: { status: "skipped" } })
   }
 }
+
+/**
+ * A run the buyer may still change: nothing started on it, and not a held run
+ * an admin made due again (it has a `retry_on`), which waits for the job and
+ * must never stand between the buyer and their next shipment.
+ */
+const isUpcomingRun = (run: Run): boolean => isOpenRun(run) && !run.retry_on
 
 /** A saved card a run can charge. The manual provider stands in for one in tests. */
 export const hasCard = (order: { provider_id: string; payment_method_id: string | null }): boolean =>
@@ -179,7 +187,7 @@ export async function changeStandingOrder(
     if (order.status === "canceled") {
       throw new ChangeRefused(409, REFUSALS.canceled)
     }
-    const open = runs.find(isOpenRun)
+    const open = runs.find(isUpcomingRun)
     const changeable = open && !runs.some(isInProgress) && today < chargeOn(open.ship_on) ? open : null
     const address = change.shipping_address
       ? await checkedAddress(container, order.region_id, change.shipping_address)
@@ -247,7 +255,7 @@ export async function skipNextRun(
     { standing_order_id: orderId, status: [...OPEN_STATUSES] } as never,
     { order: { ship_on: "ASC" } },
   )
-  const target = (seen as unknown as Run[]).find(isOpenRun)
+  const target = (seen as unknown as Run[]).find(isUpcomingRun)
   if (!target) {
     throw new ChangeRefused(409, REFUSALS.noOpenRun)
   }
@@ -256,7 +264,7 @@ export async function skipNextRun(
       throw new ChangeRefused(409, REFUSALS.notActive)
     }
     const run = runs.find(({ id }) => id === target.id)
-    if (!run || !isOpenRun(run) || today >= chargeOn(run.ship_on)) {
+    if (!run || !isUpcomingRun(run) || today >= chargeOn(run.ship_on)) {
       throw new ChangeRefused(409, REFUSALS.tooLate)
     }
     await finishRun(service, { runId: run.id, today, run: { status: "skipped" } })
@@ -298,7 +306,11 @@ export const pauseByAdmin = (container: MedusaContainer, orderId: string, now: D
  * the business is approved.
  */
 export const resumeByBuyer = (container: MedusaContainer, orderId: string, now: Date = new Date()) =>
-  resumeOrder(container, orderId, now)
+  resumeOrder(container, orderId, now, async (order) => {
+    if (order.paused_reason === PAUSED_BY_ADMIN) {
+      throw new ChangeRefused(409, REFUSALS.adminPaused)
+    }
+  })
 
 /** As the buyer's resume, and the business must be approved: the admin route has no such check before it. */
 export async function resumeByAdmin(
