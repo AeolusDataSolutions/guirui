@@ -48,17 +48,26 @@ async function customersById(container: MedusaContainer, ids: string[]): Promise
   return new Map(customers.map(({ id, email }) => [id, { id, email }]))
 }
 
+/** Most companies or customers one search may name. Past it the search is refused, never cut short. */
+export const SEARCH_CAP = 1000
+
 /** The ids of the companies and customers a search text names. */
-async function searchIds(container: MedusaContainer, text: string) {
+export async function searchIds(container: MedusaContainer, text: string) {
   const pattern = likePattern(text)
   const [companies, customers] = await Promise.all([
     container
       .resolve(COMPANY_MODULE)
-      .listCompanies({ name: { $ilike: pattern } } as never, { select: ["id"], take: 1000 }),
+      .listCompanies({ name: { $ilike: pattern } } as never, { select: ["id"], take: SEARCH_CAP + 1 }),
     container
       .resolve(Modules.CUSTOMER)
-      .listCustomers({ email: { $ilike: pattern } } as never, { select: ["id"], take: 1000 }),
+      .listCustomers({ email: { $ilike: pattern } } as never, { select: ["id"], take: SEARCH_CAP + 1 }),
   ])
+  if (companies.length > SEARCH_CAP || customers.length > SEARCH_CAP) {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "The search names too many businesses or buyers. Narrow it down.",
+    )
+  }
   return {
     companyIds: (companies as { id: string }[]).map(({ id }) => id),
     customerIds: customers.map(({ id }) => id),

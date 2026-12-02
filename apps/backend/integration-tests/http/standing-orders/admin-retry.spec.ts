@@ -1,16 +1,18 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
-import { todayIn } from "../../../src/utils/standing-order/dates"
+import { addDays, todayIn } from "../../../src/utils/standing-order/dates"
 import { processDueRuns } from "../../../src/workflows/standing-order/process-due-runs"
 import { retryHeldRun } from "../../../src/workflows/standing-order/retry-run"
 import { adminStandingOrders } from "../../utils/admin-standing-orders"
 import { STRIPE_CUSTOMER, STRIPE_PROVIDER } from "../../utils/fake-stripe"
 import { TOTAL } from "../../utils/standing-order-world"
-import { buildStoreWorld, upcoming, type StoreWorld } from "../../utils/store-standing-orders"
+import { buildStoreWorld, fromToday, upcoming, type StoreWorld } from "../../utils/store-standing-orders"
 
 jest.setTimeout(240 * 1000)
 
-/** What a run held for a reason looks like, with the leftovers of its failed tries. */
-const HELD = {
+/** What a run held for a reason looks like, with the leftovers of its failed tries. Its told lines are set once the world exists. */
+let HELD: Record<string, unknown> = {}
+const heldRun = (toldLines: unknown) => ({
+  told_lines: toldLines,
   status: "held",
   last_error: "There is not enough stock.",
   attempt: 2,
@@ -18,7 +20,7 @@ const HELD = {
   completion_attempts: 1,
   cart_id: "cart_old",
   payment_session_id: "payses_old",
-}
+})
 
 medusaIntegrationTestRunner({
   testSuite: ({ api, getContainer }) => {
@@ -29,6 +31,7 @@ medusaIntegrationTestRunner({
 
     beforeAll(async () => {
       t = await buildStoreWorld({ api, container: getContainer() })
+      HELD = heldRun([{ variant_id: t.s.w.wholesale.variantId, quantity: 5, unit: 73.17 }])
     })
     beforeEach(() => {
       process.env.STANDING_ORDERS_ENABLED = "true"
@@ -146,7 +149,11 @@ medusaIntegrationTestRunner({
       })
 
       it("an item that cannot ship now", async () => {
-        const { runId } = await t.createUpcoming({}, HELD, [{ variant_id: t.sampleVariantId, quantity: 1 }])
+        const { runId } = await t.createUpcoming(
+          {},
+          { ...HELD, told_lines: [{ variant_id: t.sampleVariantId, quantity: 1, unit: 0 }] },
+          [{ variant_id: t.sampleVariantId, quantity: 1 }],
+        )
         await expectRefused(runId, /not for sale to wholesale buyers/)
       })
 
@@ -154,6 +161,67 @@ medusaIntegrationTestRunner({
         const { runId } = await t.createUpcoming({}, HELD)
         process.env.STANDING_ORDERS_ENABLED = "false"
         await expectRefused(runId, /turned off/)
+      })
+    })
+
+    describe("beside the order's next run", () => {
+      /** A held run that ended days ago, and the order's next run at `shipOn`. */
+      const withNext = async (shipOn: string, status: string, held: Record<string, unknown> = {}) => {
+        const made = await t.createUpcoming({}, { ...HELD, ship_on: fromToday(-5), ...held })
+        const next = await t.s.service.createStandingOrderRuns({
+          standing_order_id: made.orderId,
+          ship_on: shipOn,
+          status,
+        })
+        return { ...made, nextId: next.id as string }
+      }
+
+      it("is refused while the next run is reminded or inside its reminder window", async () => {
+        const reminded = await withNext(upcoming().shipOn, "reminded")
+        await expectRefused(reminded.runId, /next shipment/)
+        const near = await withNext(fromToday(4), "scheduled")
+        await expectRefused(near.runId, /next shipment/)
+        const far = await withNext(fromToday(5), "scheduled")
+        expect((await retry(far.runId)).status).toBe(200)
+      })
+
+      it("never keeps the buyer from skipping or editing the next run", async () => {
+        const { orderId, runId, nextId } = await withNext(upcoming().shipOn, "scheduled")
+        expect((await retry(runId)).status).toBe(200)
+        await t.s.service.updateStandingOrderRuns({ id: nextId, status: "reminded", reminded_at: new Date(), told_amount: TOTAL })
+
+        const items = [{ variant_id: t.s.w.wholesale.variantId, quantity: 7 }]
+        expect((await t.post(`/${orderId}`, { items })).status).toBe(200)
+        expect(Number((await t.s.run(nextId)).told_amount)).not.toBe(TOTAL)
+        expect(await t.s.run(runId)).toMatchObject({ status: "reminded", told_amount: TOTAL })
+
+        expect((await t.post(`/${orderId}/skip`)).status).toBe(200)
+        expect((await t.s.run(nextId)).status).toBe("skipped")
+        expect((await t.s.run(runId)).status).toBe("reminded")
+      })
+
+      it("is charged alone by one pass of the job", async () => {
+        const { runId, nextId } = await withNext(addDays(upcoming().shipOn, 7), "scheduled")
+        expect((await retry(runId)).status).toBe(200)
+        await processDueRuns(getContainer())
+        expect(await t.s.placed(runId)).toHaveLength(1)
+        expect(await t.s.placed(nextId)).toHaveLength(0)
+        expect((await t.s.run(nextId)).status).toBe("scheduled")
+      })
+    })
+
+    describe("what the run was told", () => {
+      it("is refused when the run has no told lines", async () => {
+        const { runId } = await t.createUpcoming({}, { ...HELD, told_lines: null })
+        await expectRefused(runId, /told/)
+      })
+
+      it("is priced for today, the day the job charges it", async () => {
+        const items = [{ variant_id: t.s.w.wholesale.variantId, quantity: 5, held_amount: 70, held_until: fromToday(3) }]
+        const told = [{ variant_id: t.s.w.wholesale.variantId, quantity: 5, unit: 70 }]
+        const { runId } = await t.createUpcoming({}, { ...HELD, told_amount: 355, told_lines: told }, items)
+        // The hold ends before the next shipment's charge day, but not today.
+        expect((await retry(runId)).status).toBe(200)
       })
     })
 
