@@ -59,7 +59,7 @@ export default function CookieNotice() {
     <section
       aria-label="Cookie notice"
       className={clx(
-        "fixed inset-x-4 z-40 flex items-center gap-3 rounded-none border border-mist bg-paper p-4 text-ink small:inset-x-auto small:bottom-5 small:right-5 small:w-96 motion-safe:transition-opacity motion-safe:duration-300",
+        "fixed inset-x-4 z-40 flex items-center gap-3 rounded-none border border-mist bg-paper p-4 text-ink small:inset-x-auto small:bottom-60 small:right-5 small:w-96 motion-safe:transition-opacity motion-safe:duration-300",
         {
           "bottom-32": onProductPage,
           "bottom-4": !onProductPage,
@@ -74,7 +74,11 @@ export default function CookieNotice() {
         No tracking cookies here, only matcha and wholesomeness.
       </p>
 
-      <Button type="button" className="shrink-0" onClick={acknowledge}>
+      <Button
+        type="button"
+        className="shrink-0 min-h-9 px-4 text-xs tracking-[0.1em] small:min-h-control small:px-6 small:text-[13px] small:tracking-label"
+        onClick={acknowledge}
+      >
         Acknowledge
       </Button>
     </section>
