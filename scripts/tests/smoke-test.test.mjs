@@ -144,6 +144,7 @@ test("passes the wholesale checks when the API refuses anonymous visitors", asyn
     assert.equal(sawBackendAuth, false)
     assert.ok(seenKeys.includes("pk_wholesale"))
     assert.match(output, /ok .*\/store\/products refuses anonymous/)
+    assert.match(output, /ok .*\/store\/standing-orders refuses anonymous/)
     assert.match(output, /\/us renders \(200\)/)
     assert.match(output, /\/us\/apply renders \(200\)/)
   } finally {
@@ -162,6 +163,7 @@ test("fails when an anonymous visitor can read wholesale products", async () => 
     })
     assert.equal(code, 1, output)
     assert.match(output, /FAIL .*\/store\/products refuses anonymous/)
+    assert.match(output, /FAIL .*\/store\/standing-orders refuses anonymous/)
   } finally {
     b.close()
     s.close()

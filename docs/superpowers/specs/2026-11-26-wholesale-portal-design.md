@@ -232,63 +232,9 @@ The functional reference is Shopify B2B and Faire, trimmed to what a brand with 
   - **Implementation.** A custom tax provider wraps the system provider and returns no tax lines for exempt companies (see the Medusa tax-provider docs). How tax is configured today is otherwise unchanged.
 - **Canada.** No exemption flow in this project. The GST/HST number is stored and printed on documents.
 
-### 6.8 Standing orders (custom `standingOrder` module)
+### 6.8 Standing orders
 
-**Models**
-- `standing_order` (link to customer and company):
-  - region
-  - sales channel (Wholesale)
-  - currency
-  - interval (`week` or `month` plus a count)
-  - `next_run_at`
-  - status (`active`, `paused`, `canceled`)
-  - shipping address snapshot
-  - shipping option
-  - payment: the Stripe account holder and saved payment method, with its type
-  - `skip_next`
-- `standing_order_item`: variant and quantity.
-- `standing_order_run`:
-  - scheduled date
-  - status (`pending`, `processing`, `succeeded`, `failed`, `skipped`)
-  - cart id and order id
-  - attempt count
-  - last error
-
-  A unique constraint on (standing order, scheduled date) makes runs idempotent.
-
-**Creation**
-- From the cart ("Make this a standing order") or from a past order.
-- The buyer chooses a cadence and first date and saves a payment method off-session. It uses a Stripe SetupIntent through Medusa's payment account holders and saved payment methods, for cards, ACH and PAD.
-- **Validation at save.** The items must meet the reorder minimum and the quantity rules, and every variant must be in the Wholesale channel.
-
-**Running**
-1. A scheduled job takes a per-run lock and creates the run record first.
-2. It builds a cart in the Wholesale channel for the customer, so that current wholesale prices apply.
-3. It re-checks minimums and stock.
-4. It charges the saved method off-session and completes the cart.
-5. The first-order minimum never applies to runs.
-
-**Failure handling**
-- **Out of stock or below minimum** (for example after a price change): the run is held and the buyer and the owner are emailed. Nothing is charged.
-- **Card failure:** one retry after 2 days. If it fails again, the standing order is paused and both are emailed.
-- **Bank-debit failure:** the order is canceled and the standing order paused.
-
-**Reminders**
-- A Klaviyo reminder goes out 3 days before each run, with the items, the expected total and skip or edit links.
-- Because bank debit takes days to settle, ACH and PAD standing orders charge enough days early to meet the chosen delivery date. The buyer picks a ship date, and the system works backwards.
-
-**Self-service** (store routes, ownership checked in workflows)
-- list
-- view
-- edit items and quantities
-- change cadence, next date, address or payment method
-- skip next
-- pause and resume
-- cancel
-
-**Admin**
-- A list of standing orders and upcoming runs, with the ability to pause.
-- A widget on order detail marks orders created by a standing order.
+Replaced by [2026-12-01-standing-orders-design.md](./2026-12-01-standing-orders-design.md).
 
 ### 6.9 Line sheet
 
