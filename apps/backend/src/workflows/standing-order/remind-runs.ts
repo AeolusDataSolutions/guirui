@@ -4,7 +4,7 @@ import { STANDING_ORDER_MODULE } from "../../modules/standing-order"
 import type StandingOrderModuleService from "../../modules/standing-order/service"
 import { addDays, todayIn } from "../../utils/standing-order/dates"
 import { StandingOrderEvents } from "../../utils/standing-order/event-names"
-import { estimateRun } from "../../utils/standing-order/estimate"
+import { estimateRun, toldLines } from "../../utils/standing-order/estimate"
 import { isEnabled } from "../../utils/standing-order/pricing"
 import { isReminderDue } from "../../utils/standing-order/run-plan"
 import { emit, hold } from "./finish-run"
@@ -20,7 +20,9 @@ export type Reminded = "reminded" | "hold" | "nothing"
 /**
  * Reminds the buyer of one run, if it is due. Under the run's lock, and read
  * again inside it, so two jobs at once send one reminder. The run stores what
- * the buyer is told: it is never charged more.
+ * the buyer is told, the lines and their total from one estimate: it ships those
+ * lines and is never charged more. An edit takes the same lock, so it comes
+ * before the estimate, or after it and tells the buyer again.
  *
  * A run that cannot go ahead is not announced. It is held, as a charge would
  * hold it, which tells the buyer and the owner and plans the next run.
@@ -59,9 +61,10 @@ export async function remindRun(
       id: run.id,
       status: "reminded",
       told_amount: total,
+      told_lines: toldLines(lines) as never,
       reminded_at: now,
     })
-    await emit(container, { orderId: order.id, runId: run.id }, StandingOrderEvents.Reminder, undefined, lines)
+    await emit(container, { orderId: order.id, runId: run.id }, StandingOrderEvents.Reminder)
     return "reminded"
   })
 }

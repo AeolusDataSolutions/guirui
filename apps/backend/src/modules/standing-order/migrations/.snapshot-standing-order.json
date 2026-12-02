@@ -705,6 +705,22 @@
           "enumItems": [],
           "mappedType": "decimal"
         },
+        "told_lines": {
+          "name": "told_lines",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
         "reminded_at": {
           "name": "reminded_at",
           "type": "timestamptz",
