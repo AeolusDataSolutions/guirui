@@ -31,7 +31,7 @@ const wholesale = {
   "grove-matcha-1kg": { sku: "GR-M03-1KG", base: [390, 550], list: [195, 275] },
   "ridge-matcha-1kg": { sku: "GR-M04-1KG", base: [478, 670], list: [239, 335] },
   "summit-matcha-1kg": { sku: "GR-M05-1KG", base: [598, 840], list: [299, 420] },
-  "ember-hojicha-1kg": { sku: "GR-E07-1KG", base: [230, 320], list: [115, 160] },
+  "ember-hojicha-1kg": { sku: "GR-E07-1KG", base: [278, 390], list: [139, 195] },
 }
 
 medusaIntegrationTestRunner({
