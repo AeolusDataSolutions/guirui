@@ -89,6 +89,8 @@ export default function EditItems({
     result: ActionResult<StandingOrderEstimate>
   } | null>(null)
   const latest = useRef(0)
+  /** Bumped to price the same lines again, after a save the backend refused. */
+  const [round, setRound] = useState(0)
 
   const draft = parsed(lines)
   const problem = draft ? draftProblem(draft) : "quantity"
@@ -111,7 +113,7 @@ export default function EditItems({
     return () => clearTimeout(timer)
     // `draft` is rebuilt every render; `key` says when its content changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [needsEstimate, key, order.id])
+  }, [needsEstimate, key, order.id, round])
 
   const estimating = needsEstimate && fresh === null
   const estimateOk = fresh?.ok ? fresh.data : null
@@ -281,11 +283,17 @@ export default function EditItems({
               isLoading={controls.busy === "items"}
               disabled={!canSave}
               onClick={() => {
-                if (!draft) return
+                if (!draft || !estimateOk) return
                 void controls
-                  .act("items", () => saveStandingOrderItems(order.id, draft), t("done.saved"))
+                  .act(
+                    "items",
+                    () => saveStandingOrderItems(order.id, draft, estimateOk.total),
+                    t("done.saved")
+                  )
                   .then((ok) => {
-                    if (ok) setEstimate(null)
+                    setEstimate(null)
+                    // A refused save (the total rose, say) shows the new total to review.
+                    if (!ok) setRound((count) => count + 1)
                   })
               }}
               data-testid="standing-order-items-save"

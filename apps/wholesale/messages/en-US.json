@@ -355,7 +355,7 @@
         "ships": "Ships {date}",
         "charged": "Your card is charged on {date}.",
         "total": "Total told: {amount}",
-        "told": "We emailed you this total. Your card will not be charged more than this.",
+        "told": "Your card will not be charged more than this total.",
         "notTold": "We email you the total 4 days before it ships.",
         "charging": "This shipment is being charged now.",
         "retry": "Your card was declined. We try it once more on {date}.",
@@ -368,7 +368,9 @@
         "upcoming": "A change now applies to your {date} shipment.",
         "following": "It is too late to change your {date} shipment, so a change now applies to the one after it.",
         "followingNext": "A change now applies to the shipment after your next one.",
-        "resume": "You paused this standing order. A change now applies once you resume it."
+        "resume": "You paused this standing order. A change now applies once you resume it.",
+        "resumeGuirui": "Guirui paused this standing order. A change now applies once it is resumed.",
+        "resumeOther": "This standing order is paused. A change now applies once it is resumed."
       },
       "schedule": {
         "heading": "Schedule",
@@ -471,7 +473,7 @@
         "skipped": "Next shipment skipped.",
         "paused": "Standing order paused.",
         "resumed": "Standing order resumed.",
-        "canceled": "Standing order canceled. No further charges will be made.",
+        "canceled": "Standing order canceled.",
         "cardReplaced": "Card replaced."
       },
       "error": "Something went wrong. Please try again."

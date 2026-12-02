@@ -261,7 +261,27 @@ export type EditTarget = {
    */
   applies: "upcoming" | "following" | "resume"
   shipOn: string | null
+  /** Only with resume: who paused it, so the note never says "you" for a pause the buyer did not make. */
+  pausedBy?: PausedBy
 }
+
+export type PausedBy = "you" | "guirui" | "other"
+
+const pausedByOf = (reason: string | null | undefined): PausedBy =>
+  reason === "buyer" ? "you" : reason === "admin" ? "guirui" : "other"
+
+/**
+ * The shipments that have ended and are behind the buyer, latest first: those
+ * shipped, and those dated before today. A run skipped or held ahead of its
+ * date (by a pause or a skip) is not a past shipment.
+ */
+export const pastRuns = <Run extends RunLike>(
+  runs: readonly Run[] | undefined,
+  today: string
+): Run[] =>
+  (runs ?? [])
+    .filter((run) => !isOpenRunStatus(run.status) && (run.status === "succeeded" || run.ship_on < today))
+    .sort((a, b) => b.ship_on.localeCompare(a.ship_on))
 
 /**
  * Where an edit goes, by the backend's rule: before the open run's charge day
@@ -270,7 +290,9 @@ export type EditTarget = {
  */
 export const editTarget = (order: OrderLike, today: string): EditTarget | null => {
   if (order.status === "canceled") return null
-  if (order.status === "paused") return { applies: "resume", shipOn: null }
+  if (order.status === "paused") {
+    return { applies: "resume", shipOn: null, pausedBy: pausedByOf(order.paused_reason) }
+  }
 
   const open = upcomingRun(order)
   const shipOn = open?.ship_on ?? order.next_ship_on ?? null
@@ -462,3 +484,20 @@ export const listRow = (order: {
         showTotal: true,
       }
     : { shipOn: null, total: null, showTotal: false }
+
+/**
+ * A variant's name in the catalog: the product title, with the variant's title
+ * after it unless it is the default one or the product title already says it
+ * ("01 Mist · 1 kg" and "1 kg" is "01 Mist · 1 kg").
+ */
+export const variantLabel = (product: string, variant: string | null | undefined): string => {
+  const extra = variant?.trim()
+  if (!extra || extra === "Default" || product.toLowerCase().includes(extra.toLowerCase())) {
+    return product
+  }
+  return `${product} - ${extra}`
+}
+
+/** The total the buyer was shown for an edit, sent with it, or null when it is not a real amount. */
+export const shownTotal = (total: number | null | undefined): number | null =>
+  typeof total === "number" && Number.isFinite(total) && total >= 0 ? total : null

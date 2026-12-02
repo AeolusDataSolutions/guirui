@@ -1,8 +1,15 @@
 "use client"
 
-import type { EditTarget } from "@/lib/util/standing-order"
+import type { EditTarget, PausedBy } from "@/lib/util/standing-order"
 import { useTranslations } from "next-intl"
 import { useStandingOrderFormat } from "./use-format"
+
+/** The note for a paused order, by who paused it. */
+const RESUME_NOTES: Record<PausedBy, "resume" | "resumeGuirui" | "resumeOther"> = {
+  you: "resume",
+  guirui: "resumeGuirui",
+  other: "resumeOther",
+}
 
 /** Says which shipment a change made now applies to. */
 export default function EditNote({ target }: { target: EditTarget | null }) {
@@ -12,7 +19,7 @@ export default function EditNote({ target }: { target: EditTarget | null }) {
 
   const text =
     target.applies === "resume"
-      ? t("resume")
+      ? t(RESUME_NOTES[target.pausedBy ?? "other"])
       : target.applies === "upcoming" && target.shipOn
         ? t("upcoming", { date: format.date(target.shipOn) })
         : target.shipOn

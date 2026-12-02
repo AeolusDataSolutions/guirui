@@ -13,7 +13,10 @@ import {
   draftChanged,
   draftProblem,
   editTarget,
+  pastRuns,
   runLabel,
+  shownTotal,
+  variantLabel,
   toAddressInput,
   upcomingRun,
   choiceToMetadata,
@@ -246,9 +249,10 @@ test("an edit while a run is being charged is for the one after it", () => {
 })
 
 test("edit targets of a paused, canceled or run-less order", () => {
-  assert.deepEqual(editTarget(standing({ status: "paused", runs: [] }), "2026-12-01"), {
+  assert.deepEqual(editTarget(standing({ status: "paused", paused_reason: "buyer", runs: [] }), "2026-12-01"), {
     applies: "resume",
     shipOn: null,
+    pausedBy: "you",
   })
   assert.equal(editTarget(standing({ status: "canceled" }), "2026-12-01"), null)
   assert.deepEqual(
@@ -423,4 +427,50 @@ test("a list row shows the upcoming run's date and told total, and no total when
   })
   assert.deepEqual(listRow({ ...base, status: "paused" }), { shipOn: null, total: null, showTotal: false })
   assert.deepEqual(listRow({ ...base, status: "canceled" }), { shipOn: null, total: null, showTotal: false })
+})
+
+test("says who paused the order, so a note never blames the buyer for a pause they did not make", () => {
+  const pausedBy = (reason: string | null) =>
+    editTarget(standing({ status: "paused", paused_reason: reason }), "2026-12-01")?.pausedBy
+  assert.equal(pausedBy("buyer"), "you")
+  assert.equal(pausedBy("admin"), "guirui")
+  assert.equal(pausedBy("company_suspended"), "other")
+  assert.equal(pausedBy("The card was declined twice."), "other")
+  assert.equal(pausedBy(null), "other")
+  assert.equal(editTarget(standing(), "2026-12-01")?.pausedBy, undefined)
+})
+
+test("names a variant only when the product title does not already say it", () => {
+  assert.equal(variantLabel("01 Mist · 1 kg", "1 kg"), "01 Mist · 1 kg")
+  assert.equal(variantLabel("01 Mist · 1 KG", "1 kg"), "01 Mist · 1 KG")
+  assert.equal(variantLabel("01 Mist", "1 kg"), "01 Mist - 1 kg")
+  assert.equal(variantLabel("01 Mist", "Default"), "01 Mist")
+  assert.equal(variantLabel("01 Mist", null), "01 Mist")
+  assert.equal(variantLabel("01 Mist", "  "), "01 Mist")
+})
+
+test("lists as past only shipments before today or that shipped, latest first", () => {
+  const runs = [
+    run({ id: "a", ship_on: "2026-11-02", status: "succeeded" }),
+    run({ id: "b", ship_on: "2026-11-30", status: "skipped" }),
+    run({ id: "c", ship_on: "2026-12-14", status: "skipped" }),
+    run({ id: "d", ship_on: "2026-12-28", status: "held" }),
+    run({ id: "e", ship_on: "2026-12-01", status: "succeeded" }),
+    run({ id: "f", ship_on: "2026-12-14", status: "reminded" }),
+    run({ id: "g", ship_on: "2026-11-16", status: "processing" }),
+  ]
+  assert.deepEqual(
+    pastRuns(runs, "2026-12-01").map(({ id }) => id),
+    ["e", "b", "a"]
+  )
+  assert.deepEqual(pastRuns(undefined, "2026-12-01"), [])
+})
+
+test("sends the shown total only when it is a real amount", () => {
+  assert.equal(shownTotal(512.19), 512.19)
+  assert.equal(shownTotal(0), 0)
+  assert.equal(shownTotal(-1), null)
+  assert.equal(shownTotal(Number.NaN), null)
+  assert.equal(shownTotal(Number.POSITIVE_INFINITY), null)
+  assert.equal(shownTotal(undefined), null)
 })
