@@ -108,14 +108,14 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
     ?? (count > 1 ? `${title}, frame ${safeIndex + 1} of ${count}` : title)
   const formattedIndex = `${safeIndex + 1} / ${count}`
   const arrowStyle = isRitualSet
-    ? "absolute bottom-0 z-20 hidden size-10 items-center justify-center border border-mist/70 bg-paper text-ink hover:border-ink small:flex"
+    ? "absolute bottom-2 z-20 hidden size-9 items-center justify-center text-ink-soft hover:bg-paper/60 hover:text-ink focus-visible:outline focus-visible:outline-2 small:flex"
     : "absolute top-1/2 z-20 flex size-8 -translate-y-1/2 items-center justify-center border border-mist-strong bg-paper-light/85 text-ink backdrop-blur-sm transition-all hover:border-ink hover:bg-ink hover:text-paper-light small:size-9 small:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
 
   return (
     <div className={clx(
       "w-full",
       isRitualSet
-        ? "grid grid-cols-1 small:grid-cols-[3.75rem_minmax(0,1fr)] small:gap-x-7"
+        ? "grid grid-cols-1 small:grid-cols-[3.25rem_minmax(0,1fr)] small:gap-x-5"
         : "flex flex-col gap-2.5 small:gap-3"
     )}>
       {/* Primary editorial packshot / frame */}
@@ -125,7 +125,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
           isComposite
             ? "pb-[16%]"
             : isRitualSet
-              ? "mx-auto aspect-[1.16] max-w-[705px] overflow-hidden small:col-start-2 small:row-start-1 small:aspect-square"
+              ? "mx-auto aspect-square max-w-[32rem] overflow-hidden small:col-start-2 small:row-start-1 small:max-w-[730px]"
               : "aspect-[5/4] xsmall:aspect-square max-h-[380px] xsmall:max-h-[460px] small:max-h-none small:aspect-square overflow-hidden"
         )}
         onTouchStart={handleTouchStart}
@@ -167,7 +167,12 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
               className={clx(
                 "absolute inset-0 object-center motion-safe:transition-opacity motion-safe:duration-150",
                 isRitualSet
-                  ? "object-contain p-[6%] small:p-[12%]"
+                  ? clx(
+                    "object-contain",
+                    isCutout && safeIndex === 0
+                      ? "px-[8%] pb-[4%] pt-[16%] small:px-[11%] small:pb-[5%] small:pt-[16%]"
+                      : "p-[7%] small:p-[12%]"
+                  )
                   : isCutout ? "object-contain p-[12%]" : "object-cover"
               )}
               alt={imageAlt}
@@ -181,7 +186,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
           <button
             type="button"
             onClick={handlePrev}
-            className={clx(arrowStyle, isRitualSet ? "right-12" : "left-2.5")}
+            className={clx(arrowStyle, isRitualSet ? "right-11" : "left-2.5")}
             aria-label="Previous image"
           >
             <svg
@@ -203,7 +208,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
           <button
             type="button"
             onClick={handleNext}
-            className={clx(arrowStyle, isRitualSet ? "right-0" : "right-2.5")}
+            className={clx(arrowStyle, isRitualSet ? "right-2" : "right-2.5")}
             aria-label="Next image"
           >
             <svg
@@ -227,7 +232,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
             className={clx(
               "pointer-events-none select-none text-xs tabular-nums text-ink-soft",
               isRitualSet
-                ? "sr-only small:not-sr-only small:absolute small:bottom-3 small:left-0"
+                ? "sr-only small:not-sr-only small:absolute small:bottom-[18px] small:right-24"
                 : "absolute bottom-2.5 right-2.5 z-20 border border-mist bg-paper-light/90 px-2 py-0.5 backdrop-blur-sm"
             )}
             aria-live={isRitualSet ? "polite" : undefined}
@@ -242,7 +247,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
         <div className={clx(
           "py-0.5",
           isRitualSet
-            ? "flex justify-center small:col-start-1 small:row-start-1 small:flex-col small:justify-start small:gap-2.5"
+            ? "flex justify-center small:col-start-1 small:row-start-1 small:flex-col small:justify-start small:gap-2"
             : "flex flex-row gap-2 small:grid small:grid-cols-6 small:gap-2.5 overflow-x-auto no-scrollbar"
         )}>
           {images.map((image, index) => {
@@ -258,7 +263,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
                 className={clx(
                   "group/thumb shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-ink",
                   isRitualSet
-                    ? "flex size-10 items-center justify-center small:size-auto small:w-full"
+                    ? "flex h-9 w-7 items-center justify-center small:size-auto small:w-full"
                     : "flex w-12 flex-col gap-1 text-left small:w-full"
                 )}
               >
@@ -273,9 +278,11 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
                     "relative aspect-square w-full overflow-hidden border transition-all duration-150",
                     isRitualSet ? "hidden small:block" : "block",
                     isRitualSet ? "bg-paper-deep" : !isCutoutImage(image.url) && "bg-paper-light",
-                    isSelected
-                      ? "border-ink opacity-100"
-                      : "border-mist opacity-65 group-hover/thumb:opacity-100 group-hover/thumb:border-mist-strong"
+                    isRitualSet
+                      ? isSelected ? "border-ink" : "border-transparent group-hover/thumb:border-mist-strong"
+                      : isSelected
+                        ? "border-ink opacity-100"
+                        : "border-mist opacity-65 group-hover/thumb:opacity-100 group-hover/thumb:border-mist-strong"
                   )}
                 >
                   {!!image.url && (

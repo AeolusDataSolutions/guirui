@@ -231,8 +231,8 @@ export default function ProductActions({
 
   return (
     <div
-      className={clx("flex flex-col small:gap-y-5", isRitualSet ? "gap-y-3" : "gap-y-4")}
-      ref={actionsRef}
+      className={clx("flex flex-col", isRitualSet ? "gap-y-4 small:gap-y-6" : "gap-y-4 small:gap-y-5")}
+      ref={isRitualSet ? undefined : actionsRef}
     >
       <ProductPrice product={product} variant={selectedVariant} />
 
@@ -256,8 +256,8 @@ export default function ProductActions({
       <fieldset disabled={purchaseDisabled || subscribing}>
         <legend className={clx("mb-2 text-sm font-medium text-ink", isRitualSet && "mx-auto small:mx-0")}>Quantity</legend>
         <div className={clx(
-          "inline-flex h-control items-center border border-mist",
-          isRitualSet && "w-full justify-between small:w-auto"
+          "inline-flex h-control items-center border",
+          isRitualSet ? "border-mist-strong" : "border-mist"
         )}>
           <button
             type="button"
@@ -283,23 +283,25 @@ export default function ProductActions({
         </div>
       </fieldset>
 
-      <button
-        type="button"
-        onClick={() => handleAddToCart()}
-        disabled={purchaseDisabled}
-        className="btn-ink w-full"
-        data-testid="add-product-button"
-      >
-        {isAdding
-          ? "Adding…"
-          : !selectedVariant
-          ? "Select an option"
-          : !inStock
-          ? "Out of stock"
-          : subscribing
-          ? "Subscribe"
-          : "Add to cart"}
-      </button>
+      <div ref={isRitualSet ? actionsRef : undefined}>
+        <button
+          type="button"
+          onClick={() => handleAddToCart()}
+          disabled={purchaseDisabled}
+          className={clx("btn-ink w-full", isRitualSet && "min-h-12 small:min-h-[52px]")}
+          data-testid="add-product-button"
+        >
+          {isAdding
+            ? "Adding…"
+            : !selectedVariant
+            ? "Select an option"
+            : !inStock
+            ? "Out of stock"
+            : subscribing
+            ? "Subscribe"
+            : "Add to cart"}
+        </button>
+      </div>
 
       {!!offer?.allowed_frequencies.length && (
         <>
@@ -353,7 +355,7 @@ export default function ProductActions({
         isAdding={isAdding}
         quantity={selectedQuantity}
         subscription={mobileSubscription}
-        show={!inView}
+        show={!inView && (!isRitualSet || !disabled)}
         optionsDisabled={!!disabled || isAdding}
       />
     </div>

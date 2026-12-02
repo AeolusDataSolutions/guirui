@@ -11,6 +11,7 @@ type AccordionItemProps = AccordionPrimitive.AccordionItemProps & {
   forceMountContent?: true
   headingSize?: "small" | "medium" | "large"
   customTrigger?: React.ReactNode
+  indicator?: "chevron" | "plus"
   complete?: boolean
   active?: boolean
   triggerable?: boolean
@@ -39,6 +40,7 @@ const Item: React.FC<AccordionItemProps> = ({
   className,
   headingSize: _headingSize = "large",
   customTrigger = undefined,
+  indicator = "chevron",
   forceMountContent = undefined,
   triggerable: _triggerable,
   ...props
@@ -53,7 +55,7 @@ const Item: React.FC<AccordionItemProps> = ({
     >
       <AccordionPrimitive.Header>
         <AccordionPrimitive.Trigger className="flex w-full items-center gap-2.5 text-left py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-          {customTrigger || <ChevronTrigger />}
+          {customTrigger || (indicator === "plus" ? <PlusTrigger /> : <ChevronTrigger />)}
           <span className="font-sans text-sm font-medium text-ink">{title}</span>
         </AccordionPrimitive.Trigger>
         {subtitle && (
@@ -62,7 +64,10 @@ const Item: React.FC<AccordionItemProps> = ({
       </AccordionPrimitive.Header>
       <AccordionPrimitive.Content
         forceMount={forceMountContent}
-        className="pl-6 radix-state-closed:pointer-events-none motion-safe:radix-state-closed:animate-accordion-close motion-safe:radix-state-open:animate-accordion-open"
+        className={clx(
+          "radix-state-closed:pointer-events-none motion-safe:radix-state-closed:animate-accordion-close motion-safe:radix-state-open:animate-accordion-open",
+          indicator === "chevron" && "pl-6"
+        )}
       >
         <div className="max-w-prose text-storefront-small text-ink-muted">
           {description && <p className="pb-2">{description}</p>}
@@ -74,6 +79,13 @@ const Item: React.FC<AccordionItemProps> = ({
 }
 
 Accordion.Item = Item
+
+const PlusTrigger = () => (
+  <svg aria-hidden="true" viewBox="0 0 16 16" className="order-last ml-auto size-4 shrink-0 text-ink-muted">
+    <path d="M3 8h10" stroke="currentColor" />
+    <path d="M8 3v10" stroke="currentColor" className="group-radix-state-open:hidden" />
+  </svg>
+)
 
 const ChevronTrigger = () => (
   <svg

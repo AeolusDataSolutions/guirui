@@ -117,7 +117,7 @@ const ProductTemplate = async ({
           className={clx(
             "content-container grid grid-cols-1",
             isRitualSet
-              ? "gap-5 pb-14 pt-3 small:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] small:gap-12 small:pb-20 small:pt-9"
+              ? "gap-6 pb-12 pt-4 small:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] small:gap-12 small:pb-24 small:pt-10 medium:gap-16"
               : "gap-4 pb-16 pt-2 small:grid-cols-[3fr_minmax(0,2fr)] small:gap-6 small:pb-24"
           )}
           data-testid="product-container"
@@ -136,11 +136,15 @@ const ProductTemplate = async ({
             )}
           </figure>
 
-          <div className={clx(
-            "flex w-full max-w-[600px] flex-col gap-6",
-            isRitualSet && "mx-auto gap-4 text-center small:mx-0 small:gap-7 small:pt-2 small:text-left"
-          )}>
-            <ProductInfo product={product} />
+          <div
+            className={clx(
+              "flex w-full flex-col",
+              isRitualSet
+                ? "mx-auto max-w-[30rem] gap-6 text-center small:mx-0 small:gap-8 small:pt-2 small:text-left"
+                : "max-w-[600px] gap-6"
+            )}
+          >
+            <ProductInfo product={product} reviewSummary={isRitualSet ? reviews.summary : undefined} />
             <Suspense
               fallback={
                 <ProductActions
@@ -163,7 +167,22 @@ const ProductTemplate = async ({
       </SelectedVariantProvider>
 
       {isRitualSet ? (
-        <div className="border-t border-mist/60 bg-paper-deep/35">
+        <div>
+          <ProductStory
+            title="From whisking to pouring"
+            image="/images/products/ritual-chawan-photo.webp"
+            imageAlt="Dark glazed chawan with its pouring lip visible"
+            imageAspect="landscape"
+          >
+            <p>
+              Use the curved bamboo spoon to measure matcha into the chawan.
+              Its wide bowl gives the whisk room to move, and the shaped lip
+              lets you pour the finished matcha into a cup.
+            </p>
+            <LocalizedClientLink href="/brew" className="btn-secondary self-start">
+              Explore the Brew guide
+            </LocalizedClientLink>
+          </ProductStory>
           <ProductStory
             title="Gilded iron glaze"
             image="/images/products/ritual-ceramic-rim-detail.webp"
@@ -172,12 +191,10 @@ const ProductTemplate = async ({
             imagePosition="right"
           >
             <p>
-              Bronze flecks show through the dark glaze on the bowl and stand.
-              Whisk in the wide chawan, then use its pouring lip to serve.
+              Bronze flecks catch the light against the dark glaze on the chawan
+              and its matching whisk stand. Rest the whisk on the stand after
+              rinsing to help its bamboo tines hold their shape.
             </p>
-            <LocalizedClientLink href="/brew" className="self-start underline underline-offset-4 hover:text-matcha-dark">
-              Explore the Brew guide
-            </LocalizedClientLink>
           </ProductStory>
         </div>
       ) : (
