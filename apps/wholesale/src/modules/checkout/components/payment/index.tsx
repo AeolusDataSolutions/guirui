@@ -4,6 +4,7 @@ import { getPaymentInfo, isStripeLike } from "@/lib/constants"
 import { initiatePaymentSession } from "@/lib/data/cart"
 import { features } from "@/lib/features"
 import { isFreeCart } from "@/lib/util/samples"
+import { needsNewPaymentSession } from "@/lib/util/standing-order"
 import ErrorMessage from "@/modules/checkout/components/error-message"
 import PaymentContainer, {
   StripePaymentContainer,
@@ -18,7 +19,7 @@ import Container from "@/modules/common/components/panel"
 import { Heading, Text, clx } from "@medusajs/ui"
 import { useTranslations } from "next-intl"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 const Payment = ({
   cart,
@@ -58,6 +59,29 @@ const Payment = ({
       isOpen && redirectStatus === "failed" ? t("authorizationFailed") : null
     )
   }
+
+  // The cart's repeat choice decides whether Stripe keeps the card for later.
+  // A session started the other way is replaced once per visit to this page,
+  // so a card is never saved without the choice and a choice never lacks a
+  // saved card, and a session that cannot match cannot cause a loop.
+  const replacedStaleSession = useRef(false)
+  const staleSessionId =
+    activeSession && needsNewPaymentSession(cart, activeSession)
+      ? activeSession.id
+      : null
+  const staleProviderId = staleSessionId ? activeSession?.provider_id : null
+
+  useEffect(() => {
+    if (!staleSessionId || !staleProviderId || replacedStaleSession.current) {
+      return
+    }
+    replacedStaleSession.current = true
+    initiatePaymentSession(cart, { provider_id: staleProviderId }).catch(
+      (err) => {
+        setError(err instanceof Error ? err.message : t("initializeFailed"))
+      }
+    )
+  }, [cart, staleSessionId, staleProviderId, t])
 
   const cartApprovalStatus = features.approvals
     ? cart.approval_status?.status
