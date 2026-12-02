@@ -225,11 +225,10 @@ test("skips the wholesale section when WHOLESALE_URL is unset", async () => {
 const retailCatalog = {
   "ceremonial-matcha": { "GR-CM-T30": [32, 44], "GR-CM-S12": [26, 36] },
   "roasted-hojicha": { "GR-HJ-T30": [22, 30], "GR-HJ-S12": [18, 25] },
-  "ritual-preparation-set": { "GR-SET-RP": [72, 99] },
-  "bamboo-whisk": { "GR-WHISK": [24, 33] },
+  "ritual-preparation-set": { "GR-SET-RP": [79, 109] },
 }
 
-function retailBackend(lineItems, { wrongCadPrice = false, missingHandle } = {}) {
+function retailBackend(lineItems, { wrongCadPrice = false, missingHandle, publishedWhisk = false } = {}) {
   let couponApplied = false
   return backend(async (req, res) => {
     const { pathname, searchParams } = new URL(req.url, "http://smoke.test")
@@ -251,6 +250,7 @@ function retailBackend(lineItems, { wrongCadPrice = false, missingHandle } = {})
               },
             })),
           }))
+        if (publishedWhisk) products.push({ handle: "bamboo-whisk", variants: [] })
         return json(res, { products })
       }
       case "/store/carts/cart_1/line-items": {
@@ -283,7 +283,7 @@ test("checks all new retail SKUs in USD and CAD and adds three eligible tins for
   try {
     const { code, output } = await runSmoke(b, null, { SMOKE_MODE: "full" })
     assert.equal(code, 0, output)
-    assert.equal(output.match(/ok .*costs \d+ (USD|CAD)/g)?.length, 12)
+    assert.equal(output.match(/ok .*costs \d+ (USD|CAD)/g)?.length, 10)
     assert.deepEqual(lineItems, [
       { variant_id: "GR-CM-T30", quantity: 2 },
       { variant_id: "GR-HJ-T30", quantity: 1 },
@@ -293,12 +293,13 @@ test("checks all new retail SKUs in USD and CAD and adds three eligible tins for
   }
 })
 
-test("fails on a missing retail handle and a wrong CAD price", async () => {
-  const b = await retailBackend([], { wrongCadPrice: true, missingHandle: "bamboo-whisk" })
+test("fails on a missing set, wrong CAD price, and published standalone whisk", async () => {
+  const b = await retailBackend([], { wrongCadPrice: true, missingHandle: "ritual-preparation-set", publishedWhisk: true })
   try {
     const { code, output } = await runSmoke(b, null, { SMOKE_MODE: "full" })
     assert.equal(code, 1, output)
-    assert.match(output, /FAIL .*bamboo-whisk is published/)
+    assert.match(output, /FAIL .*ritual-preparation-set is published/)
+    assert.match(output, /FAIL .*standalone bamboo whisk is unpublished/)
     assert.match(output, /FAIL .*GR-CM-S12 costs 36 CAD \(got 37\)/)
   } finally {
     b.close()

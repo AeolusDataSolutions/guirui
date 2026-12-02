@@ -36,7 +36,7 @@ export default function EditorialProductCard({
   return (
     <article data-testid="product-wrapper" className="h-full">
       <LocalizedClientLink href={href} className="group block h-full">
-        <div className={`relative aspect-square w-full overflow-hidden ${imageSrc ? "" : "bg-paper-deep"}`}>
+        <div className="relative aspect-square w-full overflow-hidden bg-paper-deep">
           {imageSrc ? (
             <Image
               src={imageSrc}

@@ -2,6 +2,7 @@ import { getProductPrice } from "@lib/util/get-product-price"
 import { isTea, servingsFor } from "@lib/retail-catalog"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
+import { clx } from "@modules/common/components/ui"
 
 export default function ProductPrice({
   product,
@@ -24,7 +25,10 @@ export default function ProductPrice({
   const servings = isTea(product) ? servingsFor(product, variant) : null
 
   return (
-    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-ink tabular-nums">
+    <div className={clx(
+      "flex flex-wrap items-baseline gap-x-4 gap-y-1 text-ink tabular-nums",
+      product.handle === "ritual-preparation-set" && "justify-center small:justify-start"
+    )}>
       <span className="text-lg font-medium">
         {!variant && "From "}
         <span

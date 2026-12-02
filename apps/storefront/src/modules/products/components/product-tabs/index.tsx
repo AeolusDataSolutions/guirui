@@ -16,6 +16,8 @@ export default function ProductTabs({ product }: { product: HttpTypes.StoreProdu
   const variant = initialVariant(product, variantId)
   const metadata = product.metadata ?? {}
   const tea = isTea(product)
+  const isRitualSet = product.handle === "ritual-preparation-set"
+  const indicator = isRitualSet ? "plus" : "chevron"
   const notes = typeof metadata.tasting_notes === "string" ? metadata.tasting_notes : null
   const uses = metadataList(metadata.use).map((use) => useLabels[use] ?? use)
   const contents = metadataList(metadata.contents)
@@ -32,20 +34,22 @@ export default function ProductTabs({ product }: { product: HttpTypes.StoreProdu
   return (
     <Accordion
       type="multiple"
-      defaultValue={["about"]}
-      className="w-full border-y border-mist"
+      defaultValue={[isRitualSet ? "contents" : "about"]}
+      className="w-full border-y border-mist text-left"
       aria-label="Product details"
     >
-      <Accordion.Item value="about" title="About">
-        {tea ? (
-          <div className="space-y-2 py-2">
-            {notes && <p><strong className="text-ink">Tasting notes</strong> {notes}</p>}
-            {!!uses.length && <p><strong className="text-ink">Best for</strong> {uses.join(" · ")}</p>}
-          </div>
-        ) : (
-          <p className="py-2">{product.subtitle || product.description}</p>
-        )}
-      </Accordion.Item>
+      {!isRitualSet && (
+        <Accordion.Item value="about" title="About">
+          {tea ? (
+            <div className="space-y-2 py-2">
+              {notes && <p><strong className="text-ink">Tasting notes</strong> {notes}</p>}
+              {!!uses.length && <p><strong className="text-ink">Best for</strong> {uses.join(" · ")}</p>}
+            </div>
+          ) : (
+            <p className="py-2">{product.subtitle || product.description}</p>
+          )}
+        </Accordion.Item>
+      )}
       {tea ? (
         <>
           <Accordion.Item value="details" title="Details">
@@ -88,17 +92,17 @@ export default function ProductTabs({ product }: { product: HttpTypes.StoreProdu
         </>
       ) : (
         <>
-          <Accordion.Item value="contents" title="What's included">
+          <Accordion.Item value="contents" title="What's included" indicator={indicator}>
             <ul className="list-disc space-y-1 py-2 pl-5">
               {contents.map((item) => <li key={item}>{item}</li>)}
             </ul>
           </Accordion.Item>
-          <Accordion.Item value="care" title="Care">
+          <Accordion.Item value="care" title="Care" indicator={indicator}>
             {typeof metadata.care === "string" && <p className="py-2">{metadata.care}</p>}
           </Accordion.Item>
         </>
       )}
-      <Accordion.Item value="shipping" title="Shipping & returns">
+      <Accordion.Item value="shipping" title="Shipping & returns" indicator={indicator}>
         <div className="space-y-2 py-2">
           <p>{shippingPolicy.freeShippingLine} {shippingPolicy.processing}</p>
           <p>
