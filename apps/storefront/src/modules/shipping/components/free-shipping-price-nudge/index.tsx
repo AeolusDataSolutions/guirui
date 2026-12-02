@@ -1,5 +1,6 @@
 "use client"
 
+import { setShippingNudgeVisible } from "@lib/util/shipping-nudge"
 import { convertToLocale } from "@lib/util/money"
 import { CheckCircleSolid, XMark } from "@medusajs/icons"
 import {
@@ -224,9 +225,17 @@ function FreeShippingPopup({
     writeDismissed()
   }
 
+  const isCartPage = Boolean(pathname?.includes("/cart"))
+  const isPopupVisible = !isCartPage && !price.target_reached && !isClosed
+
+  useEffect(() => {
+    setShippingNudgeVisible(isPopupVisible)
+    return () => setShippingNudgeVisible(false)
+  }, [isPopupVisible])
+
   // The cart page shows its own totals; a floating card there only covers
   // the line items.
-  if (pathname?.includes("/cart")) {
+  if (isCartPage) {
     return null
   }
 
