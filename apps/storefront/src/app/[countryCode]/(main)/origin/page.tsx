@@ -62,8 +62,7 @@ const GARDEN_PRACTICES = [
   },
   {
     label: "Milling",
-    value:
-      "The leaves are steamed, dried and finely milled into powder by machine. We don't call it stone-milled.",
+    value: "The leaves are steamed, dried and finely milled into powder.",
   },
 ]
 
@@ -111,10 +110,11 @@ function CaptionedPhoto({
   caption,
   sizes,
   className,
-}: Photo & { sizes: string; className?: string }) {
+  aspectClass = "aspect-[4/3]",
+}: Photo & { sizes: string; className?: string; aspectClass?: string }) {
   return (
     <figure className={className}>
-      <div className="relative aspect-[4/3] overflow-hidden bg-paper-deep">
+      <div className={`relative ${aspectClass} overflow-hidden bg-paper-deep`}>
         <Image
           src={src}
           alt={alt}
@@ -233,6 +233,14 @@ export default function OriginPage() {
             <EditorialFacts rows={GARDEN_PRACTICES} className="order-4" />
           </div>
           <div className="contents small:col-span-6 small:flex small:flex-col small:gap-6">
+            <CaptionedPhoto
+              className="order-2"
+              src={photos.teaGardenMist}
+              alt="Terraced green tea rows growing alongside native evergreen pines and maples in mountain mist"
+              caption="Tea rows among native forest in the mountain mist"
+              aspectClass="aspect-[3/4]"
+              sizes="(min-width: 1024px) 44vw, 100vw"
+            />
             <CaptionedPhoto
               className="order-2"
               src={photos.harvestLeaves}
