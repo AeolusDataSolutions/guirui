@@ -1,0 +1,145 @@
+import type { KlaviyoEventPayload } from "../klaviyo"
+import { normalizeCountry, wholesalePageUrl } from "../lifecycle-payloads"
+import { chargeOn } from "./dates"
+import { StandingOrderEvents } from "./event-names"
+
+type EventName = (typeof StandingOrderEvents)[keyof typeof StandingOrderEvents]
+
+export type NoticeItem = {
+  product_title?: string | null
+  variant_title?: string | null
+  quantity: number
+  /** Dollars. */
+  unit_price?: number | null
+}
+
+/** What a notice is built from: plain values, already read. */
+export type NoticeInput = {
+  event: EventName
+  standingOrder: {
+    id: string
+    currency_code: string
+    cadence_weeks: number
+    card_brand?: string | null
+    card_last4?: string | null
+    next_ship_on?: string | null
+    country_code?: string | null
+  }
+  /** Null for events that have no run: Started and Canceled. */
+  run: {
+    id: string
+    ship_on: string
+    attempt: number
+    retry_on?: string | null
+    /** Dollars, tax included. */
+    told_amount?: number | null
+  } | null
+  items: readonly NoticeItem[]
+  reason?: string | null
+  buyer: { email?: string | null; first_name?: string | null; last_name?: string | null }
+  companyName?: string | null
+  /** The owner's inbox. */
+  notifyEmail: string
+}
+
+const METRICS: Record<EventName, string> = {
+  [StandingOrderEvents.Started]: "Standing Order Started",
+  [StandingOrderEvents.Reminder]: "Standing Order Reminder",
+  [StandingOrderEvents.PaymentFailed]: "Standing Order Payment Failed",
+  [StandingOrderEvents.Held]: "Standing Order Held",
+  [StandingOrderEvents.Paused]: "Standing Order Paused",
+  [StandingOrderEvents.Canceled]: "Standing Order Canceled",
+  [StandingOrderEvents.NeedsAttention]: "Standing Order Needs Attention",
+}
+
+/** Events the owner gets a copy of, besides the buyer. */
+const COPIED_TO_OWNER: readonly EventName[] = [
+  StandingOrderEvents.PaymentFailed,
+  StandingOrderEvents.Held,
+  StandingOrderEvents.Paused,
+]
+
+const compact = <T extends Record<string, unknown>>(record: T): T =>
+  Object.fromEntries(Object.entries(record).filter(([, value]) => value != null)) as T
+
+/**
+ * A repeated event never sends twice: the key is the event and the run, or the
+ * standing order when there is no run. A declined payment adds its attempt, so
+ * a later decline of the same run is sent as well.
+ */
+function uniqueIdOf({ event, run, standingOrder }: NoticeInput): string {
+  const base = `${event}:${run?.id ?? standingOrder.id}`
+  return event === StandingOrderEvents.PaymentFailed && run ? `${base}:${run.attempt}` : base
+}
+
+function propertiesOf(input: NoticeInput): Record<string, unknown> {
+  const { standingOrder, run, items, reason } = input
+  const shipOn = run?.ship_on ?? standingOrder.next_ship_on ?? undefined
+  return compact({
+    StandingOrderId: standingOrder.id,
+    RunId: run?.id,
+    ShipDate: shipOn,
+    ChargeDate: shipOn ? chargeOn(shipOn) : undefined,
+    RetryDate: run?.retry_on,
+    Items: items.map((item) =>
+      compact({
+        ProductTitle: item.product_title,
+        VariantTitle: item.variant_title,
+        Quantity: item.quantity,
+        UnitPrice: item.unit_price,
+      }),
+    ),
+    Total: run?.told_amount,
+    Currency: standingOrder.currency_code,
+    CardBrand: standingOrder.card_brand,
+    CardLast4: standingOrder.card_last4,
+    CadenceWeeks: standingOrder.cadence_weeks,
+    Reason: reason || undefined,
+    AccountURL: wholesalePageUrl(
+      `/account/standing-orders/${standingOrder.id}`,
+      normalizeCountry(standingOrder.country_code),
+      "AccountURL",
+    ),
+  })
+}
+
+/**
+ * The Klaviyo events for one standing order event. Customer events go to the
+ * buyer. Held, Paused and Payment Failed are copied to the owner's inbox, with
+ * the buyer and company named; Needs Attention goes to the owner only. The
+ * owner's copy has its own key, so neither can hide the other.
+ */
+export function buildStandingOrderNotices(input: NoticeInput): KlaviyoEventPayload[] {
+  const { event, buyer, notifyEmail, companyName } = input
+  const metricName = METRICS[event]
+  const properties = propertiesOf(input)
+  const uniqueId = uniqueIdOf(input)
+  const notices: KlaviyoEventPayload[] = []
+
+  if (event !== StandingOrderEvents.NeedsAttention && buyer.email) {
+    notices.push({
+      metricName,
+      profile: compact({
+        email: buyer.email,
+        first_name: buyer.first_name,
+        last_name: buyer.last_name,
+      }) as KlaviyoEventPayload["profile"],
+      properties,
+      uniqueId,
+    })
+  }
+  if (event === StandingOrderEvents.NeedsAttention || COPIED_TO_OWNER.includes(event)) {
+    notices.push({
+      metricName,
+      profile: { email: notifyEmail },
+      properties: compact({
+        ...properties,
+        Audience: "internal",
+        BuyerEmail: buyer.email,
+        CompanyName: companyName,
+      }),
+      uniqueId: event === StandingOrderEvents.NeedsAttention ? uniqueId : `${uniqueId}:internal`,
+    })
+  }
+  return notices
+}

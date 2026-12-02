@@ -1,0 +1,104 @@
+import type { MedusaContainer } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { STANDING_ORDER_MODULE } from "../../modules/standing-order"
+import type StandingOrderModuleService from "../../modules/standing-order/service"
+import { addDays, todayIn } from "../../utils/standing-order/dates"
+import { StandingOrderEvents } from "../../utils/standing-order/event-names"
+import { estimateRun } from "../../utils/standing-order/estimate"
+import { isEnabled } from "../../utils/standing-order/pricing"
+import { isReminderDue } from "../../utils/standing-order/run-plan"
+import { emit, hold } from "./finish-run"
+import { defaultDeps, loadRun, type RunDeps } from "./run-context"
+import { describeError } from "./run-errors"
+import { whileRunLocked } from "./run-lock"
+
+/** More than are ever due at once; Medusa lists 15 by default. */
+const MAX_RUNS = 1000
+
+export type Reminded = "reminded" | "hold" | "nothing"
+
+/**
+ * Reminds the buyer of one run, if it is due. Under the run's lock, and read
+ * again inside it, so two jobs at once send one reminder. The run stores what
+ * the buyer is told: it is never charged more.
+ *
+ * A run that cannot go ahead is not announced. It is held, as a charge would
+ * hold it, which tells the buyer and the owner and plans the next run.
+ */
+export async function remindRun(
+  container: MedusaContainer,
+  runId: string,
+  now: Date,
+  deps: RunDeps = defaultDeps(),
+): Promise<Reminded> {
+  return whileRunLocked(container, runId, async () => {
+    const context = await loadRun(container, runId, now, deps)
+    if (!context) {
+      return "nothing"
+    }
+    const { service, run, order, customer, today } = context
+    const due = isReminderDue({
+      enabled: isEnabled(deps.env),
+      orderStatus: order.status,
+      runStatus: run.status,
+      companyStatus: customer.companyStatus,
+      skipNext: order.skip_next,
+      shipOn: run.ship_on,
+      today,
+    })
+    if (!due) {
+      return "nothing"
+    }
+
+    const { total, problem, lines } = await estimateRun(container, order.id)
+    if (problem) {
+      await hold(context, problem)
+      return "hold"
+    }
+    await service.updateStandingOrderRuns({
+      id: run.id,
+      status: "reminded",
+      told_amount: total,
+      reminded_at: now,
+    })
+    await emit(container, { orderId: order.id, runId: run.id }, StandingOrderEvents.Reminder, undefined, lines)
+    return "reminded"
+  })
+}
+
+/** Scheduled runs whose reminder day has come and whose charge day has not. */
+async function runIdsToRemind(container: MedusaContainer, now: Date): Promise<string[]> {
+  const service: StandingOrderModuleService = container.resolve(STANDING_ORDER_MODULE)
+  const today = todayIn(now)
+  const runs = await service.listStandingOrderRuns(
+    // Reminded from four days before shipping, charged the day before.
+    { status: ["scheduled"], ship_on: { $gte: addDays(today, 2), $lte: addDays(today, 4) } } as never,
+    { select: ["id"], order: { ship_on: "ASC" }, take: MAX_RUNS },
+  )
+  return runs.map(({ id }) => id)
+}
+
+/**
+ * Reminds the runs that are due, one after the other. A reminder that fails is
+ * logged and tried again at the next job, while the run is still in its window.
+ */
+export async function remindDueRuns(
+  container: MedusaContainer,
+  now: Date,
+  remind: typeof remindRun = remindRun,
+): Promise<void> {
+  if (!isEnabled(process.env)) {
+    return
+  }
+  const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
+  for (const id of await runIdsToRemind(container, now)) {
+    try {
+      const done = await remind(container, id, now)
+      if (done !== "nothing") {
+        logger.info(`[Standing order] Run ${id}: ${done}`)
+      }
+    } catch (error) {
+      logger.error(`[Standing order] Run ${id} was not reminded: ${describeError(error)}`)
+    }
+  }
+}
