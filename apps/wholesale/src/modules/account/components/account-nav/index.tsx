@@ -4,6 +4,7 @@ import { features } from "@/lib/features"
 import { signout } from "@/lib/data/customer"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
 import ChevronDown from "@/modules/common/icons/chevron-down"
+import CalendarIcon from "@/modules/common/icons/calendar"
 import FilePlus from "@/modules/common/icons/file-plus"
 import MapPin from "@/modules/common/icons/map-pin"
 import Package from "@/modules/common/icons/package"
@@ -17,9 +18,11 @@ import { useParams, usePathname } from "next/navigation"
 const AccountNav = ({
   customer,
   numPendingApprovals,
+  showStandingOrders = false,
 }: {
   customer: B2BCustomer
   numPendingApprovals: number
+  showStandingOrders?: boolean
 }) => {
   const route = usePathname()
   const t = useTranslations("AccountNav")
@@ -109,6 +112,21 @@ const AccountNav = ({
                     <ChevronDown className="transform -rotate-90" />
                   </LocalizedClientLink>
                 </li>
+                {showStandingOrders && (
+                  <li>
+                    <LocalizedClientLink
+                      href="/account/standing-orders"
+                      className="flex items-center justify-between py-4 border-b border-mist px-8"
+                      data-testid="standing-orders-link"
+                    >
+                      <div className="flex items-center gap-x-2">
+                        <CalendarIcon width={20} height={20} />
+                        <span>{t("standingOrders")}</span>
+                      </div>
+                      <ChevronDown className="transform -rotate-90" />
+                    </LocalizedClientLink>
+                  </li>
+                )}
                 {features.approvals && customer.employee?.is_admin && (
                   <li>
                     <LocalizedClientLink
@@ -206,6 +224,17 @@ const AccountNav = ({
                 {t("orders")}
               </AccountNavLink>
             </li>
+            {showStandingOrders && (
+              <li>
+                <AccountNavLink
+                  href="/account/standing-orders"
+                  route={route}
+                  data-testid="standing-orders-link"
+                >
+                  {t("standingOrders")}
+                </AccountNavLink>
+              </li>
+            )}
             {features.approvals && customer.employee?.is_admin && (
               <li>
                 <AccountNavLink

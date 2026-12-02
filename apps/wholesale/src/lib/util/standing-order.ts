@@ -185,3 +185,251 @@ export const replacementStep = (input: {
   if (input.inFlight) return "wait"
   return input.attempts >= MAX_REPLACEMENT_ATTEMPTS ? "failed" : "replace"
 }
+
+/* ---------- Managing a standing order in the account ---------- */
+
+export const MIN_QUANTITY = 1
+export const MAX_QUANTITY = 200
+export const MAX_LINES = 50
+
+type RunLike = {
+  id?: string
+  status: string
+  ship_on: string
+  charge_on: string
+  retry_on?: string | null
+}
+
+type OrderLike = {
+  status: string
+  paused_reason?: string | null
+  next_ship_on?: string | null
+  next_charge_on?: string | null
+  runs?: readonly RunLike[]
+}
+
+const OPEN_RUN_STATUSES = ["scheduled", "reminded", "processing"]
+
+const isOpenRunStatus = (status: string): boolean =>
+  OPEN_RUN_STATUSES.includes(status)
+
+export type RunLabel =
+  | "scheduled"
+  | "reminded"
+  | "charging"
+  | "retrying"
+  | "shipped"
+  | "held"
+  | "declined"
+  | "skipped"
+  | "attention"
+  | "unknown"
+
+const RUN_LABELS: Record<string, RunLabel> = {
+  scheduled: "scheduled",
+  reminded: "reminded",
+  processing: "charging",
+  succeeded: "shipped",
+  held: "held",
+  failed: "declined",
+  skipped: "skipped",
+  needs_attention: "attention",
+}
+
+/** The message key for a run's state. A run with a second card attempt due is retrying. */
+export const runLabel = (run: {
+  status: string
+  retry_on?: string | null
+}): RunLabel =>
+  run.retry_on && isOpenRunStatus(run.status)
+    ? "retrying"
+    : (RUN_LABELS[run.status] ?? "unknown")
+
+/** The run the buyer is waiting for: the earliest one that has not ended. */
+export const upcomingRun = <Run extends RunLike>(order: {
+  runs?: readonly Run[]
+}): Run | null =>
+  (order.runs ?? [])
+    .filter((run) => isOpenRunStatus(run.status))
+    .sort((a, b) => a.ship_on.localeCompare(b.ship_on))[0] ?? null
+
+/** Which shipment an edit made today lands on. `shipOn` is the shipment it is counted from. */
+export type EditTarget = {
+  /**
+   * upcoming: the next shipment itself. following: the one after `shipOn`
+   * (null: after the next one). resume: the order is paused; it applies once resumed.
+   */
+  applies: "upcoming" | "following" | "resume"
+  shipOn: string | null
+}
+
+/**
+ * Where an edit goes, by the backend's rule: before the open run's charge day
+ * it changes that run; from the charge day, or while a run is being charged or
+ * waits to retry, it is saved for the following one. Null for a canceled order.
+ */
+export const editTarget = (order: OrderLike, today: string): EditTarget | null => {
+  if (order.status === "canceled") return null
+  if (order.status === "paused") return { applies: "resume", shipOn: null }
+
+  const open = upcomingRun(order)
+  const shipOn = open?.ship_on ?? order.next_ship_on ?? null
+  const chargeOn = open?.charge_on ?? order.next_charge_on ?? null
+  const busy = open?.status === "processing" || Boolean(open?.retry_on)
+  return !busy && chargeOn !== null && today < chargeOn
+    ? { applies: "upcoming", shipOn }
+    : { applies: "following", shipOn }
+}
+
+/** Whether the buyer may change the items, schedule or address. A canceled order is closed. */
+export const canEdit = (order: OrderLike, today: string): boolean =>
+  editTarget(order, today) !== null
+
+/** Skip is for a run nothing has started on, before its charge day. */
+export const canSkip = (order: OrderLike, today: string): boolean => {
+  const run = upcomingRun(order)
+  return (
+    order.status === "active" &&
+    run !== null &&
+    (run.status === "scheduled" || run.status === "reminded") &&
+    !run.retry_on &&
+    today < run.charge_on
+  )
+}
+
+export type AttentionKey =
+  | "pausedByYou"
+  | "pausedByGuirui"
+  | "companySuspended"
+  | "companyNotApproved"
+  | "cardDeclined"
+  | "paymentFailed"
+  | "pausedOther"
+  | "runHeld"
+  | "runAttention"
+
+/** `paused_reason` is a code for a buyer's, an admin's or a suspension pause, and the run's own reason text otherwise. */
+const PAUSE_REASONS: Record<string, AttentionKey> = {
+  buyer: "pausedByYou",
+  admin: "pausedByGuirui",
+  company_suspended: "companySuspended",
+  "The business is not approved.": "companyNotApproved",
+  "The card was declined twice.": "cardDeclined",
+  "The payment was canceled.": "paymentFailed",
+  "The payment could not be confirmed.": "paymentFailed",
+}
+
+const RUN_TROUBLES: Record<string, AttentionKey> = {
+  held: "runHeld",
+  failed: "cardDeclined",
+  needs_attention: "runAttention",
+}
+
+/**
+ * Why the order needs a word to the buyer: the reason it is paused, or the
+ * trouble of its latest finished run (`shipOn` says which). Unknown reasons
+ * are generic. Null when there is nothing to say.
+ */
+export const attentionOf = (
+  order: OrderLike
+): { key: AttentionKey; shipOn: string | null } | null => {
+  if (order.status === "paused") {
+    return {
+      key: PAUSE_REASONS[order.paused_reason ?? ""] ?? "pausedOther",
+      shipOn: null,
+    }
+  }
+  if (order.status !== "active") return null
+
+  const latest = [...(order.runs ?? [])]
+    .filter((run) => !isOpenRunStatus(run.status))
+    .sort((a, b) => b.ship_on.localeCompare(a.ship_on))[0]
+  const key = latest ? RUN_TROUBLES[latest.status] : undefined
+  return latest && key ? { key, shipOn: latest.ship_on } : null
+}
+
+/**
+ * The backend's own words for a refused change, which are written for buyers,
+ * or null (use a generic message) for anything else, such as a validation
+ * message or an error that is not a refusal.
+ */
+export const buyerMessage = (
+  status: number | undefined,
+  message: string | undefined
+): string | null => {
+  const text = message?.trim()
+  if (!text || (status !== 400 && status !== 409)) return null
+  return text.startsWith("Invalid request") ? null : text
+}
+
+/** A quantity typed by the buyer: a whole number from 1 to 200, else null. */
+export const clampQuantity = (value: unknown): number | null => {
+  const text = String(value ?? "").trim()
+  if (!/^\d+$/.test(text)) return null
+  const quantity = Number(text)
+  return quantity >= MIN_QUANTITY && quantity <= MAX_QUANTITY ? quantity : null
+}
+
+export type DraftLine = { variant_id: string; quantity: number }
+
+/** What is wrong with a draft of items, as a message key, or null when it can be saved. */
+export const draftProblem = (
+  lines: readonly DraftLine[]
+): "empty" | "tooMany" | "duplicate" | "quantity" | null => {
+  if (lines.length === 0) return "empty"
+  if (lines.length > MAX_LINES) return "tooMany"
+  if (new Set(lines.map((line) => line.variant_id)).size !== lines.length) {
+    return "duplicate"
+  }
+  return lines.every((line) => clampQuantity(line.quantity) !== null)
+    ? null
+    : "quantity"
+}
+
+/** True when the draft is not what is already saved, whatever the order of lines. */
+export const draftChanged = (
+  saved: readonly DraftLine[],
+  draft: readonly DraftLine[]
+): boolean => {
+  if (saved.length !== draft.length) return true
+  const quantities = new Map(saved.map((line) => [line.variant_id, line.quantity]))
+  return draft.some((line) => quantities.get(line.variant_id) !== line.quantity)
+}
+
+const ADDRESS_REQUIRED = [
+  "first_name",
+  "last_name",
+  "address_1",
+  "city",
+  "postal_code",
+  "country_code",
+] as const
+const ADDRESS_OPTIONAL = ["company", "address_2", "province", "phone"] as const
+
+export type AddressInput = Record<
+  (typeof ADDRESS_REQUIRED)[number],
+  string
+> &
+  Record<(typeof ADDRESS_OPTIONAL)[number], string | null>
+
+const trimmed = (value: unknown): string =>
+  typeof value === "string" ? value.trim() : ""
+
+/**
+ * The address as the backend accepts it: only its fields, trimmed, an empty
+ * optional one null, the country in lower case. Null when a required one is empty.
+ */
+export const toAddressInput = (address: Record<string, unknown>): AddressInput | null => {
+  if (ADDRESS_REQUIRED.some((key) => !trimmed(address[key]))) return null
+  const required = Object.fromEntries(
+    ADDRESS_REQUIRED.map((key) => [key, trimmed(address[key])])
+  )
+  const optional = Object.fromEntries(
+    ADDRESS_OPTIONAL.map((key) => [key, trimmed(address[key]) || null])
+  )
+  return {
+    ...required,
+    ...optional,
+    country_code: required.country_code.toLowerCase(),
+  } as AddressInput
+}
