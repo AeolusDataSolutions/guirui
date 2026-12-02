@@ -33,6 +33,8 @@ export type NoticeInput = {
     retry_on?: string | null
     /** Dollars, tax included. */
     told_amount?: number | null
+    /** ISO time the run was reminded. */
+    reminded_at?: string | null
   } | null
   items: readonly NoticeItem[]
   reason?: string | null
@@ -81,7 +83,8 @@ const compact = <T extends Record<string, unknown>>(record: T): T =>
 /**
  * A repeated event never sends twice: the key is the event and the run, or the
  * standing order when there is no run. A declined payment adds its attempt, so
- * a later decline of the same run is sent as well. An event that can happen
+ * a later decline of the same run is sent as well. A reminder adds the run's
+ * date and when it was reminded: a run moved to a new date is reminded again. An event that can happen
  * again (held, paused, needs attention) adds when it happened: the same event
  * delivered twice carries the same time and is dropped, a later one is not.
  */
@@ -89,6 +92,9 @@ function uniqueIdOf({ event, run, standingOrder, at }: NoticeInput): string {
   const base = `${event}:${run?.id ?? standingOrder.id}`
   if (event === StandingOrderEvents.PaymentFailed && run) {
     return `${base}:${run.attempt}`
+  }
+  if (event === StandingOrderEvents.Reminder && run) {
+    return `${base}:${run.ship_on}:${run.reminded_at ?? ""}`
   }
   return REPEATS.includes(event) && at ? `${base}:${at}` : base
 }

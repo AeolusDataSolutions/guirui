@@ -97,10 +97,13 @@ const ownOrderOnly: Middleware = async (req, res, next) => {
   next()
 }
 
-/** Paths beside `:id` that `/store/standing-orders/:id` would also match. */
+/**
+ * POST paths beside `:id` that `POST /store/standing-orders/:id` would also
+ * match. They have no GET route, so a GET of them is checked as an order id.
+ */
 const NOT_ORDER_IDS = new Set(["estimate", "setup-intent"])
 
-/** Leaves the paths in NOT_ORDER_IDS to their own middlewares. */
+/** Leaves the POST paths in NOT_ORDER_IDS to their own middlewares. */
 const forOrderIds = (...middlewares: Middleware[]): Middleware[] =>
   middlewares.map((middleware) => (req, res, next) =>
     NOT_ORDER_IDS.has(req.params.id) ? next() : middleware(req, res, next),
@@ -127,7 +130,7 @@ export const storeStandingOrdersMiddlewares: MiddlewareRoute[] = [
   {
     method: ["GET"],
     matcher: "/store/standing-orders/:id",
-    middlewares: forOrderIds(ownOrderOnly),
+    middlewares: [ownOrderOnly],
   },
   {
     method: ["POST"],

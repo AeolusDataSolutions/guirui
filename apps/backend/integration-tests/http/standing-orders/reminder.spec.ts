@@ -1,6 +1,5 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { estimateRun } from "../../../src/utils/standing-order/estimate"
-import { RUN_REASONS } from "../../../src/utils/standing-order/run-plan"
 import * as klaviyo from "../../../src/utils/klaviyo"
 import { pauseOrdersOfCompany } from "../../../src/workflows/standing-order/pause-for-company"
 import { processRun } from "../../../src/workflows/standing-order/process-run"
@@ -86,7 +85,9 @@ medusaIntegrationTestRunner({
         await eventually(() => expect(sent("Standing Order Reminder")).toHaveLength(1))
         const [notice] = sent("Standing Order Reminder")
         expect(notice.profile.email).toBe(s.buyer.email)
-        expect(notice.uniqueId).toBe(`standing_order.reminder:${runId}`)
+        expect(notice.uniqueId).toBe(
+          `standing_order.reminder:${runId}:${SHIP_ON}:${new Date(run.reminded_at).toISOString()}`,
+        )
         expect(notice.properties).toMatchObject({
           StandingOrderId: orderId,
           RunId: runId,
@@ -114,6 +115,19 @@ medusaIntegrationTestRunner({
         expect(sent("Standing Order Reminder")[0].properties.Items).toEqual([
           { ProductTitle: expect.any(String), VariantTitle: expect.any(String), Quantity: 5, UnitPrice: 73.17 },
         ])
+      })
+
+      it("is sent again, under a new key, for a run moved to a new date", async () => {
+        const { runId } = await s.createOrder({}, UNREMINDED)
+        await remind(runId)
+        const moved = "2027-01-19"
+        await s.service.updateStandingOrderRuns({ id: runId, ship_on: moved, ...UNREMINDED, told_lines: null })
+        expect(await remind(runId, daysLater(7, REMIND_AT))).toBe("reminded")
+
+        await eventually(() => expect(sent("Standing Order Reminder")).toHaveLength(2))
+        const keys = sent("Standing Order Reminder").map(({ uniqueId }) => uniqueId)
+        expect(new Set(keys).size).toBe(2)
+        expect(keys.some((key) => key?.includes(`:${moved}:`))).toBe(true)
       })
 
       it("is sent once when two jobs run at the same time", async () => {
@@ -186,7 +200,7 @@ medusaIntegrationTestRunner({
     })
 
     describe("after the reminder", () => {
-      it("holds the run when the price rose, and the told amount stays", async () => {
+      it("charges the prices told when the price rose since, never more", async () => {
         const { orderId, runId } = await s.createOrder({}, UNREMINDED, [
           { variant_id: s.w.wholesale.variantId, quantity: 5, held_amount: 60, held_until: "2999-01-01" },
         ])
@@ -195,19 +209,10 @@ medusaIntegrationTestRunner({
 
         const { items } = await s.order(orderId)
         await s.service.updateStandingOrderItems({ id: items[0].id, held_amount: null, held_until: null })
-        expect(await processRun(container(), runId, NOW)).toBe("hold")
-        expect(await s.run(runId)).toMatchObject({ status: "held", last_error: RUN_REASONS.overTold })
-        expect(Number((await s.run(runId)).told_amount)).toBe(300)
-        expect(await s.placed(runId)).toHaveLength(0)
-
-        // The buyer is told the amount they were told, with no price they never saw.
-        await eventually(() => expect(sent("Standing Order Held")).toHaveLength(2))
-        for (const { properties } of sent("Standing Order Held")) {
-          expect(properties.Total).toBe(300)
-          expect(properties.Items).toEqual([
-            { ProductTitle: expect.any(String), VariantTitle: expect.any(String), Quantity: 5 },
-          ])
-        }
+        expect(await processRun(container(), runId, NOW)).toBe("adopt_order")
+        const [placed] = await s.placed(runId)
+        expect(placed.items.map((item) => Number(item.unit_price))).toEqual([60])
+        expect(Number(placed.total)).toBe(300)
       })
     })
 

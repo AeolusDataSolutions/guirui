@@ -15,7 +15,14 @@ const input = (changes: Partial<NoticeInput> = {}): NoticeInput => ({
     next_ship_on: "2027-01-12",
     country_code: "us",
   },
-  run: { id: "sorun_1", ship_on: "2027-01-12", attempt: 1, retry_on: null, told_amount: 365.85 },
+  run: {
+    id: "sorun_1",
+    ship_on: "2027-01-12",
+    attempt: 1,
+    retry_on: null,
+    told_amount: 365.85,
+    reminded_at: "2027-01-08T20:00:00.000Z",
+  },
   items: [{ product_title: "Ceremonial", variant_title: "100 g", quantity: 5, unit_price: 73.17 }],
   buyer: { email: "ada@cafe.example.com", first_name: "Ada", last_name: "Buyer" },
   companyName: "Test Cafe",
@@ -41,7 +48,7 @@ describe("buildStandingOrderNotices", () => {
     expect(others).toEqual([])
     expect(notice.metricName).toBe("Standing Order Reminder")
     expect(notice.profile).toEqual({ email: "ada@cafe.example.com", first_name: "Ada", last_name: "Buyer" })
-    expect(notice.uniqueId).toBe("standing_order.reminder:sorun_1")
+    expect(notice.uniqueId).toBe("standing_order.reminder:sorun_1:2027-01-12:2027-01-08T20:00:00.000Z")
     expect(notice.properties).toEqual({
       StandingOrderId: "sord_1",
       RunId: "sorun_1",
@@ -127,6 +134,13 @@ describe("buildStandingOrderNotices", () => {
     )
     expect(first[0].uniqueId).toBe("standing_order.payment_failed:sorun_1:2")
     expect(second[0].uniqueId).not.toBe(first[0].uniqueId)
+  })
+
+  it("gives a run reminded again for a new date a new key", () => {
+    const moved = buildStandingOrderNotices(
+      input({ run: { ...input().run!, ship_on: "2027-01-19", reminded_at: "2027-01-15T20:00:00.000Z" } }),
+    )
+    expect(moved[0].uniqueId).not.toBe(buildStandingOrderNotices(input())[0].uniqueId)
   })
 
   it("keeps the same key when the same event is built again", () => {

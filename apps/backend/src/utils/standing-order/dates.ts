@@ -118,3 +118,22 @@ export const resumeShipOn = (today: string, day: ShipDay): string => {
   const candidate = weekdayOfWeek(earliest, day)
   return candidate >= earliest ? candidate : addDays(candidate, 7)
 }
+
+/**
+ * Where a buyer's new cadence or ship day puts the next shipment, which was
+ * planned on `shipOn` with the old cadence: the new cadence counted from the
+ * shipment before it, on the new day, so a longer cadence never brings it
+ * earlier. Never sooner than 5 days from today, so a reminder goes out first.
+ */
+export const rescheduledShipOn = (input: {
+  shipOn: string
+  oldWeeks: CadenceWeeks
+  weeks: CadenceWeeks
+  day: ShipDay
+  today: string
+}): string => {
+  const previous = addDays(input.shipOn, -input.oldWeeks * 7)
+  const counted = firstShipOn(previous, input.weeks, input.day)
+  const earliest = resumeShipOn(input.today, input.day)
+  return counted > earliest ? counted : earliest
+}
