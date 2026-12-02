@@ -14,7 +14,7 @@ type StripeWrapperProps = {
 
 export const StripeContext = createContext(false)
 
-const appearance: StripeElementsOptions["appearance"] = {
+export const stripeAppearance: StripeElementsOptions["appearance"] = {
   theme: "flat",
   variables: {
     colorPrimary: "#34352A",
@@ -62,7 +62,7 @@ export default function StripeWrapper({
       {/* Elements requires a remount when the payment session changes. */}
       <Elements
         key={clientSecret}
-        options={{ clientSecret, appearance }}
+        options={{ clientSecret, appearance: stripeAppearance }}
         stripe={stripePromise}
       >
         {children}

@@ -1,1 +1,175 @@
-{}
+{
+  "StandingOrder": {
+    "repeat": "Répéter cette commande",
+    "weeksLabel": "Répéter toutes les",
+    "weeksOption": "{weeks} semaines",
+    "dayLabel": "Expédier le",
+    "monday": "lundi",
+    "tuesday": "mardi",
+    "wednesday": "mercredi",
+    "terms": "Nous débiterons votre carte enregistrée et expédierons cette commande toutes les {weeks} semaines, le {day}. Nous vous écrivons 4 jours avant l’expédition. Modifiez, sautez ou annulez en tout temps dans votre compte.",
+    "consent": "J’accepte les prélèvements automatiques tels que décrits.",
+    "consentNeeded": "Acceptez les prélèvements automatiques ci-dessus pour répéter cette commande. D’ici là, elle n’est expédiée qu’une fois.",
+    "shipDates": "Premières dates d’expédition :",
+    "sampleNote": "La boîte d’échantillons gratuite n’est pas répétée.",
+    "saveFailed": "Nous n’avons pas pu enregistrer votre choix. Veuillez réessayer.",
+    "account": {
+      "title": "Commandes récurrentes",
+      "intro": "Des expéditions qui se répètent selon un horaire. Nous vous écrivons 4 jours avant chaque expédition et débitons votre carte enregistrée la veille.",
+      "loadFailed": "Nous n’avons pas pu charger vos commandes récurrentes. Actualisez la page pour réessayer.",
+      "emptyTitle": "Vous n’avez aucune commande récurrente.",
+      "emptyBody": "Choisissez « Répéter cette commande » au paiement pour en créer une.",
+      "browse": "Parcourir le catalogue",
+      "manage": "Gérer",
+      "manageLabel": "Gérer la commande récurrente expédiée toutes les {weeks} semaines",
+      "back": "Toutes les commandes récurrentes",
+      "cadence": "Toutes les {weeks} semaines, le {day}",
+      "status": {
+        "active": "Active",
+        "paused": "En pause",
+        "canceled": "Annulée"
+      },
+      "nextShip": "Prochaine expédition : {date}",
+      "noNextShip": "Aucune expédition à venir",
+      "totalTold": "Total annoncé : {amount}",
+      "totalLater": "Total confirmé 4 jours avant l’expédition",
+      "itemCount": "{count, plural, one {# article} other {# articles}}",
+      "detailTitle": "Commande récurrente",
+      "switchOff": "Les nouvelles commandes récurrentes sont désactivées pour le moment. Vous pouvez tout de même annuler celle-ci.",
+      "canceledNote": "Cette commande récurrente est annulée. Aucun autre prélèvement ne sera effectué.",
+      "next": {
+        "heading": "Prochaine expédition",
+        "ships": "Expédition le {date}",
+        "charged": "Votre carte est débitée le {date}.",
+        "total": "Total annoncé : {amount}",
+        "told": "Votre carte ne sera pas débitée d’un montant supérieur à ce total.",
+        "notTold": "Nous vous écrivons le total 4 jours avant l’expédition.",
+        "charging": "Cette expédition est en cours de prélèvement.",
+        "retry": "Votre carte a été refusée. Nous réessayons une fois le {date}.",
+        "none": "Aucune expédition à venir.",
+        "paused": "Rien n’est expédié tant que cette commande récurrente est en pause.",
+        "skip": "Sauter cette expédition",
+        "skipNote": "Vous pouvez la sauter jusqu’à la veille du prélèvement."
+      },
+      "applies": {
+        "upcoming": "Une modification s’applique maintenant à votre expédition du {date}.",
+        "following": "Il est trop tard pour modifier votre expédition du {date} : une modification s’applique maintenant à la suivante.",
+        "followingNext": "Une modification s’applique maintenant à l’expédition après la prochaine.",
+        "resume": "Vous avez mis cette commande récurrente en pause. Une modification s’applique dès que vous la reprenez.",
+        "resumeGuirui": "Guirui a mis cette commande récurrente en pause. Une modification s’applique dès sa reprise.",
+        "resumeOther": "Cette commande récurrente est en pause. Une modification s’applique dès sa reprise."
+      },
+      "schedule": {
+        "heading": "Horaire",
+        "save": "Enregistrer l’horaire",
+        "note": "Modifier l’horaire peut déplacer votre prochaine expédition."
+      },
+      "items": {
+        "heading": "Articles",
+        "quantity": "Quantité de {name}",
+        "remove": "Retirer {name}",
+        "unit": "{amount} chacun",
+        "unknown": "Article non disponible",
+        "add": "Ajouter un produit",
+        "addPlaceholder": "Choisir un produit",
+        "addButton": "Ajouter",
+        "estimating": "Mise à jour du total…",
+        "estimate": "Nouveau total {amount}",
+        "taxIncluded": "Taxes comprises.",
+        "taxExcluded": "Les taxes sont ajoutées au prélèvement.",
+        "estimateFailed": "Nous n’avons pas pu calculer le nouveau total. Vérifiez les articles et réessayez.",
+        "save": "Enregistrer les articles",
+        "discard": "Annuler les modifications",
+        "problem": {
+          "empty": "Gardez au moins un article. Pour arrêter les expéditions, mettez en pause ou annulez.",
+          "tooMany": "Une commande récurrente contient jusqu’à 50 produits.",
+          "duplicate": "Chaque produit ne peut figurer qu’une seule fois.",
+          "quantity": "Les quantités sont des nombres entiers de 1 à 200."
+        },
+        "catalogFailed": "Nous n’avons pas pu charger la liste de produits : les articles ne peuvent pas être modifiés pour le moment. Actualisez la page pour réessayer.",
+        "unnamed": "Article"
+      },
+      "address": {
+        "heading": "Adresse de livraison",
+        "edit": "Modifier l’adresse",
+        "save": "Enregistrer l’adresse",
+        "cancel": "Annuler",
+        "country": "Pays",
+        "missing": "Remplissez tous les champs obligatoires.",
+        "firstName": "Prénom",
+        "lastName": "Nom",
+        "company": "Entreprise",
+        "address1": "Adresse",
+        "address2": "Appartement, bureau, etc.",
+        "city": "Ville",
+        "province": "État ou province",
+        "postalCode": "Code postal",
+        "phone": "Téléphone"
+      },
+      "card": {
+        "heading": "Carte de paiement",
+        "current": "{brand} se terminant par {last4}",
+        "none": "Aucune carte enregistrée.",
+        "replace": "Remplacer la carte",
+        "save": "Enregistrer la carte",
+        "cancel": "Annuler",
+        "unavailable": "La saisie de carte n’est pas disponible pour le moment. Réessayez plus tard.",
+        "failed": "Nous n’avons pas pu enregistrer cette carte. Vérifiez les détails ou utilisez une autre carte."
+      },
+      "manageHeading": "Pause ou annulation",
+      "pause": "Mettre en pause",
+      "pauseNote": "La pause arrête les expéditions et les prélèvements jusqu’à la reprise.",
+      "resume": "Reprendre",
+      "resumeNote": "La reprise fixe votre prochaine expédition dans au moins 5 jours.",
+      "cancel": "Annuler la commande récurrente",
+      "cancelTitle": "Annuler cette commande récurrente ?",
+      "cancelBody": "Elle s’arrête maintenant, en ligne. Aucun autre prélèvement ne sera effectué et rien d’autre ne sera expédié. Les expéditions déjà payées ne sont pas touchées.",
+      "cancelConfirm": "Oui, l’annuler",
+      "cancelKeep": "La garder",
+      "history": {
+        "heading": "Expéditions passées",
+        "empty": "Rien n’a encore été expédié.",
+        "viewOrder": "Voir la commande",
+        "viewOrderLabel": "Voir la commande de l’expédition du {date}"
+      },
+      "run": {
+        "scheduled": "Planifiée",
+        "reminded": "Rappel envoyé",
+        "charging": "Prélèvement en cours",
+        "retrying": "Nouvel essai de la carte à venir",
+        "shipped": "Expédiée",
+        "held": "Non expédiée",
+        "declined": "Carte refusée",
+        "skipped": "Sautée",
+        "attention": "À examiner",
+        "unknown": "Inconnu"
+      },
+      "attention": {
+        "pausedByYou": "Vous avez mis cette commande récurrente en pause. Reprenez-la quand vous serez prêt.",
+        "pausedByGuirui": "Guirui a mis cette commande récurrente en pause. Communiquez avec Guirui pour la reprendre.",
+        "companySuspended": "Le compte de votre entreprise est suspendu : cette commande récurrente est en pause. Communiquez avec Guirui.",
+        "companyNotApproved": "Votre entreprise n’est pas approuvée pour le moment : cette commande récurrente est en pause. Communiquez avec Guirui.",
+        "cardDeclined": "Votre carte a été refusée : cette commande récurrente est en pause. Remplacez votre carte, puis reprenez.",
+        "paymentFailed": "Nous n’avons pas pu effectuer le paiement : cette commande récurrente est en pause. Vérifiez votre carte, puis reprenez.",
+        "pausedOther": "Cette commande récurrente est en pause. Communiquez avec Guirui si vous ne savez pas pourquoi.",
+        "runHeld": "Nous n’avons pas expédié votre commande du {date}. Guirui vous contactera.",
+        "runAttention": "Votre expédition du {date} doit être examinée par Guirui. Nous vous contacterons."
+      },
+      "done": {
+        "saved": "Enregistré.",
+        "skipped": "Prochaine expédition sautée.",
+        "paused": "Commande récurrente mise en pause.",
+        "resumed": "Commande récurrente reprise.",
+        "canceled": "Commande récurrente annulée.",
+        "cardReplaced": "Carte remplacée."
+      },
+      "error": "Un problème est survenu. Veuillez réessayer."
+    }
+  },
+  "CheckoutPayment": {
+    "retry": "Réessayer"
+  },
+  "AccountNav": {
+    "standingOrders": "Commandes récurrentes"
+  }
+}

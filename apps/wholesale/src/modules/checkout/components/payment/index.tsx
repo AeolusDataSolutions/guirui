@@ -4,6 +4,7 @@ import { getPaymentInfo, isStripeLike } from "@/lib/constants"
 import { initiatePaymentSession } from "@/lib/data/cart"
 import { features } from "@/lib/features"
 import { isFreeCart } from "@/lib/util/samples"
+import { needsNewPaymentSession, replacementStep } from "@/lib/util/standing-order"
 import ErrorMessage from "@/modules/checkout/components/error-message"
 import PaymentContainer, {
   StripePaymentContainer,
@@ -18,7 +19,7 @@ import Container from "@/modules/common/components/panel"
 import { Heading, Text, clx } from "@medusajs/ui"
 import { useTranslations } from "next-intl"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useState, useTransition } from "react"
 
 const Payment = ({
   cart,
@@ -57,6 +58,46 @@ const Payment = ({
     setError(
       isOpen && redirectStatus === "failed" ? t("authorizationFailed") : null
     )
+  }
+
+  // The cart's repeat choice decides whether Stripe keeps the card for later.
+  // A session started the other way is replaced, and until it is the card form
+  // stays hidden and Continue disabled, so no card is entered on a session that
+  // would save it wrongly. A failed replacement is retried a few times, then
+  // the buyer can try again.
+  const [attempts, setAttempts] = useState(0)
+  const [inFlight, startReplacing] = useTransition()
+  const stale = Boolean(
+    activeSession && needsNewPaymentSession(cart, activeSession)
+  )
+  const step = replacementStep({ stale, inFlight, attempts })
+  // A card entered on the stale session does not carry over to its
+  // replacement: Continue waits until a card is entered on the new one.
+  if (stale && paymentComplete) {
+    setPaymentComplete(false)
+  }
+  const staleProviderId = stale ? activeSession?.provider_id : undefined
+
+  useEffect(() => {
+    if (step !== "replace" || !staleProviderId) {
+      return
+    }
+    startReplacing(async () => {
+      try {
+        await initiatePaymentSession(cart, { provider_id: staleProviderId })
+      } catch (err) {
+        setError(err instanceof Error ? err.message : t("initializeFailed"))
+      } finally {
+        // Counted whether or not it worked, so a session that cannot match
+        // stops after a few tries instead of looping.
+        setAttempts((count) => count + 1)
+      }
+    })
+  }, [step, cart, staleProviderId, t])
+
+  const retryReplacement = () => {
+    setError(null)
+    setAttempts(0)
   }
 
   const cartApprovalStatus = features.approvals
@@ -185,6 +226,7 @@ const Payment = ({
                       selectedPaymentOptionId={selectedPaymentMethod}
                       setError={setError}
                       setPaymentComplete={setPaymentComplete}
+                      locked={stale}
                     />
                   ) : (
                     <PaymentContainer
@@ -202,6 +244,16 @@ const Payment = ({
               error={error}
               data-testid="payment-method-error-message"
             />
+            {step === "failed" && (
+              <button
+                type="button"
+                onClick={retryReplacement}
+                className="min-h-11 px-2 text-sm text-ink underline underline-offset-4 hover:text-matcha"
+                data-testid="retry-payment-session-button"
+              >
+                {t("retry")}
+              </button>
+            )}
 
             <Button
               size="large"
@@ -209,6 +261,7 @@ const Payment = ({
               onClick={handleSubmit}
               isLoading={isLoading}
               disabled={
+                stale ||
                 (isStripeLike(selectedPaymentMethod) &&
                   Boolean(activeSession) &&
                   !paymentComplete) ||

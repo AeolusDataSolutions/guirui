@@ -3,6 +3,7 @@
 import { sdk } from "@/lib/config"
 import { pricedFetchOptions } from "./fetch-options"
 import medusaError from "@/lib/util/medusa-error"
+import { paymentSessionData } from "@/lib/util/standing-order"
 import { addLineItemsBulk } from "@/lib/util/server-cart"
 import { StoreApprovalResponse } from "@/types/approval"
 import { B2BCart } from "@/types/global"
@@ -37,7 +38,7 @@ export async function retrieveCart(id?: string) {
       method: "GET",
       query: {
         fields:
-          "*items, *region, *items.product, *items.variant, +items.thumbnail, +items.metadata, *promotions, *company, *company.approval_settings, *customer, *approvals, +completed_at, *approval_status",
+          "*items, *region, *items.product, *items.variant, +items.thumbnail, +items.metadata, +metadata, *promotions, company.id, company.name, *company.approval_settings, *customer, *approvals, +completed_at, *approval_status",
       },
       headers,
       ...pricedFetchOptions,
@@ -305,8 +306,18 @@ export async function initiatePaymentSession(
     ...(await getAuthHeaders()),
   }
 
+  // A cart that holds a repeat choice has Stripe keep the card for later
+  // charges; any other cart never asks for that. Starting a session replaces
+  // the cart's existing ones, so a session made the other way is swapped out.
+  const sessionData = paymentSessionData(cart)
+
   return sdk.store.payment
-    .initiatePaymentSession(cart as StoreCart, data, {}, headers)
+    .initiatePaymentSession(
+      cart as StoreCart,
+      { ...data, ...(sessionData ? { data: sessionData } : {}) },
+      {},
+      headers
+    )
     .then(async (resp) => {
       const cartCacheTag = await getCacheTag("carts")
       revalidateTag(cartCacheTag, { expire: 0 })
