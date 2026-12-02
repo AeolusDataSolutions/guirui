@@ -198,6 +198,8 @@ type RunLike = {
   ship_on: string
   charge_on: string
   retry_on?: string | null
+  /** 2 once the card was declined and a second try is planned. */
+  attempt?: number
 }
 
 type OrderLike = {
@@ -236,14 +238,43 @@ const RUN_LABELS: Record<string, RunLabel> = {
   needs_attention: "attention",
 }
 
+/** Attempts at the card before the run's payment is declined for good. */
+const DECLINED_ATTEMPT = 2
+
+/**
+ * Whether the card was declined and a second try is planned. A retry date
+ * alone is not enough: Guirui trying a held run again sets one too.
+ */
+const isDeclinedRetry = (run: { retry_on?: string | null; attempt?: number }): boolean =>
+  Boolean(run.retry_on) && (run.attempt ?? 1) >= DECLINED_ATTEMPT
+
 /** The message key for a run's state. A run with a second card attempt due is retrying. */
 export const runLabel = (run: {
   status: string
   retry_on?: string | null
+  attempt?: number
 }): RunLabel =>
-  run.retry_on && isOpenRunStatus(run.status)
+  isDeclinedRetry(run) && isOpenRunStatus(run.status)
     ? "retrying"
     : (RUN_LABELS[run.status] ?? "unknown")
+
+/** The retry note to show beside a run: "declined" only after a real decline, else null. */
+export const retryNote = (run: { retry_on?: string | null; attempt?: number }): "declined" | null =>
+  isDeclinedRetry(run) ? "declined" : null
+
+/**
+ * When a run is charged and ships. Once it has a retry date (a declined card,
+ * or a held run Guirui tries again) it is charged that day and ships the day
+ * after, as the reminder email says, whatever its first dates were.
+ */
+export const runDates = (run: {
+  ship_on: string
+  charge_on: string
+  retry_on?: string | null
+}): { chargeOn: string; shipOn: string } =>
+  run.retry_on
+    ? { chargeOn: run.retry_on, shipOn: fromUtc(toUtc(run.retry_on) + DAY_MS) }
+    : { chargeOn: run.charge_on, shipOn: run.ship_on }
 
 /** The run the buyer is waiting for: the earliest one that has not ended. */
 export const upcomingRun = <Run extends RunLike>(order: {
@@ -475,11 +506,16 @@ export const cardSetupStep = (
 export const listRow = (order: {
   status: string
   next_ship_on?: string | null
-  upcoming_run?: { ship_on: string; told_amount: number | null } | null
+  upcoming_run?: {
+    ship_on: string
+    charge_on: string
+    retry_on?: string | null
+    told_amount: number | null
+  } | null
 }): { shipOn: string | null; total: number | null; showTotal: boolean } =>
   order.status === "active"
     ? {
-        shipOn: order.upcoming_run?.ship_on ?? order.next_ship_on ?? null,
+        shipOn: (order.upcoming_run ? runDates(order.upcoming_run).shipOn : null) ?? order.next_ship_on ?? null,
         total: order.upcoming_run?.told_amount ?? null,
         showTotal: true,
       }

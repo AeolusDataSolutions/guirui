@@ -106,7 +106,14 @@ medusaIntegrationTestRunner({
       it("never shows the payment, the cart or errors", async () => {
         const { orderId } = await t.createUpcoming(
           { card_brand: "visa", card_last4: "4242", payment_method_id: "pm_good", provider_id: STRIPE_PROVIDER },
-          { cart_id: "cart_hidden", payment_intent_id: "pi_hidden", payment_session_id: "payses_hidden", last_error: "secret" },
+          {
+            cart_id: "cart_hidden",
+            payment_intent_id: "pi_hidden",
+            payment_session_id: "payses_hidden",
+            last_error: "secret",
+            attempt: 2,
+            retry_on: fromToday(3),
+          },
         )
         const { status, data } = await t.get(`/${orderId}`)
         expect(status).toBe(200)
@@ -115,8 +122,12 @@ medusaIntegrationTestRunner({
           next_ship_on: upcoming().shipOn,
           next_charge_on: upcoming().chargeOn,
           card: { brand: "visa", last4: "4242" },
-          runs: [{ ship_on: upcoming().shipOn, status: "reminded", told_amount: TOTAL }],
+          runs: [{ ship_on: upcoming().shipOn, status: "reminded", told_amount: TOTAL, retry_on: fromToday(3), attempt: 2 }],
         })
+        // The whole of what a buyer sees of a run.
+        expect(Object.keys(data.standing_order.runs[0]).sort()).toEqual(
+          ["attempt", "charge_on", "id", "order_id", "reminded_at", "retry_on", "ship_on", "status", "told_amount", "told_lines"],
+        )
         const text = JSON.stringify(data)
         for (const hidden of ["cart_hidden", "pi_hidden", "payses_hidden", "secret", "pm_good", STRIPE_PROVIDER]) {
           expect(text).not.toContain(hidden)

@@ -22,6 +22,8 @@ export type StandingOrderRun = {
   told_lines: ToldLine[] | null
   reminded_at: string | null
   retry_on: string | null
+  /** 2 once the card was declined and a second try is planned. */
+  attempt: number
   order_id: string | null
 }
 

@@ -1,7 +1,7 @@
 "use client"
 
 import { runStandingOrderAction } from "@/lib/data/standing-orders"
-import { canSkip, runLabel, upcomingRun } from "@/lib/util/standing-order"
+import { canSkip, retryNote, runDates, runLabel, upcomingRun } from "@/lib/util/standing-order"
 import Button from "@/modules/common/components/button"
 import type { StandingOrder } from "@/types/standing-order"
 import { useTranslations } from "next-intl"
@@ -49,15 +49,15 @@ export default function NextShipment({
       ) : (
         <>
           <p className="break-words font-serif text-storefront-card-lg text-ink" data-testid="standing-order-next-date">
-            {t("next.ships", { date: format.date(run.ship_on) })}
+            {t("next.ships", { date: format.date(runDates(run).shipOn) })}
           </p>
           <p className="break-words text-ink-muted">
-            {t("next.charged", { date: format.date(run.charge_on) })}
+            {t("next.charged", { date: format.date(runDates(run).chargeOn) })}
           </p>
           {label === "charging" && (
             <p className="break-words text-ink-muted">{t("next.charging")}</p>
           )}
-          {run.retry_on && (
+          {retryNote(run) === "declined" && run.retry_on && (
             <p className="break-words text-ink-muted">
               {t("next.retry", { date: format.date(run.retry_on) })}
             </p>
