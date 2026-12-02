@@ -14,6 +14,8 @@ import {
   draftProblem,
   editTarget,
   pastRuns,
+  retryNote,
+  runDates,
   runLabel,
   shownTotal,
   variantLabel,
@@ -225,8 +227,12 @@ test("labels a run by what the buyer should read", () => {
 })
 
 test("a run waiting for its second card attempt is labeled retrying", () => {
-  assert.equal(runLabel(run({ status: "processing", retry_on: "2026-12-15" })), "retrying")
-  assert.equal(runLabel(run({ status: "failed", retry_on: "2026-12-15" })), "declined")
+  assert.equal(runLabel(run({ status: "processing", retry_on: "2026-12-15", attempt: 2 })), "retrying")
+  assert.equal(runLabel(run({ status: "failed", retry_on: "2026-12-15", attempt: 2 })), "declined")
+  // Tried again by Guirui, or reminded again: no card was declined.
+  assert.equal(runLabel(run({ status: "reminded", retry_on: "2026-12-15", attempt: 1 })), "reminded")
+  assert.equal(runLabel(run({ status: "processing", retry_on: "2026-12-15", attempt: 1 })), "charging")
+  assert.equal(runLabel(run({ status: "reminded", retry_on: "2026-12-15" })), "reminded")
 })
 
 test("a canceled standing order cannot be edited, any other can", () => {
@@ -425,6 +431,10 @@ test("a list row shows the upcoming run's date and told total, and no total when
     total: null,
     showTotal: true,
   })
+  assert.deepEqual(
+    listRow({ ...base, status: "active", upcoming_run: { ...upcomingRun, retry_on: "2026-12-16" } }),
+    { shipOn: "2026-12-17", total: 365.85, showTotal: true }
+  )
   assert.deepEqual(listRow({ ...base, status: "paused" }), { shipOn: null, total: null, showTotal: false })
   assert.deepEqual(listRow({ ...base, status: "canceled" }), { shipOn: null, total: null, showTotal: false })
 })
@@ -473,4 +483,22 @@ test("sends the shown total only when it is a real amount", () => {
   assert.equal(shownTotal(Number.NaN), null)
   assert.equal(shownTotal(Number.POSITIVE_INFINITY), null)
   assert.equal(shownTotal(undefined), null)
+})
+
+test("a run with a retry date is charged on it and ships the day after", () => {
+  assert.deepEqual(runDates(run()), { chargeOn: "2026-12-13", shipOn: "2026-12-14" })
+  assert.deepEqual(runDates(run({ retry_on: "2026-12-31" })), { chargeOn: "2026-12-31", shipOn: "2027-01-01" })
+  // A held run reminded again weeks after its own date.
+  assert.deepEqual(runDates(run({ ship_on: "2026-11-10", charge_on: "2026-11-09", retry_on: "2026-12-03" })), {
+    chargeOn: "2026-12-03",
+    shipOn: "2026-12-04",
+  })
+})
+
+test("says the card was declined only for a real second attempt", () => {
+  assert.equal(retryNote(run({ retry_on: "2026-12-15", attempt: 2, status: "processing" })), "declined")
+  assert.equal(retryNote(run({ retry_on: "2026-12-15", attempt: 1, status: "reminded" })), null)
+  assert.equal(retryNote(run({ retry_on: "2026-12-15", attempt: 1, status: "processing" })), null)
+  assert.equal(retryNote(run({ retry_on: "2026-12-15" })), null)
+  assert.equal(retryNote(run({ attempt: 2 })), null)
 })

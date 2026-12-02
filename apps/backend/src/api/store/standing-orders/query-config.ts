@@ -32,6 +32,8 @@ const storeRun = (run: Run) => ({
   told_lines: run.told_lines ?? null,
   reminded_at: run.reminded_at,
   retry_on: run.retry_on,
+  // Tells a declined card's retry (2) from Guirui trying a held run again (1).
+  attempt: run.attempt,
   order_id: run.order_id,
 })
 
