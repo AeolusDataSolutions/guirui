@@ -1,7 +1,7 @@
 import type { HttpTypes } from "@medusajs/types"
 
 export const teaHandles = ["ceremonial-matcha", "roasted-hojicha"]
-export const teawareHandles = ["ritual-preparation-set", "bamboo-whisk"]
+export const teawareHandles = ["ritual-preparation-set"]
 export const retailHandles = [...teaHandles, ...teawareHandles]
 
 export function productsInOrder<T extends Pick<HttpTypes.StoreProduct, "handle">>(
