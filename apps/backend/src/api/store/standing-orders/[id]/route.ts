@@ -13,10 +13,11 @@ export const POST = async (
   req: AuthenticatedMedusaRequest<StoreChangeStandingOrderType>,
   res: MedusaResponse,
 ) => {
-  const { items, weeks, day, shipping_address } = req.validatedBody
+  const { items, expected_total, weeks, day, shipping_address } = req.validatedBody
   await refusalAware(res, async () => {
     await changeStandingOrder(req.scope, req.params.id, {
       items,
+      expectedTotal: expected_total,
       weeks: weeks as never,
       day: day as never,
       shipping_address,

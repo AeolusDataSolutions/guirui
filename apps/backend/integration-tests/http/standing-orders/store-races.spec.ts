@@ -126,7 +126,7 @@ medusaIntegrationTestRunner({
 
     describe("an edit while the reminder runs", () => {
       const UNREMINDED = { status: "scheduled", reminded_at: null, told_amount: null }
-      const edit = (orderId: string) => t.post(`/${orderId}`, { items: [{ variant_id: t.s.w.wholesale.variantId, quantity: 7 }] })
+      const edit = (orderId: string) => t.post(`/${orderId}`, { items: [{ variant_id: t.s.w.wholesale.variantId, quantity: 7 }], expected_total: 512.19 })
 
       const expectToldSeven = async (runId: string) => {
         const run = await t.s.run(runId)

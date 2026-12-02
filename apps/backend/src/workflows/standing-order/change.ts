@@ -18,6 +18,7 @@ import { StandingOrderEvents } from "../../utils/standing-order/event-names"
 import { heldItems, type SavedItem } from "../../utils/standing-order/held-items"
 import { isEnabled, percentOff, unitPrice } from "../../utils/standing-order/pricing"
 import type { RunItem } from "../../utils/standing-order/run-items"
+import { toCents } from "../../utils/standing-order/run-plan"
 import { isInProgress, isOpenRun, OPEN_STATUSES } from "../../utils/standing-order/run-status"
 import { priceBreaksFor } from "../../utils/wholesale-price-breaks-query"
 import { finishRun } from "./finish-run"
@@ -45,6 +46,7 @@ export const REFUSALS = {
   country: "We can't ship this standing order to that country.",
   notYourCard: "That card can't be used. Add it again and try once more.",
   noCards: "Cards can't be saved right now.",
+  totalRose: "The total has gone up since it was shown to you. Review the new total, then save again.",
 } as const
 
 /** A change the buyer may not make now. `status` is the HTTP status to answer with. */
@@ -61,6 +63,8 @@ export class ChangeRefused extends Error {
 
 export type StandingOrderChange = {
   items?: RunItem[]
+  /** The total the buyer was shown for `items`. A higher total now refuses the change. */
+  expectedTotal?: number
   weeks?: CadenceWeeks
   day?: ShipDay
   shipping_address?: Record<string, unknown>
@@ -108,6 +112,10 @@ async function endOpenRuns(container: MedusaContainer, runs: readonly Run[], tod
  * must never stand between the buyer and their next shipment.
  */
 const isUpcomingRun = (run: Run): boolean => isOpenRun(run) && !run.retry_on
+
+/** Whether a total is above the one shown, in cents. A change with items and no shown total is refused. */
+const isAboveShown = (total: number, shown: number | undefined): boolean =>
+  shown === undefined || toCents(total) > toCents(shown)
 
 /** A saved card a run can charge. The manual provider stands in for one in tests. */
 export const hasCard = (order: { provider_id: string; payment_method_id: string | null }): boolean =>
@@ -175,7 +183,8 @@ async function heldItemsFor(
  * for the following run: the run keeps the lines it was told, and the next
  * date is worked out from the new cadence and ship day when it ends.
  *
- * New items are always estimated, and a problem refuses the change.
+ * New items are always estimated, and a problem refuses the change, as does
+ * a total above the one the buyer was shown for them (`expectedTotal`).
  */
 export async function changeStandingOrder(
   container: MedusaContainer,
@@ -221,6 +230,11 @@ export async function changeStandingOrder(
     const estimate = change.items || retell ? await estimateRun(container, orderId, change.items, address) : null
     if (estimate?.problem) {
       throw new ChangeRefused(400, estimate.problem)
+    }
+    // The buyer agrees to the total they saw. One that rose since is never
+    // saved as what they were told.
+    if (change.items && estimate && isAboveShown(estimate.total, change.expectedTotal)) {
+      throw new ChangeRefused(409, REFUSALS.totalRose)
     }
     const retold = retell && changeable && estimate
       ? { id: changeable.id, told_amount: estimate.total, told_lines: toldLines(estimate.lines) }
