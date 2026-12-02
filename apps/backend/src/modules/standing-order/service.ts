@@ -36,6 +36,12 @@ export type FinishRunInput = {
  */
 export type FinishRunResult = false | "finished" | "paused"
 
+export type ReopenHeldRunInput = {
+  runId: string
+  retryOn: string
+  told?: { told_amount: number; told_lines: Record<string, unknown>; reminded_at: Date }
+}
+
 /** A buyer's change, worked out by the caller, applied at once. */
 export type StandingOrderChangeInput = {
   id: string
@@ -248,15 +254,16 @@ class StandingOrderModuleService extends MedusaService({
   }
 
   /**
-   * Makes a held run due again, as an admin's retry: reminded, to be tried
-   * today, with nothing of its earlier cart or payment, under the lock of the
-   * order's row so a pause or a cancel comes either before this, and the run is
-   * left as it is, or after it. Returns false, changing nothing, when the run is
-   * no longer held, has a payment now, or its order is not active.
+   * Makes a held run due again, as an admin's retry: reminded, to be tried on
+   * `retryOn`, with nothing of its earlier cart or payment, under the lock of
+   * the order's row so a pause or a cancel comes either before this, and the
+   * run is left as it is, or after it. `told` replaces what the run was told,
+   * for a run reminded again now. Returns false, changing nothing, when the run
+   * is no longer held, has a payment now, or its order is not active.
    */
   @InjectManager()
   async reopenHeldRun(
-    input: { runId: string; retryOn: string },
+    input: ReopenHeldRunInput,
     @MedusaContext() sharedContext: Context = {},
   ): Promise<boolean> {
     return this.reopenHeldRun_(input, sharedContext)
@@ -264,7 +271,7 @@ class StandingOrderModuleService extends MedusaService({
 
   @InjectTransactionManager()
   protected async reopenHeldRun_(
-    { runId, retryOn }: { runId: string; retryOn: string },
+    { runId, retryOn, told }: ReopenHeldRunInput,
     @MedusaContext() sharedContext: Context = {},
   ): Promise<boolean> {
     const found = await this.retrieveStandingOrderRun(runId, {}, sharedContext)
@@ -284,6 +291,7 @@ class StandingOrderModuleService extends MedusaService({
         attempt: 1,
         completion_attempts: 0,
         last_error: null,
+        ...(told ?? {}),
       },
       sharedContext,
     )

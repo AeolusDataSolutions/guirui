@@ -1,13 +1,13 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { STANDING_ORDER_MODULE } from "../../modules/standing-order"
 import type StandingOrderModuleService from "../../modules/standing-order/service"
 import { addDays, todayIn } from "../../utils/standing-order/dates"
-import { StandingOrderEvents } from "../../utils/standing-order/event-names"
+import { StandingOrderEvents, type StandingOrderEventData } from "../../utils/standing-order/event-names"
 import { estimateRun, toldLines } from "../../utils/standing-order/estimate"
 import { isEnabled } from "../../utils/standing-order/pricing"
 import { isReminderDue } from "../../utils/standing-order/run-plan"
-import { emit, hold } from "./finish-run"
+import { hold, type Ended } from "./finish-run"
 import { defaultDeps, loadRun, type RunDeps } from "./run-context"
 import { describeError } from "./run-errors"
 import { whileRunLocked } from "./run-lock"
@@ -16,6 +16,19 @@ import { whileRunLocked } from "./run-lock"
 const MAX_RUNS = 1000
 
 export type Reminded = "reminded" | "hold" | "nothing"
+
+/** What a run looks like again when its reminder is taken back. */
+export const NOT_REMINDED = { reminded_at: null, told_amount: null, told_lines: null } as const
+
+/**
+ * Tells the buyer of a reminder stored on the run. Unlike other events it
+ * throws when the event bus fails: a run is never charged without a reminder,
+ * so the caller takes the stored reminder back.
+ */
+export async function announceReminder(container: MedusaContainer, { orderId, runId }: Ended): Promise<void> {
+  const data: StandingOrderEventData = { id: orderId, run_id: runId, at: new Date().toISOString() }
+  await container.resolve(Modules.EVENT_BUS).emit({ name: StandingOrderEvents.Reminder, data })
+}
 
 /**
  * Reminds the buyer of one run, if it is due. Under the run's lock, and read
@@ -26,6 +39,10 @@ export type Reminded = "reminded" | "hold" | "nothing"
  *
  * A run that cannot go ahead is not announced. It is held, as a charge would
  * hold it, which tells the buyer and the owner and plans the next run.
+ *
+ * A reminder that cannot be announced is taken back: the run is scheduled
+ * again with nothing told, so the next job reminds it, or it is held when it
+ * comes to be charged.
  */
 export async function remindRun(
   container: MedusaContainer,
@@ -64,7 +81,15 @@ export async function remindRun(
       told_lines: toldLines(lines) as never,
       reminded_at: now,
     })
-    await emit(container, { orderId: order.id, runId: run.id }, StandingOrderEvents.Reminder)
+    try {
+      await announceReminder(container, { orderId: order.id, runId: run.id })
+    } catch (error) {
+      container
+        .resolve(ContainerRegistrationKeys.LOGGER)
+        .error(`[Standing order] Run ${run.id}: the reminder was not announced, so it was taken back: ${describeError(error)}`)
+      await service.updateStandingOrderRuns({ id: run.id, status: "scheduled", ...NOT_REMINDED })
+      return "nothing"
+    }
     return "reminded"
   })
 }

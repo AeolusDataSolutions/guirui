@@ -1,4 +1,5 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+import { Modules } from "@medusajs/framework/utils"
 import { estimateRun } from "../../../src/utils/standing-order/estimate"
 import * as klaviyo from "../../../src/utils/klaviyo"
 import { pauseOrdersOfCompany } from "../../../src/workflows/standing-order/pause-for-company"
@@ -128,6 +129,50 @@ medusaIntegrationTestRunner({
         const keys = sent("Standing Order Reminder").map(({ uniqueId }) => uniqueId)
         expect(new Set(keys).size).toBe(2)
         expect(keys.some((key) => key?.includes(`:${moved}:`))).toBe(true)
+      })
+
+      it("is undone when it cannot be announced, so the next job reminds again", async () => {
+        const { orderId, runId } = await s.createOrder({}, UNREMINDED)
+        const bus = container().resolve(Modules.EVENT_BUS) as any
+        const emit = bus.emit
+        bus.emit = async (message: { name?: string }, ...rest: unknown[]) => {
+          if (message?.name === "standing_order.reminder") {
+            bus.emit = emit
+            throw new Error("event bus is down")
+          }
+          return emit.call(bus, message, ...rest)
+        }
+        try {
+          expect(await remind(runId)).toBe("nothing")
+        } finally {
+          bus.emit = emit
+        }
+        expect(await s.run(runId)).toMatchObject({ ...UNREMINDED, told_lines: null })
+        // Not reminded, so never charged.
+        expect(await processRun(container(), runId, daysLater(2, REMIND_AT))).toBe("hold")
+        expect((await s.run(runId)).last_error).toMatch(/reminder/)
+        expect(names(orderId)).toEqual(["standing_order.held"])
+      })
+
+      it("is sent on the next job after one that could not be announced", async () => {
+        const { orderId, runId } = await s.createOrder({}, UNREMINDED)
+        const bus = container().resolve(Modules.EVENT_BUS) as any
+        const emit = bus.emit
+        bus.emit = async (message: { name?: string }, ...rest: unknown[]) => {
+          if (message?.name === "standing_order.reminder") {
+            bus.emit = emit
+            throw new Error("event bus is down")
+          }
+          return emit.call(bus, message, ...rest)
+        }
+        try {
+          expect(await remind(runId)).toBe("nothing")
+        } finally {
+          bus.emit = emit
+        }
+        expect(await remind(runId)).toBe("reminded")
+        expect((await s.run(runId)).status).toBe("reminded")
+        expect(names(orderId)).toEqual(["standing_order.reminder"])
       })
 
       it("is sent once when two jobs run at the same time", async () => {
