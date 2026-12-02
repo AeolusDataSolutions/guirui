@@ -8,6 +8,7 @@ import {
   type ToldLine,
 } from "../../utils/standing-order/event-names"
 import type { NoticeInput, NoticeItem } from "../../utils/standing-order/events"
+import { reasonCodeOf } from "./reason-code"
 
 type Titles = Map<string, { product?: string | null; variant?: string | null }>
 
@@ -91,6 +92,7 @@ export async function loadNoticeInput(
       : null,
     items,
     reason: data.reason,
+    reasonCode: reasonCodeOf(event, data.reason),
     at: data.at,
     buyer: customers[0] ?? {},
     companyName: companies[0]?.name,

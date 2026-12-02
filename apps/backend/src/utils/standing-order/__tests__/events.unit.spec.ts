@@ -99,20 +99,41 @@ describe("buildStandingOrderNotices", () => {
     [StandingOrderEvents.Paused, "Standing Order Paused"],
     [StandingOrderEvents.PaymentFailed, "Standing Order Payment Failed"],
   ])("tells the buyer and the owner about %s", (event, metric) => {
-    const notices = buildStandingOrderNotices(input({ event, reason: "The card was declined." }))
+    const notices = buildStandingOrderNotices(
+      input({ event, reason: "Your card was declined: insufficient_funds", reasonCode: "card_declined" }),
+    )
     expect(notices.map(({ metricName, profile }) => [metricName, profile.email])).toEqual([
       [metric, "ada@cafe.example.com"],
       [metric, NOTIFY],
     ])
-    expect(notices[0].properties.Reason).toBe("The card was declined.")
+    expect(notices[0].properties).toMatchObject({ ReasonCode: "card_declined", Reason: "Your card was declined." })
     expect(notices[1].properties).toMatchObject({
-      Reason: "The card was declined.",
+      ReasonCode: "card_declined",
+      Reason: "Your card was declined.",
+      ReasonDetail: "Your card was declined: insufficient_funds",
       Audience: "internal",
       BuyerEmail: "ada@cafe.example.com",
       CompanyName: "Test Cafe",
     })
     expect(notices[0].properties).not.toHaveProperty("Audience")
     expect(new Set(notices.map(({ uniqueId }) => uniqueId)).size).toBe(2)
+  })
+
+  it("never gives the buyer the raw reason, only its code in plain words", () => {
+    const raw = "The run kept failing: connect ECONNREFUSED 10.0.0.5:5432"
+    const [buyer, owner] = buildStandingOrderNotices(
+      input({ event: StandingOrderEvents.Held, reason: raw, reasonCode: "other" }),
+    )
+    expect(JSON.stringify(buyer.properties)).not.toContain("ECONNREFUSED")
+    expect(buyer.properties).toMatchObject({ ReasonCode: "other" })
+    expect(buyer.properties).not.toHaveProperty("ReasonDetail")
+    expect(owner.properties.ReasonDetail).toBe(raw)
+  })
+
+  it("gives an unknown reason with no code as other", () => {
+    const [buyer] = buildStandingOrderNotices(input({ event: StandingOrderEvents.Held, reason: "Something new." }))
+    expect(buyer.properties.ReasonCode).toBe("other")
+    expect(buyer.properties.Reason).not.toBe("Something new.")
   })
 
   it("tells only the owner when a run needs attention", () => {
