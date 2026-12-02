@@ -59,7 +59,7 @@ export default function CollectionTemplate({
           </div>
 
           <LocalizedClientLink
-            href="/store"
+            href="/#lineup"
             className="font-mono text-xs uppercase tracking-[0.14em] text-ink-soft hover:text-matcha-dark border-b border-mist-strong hover:border-matcha-dark pb-1 transition-colors self-start small:self-end shrink-0"
           >
             All products →

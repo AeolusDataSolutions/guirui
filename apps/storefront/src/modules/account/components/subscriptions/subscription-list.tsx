@@ -29,7 +29,7 @@ export default function SubscriptionList({
           You do not have a subscription yet. Choose Subscribe on a product page
           to get it on a schedule.
         </p>
-        <LocalizedClientLink href="/store" className="btn-ink">
+        <LocalizedClientLink href="/#lineup" className="btn-ink">
           Shop the range
         </LocalizedClientLink>
       </div>

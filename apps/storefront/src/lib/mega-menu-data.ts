@@ -30,7 +30,7 @@ export const megaMenuItems: MegaMenuItem[] = [
   {
     id: "shop",
     label: "Shop",
-    href: "/store",
+    href: "/#lineup",
     featuredCard: {
       image: photos.whisking,
       title: "Ceremonial Matcha",
@@ -73,9 +73,9 @@ export const megaMenuItems: MegaMenuItem[] = [
         title: "Standards & Journal",
         subColumns: [
           [
-            { label: "Quality & Lab Reports", href: "/quality" },
-            { label: "Clean Farming Principles", href: "/quality" },
-            { label: "Heavy Metal Batch Tests", href: "/quality" },
+            { label: "Quality & Lab Reports", href: "/origin#garden" },
+            { label: "Clean Farming Principles", href: "/origin#garden" },
+            { label: "Heavy Metal Batch Tests", href: "/origin#garden" },
           ],
           [
             { label: "The Guirui Journal", href: "/journal" },

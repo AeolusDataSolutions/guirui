@@ -151,7 +151,7 @@ export default function BrewPage() {
       </section>
 
       <section className="content-container py-12 small:py-16">
-        <LocalizedClientLink href="/store" className="btn-ink">
+        <LocalizedClientLink href="/#lineup" className="btn-ink">
           Shop matcha and hojicha
         </LocalizedClientLink>
       </section>
