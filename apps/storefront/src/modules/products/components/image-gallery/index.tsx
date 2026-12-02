@@ -124,67 +124,70 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
       {/* Primary editorial packshot / frame */}
       <div
         className={clx(
-          "relative w-full group select-none",
-          !isRitualSet && "bg-paper-deep",
-          isComposite
-            ? "pb-[16%]"
-            : isRitualSet
-              ? "mx-auto aspect-square max-w-[32rem] overflow-hidden small:col-start-2 small:row-start-1 small:max-w-[730px]"
-              : "aspect-[5/4] xsmall:aspect-square max-h-[380px] xsmall:max-h-[460px] small:max-h-none small:aspect-square overflow-hidden"
+          "group relative w-full select-none",
+          isRitualSet && "mx-auto max-w-lg small:col-start-2 small:row-start-1 small:max-w-none",
+          isRitualSet && count > 1 && "small:pb-11"
         )}
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
       >
-        {isComposite && !!activeImage.url ? (
-          <div className="relative aspect-[3/2] w-full">
-            <Image
-              src={packshotBackground}
-              priority={safeIndex === 0}
-              className="packshot-backdrop object-cover object-center"
-              alt=""
-              fill
-              sizes="(max-width: 1024px) 100vw, 55vw"
-            />
-            {/* Cut-outs share a 1200 x 1060 canvas with the contact shadow baked in at y = 1000,
-                so about a third of the product hangs below the photo. */}
-            <div
-              className="absolute left-1/2 h-[63%] -translate-x-1/2"
-              style={{ bottom: "-18%", aspectRatio: "1200 / 1060" }}
-            >
+        <div
+          className={clx(
+            "relative w-full",
+            !isRitualSet && "bg-paper-deep",
+            isComposite
+              ? "pb-[16%]"
+              : isRitualSet
+                ? "aspect-square overflow-hidden"
+                : "aspect-[5/4] xsmall:aspect-square max-h-[380px] xsmall:max-h-[460px] small:max-h-none small:aspect-square overflow-hidden"
+          )}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
+          {isComposite && !!activeImage.url ? (
+            <div className="relative aspect-[3/2] w-full">
+              <Image
+                src={packshotBackground}
+                priority={safeIndex === 0}
+                className="packshot-backdrop object-cover object-center"
+                alt=""
+                fill
+                sizes="(max-width: 1024px) 100vw, 55vw"
+              />
+              {/* Cut-outs share a 1200 x 1060 canvas with the contact shadow baked in at y = 1000,
+                  so about a third of the product hangs below the photo. */}
+              <div
+                className="absolute left-1/2 h-[63%] -translate-x-1/2"
+                style={{ bottom: "-18%", aspectRatio: "1200 / 1060" }}
+              >
+                <Image
+                  key={activeImage.id}
+                  src={activeImage.url}
+                  priority={safeIndex === 0}
+                  className="object-contain object-bottom"
+                  alt={imageAlt}
+                  fill
+                  sizes="(max-width: 1024px) 54vw, 36vw"
+                />
+              </div>
+            </div>
+          ) : (
+            !!activeImage.url && (
               <Image
                 key={activeImage.id}
                 src={activeImage.url}
                 priority={safeIndex === 0}
-                className="object-contain object-bottom"
+                className={clx(
+                  "absolute inset-0 object-center motion-safe:transition-opacity motion-safe:duration-150",
+                  isCutout ? clx("object-contain", !isRitualSet && "p-[12%]") : "object-cover"
+                )}
                 alt={imageAlt}
                 fill
-                sizes="(max-width: 1024px) 54vw, 36vw"
+                sizes={isRitualSet
+                  ? "(max-width: 541px) calc(100vw - 30px), (max-width: 1023px) 512px, (max-width: 1499px) 55vw, 808px"
+                  : "(max-width: 1024px) 100vw, 55vw"}
               />
-            </div>
-          </div>
-        ) : (
-          !!activeImage.url && (
-            <Image
-              key={activeImage.id}
-              src={activeImage.url}
-              priority={safeIndex === 0}
-              className={clx(
-                "absolute inset-0 object-center motion-safe:transition-opacity motion-safe:duration-150",
-                isRitualSet
-                  ? clx(
-                    "object-contain",
-                    isCutout && safeIndex === 0
-                      ? "px-[8%] pb-[4%] pt-[16%] small:px-[11%] small:pb-[5%] small:pt-[16%]"
-                      : "p-[7%] small:p-[12%]"
-                  )
-                  : isCutout ? "object-contain p-[12%]" : "object-cover"
-              )}
-              alt={imageAlt}
-              fill
-              sizes="(max-width: 1024px) 100vw, 55vw"
-            />
-          )
-        )}
+            )
+          )}
+        </div>
 
         {count > 1 && (
           <button
