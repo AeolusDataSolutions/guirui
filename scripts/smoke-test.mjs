@@ -41,7 +41,7 @@ const RETAIL_CATALOG = {
     "GR-HJ-T30": { usd: 22, cad: 30 },
     "GR-HJ-S12": { usd: 18, cad: 25 },
   },
-  "ritual-preparation-set": { "GR-SET-RP": { usd: 72, cad: 99 } },
+  "ritual-preparation-set": { "GR-SET-RP": { usd: 79, cad: 109 } },
 }
 
 const RITUAL_PHOTOS = [

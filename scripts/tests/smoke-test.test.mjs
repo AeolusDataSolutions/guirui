@@ -225,7 +225,7 @@ test("skips the wholesale section when WHOLESALE_URL is unset", async () => {
 const retailCatalog = {
   "ceremonial-matcha": { "GR-CM-T30": [32, 44], "GR-CM-S12": [26, 36] },
   "roasted-hojicha": { "GR-HJ-T30": [22, 30], "GR-HJ-S12": [18, 25] },
-  "ritual-preparation-set": { "GR-SET-RP": [72, 99] },
+  "ritual-preparation-set": { "GR-SET-RP": [79, 109] },
 }
 
 function retailBackend(lineItems, { wrongCadPrice = false, missingHandle, publishedWhisk = false } = {}) {

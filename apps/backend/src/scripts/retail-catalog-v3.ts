@@ -49,6 +49,9 @@ const packaging =
   "The 30g refillable tin is brushed stainless steel with a replaceable sealed aluminium refill and ships in a square protective box. The 12 single-serve sticks hold 2 g each and use matte white kraft paper with an aluminium-foil lining."
 const imageNote = "Product photos are placeholders."
 
+export const RITUAL_SET_SKU = "GR-SET-RP"
+export const RITUAL_SET_PRICES = { usd: 79, cad: 109 } satisfies CatalogPrices
+
 export const RITUAL_SET_COPY = {
   subtitle: "Four tools for preparing matcha",
   description: "A pouring chawan, bamboo whisk, ceramic whisk stand, and bamboo spoon for preparing matcha.",
@@ -175,7 +178,7 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
     optionTitle: "Default",
     variants: [
       // Estimated packaged shipping weight, in grams.
-      { title: "Set", sku: "GR-SET-RP", weight: 900, prices: { usd: 72, cad: 99 } },
+      { title: "Set", sku: RITUAL_SET_SKU, weight: 900, prices: RITUAL_SET_PRICES },
     ],
   },
   {
