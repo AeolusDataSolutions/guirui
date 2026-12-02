@@ -41,7 +41,18 @@ medusaIntegrationTestRunner({
     const service = () => container().resolve(STANDING_ORDER_MODULE) as any
     const query = () => container().resolve(ContainerRegistrationKeys.QUERY)
     const lockJobs: Record<string, Promise<unknown>[]> = {}
-    const emitted: { name: string; data: { id: string } }[] = []
+    const emitted: { name: string; data: { id: string; order_id?: string; reason?: string } }[] = []
+    /** The Not Started notices emitted for a placed order. */
+    const notStarted = (orderId: string) =>
+      emitted
+        .filter(({ name, data }) => name === "standing_order.not_started" && data.order_id === orderId)
+        .map(({ data }) => data)
+    /** Calls the handler again and answers the Not Started notices that call emitted. */
+    const notStartedBy = async (orderId: string, stripe?: Parameters<typeof createStandingOrderFromOrder>[2]) => {
+      const before = notStarted(orderId).length
+      expect(await createStandingOrderFromOrder(container(), orderId, stripe)).toBeNull()
+      return notStarted(orderId).slice(before)
+    }
 
     const rowsFor = async (orderId: string) =>
       service().listStandingOrders({ source_order_id: orderId }, { relations: ["items", "runs"] })
@@ -316,7 +327,7 @@ medusaIntegrationTestRunner({
         await clear(orderId)
         await setPayment(orderId, "pp_stripe_stripe", savedById)
         const stripe = answering(200, { id: "pm_test", type: "us_bank_account" })
-        expect(await createStandingOrderFromOrder(container(), orderId, stripe)).toBeNull()
+        expect(await notStartedBy(orderId, stripe)).toEqual([{ order_id: orderId, reason: "not_a_card" }])
         expect(await rowsFor(orderId)).toHaveLength(0)
       })
 
@@ -342,20 +353,39 @@ medusaIntegrationTestRunner({
       it("creates nothing for a Stripe payment without a saved card", async () => {
         await clear(orderId)
         await setPayment(orderId, "pp_stripe_stripe", { id: "pi_test", payment_method: "pm_test" })
-        expect(await createStandingOrderFromOrder(container(), orderId)).toBeNull()
+        expect(await notStartedBy(orderId)).toEqual([{ order_id: orderId, reason: "no_saved_card" }])
         expect(await rowsFor(orderId)).toHaveLength(0)
         await setPayment(orderId, "pp_system_default", {})
       })
 
-      it("creates nothing while the switch is off", async () => {
+      it("creates nothing while the switch is off, without the lock, and tells the owner", async () => {
         await clear(orderId)
+        const key = `standing-order-create-${orderId}`
+        const locks = lockJobs[key]?.length ?? 0
         process.env.STANDING_ORDERS_ENABLED = "false"
         try {
-          expect(await createStandingOrderFromOrder(container(), orderId)).toBeNull()
+          expect(await notStartedBy(orderId)).toEqual([{ order_id: orderId, reason: "switch_off" }])
         } finally {
           process.env.STANDING_ORDERS_ENABLED = "true"
         }
+        expect(lockJobs[key]?.length ?? 0).toBe(locks)
         expect(await rowsFor(orderId)).toHaveLength(0)
+      })
+
+      it("does not tell the owner while the switch is off when the order already started one", async () => {
+        await clear(orderId)
+        expect(await createStandingOrderFromOrder(container(), orderId)).toEqual(expect.any(String))
+        process.env.STANDING_ORDERS_ENABLED = "false"
+        try {
+          expect(await notStartedBy(orderId)).toEqual([])
+        } finally {
+          process.env.STANDING_ORDERS_ENABLED = "true"
+        }
+      })
+
+      it("tells the owner nothing when the order already started one", async () => {
+        expect(await rowsFor(orderId)).toHaveLength(1)
+        expect(await notStartedBy(orderId)).toEqual([])
       })
 
       it("creates nothing for a company that is no longer approved", async () => {
@@ -363,7 +393,7 @@ medusaIntegrationTestRunner({
         const companies = container().resolve(COMPANY_MODULE) as any
         await companies.updateCompanies({ id: buyer.companyId, status: "pending" })
         try {
-          expect(await createStandingOrderFromOrder(container(), orderId)).toBeNull()
+          expect(await notStartedBy(orderId)).toEqual([{ order_id: orderId, reason: "company_not_approved" }])
         } finally {
           await companies.updateCompanies({ id: buyer.companyId, status: "approved" })
         }
@@ -511,11 +541,14 @@ medusaIntegrationTestRunner({
         expect(await rowsFor(id)).toHaveLength(0)
         expect(await createStandingOrderFromOrder(container(), id)).toBeNull()
         expect(await rowsFor(id)).toHaveLength(0)
+        // Nothing was asked for, so the owner is not told.
+        expect(notStarted(id)).toEqual([])
       })
 
       it("creates nothing for an order of only a sample", async () => {
         const id = await buy([{ variant_id: sampleB, quantity: 1 }])
-        expect(await createStandingOrderFromOrder(container(), id)).toBeNull()
+        expect(notStarted(id)).toEqual([{ order_id: id, reason: "nothing_repeatable" }])
+        expect(await notStartedBy(id)).toEqual([{ order_id: id, reason: "nothing_repeatable" }])
         expect(await rowsFor(id)).toHaveLength(0)
       })
     })

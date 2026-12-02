@@ -3,7 +3,11 @@ import { normalizeCountry, wholesalePageUrl } from "../lifecycle-payloads"
 import { chargeOn } from "./dates"
 import { StandingOrderEvents } from "./event-names"
 
-type EventName = (typeof StandingOrderEvents)[keyof typeof StandingOrderEvents]
+/** Events about a standing order that exists. `NotStarted` has none: see `buildNotStartedNotice`. */
+type EventName = Exclude<
+  (typeof StandingOrderEvents)[keyof typeof StandingOrderEvents],
+  typeof StandingOrderEvents.NotStarted
+>
 
 export type NoticeItem = {
   product_title?: string | null
@@ -170,4 +174,25 @@ export function buildStandingOrderNotices(input: NoticeInput): KlaviyoEventPaylo
     })
   }
   return notices
+}
+
+/**
+ * The owner's notice that a placed order asked for a standing order and none
+ * was started. Keyed by the order, so it is sent once whatever the reason.
+ */
+export function buildNotStartedNotice({
+  orderId,
+  reason,
+  notifyEmail,
+}: {
+  orderId: string
+  reason: string
+  notifyEmail: string
+}): KlaviyoEventPayload {
+  return {
+    metricName: "Standing Order Not Started",
+    profile: { email: notifyEmail },
+    properties: { OrderId: orderId, Reason: reason, Audience: "internal" },
+    uniqueId: `not_started:${orderId}`,
+  }
 }
