@@ -92,9 +92,11 @@ function BrewStory({ hojicha, tea }: { hojicha: boolean; tea: boolean }) {
 export default function ProductStories({
   tea,
   hojicha = false,
+  showTin = true,
 }: {
   tea: boolean
   hojicha?: boolean
+  showTin?: boolean
 }) {
   return (
     <div className="pb-8 small:pb-16">
@@ -102,7 +104,7 @@ export default function ProductStories({
         <>
           <OriginStory />
           <GardenStory hojicha={hojicha} />
-          <TinReveal />
+          {showTin && <TinReveal />}
         </>
       ) : (
         <ProductStory
