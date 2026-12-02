@@ -5,7 +5,7 @@ import { chargeOn } from "../../utils/standing-order/dates"
 import { isEnabled } from "../../utils/standing-order/pricing"
 import type { RunCartLine } from "../../utils/standing-order/run-cart"
 import { checkRunItems } from "../../utils/standing-order/run-items"
-import { toCents, type RunFacts } from "../../utils/standing-order/run-plan"
+import { isPastLateLimit, toCents, type RunFacts } from "../../utils/standing-order/run-plan"
 import type { RunContext } from "./run-context"
 
 const MINUTE_MS = 60 * 1000
@@ -17,9 +17,13 @@ export const CHARGE_PROBLEMS = {
   totalChanged: "The total changed after the payment was prepared.",
 } as const
 
-/** Whether the next step could lead to a charge, so the goods and card matter. */
+/**
+ * Whether the next step could lead to a charge, so the goods and card matter.
+ * A late run is held whatever they are, so nothing that could fail is read.
+ */
 const couldCharge = ({ deps, order, run, orderId, intent, today }: RunContext): boolean =>
   isEnabled(deps.env) &&
+  !isPastLateLimit({ shipOn: run.ship_on, retryOn: run.retry_on, today }) &&
   order.status === "active" &&
   !orderId &&
   today >= (run.retry_on ?? chargeOn(run.ship_on)) &&

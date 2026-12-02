@@ -1,8 +1,9 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { RUN_REASONS } from "../../../src/utils/standing-order/run-plan"
 import { CHARGE_PROBLEMS } from "../../../src/workflows/standing-order/run-facts"
 import { adminHeaders } from "../../utils/admin"
-import { FakeStripe, installFakeStripe } from "../../utils/fake-stripe"
+import { FakeStripe, installFakeStripe, STRIPE_PROVIDER } from "../../utils/fake-stripe"
 import {
   buildStandingOrderWorld,
   daysLater,
@@ -235,14 +236,45 @@ medusaIntegrationTestRunner({
         await expectOneOrder(runId, orderId)
       })
 
-      it("stays as it is when the cancel gets no answer, and is held the next time", async () => {
+      it("stays as it is when the cancel gets no answer, and ends the next time", async () => {
         const { orderId, runId } = await unconfirmed()
+        await s.setCompany("suspended")
         die("after", /^POST cancel/)
-        await expect(run(runId, daysLater(4))).rejects.toThrow(/no answer/)
+        await expect(run(runId, minutesLater(15))).rejects.toThrow(/no answer/)
         expect((await s.run(runId)).status).toBe("processing")
-        expect(await run(runId, daysLater(4))).toBe("hold")
+        // The cancel went through: the run ends on the canceled payment.
+        expect(await run(runId, minutesLater(30))).toBe("hold")
+        expect((await s.run(runId)).last_error).toBe(RUN_REASONS.paymentCanceled)
         expect(stripe.canceled).toHaveLength(1)
         expect(names(orderId)).toEqual(["held"])
+      })
+
+      it("is ended with a notice when the cancel gets no answer past the late limit", async () => {
+        const { orderId, runId } = await unconfirmed()
+        stripe.before = (request) => (request.startsWith("POST cancel") ? { ok: false, status: 503, text: async () => "{}" } : null)
+        expect(await run(runId, daysLater(4))).toBe("needs_attention")
+        expect(names(orderId)).toEqual(["needs_attention"])
+        await expectNothingCharged(runId)
+      })
+
+      it("ends the run when Stripe refuses the cancel for good", async () => {
+        const { orderId, runId } = await unconfirmed()
+        stripe.before = (request) =>
+          request.startsWith("POST cancel") ? { ok: false, status: 403, text: async () => "{}" } : null
+        expect(await run(runId, daysLater(4))).toBe("hold")
+        expect(names(orderId)).toEqual(["held"])
+        await expectNothingCharged(runId)
+      })
+
+      it("cancels a payment that was made but never reached the run or its session", async () => {
+        const { runId } = await create()
+        s.dieWriting("payment_intent_id")
+        await expect(run(runId)).rejects.toThrow(/died/)
+        const pg = container().resolve(ContainerRegistrationKeys.PG_CONNECTION)
+        await pg.raw("update payment_session set data = '{}'::jsonb where provider_id = ?", [STRIPE_PROVIDER])
+        await s.setCompany("suspended")
+        expect(await run(runId, minutesLater(15))).toBe("pause")
+        expect(onlyIntent().status).toBe("canceled")
       })
 
       it("holds a run whose payment was canceled at Stripe", async () => {

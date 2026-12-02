@@ -7,7 +7,7 @@ import { processDueRuns } from "../workflows/standing-order/process-due-runs"
  */
 export default async function standingOrdersJob(container: MedusaContainer): Promise<void> {
   await remindDueRuns(container, new Date())
-  await processDueRuns(container, new Date())
+  await processDueRuns(container)
 }
 
 /** Reminders go out here, before any charge. */

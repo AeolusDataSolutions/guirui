@@ -1,4 +1,4 @@
-import { nextStep, RUN_REASONS, type RunFacts } from "../run-plan"
+import { isPastLateLimit, nextStep, RUN_REASONS, type RunFacts } from "../run-plan"
 
 const SHIP_ON = "2026-12-08"
 const CHARGE_ON = "2026-12-07"
@@ -266,5 +266,14 @@ describe("nextStep with money taken", () => {
     expect(nextStep(charged({ orderIdForCart: "order_1", enabled: false }))).toEqual(adopt)
     expect(nextStep(charged({ orderIdForCart: "order_1", intent: intent("succeeded", true) }))).toEqual(adopt)
     expect(nextStep(withCart({ orderIdForCart: "order_1", orderStatus: "canceled" }))).toEqual(adopt)
+  })
+})
+
+describe("isPastLateLimit", () => {
+  it("counts three days from the charge date, or from the retry date", () => {
+    expect(isPastLateLimit({ shipOn: SHIP_ON, retryOn: null, today: "2026-12-10" })).toBe(false)
+    expect(isPastLateLimit({ shipOn: SHIP_ON, retryOn: null, today: "2026-12-11" })).toBe(true)
+    expect(isPastLateLimit({ shipOn: SHIP_ON, retryOn: "2026-12-20", today: "2026-12-23" })).toBe(false)
+    expect(isPastLateLimit({ shipOn: SHIP_ON, retryOn: "2026-12-20", today: "2026-12-24" })).toBe(true)
   })
 })

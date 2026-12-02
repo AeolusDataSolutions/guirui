@@ -4,7 +4,7 @@ import { STANDING_ORDER_MODULE } from "../../modules/standing-order"
 import type StandingOrderModuleService from "../../modules/standing-order/service"
 import type { RunCartLine } from "../../utils/standing-order/run-cart"
 import { nextStep, type NextStep, type Outcome } from "../../utils/standing-order/run-plan"
-import { hold, needsAttention, pause, scheduleRetry, skip, succeed } from "./finish-run"
+import { giveUp, hold, needsAttention, pause, scheduleRetry, skip, succeed } from "./finish-run"
 import { defaultDeps, loadRun, type RunContext, type RunDeps } from "./run-context"
 import { describeError } from "./run-errors"
 import { factsOf } from "./run-facts"
@@ -51,12 +51,12 @@ async function take(
 async function drive(
   container: MedusaContainer,
   runId: string,
-  now: Date,
+  clock: () => Date,
   deps: RunDeps,
 ): Promise<NextStep["do"]> {
   let last: NextStep["do"] = "nothing"
   for (let count = 0; count < MAX_STEPS; count += 1) {
-    const context = await loadRun(container, runId, now, deps)
+    const context = await loadRun(container, runId, clock(), deps)
     if (!context) {
       return last
     }
@@ -72,6 +72,23 @@ async function drive(
     MedusaError.Types.UNEXPECTED_STATE,
     `Run ${runId} did not settle in ${MAX_STEPS} steps.`,
   )
+}
+
+/** Ends a run that keeps failing past its late limit, or returns null. */
+async function endIfLate(
+  container: MedusaContainer,
+  runId: string,
+  now: Date,
+  error: unknown,
+): Promise<Outcome> {
+  try {
+    return await giveUp(container, runId, now, error)
+  } catch (failure) {
+    container
+      .resolve(ContainerRegistrationKeys.LOGGER)
+      .error(`[Standing order] Run ${runId} could not be ended: ${describeError(failure)}`)
+    return null
+  }
 }
 
 /** Keeps the reason on the run. Its state stays as it was. */
@@ -101,7 +118,12 @@ async function recordError(
  *   charge and gets the same answer;
  * - Medusa places one order per cart.
  *
- * An error leaves the run as it is, for the next call.
+ * An error leaves the run as it is, for the next call, until the run is past
+ * its late limit: then it ends, and the owner is told.
+ *
+ * `now` is when the call starts; each step sees it plus the time passed since,
+ * so a fixed `now` in tests still moves on, and waiting for the lock does not
+ * make a step's time stale.
  */
 export async function processRun(
   container: MedusaContainer,
@@ -109,11 +131,17 @@ export async function processRun(
   now: Date,
   deps: RunDeps = defaultDeps(),
 ): Promise<NextStep["do"]> {
+  const started = Date.now()
+  const clock = () => new Date(now.getTime() + Date.now() - started)
   return whileRunLocked(container, runId, async () => {
     try {
-      return await drive(container, runId, now, deps)
+      return await drive(container, runId, clock, deps)
     } catch (error) {
       await recordError(container, runId, error)
+      const ended = await endIfLate(container, runId, clock(), error)
+      if (ended) {
+        return ended
+      }
       throw error
     }
   })

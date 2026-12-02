@@ -81,6 +81,18 @@ export class StripeRequestError extends Error {
   }
 }
 
+/**
+ * Stripe answered with a 4xx that asking again will not change. A 409 (the same
+ * key in use) and a 429 (too many requests) are not: their outcome is open.
+ */
+export const isDefiniteRefusal = (error: unknown): error is StripeRequestError =>
+  error instanceof StripeRequestError &&
+  error.status !== null &&
+  error.status >= 400 &&
+  error.status < 500 &&
+  error.status !== 409 &&
+  error.status !== 429
+
 /** Stripe answered and refused: asking the same again will not change it. */
 export const isRefusal = (error: unknown): error is StripeRequestError =>
   error instanceof StripeRequestError && (error.status === 400 || error.status === 402)
@@ -221,7 +233,8 @@ export async function refundIntent(
 /**
  * Cancels an intent that has not been confirmed, and returns it as it ended.
  * One that succeeded or is being processed is left alone, so the caller must
- * look at the status.
+ * look at the status. When Stripe refuses for good, the intent is returned as
+ * last read.
  */
 export async function cancelIntent(id: string, deps: StripeDeps): Promise<Intent> {
   const intent = await retrieveIntent(id, deps)
@@ -231,10 +244,17 @@ export async function cancelIntent(id: string, deps: StripeDeps): Promise<Intent
   try {
     return toIntent(await request(deps, `payment_intents/${intent.id}/cancel`, { form: {} }))
   } catch (error) {
-    if (!isRefusal(error)) {
+    if (!isDefiniteRefusal(error)) {
       throw error
     }
-    return retrieveIntent(id, deps)
+  }
+  try {
+    return await retrieveIntent(id, deps)
+  } catch (error) {
+    if (!isDefiniteRefusal(error)) {
+      throw error
+    }
+    return intent
   }
 }
 

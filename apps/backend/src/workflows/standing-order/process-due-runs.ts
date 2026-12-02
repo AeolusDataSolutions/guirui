@@ -29,16 +29,19 @@ async function dueRunIds(container: MedusaContainer, now: Date): Promise<string[
   return runs.map(({ id }) => id)
 }
 
-/** Processes due runs one after the other. One that fails does not stop the rest. */
+/**
+ * Processes due runs one after the other. One that fails does not stop the rest.
+ * Each run is given the time it starts at, not the job's.
+ */
 export async function processDueRuns(
   container: MedusaContainer,
-  now: Date,
+  clock: () => Date = () => new Date(),
   process_: typeof processRun = processRun,
 ): Promise<void> {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
-  for (const id of await dueRunIds(container, now)) {
+  for (const id of await dueRunIds(container, clock())) {
     try {
-      const done = await process_(container, id, now)
+      const done = await process_(container, id, clock())
       if (done !== "nothing") {
         logger.info(`[Standing order] Run ${id}: ${done}`)
       }

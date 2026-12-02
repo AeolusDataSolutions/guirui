@@ -77,10 +77,14 @@ export const toCents = (amount: number): number => Math.round(amount * 100)
 
 const hold = (reason: string): NextStep => ({ do: "hold", reason })
 
+/** More than 3 days after the charge date, or after the retry date when set. */
+export const isPastLateLimit = (run: { shipOn: string; retryOn: string | null; today: string }): boolean =>
+  daysBetween(run.retryOn ?? chargeOn(run.shipOn), run.today) > LATE_LIMIT_DAYS
+
 /** The rules a charge must pass, or null when it passes them all. */
 function chargeProblem(facts: RunFacts): NextStep | null {
-  const { today, shipOn, retryOn, remindedAt, toldAmount, total, itemProblem } = facts
-  if (daysBetween(retryOn ?? chargeOn(shipOn), today) > LATE_LIMIT_DAYS) {
+  const { remindedAt, toldAmount, total, itemProblem } = facts
+  if (isPastLateLimit(facts)) {
     return hold(RUN_REASONS.late)
   }
   if (!remindedAt || toldAmount === null) {

@@ -12,6 +12,7 @@ import { gatewayFor, type RunGateway } from "../../utils/standing-order/run-gate
 import { isFinished } from "../../utils/standing-order/run-status"
 import type { Intent, StripeDeps } from "../../utils/standing-order/stripe-intents"
 import { orderIdForCart } from "./cart-order"
+import { storeIntentId } from "./run-intents"
 import { whileCartLocked } from "./run-lock"
 
 export type RunDeps = {
@@ -143,12 +144,7 @@ async function recoverIntentId(
   }
   for (const session of cart?.sessions ?? []) {
     const intentId = gateway.intentIdOf(session)
-    if (intentId) {
-      await service.updateStandingOrderRuns({
-        id: run.id,
-        payment_session_id: session.id,
-        payment_intent_id: intentId,
-      })
+    if (intentId && (await storeIntentId(service, run.id, session.id, intentId))) {
       return intentId
     }
   }

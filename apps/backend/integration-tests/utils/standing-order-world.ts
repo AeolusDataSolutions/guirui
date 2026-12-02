@@ -17,6 +17,16 @@ export const daysLater = (days: number, from: Date = NOW) =>
 export const minutesLater = (minutes: number, from: Date = NOW) =>
   new Date(from.getTime() + minutes * 60 * 1000)
 
+/**
+ * A time a run wrote: the time it was given plus the little that passed while it
+ * worked, as processRun moves its clock on.
+ */
+export const expectAround = (actual: unknown, expected: Date) => {
+  const late = new Date(actual as Date).getTime() - expected.getTime()
+  expect(late).toBeGreaterThanOrEqual(0)
+  expect(late).toBeLessThan(60 * 1000)
+}
+
 /** Units on the test order, and what they cost. */
 export const QUANTITY = 5
 export const UNIT = 73.17
