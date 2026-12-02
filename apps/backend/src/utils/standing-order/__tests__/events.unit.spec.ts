@@ -1,6 +1,6 @@
 import { StandingOrderEvents } from "../event-names"
 import { dispatchKlaviyoEvent } from "../../klaviyo"
-import { buildStandingOrderNotices, type NoticeInput } from "../events"
+import { buildNotStartedNotice, buildStandingOrderNotices, type NoticeInput } from "../events"
 
 const NOTIFY = "owner@example.com"
 
@@ -252,7 +252,8 @@ describe("buildStandingOrderNotices", () => {
       }
     })
 
-    it.each(Object.values(StandingOrderEvents))("logs no email, company or card digits for %s", async (event) => {
+    const RUN_EVENTS = Object.values(StandingOrderEvents).filter((event) => event !== StandingOrderEvents.NotStarted)
+    it.each(RUN_EVENTS)("logs no email, company or card digits for %s", async (event) => {
       delete process.env.KLAVIYO_API_KEY
       const debug = jest.fn()
       for (const notice of buildStandingOrderNotices(input({ event, reason: "The card was declined." }))) {
@@ -263,6 +264,17 @@ describe("buildStandingOrderNotices", () => {
       expect(logged).not.toContain("@")
       expect(logged).not.toContain("4242")
       expect(logged).not.toContain("Test Cafe")
+    })
+  })
+})
+
+describe("buildNotStartedNotice", () => {
+  it("tells only the owner, once per order, with the order and the reason code", () => {
+    expect(buildNotStartedNotice({ orderId: "order_1", reason: "no_saved_card", notifyEmail: NOTIFY })).toEqual({
+      metricName: "Standing Order Not Started",
+      profile: { email: NOTIFY },
+      properties: { OrderId: "order_1", Reason: "no_saved_card", Audience: "internal" },
+      uniqueId: "not_started:order_1",
     })
   })
 })

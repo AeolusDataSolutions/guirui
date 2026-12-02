@@ -1,5 +1,5 @@
 import { CONSENT_VERSION } from "../choice"
-import { planStandingOrder, type OrderFacts } from "../plan-from-order"
+import { NOT_STARTED_REASONS, planStandingOrder, type OrderFacts } from "../plan-from-order"
 import type { PriceBreak } from "../../wholesale-price-breaks"
 
 const LADDER: PriceBreak[] = [
@@ -36,8 +36,10 @@ const facts = (overrides: Partial<OrderFacts> = {}): OrderFacts => ({
 })
 
 const breaks = async () => ({ var_a: LADDER, var_b: FLAT })
-const plan = (f: OrderFacts, e: Record<string, string | undefined> = env) =>
-  planStandingOrder(f, e, breaks)
+const plan = async (f: OrderFacts, e: Record<string, string | undefined> = env) =>
+  (await planStandingOrder(f, e, breaks)).plan
+const reason = async (f: OrderFacts, e: Record<string, string | undefined> = env) =>
+  (await planStandingOrder(f, e, breaks)).reason
 
 describe("planStandingOrder", () => {
   it("plans the standing order, its items and the first run", async () => {
@@ -88,12 +90,15 @@ describe("planStandingOrder", () => {
   })
 
   it("leaves out an item that has no price", async () => {
-    const planned = await planStandingOrder(facts(), env, async () => ({ var_a: LADDER }))
+    const { plan: planned } = await planStandingOrder(facts(), env, async () => ({ var_a: LADDER }))
     expect(planned?.items.map((item) => item.variant_id)).toEqual(["var_a"])
   })
 
   it("plans nothing when no item has a price", async () => {
-    expect(await planStandingOrder(facts(), env, async () => ({}))).toBeNull()
+    expect(await planStandingOrder(facts(), env, async () => ({}))).toEqual({
+      plan: null,
+      reason: NOT_STARTED_REASONS.nothing,
+    })
   })
 
   it("asks for the prices of the paid items only", async () => {
@@ -116,7 +121,7 @@ describe("planStandingOrder", () => {
     const only = facts({
       items: [{ variant_id: "box", quantity: 1, product: { metadata: { kind: "sample" } } }],
     })
-    expect(await planStandingOrder(only, env, ask)).toBeNull()
+    expect(await planStandingOrder(only, env, ask)).toEqual({ plan: null, reason: NOT_STARTED_REASONS.nothing })
     expect(ask).not.toHaveBeenCalled()
   })
 
@@ -169,6 +174,46 @@ describe("planStandingOrder", () => {
     ],
   ])("plans nothing when %s", async (_name, input, settings) => {
     expect(await plan(input as OrderFacts, settings)).toBeNull()
+  })
+
+  describe("why nothing was started", () => {
+    const placedByRun = facts({
+      cart: {
+        metadata: {
+          standing_order: { weeks: 4, day: 1, consent_version: CONSENT_VERSION },
+          standing_order_run_id: "sorun_1",
+        },
+      },
+    })
+    it.each([
+      ["no choice was made", facts({ cart: { metadata: {} } }), env],
+      ["the terms version is old", facts({ cart: { metadata: { standing_order: { weeks: 4, day: 1, consent_version: "x" } } } }), env],
+      ["the order was placed by a run", placedByRun, env],
+      ["the switch is off and no choice was made", facts({ cart: null }), {}],
+    ])("gives no reason when %s: nothing was asked for", async (_name, input, settings) => {
+      expect(await planStandingOrder(input, settings, breaks)).toEqual({ plan: null, reason: null })
+    })
+
+    it.each([
+      ["the switch is off", facts(), {}, NOT_STARTED_REASONS.off],
+      ["the company is pending", facts({ customer: { employee: { company: { id: "comp_1", status: "pending" } } } }), env, NOT_STARTED_REASONS.company],
+      ["the buyer has no company", facts({ customer: { employee: null } }), env, NOT_STARTED_REASONS.company],
+      ["no card was saved", facts({ payment_collections: [] }), env, NOT_STARTED_REASONS.noCard],
+      ["the order is not wholesale", facts({ sales_channel: { metadata: { handle: "retail" } } }), env, NOT_STARTED_REASONS.order],
+      ["the order has no shipping address", facts({ shipping_address: null }), env, NOT_STARTED_REASONS.order],
+      [
+        "only a sample was ordered",
+        facts({ items: [{ variant_id: "box", quantity: 1, product: { metadata: { kind: "sample" } } }] }),
+        env,
+        NOT_STARTED_REASONS.nothing,
+      ],
+    ])("says why when %s", async (_name, input, settings, why) => {
+      expect(await reason(input as OrderFacts, settings)).toBe(why)
+    })
+
+    it("gives no reason with a plan", async () => {
+      expect(await reason(facts())).toBeNull()
+    })
   })
 
   it("accepts the manual provider when running tests", async () => {

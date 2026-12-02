@@ -6,6 +6,8 @@ export const StandingOrderEvents = {
   Paused: "standing_order.paused",
   Canceled: "standing_order.canceled",
   NeedsAttention: "standing_order.needs_attention",
+  /** A placed order's cart asked for a standing order and none was started. Owner only. */
+  NotStarted: "standing_order.not_started",
 } as const
 
 export type StandingOrderEventData = {
@@ -14,6 +16,12 @@ export type StandingOrderEventData = {
   reason?: string
   /** ISO time the event happened. */
   at?: string
+}
+
+/** The data of `NotStarted`: the placed order and a reason code (see `NOT_STARTED_REASONS`). */
+export type StandingOrderNotStartedData = {
+  order_id: string
+  reason: string
 }
 
 /** What a reminder told the buyer, stored on the run: unit prices in dollars. */
