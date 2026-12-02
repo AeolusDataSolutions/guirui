@@ -256,33 +256,25 @@ body {
   }
 }
 
-/* Feather the background photo into the page on all sides, with a longer fade under the product. */
+/* Round off the lower corners and ease the bottom edge into the page. */
 .packshot-backdrop {
-  --packshot-vertical-fade: linear-gradient(
+  --packshot-bottom-fade: linear-gradient(
     to bottom,
-    transparent,
-    rgb(0 0 0 / 0.3) 5%,
-    rgb(0 0 0 / 0.78) 12%,
-    black 20% 51%,
-    rgb(0 0 0 / 0.8) 65%,
-    rgb(0 0 0 / 0.47) 78%,
-    rgb(0 0 0 / 0.13) 90%,
-    transparent 98%
+    black 78%,
+    rgb(0 0 0 / 0.82) 86%,
+    rgb(0 0 0 / 0.38) 92%,
+    rgb(0 0 0 / 0.08) 97%,
+    transparent 99%
   );
-  --packshot-horizontal-fade: linear-gradient(
-    to right,
-    transparent,
-    rgb(0 0 0 / 0.57) 8%,
-    black 19% 81%,
-    rgb(0 0 0 / 0.57) 92%,
-    transparent
-  );
-  -webkit-mask-image: var(--packshot-vertical-fade), var(--packshot-horizontal-fade);
+  --packshot-corner-stops: transparent 12%, rgb(0 0 0 / 0.5) 50%, black;
+  --packshot-mask: var(--packshot-bottom-fade),
+    radial-gradient(ellipse 24% 35% at bottom left, var(--packshot-corner-stops)),
+    radial-gradient(ellipse 24% 35% at bottom right, var(--packshot-corner-stops));
+  -webkit-mask-image: var(--packshot-mask);
   -webkit-mask-composite: source-in;
-  mask-image: var(--packshot-vertical-fade), var(--packshot-horizontal-fade);
+  mask-image: var(--packshot-mask);
   mask-composite: intersect;
-  filter: saturate(0.85);
-  opacity: 0.78;
+  clip-path: inset(0 0 0.6% 0);
 }
 
 /* The tin on the tea pages comes apart as the section scrolls by. --tin-open runs from 0
