@@ -59,7 +59,7 @@ export default function CookieNotice() {
     <section
       aria-label="Cookie notice"
       className={clx(
-        "fixed inset-x-4 z-40 flex items-center gap-3 rounded-none border border-mist bg-paper p-4 text-ink small:inset-x-auto small:bottom-5 small:left-5 small:w-96 motion-safe:transition-opacity motion-safe:duration-300",
+        "fixed inset-x-4 z-40 flex items-center gap-3 rounded-none border border-mist bg-paper p-4 text-ink small:inset-x-auto small:bottom-5 small:right-5 small:w-96 motion-safe:transition-opacity motion-safe:duration-300",
         {
           "bottom-32": onProductPage,
           "bottom-4": !onProductPage,
@@ -68,25 +68,6 @@ export default function CookieNotice() {
         }
       )}
     >
-      <svg
-        aria-hidden="true"
-        className="shrink-0"
-        fill="none"
-        height={24}
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={1.5}
-        viewBox="0 0 24 24"
-        width={24}
-      >
-        <path d="M3 11h18" />
-        <path d="M4.5 11c0 4.1 3.4 7.5 7.5 7.5s7.5-3.4 7.5-7.5" />
-        <path d="M9 7.5c1-1 0-2 1-3" />
-        <path d="M12 7c1-1 0-2 1-3" />
-        <path d="M15 7.5c1-1 0-2 1-3" />
-      </svg>
-
       {/* True only while NEXT_PUBLIC_KLAVIYO_COMPANY_ID is unset, so the Klaviyo script in app/layout.tsx stays off.
           Enabling it makes this line false; reword the copy before turning it on. */}
       <p className="text-storefront-small">
