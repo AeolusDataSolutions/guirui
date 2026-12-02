@@ -248,7 +248,7 @@ medusaIntegrationTestRunner({
         expect(await nextRuns(orderId)).toEqual([[NEXT_SHIP_ON, "scheduled"]])
         expect(await s.order(orderId)).toMatchObject({ status: "active", next_ship_on: NEXT_SHIP_ON })
         expect(s.events(orderId)).toEqual([
-          { name: "standing_order.held", data: { id: orderId, run_id: runId, reason: RUN_REASONS.late } },
+          { name: "standing_order.held", data: { id: orderId, run_id: runId, reason: RUN_REASONS.late, at: expect.any(String) } },
         ])
         expect(await run(runId, daysLater(7))).toBe("nothing")
         expect(s.events(orderId)).toHaveLength(1)

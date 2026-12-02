@@ -36,6 +36,8 @@ export type NoticeInput = {
   } | null
   items: readonly NoticeItem[]
   reason?: string | null
+  /** When the event happened. Told apart from an earlier or later one of the same run. */
+  at?: string | null
   buyer: { email?: string | null; first_name?: string | null; last_name?: string | null }
   companyName?: string | null
   /** The owner's inbox. */
@@ -59,17 +61,32 @@ const COPIED_TO_OWNER: readonly EventName[] = [
   StandingOrderEvents.Paused,
 ]
 
+/** Events that name the card; the others do not. */
+const NAMES_CARD: readonly EventName[] = [StandingOrderEvents.PaymentFailed, StandingOrderEvents.NeedsAttention]
+
+/** Events that happen again for one run or order (a retried hold, a pause after a resume). */
+const REPEATS: readonly EventName[] = [
+  StandingOrderEvents.Held,
+  StandingOrderEvents.Paused,
+  StandingOrderEvents.NeedsAttention,
+]
+
 const compact = <T extends Record<string, unknown>>(record: T): T =>
   Object.fromEntries(Object.entries(record).filter(([, value]) => value != null)) as T
 
 /**
  * A repeated event never sends twice: the key is the event and the run, or the
  * standing order when there is no run. A declined payment adds its attempt, so
- * a later decline of the same run is sent as well.
+ * a later decline of the same run is sent as well. An event that can happen
+ * again (held, paused, needs attention) adds when it happened: the same event
+ * delivered twice carries the same time and is dropped, a later one is not.
  */
-function uniqueIdOf({ event, run, standingOrder }: NoticeInput): string {
+function uniqueIdOf({ event, run, standingOrder, at }: NoticeInput): string {
   const base = `${event}:${run?.id ?? standingOrder.id}`
-  return event === StandingOrderEvents.PaymentFailed && run ? `${base}:${run.attempt}` : base
+  if (event === StandingOrderEvents.PaymentFailed && run) {
+    return `${base}:${run.attempt}`
+  }
+  return REPEATS.includes(event) && at ? `${base}:${at}` : base
 }
 
 function propertiesOf(input: NoticeInput): Record<string, unknown> {
@@ -86,13 +103,14 @@ function propertiesOf(input: NoticeInput): Record<string, unknown> {
         ProductTitle: item.product_title,
         VariantTitle: item.variant_title,
         Quantity: item.quantity,
-        UnitPrice: item.unit_price,
+        // Only a reminder gives prices: they are those the buyer is told.
+        UnitPrice: input.event === StandingOrderEvents.Reminder ? item.unit_price : undefined,
       }),
     ),
     Total: run?.told_amount,
     Currency: standingOrder.currency_code,
-    CardBrand: standingOrder.card_brand,
-    CardLast4: standingOrder.card_last4,
+    CardBrand: NAMES_CARD.includes(input.event) ? standingOrder.card_brand : undefined,
+    CardLast4: NAMES_CARD.includes(input.event) ? standingOrder.card_last4 : undefined,
     CadenceWeeks: standingOrder.cadence_weeks,
     Reason: reason || undefined,
     AccountURL: wholesalePageUrl(

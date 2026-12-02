@@ -182,6 +182,15 @@ medusaIntegrationTestRunner({
         expect(await s.run(runId)).toMatchObject({ status: "held", last_error: RUN_REASONS.overTold })
         expect(Number((await s.run(runId)).told_amount)).toBe(300)
         expect(await s.placed(runId)).toHaveLength(0)
+
+        // The buyer is told the amount they were told, with no price they never saw.
+        await eventually(() => expect(sent("Standing Order Held")).toHaveLength(2))
+        for (const { properties } of sent("Standing Order Held")) {
+          expect(properties.Total).toBe(300)
+          expect(properties.Items).toEqual([
+            { ProductTitle: expect.any(String), VariantTitle: expect.any(String), Quantity: 5 },
+          ])
+        }
       })
     })
 

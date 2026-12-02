@@ -1,4 +1,5 @@
 import { StandingOrderEvents } from "../event-names"
+import { dispatchKlaviyoEvent } from "../../klaviyo"
 import { buildStandingOrderNotices, type NoticeInput } from "../events"
 
 const NOTIFY = "owner@example.com"
@@ -49,8 +50,6 @@ describe("buildStandingOrderNotices", () => {
       Items: [{ ProductTitle: "Ceremonial", VariantTitle: "100 g", Quantity: 5, UnitPrice: 73.17 }],
       Total: 365.85,
       Currency: "usd",
-      CardBrand: "visa",
-      CardLast4: "4242",
       CadenceWeeks: 4,
       AccountURL: "https://wholesale.example.com/us/account/standing-orders/sord_1",
     })
@@ -148,8 +147,6 @@ describe("buildStandingOrderNotices", () => {
       }),
     )
     expect(notice.properties).not.toHaveProperty("Total")
-    expect(notice.properties).not.toHaveProperty("CardBrand")
-    expect(notice.properties).not.toHaveProperty("CardLast4")
     expect(notice.properties.Items).toEqual([{ ProductTitle: "Ceremonial", Quantity: 2 }])
   })
 
@@ -159,5 +156,98 @@ describe("buildStandingOrderNotices", () => {
     )
     expect(notices.map(({ profile }) => profile.email)).toEqual([NOTIFY])
     expect(buildStandingOrderNotices(input({ buyer: { email: null } }))).toEqual([])
+  })
+
+  describe("prices", () => {
+    it.each([
+      StandingOrderEvents.Started,
+      StandingOrderEvents.PaymentFailed,
+      StandingOrderEvents.Held,
+      StandingOrderEvents.Paused,
+      StandingOrderEvents.Canceled,
+      StandingOrderEvents.NeedsAttention,
+    ])("are not in %s, which has only titles and quantities", (event) => {
+      for (const notice of buildStandingOrderNotices(input({ event }))) {
+        expect(notice.properties.Items).toEqual([{ ProductTitle: "Ceremonial", VariantTitle: "100 g", Quantity: 5 }])
+      }
+    })
+
+    it("give the total only as told, never worked out", () => {
+      const held = buildStandingOrderNotices(input({ event: StandingOrderEvents.Held }))
+      expect(held.map(({ properties }) => properties.Total)).toEqual([365.85, 365.85])
+      const unTold = buildStandingOrderNotices(
+        input({ event: StandingOrderEvents.Held, run: { ...input().run!, told_amount: null } }),
+      )
+      expect(unTold.every(({ properties }) => !("Total" in properties))).toBe(true)
+    })
+  })
+
+  describe("the card", () => {
+    it.each([StandingOrderEvents.PaymentFailed, StandingOrderEvents.NeedsAttention])(
+      "is named in %s, to the owner too",
+      (event) => {
+        const notices = buildStandingOrderNotices(input({ event }))
+        expect(notices.length).toBeGreaterThan(0)
+        for (const { properties } of notices) {
+          expect(properties).toMatchObject({ CardBrand: "visa", CardLast4: "4242" })
+        }
+      },
+    )
+
+    it.each([
+      StandingOrderEvents.Started,
+      StandingOrderEvents.Reminder,
+      StandingOrderEvents.Held,
+      StandingOrderEvents.Paused,
+      StandingOrderEvents.Canceled,
+    ])("is not named in %s, for the buyer or the owner", (event) => {
+      for (const { properties } of buildStandingOrderNotices(input({ event }))) {
+        expect(properties).not.toHaveProperty("CardBrand")
+        expect(properties).not.toHaveProperty("CardLast4")
+      }
+    })
+  })
+
+  describe("keys of events that happen again", () => {
+    it.each([StandingOrderEvents.Held, StandingOrderEvents.Paused, StandingOrderEvents.NeedsAttention])(
+      "tell %s apart by when it happened, and drop a repeat of the same one",
+      (event) => {
+        const keys = (at: string) => buildStandingOrderNotices(input({ event, at })).map(({ uniqueId }) => uniqueId)
+        expect(keys("2027-01-10T10:00:00.000Z")).toEqual(keys("2027-01-10T10:00:00.000Z"))
+        const later = keys("2027-02-01T10:00:00.000Z")
+        expect(later.some((key) => keys("2027-01-10T10:00:00.000Z").includes(key))).toBe(false)
+      },
+    )
+
+    it("keeps the key of a pause with no run to its order", () => {
+      const [notice] = buildStandingOrderNotices(
+        input({ event: StandingOrderEvents.Paused, run: null, at: "2027-01-10T10:00:00.000Z" }),
+      )
+      expect(notice.uniqueId).toBe("standing_order.paused:sord_1:2027-01-10T10:00:00.000Z")
+    })
+  })
+
+  describe("without a Klaviyo key", () => {
+    const savedKey = process.env.KLAVIYO_API_KEY
+    afterEach(() => {
+      if (savedKey === undefined) {
+        delete process.env.KLAVIYO_API_KEY
+      } else {
+        process.env.KLAVIYO_API_KEY = savedKey
+      }
+    })
+
+    it.each(Object.values(StandingOrderEvents))("logs no email, company or card digits for %s", async (event) => {
+      delete process.env.KLAVIYO_API_KEY
+      const debug = jest.fn()
+      for (const notice of buildStandingOrderNotices(input({ event, reason: "The card was declined." }))) {
+        await dispatchKlaviyoEvent(notice, { debug })
+      }
+      const logged = debug.mock.calls.map(([line]) => String(line)).join("\n")
+      expect(logged).toContain("Standing Order")
+      expect(logged).not.toContain("@")
+      expect(logged).not.toContain("4242")
+      expect(logged).not.toContain("Test Cafe")
+    })
   })
 })

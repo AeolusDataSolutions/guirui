@@ -687,7 +687,9 @@ export function buildPasswordReset(input: {
 
 const REDACTED = "[redacted]"
 // Free text from customers (review body, private feedback, help note) stays out of logs.
-const SENSITIVE_KEYS = new Set(["ResetURL", "HelpURL", "ReviewURL", "Body", "PrivateFeedback", "Note"])
+const SENSITIVE_KEYS = new Set(["ResetURL", "HelpURL", "ReviewURL", "Body", "PrivateFeedback", "Note",
+  // Standing order notices: the buyer, their business and their card.
+  "BuyerEmail", "CompanyName", "CardLast4"])
 const SENSITIVE_VALUE = /(token=|\/order\/help\/|\/review\/|\/reset-password)/
 
 function redactValue(value: unknown, key: string | undefined): unknown {

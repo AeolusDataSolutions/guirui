@@ -2,11 +2,8 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { STANDING_ORDER_MODULE } from "../../modules/standing-order"
 import type StandingOrderModuleService from "../../modules/standing-order/service"
-import { chargeOn, todayIn } from "../../utils/standing-order/dates"
 import type { StandingOrderEventData } from "../../utils/standing-order/event-names"
 import type { NoticeInput, NoticeItem } from "../../utils/standing-order/events"
-import { checkRunItems } from "../../utils/standing-order/run-items"
-import type { RunCartLine } from "../../utils/standing-order/run-cart"
 
 type Titles = Map<string, { product?: string | null; variant?: string | null }>
 
@@ -23,28 +20,6 @@ async function titlesOf(container: MedusaContainer, variantIds: string[]): Promi
   return new Map(
     data.map((variant: any) => [variant.id, { product: variant.product?.title, variant: variant.title }]),
   )
-}
-
-/**
- * The lines to show: what a reminder told the buyer when the event carries
- * them, otherwise the order's items priced for its next charge. Prices are
- * left out when they cannot be worked out: a notice must never fail for them.
- */
-async function linesOf(
-  container: MedusaContainer,
-  order: Parameters<typeof checkRunItems>[1] & { next_ship_on?: string | null },
-  told: StandingOrderEventData["lines"],
-): Promise<readonly RunCartLine[]> {
-  if (told?.length) {
-    return told
-  }
-  try {
-    const today = todayIn(new Date())
-    const chargeDay = order.next_ship_on ? chargeOn(order.next_ship_on) : today
-    return (await checkRunItems(container, order, order.items, chargeDay > today ? chargeDay : today)).lines
-  } catch {
-    return []
-  }
 }
 
 /**
@@ -75,8 +50,11 @@ export async function loadNoticeInput(
     query.graph({ entity: "company", fields: ["name"], filters: { id: order.company_id } }),
   ])
 
-  const lines = await linesOf(container, order as never, data.lines)
-  const sources: { variant_id: string; quantity: number; unit?: number }[] = lines.length ? [...lines] : order.items
+  // Prices are only those a reminder told the buyer, which it carries. No
+  // other event works prices out: they could differ from the told total.
+  const sources: { variant_id: string; quantity: number; unit?: number }[] = data.lines?.length
+    ? data.lines
+    : order.items
   const titles = await titlesOf(container, sources.map(({ variant_id }) => variant_id))
   const items: NoticeItem[] = sources.map(({ variant_id, quantity, unit }) => ({
     product_title: titles.get(variant_id)?.product,
@@ -108,6 +86,7 @@ export async function loadNoticeInput(
       : null,
     items,
     reason: data.reason,
+    at: data.at,
     buyer: customers[0] ?? {},
     companyName: companies[0]?.name,
     notifyEmail,
