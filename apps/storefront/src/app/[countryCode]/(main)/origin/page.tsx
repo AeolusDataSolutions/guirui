@@ -137,8 +137,8 @@ export default function OriginPage() {
       <EditorialTitleHeader
         eyebrow={`Our origin · ${fanjingshan.province}`}
         title="The mountains are our home"
-        image={photos.teaGarden}
-        imageAlt="Terraced rows of tea bushes among forest and farm buildings on the slopes of Fanjing Mountain"
+        image={photos.teaGardenAerial}
+        imageAlt="Aerial view of terraced green tea rows and winding roads across the slopes of Fanjing Mountain"
         intro={
           <p>
             We grew up in a tea garden on {fanjingshan.name}, in Guizhou,

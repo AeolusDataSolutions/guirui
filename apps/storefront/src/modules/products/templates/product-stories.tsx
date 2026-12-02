@@ -5,16 +5,13 @@ import TinReveal from "@modules/products/components/tin-reveal"
 
 const linkClass = "self-start underline underline-offset-4 hover:text-matcha-dark"
 
-function OriginStory({ hojicha }: { hojicha: boolean }) {
+function OriginStory() {
   return (
     <ProductStory
       title="Grown on Fanjing Mountain"
-      image={hojicha ? photos.pickersAmongRows : photos.pickerStrawHat}
-      imageAlt={
-        hojicha
-          ? "Pickers working among the tea rows, seen from behind"
-          : "A picker in a wide straw hat bending over the tea bushes"
-      }
+      image={photos.teaGardenFarm}
+      imageAlt="Terraced tea rows and traditional tiled-roof farm buildings on the slopes of Fanjing Mountain"
+      imageAspect="landscape"
     >
       <p>
         Our family grows tea in a small garden inside the Fanjing Mountain World
@@ -103,7 +100,7 @@ export default function ProductStories({
     <div className="pb-8 small:pb-16">
       {tea ? (
         <>
-          <OriginStory hojicha={hojicha} />
+          <OriginStory />
           <GardenStory hojicha={hojicha} />
           <TinReveal />
         </>
