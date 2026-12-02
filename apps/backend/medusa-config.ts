@@ -1,5 +1,6 @@
 import { loadEnv, defineConfig, MedusaError, Modules } from '@medusajs/framework/utils'
 import path from 'path'
+import { lockingNamespace } from './src/utils/locking-namespace'
 
 loadEnv(process.env.NODE_ENV || 'development', process.cwd())
 
@@ -26,6 +27,27 @@ if (process.env.REDIS_URL) {
       redis: {
         redisUrl: process.env.REDIS_URL,
       },
+    },
+  })
+  // Shared locks. Without this, Medusa 2.x keeps locks in memory (defineConfig
+  // only picks Redis on Medusa Cloud), so the separate server and worker
+  // containers cannot see each other's locks: a Stripe webhook in the worker
+  // and a checkout in the server could both complete the same cart.
+  modules.push({
+    resolve: "@medusajs/medusa/locking",
+    key: Modules.LOCKING,
+    options: {
+      providers: [
+        {
+          resolve: "@medusajs/medusa/locking-redis",
+          id: "locking-redis",
+          is_default: true,
+          options: {
+            redisUrl: process.env.REDIS_URL,
+            namespace: lockingNamespace(process.env),
+          },
+        },
+      ],
     },
   })
 }
