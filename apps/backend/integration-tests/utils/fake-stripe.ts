@@ -43,6 +43,8 @@ export class FakeStripe {
   charges: string[] = []
   refunds: string[] = []
   canceled: string[] = []
+  /** Card setups started, as the customer they were for. */
+  setups: { customer: string; usage: string; payment_method_types: string[] }[] = []
   /** Throws, or answers instead of Stripe, before a request has any effect. */
   before: ((request: string) => unknown) | null = null
   /** Throws after the request had its effect, as a lost answer. */
@@ -62,6 +64,7 @@ export class FakeStripe {
     this.charges = []
     this.refunds = []
     this.canceled = []
+    this.setups = []
     this.before = null
     this.after = null
     this.cards = {
@@ -73,6 +76,13 @@ export class FakeStripe {
       pm_other: { customer: "cus_2", outcome: "succeed" },
       pm_gone: { customer: null, outcome: "succeed" },
     }
+  }
+
+  /** A saved payment method as Stripe lists it for a customer. */
+  paymentMethod(id: string) {
+    const card = this.cards[id]
+    const type = card.type ?? "card"
+    return { id, type, customer: card.customer, ...(type === "card" ? { card: { brand: "visa", last4: "4242" } } : {}) }
   }
 
   get deps() {
@@ -312,6 +322,16 @@ export async function installFakeStripe(
       fake.refund(data.id)
       return { data }
     },
+    savePaymentMethod: ({ context, data }) => {
+      const customer = context?.account_holder?.data?.id
+      fake.setups = [...fake.setups, { customer, ...data }]
+      const id = `seti_${fake.setups.length}`
+      return { id, data: { id, object: "setup_intent", customer, client_secret: `${id}_secret_fake`, ...data } }
+    },
+    listPaymentMethods: ({ context }) =>
+      Object.keys(fake.cards)
+        .filter((id) => fake.cards[id].customer === context?.account_holder?.data?.id)
+        .map((id) => ({ id, data: fake.paymentMethod(id) })),
     createAccountHolder: () => {
       throw new Error("Unexpected new Stripe customer")
     },

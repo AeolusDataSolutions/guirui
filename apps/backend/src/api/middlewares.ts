@@ -28,6 +28,7 @@ import { storeCartsMiddlewares } from './store/carts/middlewares'
 import { storeCompaniesMiddlewares } from './store/companies/middlewares'
 import { storeSafeCompanyFieldsAt } from './store/companies/query-config'
 import { storeQuotesMiddlewares } from './store/quotes/middlewares'
+import { storeStandingOrdersMiddlewares } from './store/standing-orders/middlewares'
 import { storeWholesaleMiddlewares } from './store/wholesale/middlewares'
 import { stripReservedCartMetadata } from '../utils/cart-metadata-guard'
 import { guardStaffOnlyReturnFields } from '../utils/return-guard'
@@ -92,6 +93,11 @@ const getAuthRateLimitTier = (pathname: string): AuthRateLimitTier | null => {
     normalized === '/store/wholesale/applications' ||
     normalized.startsWith('/store/wholesale/applications/')
   ) {
+    return 'auth'
+  }
+
+  // Each card setup creates a SetupIntent at Stripe.
+  if (normalized === '/store/standing-orders/setup-intent') {
     return 'auth'
   }
 
@@ -343,6 +349,7 @@ export default defineMiddlewares({
     ...storeWholesaleMiddlewares,
     ...storeQuotesMiddlewares,
     ...storeApprovalsMiddlewares,
+    ...storeStandingOrdersMiddlewares,
     {
       matcher: '/store/customers/me',
       middlewares: [allowFields('employee')],

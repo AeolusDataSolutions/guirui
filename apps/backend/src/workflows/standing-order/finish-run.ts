@@ -52,7 +52,8 @@ export async function emit(
 const isUniqueConflict = (error: unknown): boolean =>
   /unique|already exists/i.test(String((error as Error)?.message))
 
-async function finishRun(service: StandingOrderModuleService, input: FinishRunInput): Promise<boolean> {
+/** Ends a run (see the service), once more when the next run was planned at the same moment. */
+export async function finishRun(service: StandingOrderModuleService, input: FinishRunInput): Promise<boolean> {
   try {
     return await service.finishRun(input)
   } catch (error) {
