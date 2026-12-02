@@ -309,5 +309,20 @@
     "shortPassword": "Use at least 8 characters.",
     "passwordMismatch": "The passwords don’t match.",
     "updateFailed": "We couldn’t update your password. The link may have expired or already been used. Request a new one."
+  },
+  "StandingOrder": {
+    "repeat": "Repeat this order",
+    "weeksLabel": "Repeat every",
+    "weeksOption": "{weeks} weeks",
+    "dayLabel": "Ship on",
+    "monday": "Monday",
+    "tuesday": "Tuesday",
+    "wednesday": "Wednesday",
+    "terms": "We'll charge your saved card and ship this order every {weeks} weeks, on {day}. We email you 4 days before it ships. Change, skip or cancel anytime in your account.",
+    "consent": "I agree to automatic charges as described.",
+    "consentNeeded": "Agree to the automatic charges above to repeat this order. Until you do, it ships once.",
+    "shipDates": "First ship dates: {dates}",
+    "sampleNote": "The free sample box is not repeated.",
+    "saveFailed": "We could not save your choice. Please try again."
   }
 }
