@@ -87,7 +87,7 @@ export default function TinReveal() {
             {LAYERS.map((layer) => (
               <Image
                 key={layer}
-                src={`/images/products/tin-parts/${layer}.webp?finish=matte-white`}
+                src={`/images/products/tin-parts/${layer}.webp?finish=matte-white-studio-v2`}
                 alt=""
                 fill
                 loading="lazy"
