@@ -199,7 +199,7 @@ async function storefrontChecks() {
   const pages = [
     ["/us", "Guirui Matcha", "guirui-wordmark.svg"],
     ["/us/products/ceremonial-matcha", "Ceremonial Matcha"],
-    ["/us/store", "Ceremonial Matcha"],
+    ["/us", "Ceremonial Matcha"],
     ["/us/policies/returns", "Unopened tea and unused teaware"],
     ["/us/faq", "Frequently asked questions"],
   ]
@@ -208,12 +208,12 @@ async function storefrontChecks() {
     for (const country of ["us", "ca"]) {
       pages.push(
         [`/${country}`, "tea-garden.webp", "Home Grown."],
-        [`/${country}/origin`, "harvest-tea-pickers.webp", "finely milled into powder"],
         [
-          `/${country}/quality`,
+          `/${country}/origin`,
+          "harvest-tea-pickers.webp",
           "tea-garden-shaded-rows.webp",
           "tea-leaves-under-netting.webp",
-          "Finely milled into powder",
+          "finely milled into powder",
         ],
         [
           `/${country}/products/ritual-preparation-set`,

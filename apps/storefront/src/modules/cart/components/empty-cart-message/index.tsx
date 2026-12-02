@@ -14,7 +14,7 @@ const EmptyCartMessage = () => {
           You don&apos;t have anything in your cart. Let&apos;s change that, use
           the link below to start browsing our products.
         </p>
-        <LocalizedClientLink href="/store" className="btn-ink">
+        <LocalizedClientLink href="/#lineup" className="btn-ink">
           Explore products
         </LocalizedClientLink>
       </div>

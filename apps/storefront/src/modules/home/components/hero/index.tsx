@@ -34,7 +34,7 @@ const Hero = () => {
             </p>
           </div>
           <LocalizedClientLink
-            href="/store"
+            href="/#lineup"
             className="btn-secondary hidden shrink-0 xsmall:inline-flex"
           >
             Shop the tea
@@ -42,7 +42,7 @@ const Hero = () => {
         </div>
       </section>
       <div className="content-container pt-5 xsmall:hidden">
-        <LocalizedClientLink href="/store" className="btn-ink w-full">
+        <LocalizedClientLink href="/#lineup" className="btn-ink w-full">
           Shop the tea
         </LocalizedClientLink>
       </div>

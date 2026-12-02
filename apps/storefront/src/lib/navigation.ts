@@ -4,11 +4,11 @@ import { wholesaleUrl } from "./wholesale-url.ts"
 export const shopNav = [
   { label: "Matcha", href: "/products/ceremonial-matcha" },
   { label: "Hojicha", href: "/products/roasted-hojicha" },
-  { label: "Teaware", href: "/store#teaware" },
+  { label: "Teaware", href: "/products/ritual-preparation-set" },
 ]
 
 export const primaryNav = [
-  { label: "Shop", href: "/store" },
+  { label: "Shop", href: "/#lineup" },
   ...shopNav,
   { label: "Brew", href: "/brew" },
   { label: "Origin", href: "/origin" },
@@ -17,7 +17,6 @@ export const primaryNav = [
 
 export const learnNav = [
   { label: "Origin: Fanjing Mountain", href: "/origin" },
-  { label: "Our garden & how it's made", href: "/quality" },
   // The family page links appear only once the family's content is filled in.
   ...(isFamilyPageReady(family)
     ? [{ label: "Meet the family", href: "/family" }]
