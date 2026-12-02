@@ -193,6 +193,33 @@ describe("nextStep with an unconfirmed payment", () => {
     expect(nextStep(pending({ enabled: false }))).toEqual({ do: "nothing" })
   })
 
+  describe("of an order that is no longer active", () => {
+    it.each(["paused", "canceled"])("ends a %s order's run that has a cart and no payment", (orderStatus) => {
+      expect(nextStep(withCart({ orderStatus }))).toEqual({ do: "skip" })
+      // Before its charge date too: nothing is waited for.
+      expect(nextStep(withCart({ orderStatus, today: "2026-12-01" }))).toEqual({ do: "skip" })
+    })
+
+    it.each(["requires_payment_method", "requires_action", "requires_confirmation", "canceled"])(
+      "ends a run whose payment is %s after a confirm, instead of retrying or holding it",
+      (status) => {
+        const declined = withCart({ orderStatus: "paused", confirmedAttempt: 1, intent: intent(status) })
+        expect(nextStep(declined)).toEqual({ do: "skip" })
+        expect(nextStep({ ...declined, attempt: 2, retryOn: "2026-12-09" })).toEqual({ do: "skip" })
+      },
+    )
+
+    it("leaves a run nothing started on to the pause, and a processing or taken payment to settle", () => {
+      expect(nextStep(facts({ orderStatus: "paused" }))).toEqual({ do: "nothing" })
+      expect(nextStep(withCart({ orderStatus: "paused", intent: intent("processing") }))).toEqual({ do: "nothing" })
+      expect(nextStep(charged({ orderStatus: "paused" }))).toEqual({ do: "complete" })
+    })
+
+    it("does nothing while the switch is off", () => {
+      expect(nextStep(withCart({ orderStatus: "paused", enabled: false }))).toEqual({ do: "nothing" })
+    })
+  })
+
   it("waits while the payment is processing, whatever changed since", () => {
     const processing = intent("processing")
     expect(nextStep(withCart({ intent: processing }))).toEqual({ do: "nothing" })

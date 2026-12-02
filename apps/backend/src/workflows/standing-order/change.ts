@@ -39,6 +39,7 @@ export const REFUSALS = {
   companyNotApproved: "The business is not approved, so its standing order can't be resumed.",
   adminPaused: "Guirui paused this standing order. Contact Guirui to resume it.",
   noCard: "Add a card before resuming this standing order.",
+  stillCharging: "Your last shipment is still being closed. Try resuming again in an hour.",
   noOpenRun: "There is no upcoming shipment to skip.",
   tooLate: "The next shipment is already being charged, so it can no longer be skipped.",
   country: "We can't ship this standing order to that country.",
@@ -90,7 +91,11 @@ async function emitOrderEvent(
   }
 }
 
-/** Ends the runs nothing has started on. The order is no longer active, so none is planned after them. */
+/**
+ * Ends the runs nothing has started on (`isOpenRun`). The order is no longer
+ * active, so none is planned after them. A started run is left to the job,
+ * which ends it once it sees the order is not active (see `nextStep`).
+ */
 async function endOpenRuns(container: MedusaContainer, runs: readonly Run[], today: string): Promise<void> {
   for (const run of runs.filter(isOpenRun)) {
     await finishRun(serviceOf(container), { runId: run.id, today, run: { status: "skipped" } })
@@ -348,6 +353,11 @@ async function resumeOrder(
     await check(order)
     if (!hasCard(order)) {
       throw new ChangeRefused(409, REFUSALS.noCard)
+    }
+    // A run started before the pause is ended by the job (its payment may need
+    // canceling at Stripe), or settled. Resuming first would charge it too.
+    if (runs.some(isInProgress)) {
+      throw new ChangeRefused(409, REFUSALS.stillCharging)
     }
     await endOpenRuns(container, runs, today)
     const shipOn = resumeShipOn(today, order.ship_day as ShipDay)
