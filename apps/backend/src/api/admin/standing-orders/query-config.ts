@@ -1,5 +1,6 @@
 import type { InferTypeOf, MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
+import type { ICompanyModuleService } from "../../../types"
 import { COMPANY_MODULE } from "../../../modules/company"
 import { STANDING_ORDER_MODULE } from "../../../modules/standing-order"
 import type {
@@ -33,7 +34,7 @@ async function companiesById(container: MedusaContainer, ids: string[]): Promise
     return new Map()
   }
   const companies = await container
-    .resolve(COMPANY_MODULE)
+    .resolve<ICompanyModuleService>(COMPANY_MODULE)
     .listCompanies({ id: ids }, { select: ["id", "name", "status"] })
   return new Map((companies as Company[]).map((company) => [company.id, company]))
 }
@@ -56,7 +57,7 @@ export async function searchIds(container: MedusaContainer, text: string) {
   const pattern = likePattern(text)
   const [companies, customers] = await Promise.all([
     container
-      .resolve(COMPANY_MODULE)
+      .resolve<ICompanyModuleService>(COMPANY_MODULE)
       .listCompanies({ name: { $ilike: pattern } } as never, { select: ["id"], take: SEARCH_CAP + 1 }),
     container
       .resolve(Modules.CUSTOMER)

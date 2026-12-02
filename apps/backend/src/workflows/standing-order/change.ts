@@ -1,5 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import type { ICompanyModuleService } from "../../types"
 import { COMPANY_MODULE } from "../../modules/company"
 import { STANDING_ORDER_MODULE } from "../../modules/standing-order"
 import type StandingOrderModuleService from "../../modules/standing-order/service"
@@ -339,7 +340,7 @@ export async function resumeByAdmin(
 ): Promise<void> {
   return resumeOrder(container, orderId, now, async (order) => {
     const status = await container
-      .resolve(COMPANY_MODULE)
+      .resolve<ICompanyModuleService>(COMPANY_MODULE)
       .retrieveCompany(order.company_id, { select: ["id", "status"] })
       .then((company: { status: string }) => company.status)
       .catch(() => null)

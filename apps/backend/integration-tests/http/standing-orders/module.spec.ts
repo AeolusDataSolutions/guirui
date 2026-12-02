@@ -109,8 +109,7 @@ medusaIntegrationTestRunner({
         const customer = await container
           .resolve(Modules.CUSTOMER)
           .createCustomers({ email: "linked@example.com" })
-        const company = await container
-          .resolve(COMPANY_MODULE)
+        const company = await (container.resolve(COMPANY_MODULE) as any)
           .createCompanies({ name: "Linked Cafe", email: "linked-cafe@example.com" })
         const order = await service().createStandingOrders(
           orderInput({
