@@ -59,13 +59,16 @@ const parsed = (lines: readonly Line[]): DraftLine[] | null => {
 export default function EditItems({
   order,
   catalog,
+  catalogFailed,
   names,
   target,
-  editable,
+  editable: canEditOrder,
   controls,
 }: {
   order: StandingOrder
   catalog: readonly CatalogVariant[]
+  /** The catalog could not be read: lines cannot be named or added to, so none is changed. */
+  catalogFailed: boolean
   names: ReadonlyMap<string, string>
   target: EditTarget | null
   editable: boolean
@@ -74,6 +77,7 @@ export default function EditItems({
   const t = useTranslations("StandingOrder.account")
   const format = useStandingOrderFormat()
   const ids = useId()
+  const editable = canEditOrder && !catalogFailed
   const initial = useMemo(
     () => order.items.map((item) => ({ variant_id: item.variant_id, quantity: String(item.quantity) })),
     [order.items]
@@ -115,7 +119,8 @@ export default function EditItems({
     (estimateOk?.items ?? upcomingRun(order)?.told_lines ?? []).map((line) => [line.variant_id, line.unit])
   )
   const sampleIds = new Set(catalog.filter((variant) => variant.sample).map((variant) => variant.variant_id))
-  const nameOf = (variantId: string) => names.get(variantId) ?? t("items.unknown")
+  const nameOf = (variantId: string) =>
+    names.get(variantId) ?? t(catalogFailed ? "items.unnamed" : "items.unknown")
 
   const addable = catalog.filter(
     (variant) => !variant.sample && !lines.some((line) => line.variant_id === variant.variant_id)
@@ -133,10 +138,15 @@ export default function EditItems({
   }
 
   const canSave =
-    editable && draft !== null && problem === null && changed && estimateOk !== null && !controls.pending
+    editable && draft !== null && problem === null && changed && estimateOk !== null && controls.busy === null
 
   return (
     <Section title={t("items.heading")} testId="standing-order-items">
+      {catalogFailed && (
+        <p role="alert" className="break-words text-ember" data-testid="standing-order-catalog-failed">
+          {t("items.catalogFailed")}
+        </p>
+      )}
       <ul className="flex flex-col gap-y-3">
         {lines.map((line) => {
           const name = nameOf(line.variant_id)
@@ -169,7 +179,7 @@ export default function EditItems({
                     max={MAX_QUANTITY}
                     step={1}
                     value={line.quantity}
-                    disabled={controls.pending}
+                    disabled={controls.busy !== null}
                     aria-invalid={clampQuantity(line.quantity) === null}
                     onChange={(event) => setQuantity(line.variant_id, event.target.value)}
                     className="storefront-field w-24 px-3"
@@ -178,7 +188,7 @@ export default function EditItems({
                   <Button
                     type="button"
                     variant="transparent"
-                    disabled={controls.pending}
+                    disabled={controls.busy !== null}
                     onClick={() =>
                       setLines((current) => current.filter((one) => one.variant_id !== line.variant_id))
                     }
@@ -209,7 +219,7 @@ export default function EditItems({
                   className="min-w-0 flex-1"
                   placeholder={t("items.addPlaceholder")}
                   value={toAdd}
-                  disabled={controls.pending}
+                  disabled={controls.busy !== null}
                   onChange={(event) => setToAdd(event.target.value)}
                   data-testid="standing-order-add-select"
                 >
@@ -222,7 +232,7 @@ export default function EditItems({
                 <Button
                   type="button"
                   variant="secondary"
-                  disabled={!toAdd || controls.pending}
+                  disabled={!toAdd || controls.busy !== null}
                   onClick={add}
                   data-testid="standing-order-add"
                 >
@@ -268,7 +278,7 @@ export default function EditItems({
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
-              isLoading={controls.pending}
+              isLoading={controls.busy === "items"}
               disabled={!canSave}
               onClick={() => {
                 if (!draft) return
@@ -286,7 +296,7 @@ export default function EditItems({
               <Button
                 type="button"
                 variant="secondary"
-                disabled={controls.pending}
+                disabled={controls.busy !== null}
                 onClick={() => setLines(initial)}
                 data-testid="standing-order-items-discard"
               >

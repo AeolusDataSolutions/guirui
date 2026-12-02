@@ -22,7 +22,7 @@ export default function CancelDialog({
   const [open, setOpen] = useState(false)
 
   return (
-    <Dialog.Root open={open} onOpenChange={(next) => !controls.pending && setOpen(next)}>
+    <Dialog.Root open={open} onOpenChange={(next) => !controls.busy !== null && setOpen(next)}>
       <Dialog.Trigger asChild>
         <Button type="button" variant="secondary" data-testid="standing-order-cancel">
           {t("cancel")}
@@ -42,18 +42,19 @@ export default function CancelDialog({
           </Dialog.Description>
           <div className="flex flex-wrap justify-end gap-2">
             <Dialog.Close asChild>
-              <Button type="button" variant="secondary" disabled={controls.pending}>
+              <Button type="button" variant="secondary" disabled={controls.busy !== null}>
                 {t("cancelKeep")}
               </Button>
             </Dialog.Close>
             <Button
               type="button"
-              isLoading={controls.pending}
+              isLoading={controls.busy === "cancel"} disabled={controls.busy !== null}
               onClick={async () => {
                 const ok = await controls.act(
                   "manage",
                   () => runStandingOrderAction(orderId, "cancel"),
-                  t("done.canceled")
+                  t("done.canceled"),
+                  "cancel"
                 )
                 if (ok) setOpen(false)
               }}

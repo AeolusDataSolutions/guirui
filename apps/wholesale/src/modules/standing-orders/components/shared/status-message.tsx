@@ -15,8 +15,10 @@ export default function StatusMessage({
   return (
     <>
       <p
+        id={`standing-order-status-${scope}`}
         role="status"
-        className="min-w-0 break-words text-storefront-small text-ink-soft empty:hidden"
+        tabIndex={-1}
+        className="min-w-0 break-words text-storefront-small text-ink-soft empty:hidden focus:outline-none"
         data-testid={`standing-order-status-${scope}`}
       >
         {mine?.kind === "ok" ? mine.text : null}

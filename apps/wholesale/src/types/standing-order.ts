@@ -25,6 +25,14 @@ export type StandingOrderRun = {
   order_id: string | null
 }
 
+export type UpcomingRunSummary = {
+  ship_on: string
+  charge_on: string
+  status: RunStatus
+  told_amount: number | null
+  retry_on: string | null
+}
+
 export type StandingOrderItem = {
   variant_id: string
   quantity: number
@@ -49,6 +57,8 @@ export type StandingOrder = {
   items: StandingOrderItem[]
   /** Only on the detail response. */
   runs?: StandingOrderRun[]
+  /** Only on the list response: the earliest run that has not ended. */
+  upcoming_run?: UpcomingRunSummary | null
 }
 
 /** What the estimate route answers. `tax_included` only comes with the first-order estimate. */

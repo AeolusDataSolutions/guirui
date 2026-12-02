@@ -4,6 +4,8 @@ import {
   CONSENT_VERSION,
   attentionOf,
   buyerMessage,
+  cardSetupStep,
+  listRow,
   canEdit,
   canRepeat,
   canSkip,
@@ -395,4 +397,30 @@ test("an address is sent with only the fields the backend accepts", () => {
     phone: null,
   })
   assert.equal(toAddressInput({ first_name: "Ana" }), null)
+})
+
+test("a card is saved only from a succeeded setup that names its payment method", () => {
+  assert.deepEqual(cardSetupStep("succeeded", "pm_1"), { action: "save", paymentMethodId: "pm_1" })
+  assert.deepEqual(cardSetupStep("succeeded", null), { action: "error" })
+  assert.deepEqual(cardSetupStep("succeeded", { id: "pm_1" }), { action: "error" })
+  for (const status of ["requires_action", "requires_payment_method", "processing", "canceled", undefined]) {
+    assert.deepEqual(cardSetupStep(status, "pm_1"), { action: "error" })
+  }
+})
+
+test("a list row shows the upcoming run's date and told total, and no total when paused or canceled", () => {
+  const upcomingRun = { ship_on: "2026-12-14", charge_on: "2026-12-13", status: "reminded", told_amount: 365.85, retry_on: null }
+  const base = { next_ship_on: "2026-12-21", upcoming_run: upcomingRun }
+  assert.deepEqual(listRow({ ...base, status: "active" }), { shipOn: "2026-12-14", total: 365.85, showTotal: true })
+  assert.deepEqual(
+    listRow({ ...base, status: "active", upcoming_run: { ...upcomingRun, told_amount: null } }),
+    { shipOn: "2026-12-14", total: null, showTotal: true }
+  )
+  assert.deepEqual(listRow({ status: "active", next_ship_on: "2026-12-21", upcoming_run: null }), {
+    shipOn: "2026-12-21",
+    total: null,
+    showTotal: true,
+  })
+  assert.deepEqual(listRow({ ...base, status: "paused" }), { shipOn: null, total: null, showTotal: false })
+  assert.deepEqual(listRow({ ...base, status: "canceled" }), { shipOn: null, total: null, showTotal: false })
 })

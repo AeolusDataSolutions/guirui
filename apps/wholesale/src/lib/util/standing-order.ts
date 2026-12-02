@@ -208,7 +208,7 @@ type OrderLike = {
   runs?: readonly RunLike[]
 }
 
-const OPEN_RUN_STATUSES = ["scheduled", "reminded", "processing"]
+export const OPEN_RUN_STATUSES = ["scheduled", "reminded", "processing"]
 
 const isOpenRunStatus = (status: string): boolean =>
   OPEN_RUN_STATUSES.includes(status)
@@ -433,3 +433,32 @@ export const toAddressInput = (address: Record<string, unknown>): AddressInput |
     country_code: required.country_code.toLowerCase(),
   } as AddressInput
 }
+
+/**
+ * What to do with a Stripe SetupIntent: only a succeeded one that names its
+ * payment method is sent to the backend; anything else is an error to show.
+ */
+export const cardSetupStep = (
+  status: string | undefined,
+  paymentMethod: unknown
+): { action: "save"; paymentMethodId: string } | { action: "error" } =>
+  status === "succeeded" && typeof paymentMethod === "string" && paymentMethod
+    ? { action: "save", paymentMethodId: paymentMethod }
+    : { action: "error" }
+
+/**
+ * What a list row shows: the upcoming run's ship date and told total (null: not
+ * told yet). A paused or canceled order has no shipment, so no date or total.
+ */
+export const listRow = (order: {
+  status: string
+  next_ship_on?: string | null
+  upcoming_run?: { ship_on: string; told_amount: number | null } | null
+}): { shipOn: string | null; total: number | null; showTotal: boolean } =>
+  order.status === "active"
+    ? {
+        shipOn: order.upcoming_run?.ship_on ?? order.next_ship_on ?? null,
+        total: order.upcoming_run?.told_amount ?? null,
+        showTotal: true,
+      }
+    : { shipOn: null, total: null, showTotal: false }

@@ -33,14 +33,15 @@ export default function StandingOrderDetail({
   enabled,
 }: {
   order: StandingOrder
-  catalog: CatalogVariant[]
+  /** Null when the catalog could not be read. */
+  catalog: CatalogVariant[] | null
   today: string
   enabled: boolean
 }) {
   const t = useTranslations("StandingOrder.account")
   const format = useStandingOrderFormat()
   const controls = useAct(t("error"))
-  const names = useMemo(() => namesByVariant(catalog), [catalog])
+  const names = useMemo(() => namesByVariant(catalog ?? []), [catalog])
   const heading = useRef<HTMLHeadingElement>(null)
   const status = useRef(order.status)
 
@@ -58,7 +59,7 @@ export default function StandingOrderDetail({
   const adminPaused = order.status === "paused" && order.paused_reason === "admin"
   const itemsKey = JSON.stringify(order.items.map((item) => [item.variant_id, item.quantity]))
   const scheduleKey = `${order.cadence_weeks}-${order.ship_day}`
-  const shared = { act: controls.act, pending: controls.pending, status: controls.status }
+  const shared = { act: controls.act, busy: controls.busy, status: controls.status }
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-y-4" data-testid="standing-order-page">
@@ -106,7 +107,7 @@ export default function StandingOrderDetail({
         </p>
       )}
 
-      <NextShipment order={order} names={names} today={today} readOnly={!enabled} controls={shared} />
+      <NextShipment order={order} names={names} catalogFailed={catalog === null} today={today} readOnly={!enabled} controls={shared} />
 
       <Schedule
         key={scheduleKey}
@@ -118,7 +119,8 @@ export default function StandingOrderDetail({
       <EditItems
         key={itemsKey}
         order={order}
-        catalog={catalog}
+        catalog={catalog ?? []}
+        catalogFailed={catalog === null}
         names={names}
         target={target}
         editable={editable}
@@ -134,9 +136,9 @@ export default function StandingOrderDetail({
               <Button
                 type="button"
                 variant="secondary"
-                isLoading={controls.pending}
+                isLoading={controls.busy === "pause"} disabled={controls.busy !== null}
                 onClick={() =>
-                  controls.act("manage", () => runStandingOrderAction(order.id, "pause"), t("done.paused"))
+                  controls.act("manage", () => runStandingOrderAction(order.id, "pause"), t("done.paused"), "pause")
                 }
                 data-testid="standing-order-pause"
               >
@@ -149,9 +151,9 @@ export default function StandingOrderDetail({
             <div className="flex flex-col items-start gap-y-1">
               <Button
                 type="button"
-                isLoading={controls.pending}
+                isLoading={controls.busy === "resume"} disabled={controls.busy !== null}
                 onClick={() =>
-                  controls.act("manage", () => runStandingOrderAction(order.id, "resume"), t("done.resumed"))
+                  controls.act("manage", () => runStandingOrderAction(order.id, "resume"), t("done.resumed"), "resume")
                 }
                 data-testid="standing-order-resume"
               >

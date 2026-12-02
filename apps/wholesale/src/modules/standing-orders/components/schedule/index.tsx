@@ -58,7 +58,7 @@ export default function Schedule({
           <NativeSelect
             id={`${ids}-weeks`}
             value={weeks}
-            disabled={!editable || controls.pending}
+            disabled={!editable || controls.busy !== null}
             onChange={(event) => setWeeks(Number(event.target.value))}
             data-testid="standing-order-weeks"
           >
@@ -76,7 +76,7 @@ export default function Schedule({
           <NativeSelect
             id={`${ids}-day`}
             value={day}
-            disabled={!editable || controls.pending}
+            disabled={!editable || controls.busy !== null}
             onChange={(event) => setDay(Number(event.target.value))}
             data-testid="standing-order-day"
           >
@@ -96,8 +96,8 @@ export default function Schedule({
             <div>
               <Button
                 type="submit"
-                disabled={!changed}
-                isLoading={controls.pending}
+                disabled={!changed || controls.busy !== null}
+                isLoading={controls.busy === "schedule"}
                 data-testid="standing-order-schedule-save"
               >
                 {t("account.schedule.save")}
