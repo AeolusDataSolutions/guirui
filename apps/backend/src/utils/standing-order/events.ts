@@ -2,6 +2,7 @@ import type { KlaviyoEventPayload } from "../klaviyo"
 import { normalizeCountry, wholesalePageUrl } from "../lifecycle-payloads"
 import { addDays, chargeOn } from "./dates"
 import { StandingOrderEvents } from "./event-names"
+import { REASON_WORDS, type ReasonCode } from "./notice-reasons"
 
 /** Events about a standing order that exists. `NotStarted` has none: see `buildNotStartedNotice`. */
 type EventName = Exclude<
@@ -41,7 +42,10 @@ export type NoticeInput = {
     reminded_at?: string | null
   } | null
   items: readonly NoticeItem[]
+  /** The raw reason: told only to the owner. */
   reason?: string | null
+  /** The fixed code of `reason`, which the buyer is told in plain words. */
+  reasonCode?: ReasonCode | null
   /** When the event happened. Told apart from an earlier or later one of the same run. */
   at?: string | null
   buyer: { email?: string | null; first_name?: string | null; last_name?: string | null }
@@ -103,6 +107,12 @@ function uniqueIdOf({ event, run, standingOrder, at }: NoticeInput): string {
   return REPEATS.includes(event) && at ? `${base}:${at}` : base
 }
 
+/** The buyer's reason: a fixed code and its plain words, never the raw text. */
+function reasonProperties(reason: string | null | undefined, code: ReasonCode | null | undefined) {
+  const known = code ?? (reason ? "other" : null)
+  return known ? { ReasonCode: known, Reason: REASON_WORDS[known] } : {}
+}
+
 function propertiesOf(input: NoticeInput): Record<string, unknown> {
   const { standingOrder, run, items, reason } = input
   // A reminder for a held run tried again: it is charged on its retry date.
@@ -128,7 +138,7 @@ function propertiesOf(input: NoticeInput): Record<string, unknown> {
     CardBrand: NAMES_CARD.includes(input.event) ? standingOrder.card_brand : undefined,
     CardLast4: NAMES_CARD.includes(input.event) ? standingOrder.card_last4 : undefined,
     CadenceWeeks: standingOrder.cadence_weeks,
-    Reason: reason || undefined,
+    ...reasonProperties(reason, input.reasonCode),
     AccountURL: wholesalePageUrl(
       `/account/standing-orders/${standingOrder.id}`,
       normalizeCountry(standingOrder.country_code),
@@ -168,6 +178,7 @@ export function buildStandingOrderNotices(input: NoticeInput): KlaviyoEventPaylo
       profile: { email: notifyEmail },
       properties: compact({
         ...properties,
+        ReasonDetail: input.reason || undefined,
         Audience: "internal",
         BuyerEmail: buyer.email,
         CompanyName: companyName,
