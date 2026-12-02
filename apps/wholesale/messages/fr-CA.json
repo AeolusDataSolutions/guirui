@@ -10,8 +10,11 @@
     "terms": "Nous débiterons votre carte enregistrée et expédierons cette commande toutes les {weeks} semaines, le {day}. Nous vous écrivons 4 jours avant l’expédition. Modifiez, sautez ou annulez en tout temps dans votre compte.",
     "consent": "J’accepte les prélèvements automatiques tels que décrits.",
     "consentNeeded": "Acceptez les prélèvements automatiques ci-dessus pour répéter cette commande. D’ici là, elle n’est expédiée qu’une fois.",
-    "shipDates": "Premières dates d’expédition : {dates}",
+    "shipDates": "Premières dates d’expédition :",
     "sampleNote": "La boîte d’échantillons gratuite n’est pas répétée.",
     "saveFailed": "Nous n’avons pas pu enregistrer votre choix. Veuillez réessayer."
+  },
+  "CheckoutPayment": {
+    "retry": "Réessayer"
   }
 }

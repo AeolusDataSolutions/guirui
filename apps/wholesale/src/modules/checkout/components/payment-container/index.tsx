@@ -63,9 +63,12 @@ export const StripePaymentContainer = ({
   disabled = false,
   setError,
   setPaymentComplete,
+  locked = false,
 }: Omit<PaymentContainerProps, "children"> & {
   setError: (error: string | null) => void
   setPaymentComplete: (complete: boolean) => void
+  /** Hide the card form while the payment session is being replaced. */
+  locked?: boolean
 }) => {
   const t = useTranslations("CheckoutPayment")
   const stripeReady = useContext(StripeContext)
@@ -77,7 +80,7 @@ export const StripePaymentContainer = ({
       disabled={disabled}
     >
       {selectedPaymentOptionId === paymentProviderId &&
-        (stripeReady ? (
+        (stripeReady && !locked ? (
           <div className="my-4 transition-all duration-150 ease-in-out">
             <Text className="txt-medium-plus text-ui-fg-base mb-1">
               {t("paymentDetails")}
