@@ -7,8 +7,10 @@ import { getBaseURL } from "@lib/util/env"
 import { initialVariant, isTea } from "@lib/retail-catalog"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { clx } from "@modules/common/components/ui"
 import ImageGallery from "@modules/products/components/image-gallery"
 import ProductActions from "@modules/products/components/product-actions"
+import ProductStory from "@modules/products/components/product-story"
 import ProductTabs from "@modules/products/components/product-tabs"
 import TrackViewedProduct from "@modules/products/components/track-viewed-product"
 import { SelectedVariantProvider } from "@modules/products/context/selected-variant"
@@ -43,6 +45,8 @@ const ProductTemplate = async ({
 
   const url = `${getBaseURL()}/${countryCode}/products/${product.handle}`
   const tea = isTea(product)
+  const isRitualSet = product.handle === "ritual-preparation-set"
+  const imageNote = product.metadata?.image_note
   const resolvedInitialVariantId = initialVariant(product, selectedVariantId)?.id
 
   const [reviews, offer] = await Promise.all([
@@ -59,7 +63,7 @@ const ProductTemplate = async ({
       />
       <TrackViewedProduct product={product} url={url} />
       <SelectedVariantProvider initialVariantId={resolvedInitialVariantId}>
-        <div className="content-container pt-4 pb-2 small:pt-8 small:pb-4">
+        <div className={clx("content-container pt-4 pb-2 small:pt-8 small:pb-4", isRitualSet && "hidden")}>
           <nav
             aria-label="Breadcrumb"
             className="text-storefront-small text-ink-muted"
@@ -110,15 +114,37 @@ const ProductTemplate = async ({
         </div>
 
         <div
-          className="content-container grid grid-cols-1 gap-4 pb-16 pt-2 small:grid-cols-[3fr_minmax(0,2fr)] small:gap-6 small:pb-24"
+          className={clx(
+            "content-container grid grid-cols-1",
+            isRitualSet
+              ? "gap-6 pb-12 pt-4 small:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] small:gap-12 small:pb-24 small:pt-10 medium:gap-16"
+              : "gap-4 pb-16 pt-2 small:grid-cols-[3fr_minmax(0,2fr)] small:gap-6 small:pb-24"
+          )}
           data-testid="product-container"
         >
-          <div className="w-full min-w-0 self-start small:sticky small:top-24">
+          <figure
+            className={clx(
+              "w-full min-w-0 self-start small:sticky small:top-24",
+              isRitualSet && "mx-auto max-w-[880px]"
+            )}
+          >
             <ImageGallery product={product} title={product.title} />
-          </div>
+            {typeof imageNote === "string" && imageNote && (
+              <figcaption className="mt-2 text-storefront-small text-ink-muted">
+                {imageNote}
+              </figcaption>
+            )}
+          </figure>
 
-          <div className="flex w-full max-w-[600px] flex-col gap-6">
-            <ProductInfo product={product} />
+          <div
+            className={clx(
+              "flex w-full flex-col",
+              isRitualSet
+                ? "mx-auto max-w-[30rem] gap-6 text-center small:mx-0 small:gap-8 small:pt-2 small:text-left"
+                : "max-w-[600px] gap-6"
+            )}
+          >
+            <ProductInfo product={product} reviewSummary={isRitualSet ? reviews.summary : undefined} />
             <Suspense
               fallback={
                 <ProductActions
@@ -140,7 +166,40 @@ const ProductTemplate = async ({
         </div>
       </SelectedVariantProvider>
 
-      <ProductStories tea={tea} hojicha={product.metadata?.kind === "hojicha"} />
+      {isRitualSet ? (
+        <div>
+          <ProductStory
+            title="From whisking to pouring"
+            image="/images/products/ritual-chawan-photo.webp"
+            imageAlt="Dark glazed chawan with its pouring lip visible"
+            imageAspect="landscape"
+          >
+            <p>
+              Use the curved bamboo spoon to measure matcha into the chawan.
+              Its wide bowl gives the whisk room to move, and the shaped lip
+              lets you pour the finished matcha into a cup.
+            </p>
+            <LocalizedClientLink href="/brew" className="btn-secondary self-start">
+              Explore the Brew guide
+            </LocalizedClientLink>
+          </ProductStory>
+          <ProductStory
+            title="Gilded iron glaze"
+            image="/images/products/ritual-ceramic-rim-detail.webp"
+            imageAlt="Bronze flecks along the dark glazed ceramic rim"
+            imageAspect="landscape"
+            imagePosition="right"
+          >
+            <p>
+              Bronze flecks catch the light against the dark glaze on the chawan
+              and its matching whisk stand. Rest the whisk on the stand after
+              rinsing to help its bamboo tines hold their shape.
+            </p>
+          </ProductStory>
+        </div>
+      ) : (
+        <ProductStories tea={tea} hojicha={product.metadata?.kind === "hojicha"} />
+      )}
       <CompleteTheRitual product={product} catalog={catalog} region={region} />
 
       <div className="border-t border-mist">

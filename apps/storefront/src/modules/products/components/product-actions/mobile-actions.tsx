@@ -58,6 +58,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
   }, [price])
 
   const isSimple = isSimpleProduct(product)
+  const isRitualSet = product.handle === "ritual-preparation-set"
 
   return (
     <>
@@ -80,11 +81,11 @@ const MobileActions: React.FC<MobileActionsProps> = ({
             className="bg-paper-light/95 backdrop-blur-md border-t border-mist-strong px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] w-full"
             data-testid="mobile-actions"
           >
-            <div className="flex items-center justify-between gap-3">
+            <div className={clx("flex items-center justify-between", isRitualSet ? "gap-5" : "gap-3")}>
               <div className="min-w-0 flex flex-col gap-0.5">
                 <div className="flex items-baseline gap-2 min-w-0">
                   <span
-                    className="font-serif text-sm text-ink truncate"
+                    className={isRitualSet ? "sr-only" : "truncate font-serif text-sm text-ink"}
                     data-testid="mobile-title"
                   >
                     {product.title}
@@ -96,7 +97,8 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                   ) : selectedPrice ? (
                     <span
                       className={clx(
-                        "shrink-0 text-xs tabular-nums",
+                        "shrink-0 tabular-nums",
+                        isRitualSet ? "text-sm font-medium" : "text-xs",
                         selectedPrice.price_type === "sale"
                           ? "text-matcha-dark"
                           : "text-ink"
@@ -128,7 +130,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                 type="button"
                 onClick={handleAddToCart}
                 disabled={!inStock || !variant || optionsDisabled}
-                className="btn-ink shrink-0 px-3"
+                className={clx("btn-ink shrink-0 px-3", isRitualSet && "flex-1")}
                 data-testid="mobile-cart-button"
               >
                 {isAdding
