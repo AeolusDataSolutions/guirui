@@ -91,6 +91,52 @@ As a result Stripe capture and automatic payment methods now take effect. If
 you see an old `medusa-config.js` in a container image or a local checkout,
 delete it.
 
+### 2.6 Shared locks in Redis (production and staging)
+
+The server and the worker are separate containers. Medusa's Locking module used
+to keep its locks in memory, so neither container saw the other's locks. A
+Stripe webhook completing a cart in the worker and a checkout completing the
+same cart in the server could both run and create two orders for one cart. The
+same went for two workers overlapping during a deploy.
+
+`apps/backend/medusa-config.ts` now registers the Redis locking provider
+(`@medusajs/medusa/locking-redis`, shipped with Medusa) whenever `REDIS_URL` is
+set. Both compose files set `REDIS_URL`, so production and staging use it. Local
+development and the integration tests run without `REDIS_URL` and keep the
+in-memory locks.
+
+Lock keys start with `medusa_lock:<database name>:`, for example
+`medusa_lock:dtc_store_prod:` and `medusa_lock:dtc_store_staging:`, so the two
+environments cannot block each other if they ever share a Redis. Set
+`LOCKING_REDIS_NAMESPACE` to choose another prefix. Note that the event bus and
+workflow engine do not separate their keys this way, so staging and production
+should still keep their own Redis.
+
+**Check it on staging after a deploy:**
+
+1. In the logs of both `dtc-staging-backend` and `dtc-staging-worker`, look for
+   `Connection to Redis in "locking-redis" provider established`.
+2. While a checkout runs, list the lock keys. You should see keys under the
+   staging prefix, and they go away when the checkout ends:
+
+   ```bash
+   docker exec dtc-staging-redis redis-cli --scan --pattern 'medusa_lock:dtc_store_staging:*'
+   ```
+
+3. Two completions of one cart give one order. Make a test cart on staging with
+   a Stripe test card, up to the payment step, then send both completions at the
+   same moment (`<cart_id>` and the publishable key from the staging storefront):
+
+   ```bash
+   for i in 1 2; do
+     curl -s -X POST "https://staging-api.guiruimatcha.com/store/carts/<cart_id>/complete" \
+       -H "x-publishable-api-key: <pk_...>" -o "complete-$i.json" -w "%{http_code}\n" &
+   done; wait
+   ```
+
+   Both responses name the same order id (or one is an error saying the cart is
+   being completed), and Medusa Admin shows exactly one order for that cart.
+
 ---
 
 ## 3. Database Backup & Disaster Recovery
@@ -385,13 +431,12 @@ Production stays off until every item is done.
 - [ ] The lawyer has checked the terms shown next to the "Repeat this order"
   box, including whether California's renewal law applies to business buyers.
 - [ ] Faire's answer is in if `STANDING_ORDERS_PERCENT_OFF` is above 0.
-- [ ] One worker only, or a Redis locking provider. The Locking module here keeps
-  its locks in memory, and the server and the worker are separate containers,
-  so two workers (including the overlap during a deploy) would not see each
-  other's locks. Either register a Redis locking provider in
-  `apps/backend/medusa-config.ts` before turning it on, or keep a single worker
-  container. A Postgres advisory lock backs this up for a run, but it is not a
-  reason to run two workers.
+- [ ] Shared locks are live. `apps/backend/medusa-config.ts` registers the Redis
+  locking provider when `REDIS_URL` is set (see 2.6), so the server, the worker
+  and a second worker during a deploy see each other's locks. Tick this once
+  that change is deployed and the staging check in 2.6 passed. A Postgres
+  advisory lock backs this up for a run, but it is not a reason to run two
+  workers.
 - [x] The compose files (`infra/docker-compose.prod.yml`, `.staging.yml`) pass
   `STANDING_ORDERS_ENABLED` (default `false`) and `STANDING_ORDERS_PERCENT_OFF`
   (default `0`) to both `backend` and `worker`, and
