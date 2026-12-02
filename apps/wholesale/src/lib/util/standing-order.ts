@@ -134,3 +134,54 @@ export const needsNewPaymentSession = (
 ): boolean =>
   (session.data?.setup_future_usage === "off_session") !==
   (paymentSessionData(cart, enabled) !== undefined)
+
+export type RepeatFormState = {
+  repeat: boolean
+  weeks: RepeatWeeks
+  day: RepeatDay
+  agreed: boolean
+}
+
+/** The form for a saved choice (null: nothing saved). Also what a failed save returns to. */
+export const repeatFormState = (choice: RepeatChoice | null): RepeatFormState => ({
+  repeat: choice !== null,
+  weeks: choice?.weeks ?? DEFAULT_REPEAT_WEEKS,
+  day: choice?.day ?? DEFAULT_REPEAT_DAY,
+  agreed: choice !== null,
+})
+
+/**
+ * What to save for the form as it now stands. `lastSent` is the last value
+ * sent to the cart, not the cart prop, which lags a fast tick then untick.
+ * The choice is stored only with both the box and the agreement ticked.
+ */
+export const planSave = (
+  lastSent: RepeatChoice | null,
+  form: RepeatFormState
+): { send: boolean; wanted: RepeatChoice | null } => {
+  const wanted =
+    form.repeat && form.agreed ? { weeks: form.weeks, day: form.day } : null
+  const unchanged =
+    wanted === null
+      ? lastSent === null
+      : lastSent?.weeks === wanted.weeks && lastSent.day === wanted.day
+  return { send: !unchanged, wanted }
+}
+
+/** Most attempts to replace a payment session that does not match the cart's choice. */
+export const MAX_REPLACEMENT_ATTEMPTS = 3
+
+/**
+ * What checkout does about a payment session that was started the wrong way
+ * round. While it is stale the card form stays hidden, so no card is entered
+ * on a session that would save the card wrongly.
+ */
+export const replacementStep = (input: {
+  stale: boolean
+  inFlight: boolean
+  attempts: number
+}): "none" | "wait" | "replace" | "failed" => {
+  if (!input.stale) return "none"
+  if (input.inFlight) return "wait"
+  return input.attempts >= MAX_REPLACEMENT_ATTEMPTS ? "failed" : "replace"
+}

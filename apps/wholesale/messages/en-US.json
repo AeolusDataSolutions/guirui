@@ -68,7 +68,8 @@
     "authorizationFailed": "Your card authorization was unsuccessful. Please try again.",
     "processing": "Your payment is still processing. Please wait a moment and check your order, or try again.",
     "incomplete": "Your payment wasn't completed. Please try again or use another card.",
-    "nothingToPay": "Nothing to pay for this order."
+    "nothingToPay": "Nothing to pay for this order.",
+    "retry": "Try again"
   },
   "AccountNav": {
     "account": "Account",
@@ -321,7 +322,7 @@
     "terms": "We'll charge your saved card and ship this order every {weeks} weeks, on {day}. We email you 4 days before it ships. Change, skip or cancel anytime in your account.",
     "consent": "I agree to automatic charges as described.",
     "consentNeeded": "Agree to the automatic charges above to repeat this order. Until you do, it ships once.",
-    "shipDates": "First ship dates: {dates}",
+    "shipDates": "First ship dates:",
     "sampleNote": "The free sample box is not repeated.",
     "saveFailed": "We could not save your choice. Please try again."
   }

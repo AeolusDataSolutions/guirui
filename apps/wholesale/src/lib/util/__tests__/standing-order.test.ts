@@ -8,6 +8,9 @@ import {
   needsNewPaymentSession,
   nextDates,
   paymentSessionData,
+  planSave,
+  replacementStep,
+  repeatFormState,
   todayInLosAngeles,
 } from "../standing-order.ts"
 
@@ -118,4 +121,56 @@ test("replaces a payment session that does not match the cart's choice", () => {
   assert.ok(needsNewPaymentSession({ items: [paid] }, saving, true))
   assert.ok(!needsNewPaymentSession({ items: [paid] }, plain, true))
   assert.ok(!needsNewPaymentSession({ items: [paid] }, { data: null }, true))
+})
+
+const ticked = { repeat: true, weeks: 4, day: 1, agreed: true } as const
+
+test("sends the choice once the box and the agreement are both ticked", () => {
+  assert.deepEqual(planSave(null, ticked), { send: true, wanted: choice })
+  assert.deepEqual(planSave(null, { ...ticked, agreed: false }), { send: false, wanted: null })
+  assert.deepEqual(planSave(null, { ...ticked, repeat: false }), { send: false, wanted: null })
+})
+
+test("sends a change of cadence or day", () => {
+  assert.deepEqual(planSave(choice, { ...ticked, weeks: 8 }), {
+    send: true,
+    wanted: { weeks: 8, day: 1 },
+  })
+  assert.deepEqual(planSave(choice, ticked), { send: false, wanted: choice })
+})
+
+test("removes the choice on untick even when the cart prop has not caught up with the tick", () => {
+  // Tick (sent), then untick before the cart refreshes: the last thing sent was the choice.
+  const afterTick = planSave(null, ticked)
+  assert.ok(afterTick.send)
+  assert.deepEqual(planSave(afterTick.wanted, { ...ticked, repeat: false, agreed: false }), {
+    send: true,
+    wanted: null,
+  })
+  assert.deepEqual(planSave(choice, { ...ticked, agreed: false }), { send: true, wanted: null })
+})
+
+test("does not resend a removal that was already sent", () => {
+  assert.deepEqual(planSave(null, { ...ticked, repeat: false, agreed: false }), {
+    send: false,
+    wanted: null,
+  })
+})
+
+test("puts the form back to the last saved choice when a save fails", () => {
+  assert.deepEqual(repeatFormState(null), { repeat: false, weeks: 4, day: 1, agreed: false })
+  assert.deepEqual(repeatFormState({ weeks: 6, day: 3 }), {
+    repeat: true,
+    weeks: 6,
+    day: 3,
+    agreed: true,
+  })
+})
+
+test("holds the card form while a mismatched session is replaced and retries a bounded number of times", () => {
+  assert.equal(replacementStep({ stale: false, inFlight: false, attempts: 0 }), "none")
+  assert.equal(replacementStep({ stale: true, inFlight: false, attempts: 0 }), "replace")
+  assert.equal(replacementStep({ stale: true, inFlight: true, attempts: 1 }), "wait")
+  assert.equal(replacementStep({ stale: true, inFlight: false, attempts: 2 }), "replace")
+  assert.equal(replacementStep({ stale: true, inFlight: false, attempts: 3 }), "failed")
 })

@@ -2,22 +2,23 @@
 
 import { saveRepeatChoice } from "@/lib/data/standing-orders"
 import {
-  DEFAULT_REPEAT_DAY,
-  DEFAULT_REPEAT_WEEKS,
   REPEAT_DAYS,
   REPEAT_WEEKS,
   hasSampleLine,
   metadataToChoice,
   nextDates,
+  planSave,
+  repeatFormState,
   todayInLosAngeles,
   type RepeatChoice,
+  type RepeatFormState,
   type RepeatDay,
   type RepeatWeeks,
 } from "@/lib/util/standing-order"
 import NativeSelect from "@/modules/common/components/native-select"
 import type { B2BCart } from "@/types"
 import { useFormatter, useTranslations } from "next-intl"
-import { useId, useState, useTransition } from "react"
+import { useId, useRef, useState, useTransition } from "react"
 
 const DAY_KEYS = { 1: "monday", 2: "tuesday", 3: "wednesday" } as const
 
@@ -37,15 +38,17 @@ export default function RepeatOrder({ cart }: { cart: B2BCart }) {
   const hintId = `${ids}-hint`
 
   const saved = metadataToChoice(cart.metadata)
-  const [repeat, setRepeat] = useState(saved !== null)
-  const [weeks, setWeeks] = useState<RepeatWeeks>(
-    saved?.weeks ?? DEFAULT_REPEAT_WEEKS
-  )
-  const [day, setDay] = useState<RepeatDay>(saved?.day ?? DEFAULT_REPEAT_DAY)
-  const [agreed, setAgreed] = useState(saved !== null)
+  const initial = repeatFormState(saved)
+  const [repeat, setRepeat] = useState(initial.repeat)
+  const [weeks, setWeeks] = useState<RepeatWeeks>(initial.weeks)
+  const [day, setDay] = useState<RepeatDay>(initial.day)
+  const [agreed, setAgreed] = useState(initial.agreed)
   const [error, setError] = useState<string | null>(null)
   const [, startTransition] = useTransition()
   const [today] = useState(() => todayInLosAngeles())
+  // The last value sent to the cart. The cart prop lags a quick tick then
+  // untick, so the decision to send a removal is made from this instead.
+  const lastSent = useRef<RepeatChoice | null>(saved)
 
   const choice: RepeatChoice = { weeks, day }
   const dayName = t(DAY_KEYS[day])
@@ -56,33 +59,31 @@ export default function RepeatOrder({ cart }: { cart: B2BCart }) {
     })
   )
 
+  const apply = (form: RepeatFormState) => {
+    setRepeat(form.repeat)
+    setWeeks(form.weeks)
+    setDay(form.day)
+    setAgreed(form.agreed)
+  }
+
   /** Saves the cart's choice when it should change: stored only with the agreement. */
-  const update = (next: {
-    repeat: boolean
-    weeks: RepeatWeeks
-    day: RepeatDay
-    agreed: boolean
-  }) => {
-    setRepeat(next.repeat)
-    setWeeks(next.weeks)
-    setDay(next.day)
-    setAgreed(next.agreed)
+  const update = (next: RepeatFormState) => {
+    apply(next)
     setError(null)
 
-    const wanted =
-      next.repeat && next.agreed ? { weeks: next.weeks, day: next.day } : null
-    if (wanted === null && saved === null) {
+    const { send, wanted } = planSave(lastSent.current, next)
+    if (!send) {
       return
     }
 
+    const previous = lastSent.current
+    lastSent.current = wanted
     startTransition(async () => {
       try {
         await saveRepeatChoice(wanted)
       } catch {
-        setRepeat(saved !== null)
-        setWeeks(saved?.weeks ?? DEFAULT_REPEAT_WEEKS)
-        setDay(saved?.day ?? DEFAULT_REPEAT_DAY)
-        setAgreed(saved !== null)
+        lastSent.current = previous
+        apply(repeatFormState(previous))
         setError(t("saveFailed"))
       }
     })
@@ -197,14 +198,17 @@ export default function RepeatOrder({ cart }: { cart: B2BCart }) {
               {t("consentNeeded")}
             </p>
           )}
-          <p
-            className="break-words text-storefront-small text-ink-muted"
+          <div
+            className="text-storefront-small text-ink-muted"
             data-testid="repeat-order-dates"
           >
-            {t("shipDates", {
-              dates: format.list(dates, { type: "unit", style: "narrow" }),
-            })}
-          </p>
+            <p>{t("shipDates")}</p>
+            <ul>
+              {dates.map((date) => (
+                <li key={date}>{date}</li>
+              ))}
+            </ul>
+          </div>
         </div>
       )}
       {error && (
