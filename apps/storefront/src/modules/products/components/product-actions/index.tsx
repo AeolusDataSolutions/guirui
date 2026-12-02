@@ -13,6 +13,7 @@ import type {
 } from "@lib/util/subscription-types"
 import { cadenceKey } from "@lib/util/subscriptions"
 import { HttpTypes } from "@medusajs/types"
+import { clx } from "@modules/common/components/ui"
 import OptionSelect from "@modules/products/components/product-actions/option-select"
 import PurchaseMode, {
   ONE_TIME_KEY,
@@ -54,6 +55,7 @@ export default function ProductActions({
   offer = null,
 }: ProductActionsProps) {
   const searchParams = useSearchParams()
+  const isRitualSet = product.handle === "ritual-preparation-set"
   const { setVariantId } = useSelectedVariant()
 
   const [options, setOptions] = useState<Record<string, string | undefined>>(
@@ -229,7 +231,7 @@ export default function ProductActions({
 
   return (
     <div
-      className="flex flex-col gap-y-4 small:gap-y-5"
+      className={clx("flex flex-col small:gap-y-5", isRitualSet ? "gap-y-3" : "gap-y-4")}
       ref={actionsRef}
     >
       <ProductPrice product={product} variant={selectedVariant} />
@@ -252,8 +254,11 @@ export default function ProductActions({
       )}
 
       <fieldset disabled={purchaseDisabled || subscribing}>
-        <legend className="mb-2 text-sm font-medium text-ink">Quantity</legend>
-        <div className="inline-flex h-control items-center border border-mist">
+        <legend className={clx("mb-2 text-sm font-medium text-ink", isRitualSet && "mx-auto small:mx-0")}>Quantity</legend>
+        <div className={clx(
+          "inline-flex h-control items-center border border-mist",
+          isRitualSet && "w-full justify-between small:w-auto"
+        )}>
           <button
             type="button"
             aria-label="Decrease quantity"

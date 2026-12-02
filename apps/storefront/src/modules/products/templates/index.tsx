@@ -10,6 +10,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { clx } from "@modules/common/components/ui"
 import ImageGallery from "@modules/products/components/image-gallery"
 import ProductActions from "@modules/products/components/product-actions"
+import ProductStory from "@modules/products/components/product-story"
 import ProductTabs from "@modules/products/components/product-tabs"
 import TrackViewedProduct from "@modules/products/components/track-viewed-product"
 import { SelectedVariantProvider } from "@modules/products/context/selected-variant"
@@ -44,6 +45,7 @@ const ProductTemplate = async ({
 
   const url = `${getBaseURL()}/${countryCode}/products/${product.handle}`
   const tea = isTea(product)
+  const isRitualSet = product.handle === "ritual-preparation-set"
   const imageNote = product.metadata?.image_note
   const resolvedInitialVariantId = initialVariant(product, selectedVariantId)?.id
 
@@ -61,7 +63,7 @@ const ProductTemplate = async ({
       />
       <TrackViewedProduct product={product} url={url} />
       <SelectedVariantProvider initialVariantId={resolvedInitialVariantId}>
-        <div className="content-container pt-4 pb-2 small:pt-8 small:pb-4">
+        <div className={clx("content-container pt-4 pb-2 small:pt-8 small:pb-4", isRitualSet && "hidden")}>
           <nav
             aria-label="Breadcrumb"
             className="text-storefront-small text-ink-muted"
@@ -112,13 +114,18 @@ const ProductTemplate = async ({
         </div>
 
         <div
-          className="content-container grid grid-cols-1 gap-4 pb-16 pt-2 small:grid-cols-[3fr_minmax(0,2fr)] small:gap-6 small:pb-24"
+          className={clx(
+            "content-container grid grid-cols-1",
+            isRitualSet
+              ? "gap-5 pb-14 pt-3 small:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] small:gap-12 small:pb-20 small:pt-9"
+              : "gap-4 pb-16 pt-2 small:grid-cols-[3fr_minmax(0,2fr)] small:gap-6 small:pb-24"
+          )}
           data-testid="product-container"
         >
           <figure
             className={clx(
               "w-full min-w-0 self-start small:sticky small:top-24",
-              product.handle === "ritual-preparation-set" && "mx-auto max-w-[620px]"
+              isRitualSet && "mx-auto max-w-[880px]"
             )}
           >
             <ImageGallery product={product} title={product.title} />
@@ -129,7 +136,10 @@ const ProductTemplate = async ({
             )}
           </figure>
 
-          <div className="flex w-full max-w-[600px] flex-col gap-6">
+          <div className={clx(
+            "flex w-full max-w-[600px] flex-col gap-6",
+            isRitualSet && "mx-auto gap-4 text-center small:mx-0 small:gap-7 small:pt-2 small:text-left"
+          )}>
             <ProductInfo product={product} />
             <Suspense
               fallback={
@@ -152,7 +162,27 @@ const ProductTemplate = async ({
         </div>
       </SelectedVariantProvider>
 
-      <ProductStories tea={tea} hojicha={product.metadata?.kind === "hojicha"} />
+      {isRitualSet ? (
+        <div className="border-t border-mist/60 bg-paper-deep/35">
+          <ProductStory
+            title="Gilded iron glaze"
+            image="/images/products/ritual-ceramic-rim-detail.webp"
+            imageAlt="Bronze flecks along the dark glazed ceramic rim"
+            imageAspect="landscape"
+            imagePosition="right"
+          >
+            <p>
+              Bronze flecks show through the dark glaze on the bowl and stand.
+              Whisk in the wide chawan, then use its pouring lip to serve.
+            </p>
+            <LocalizedClientLink href="/brew" className="self-start underline underline-offset-4 hover:text-matcha-dark">
+              Explore the Brew guide
+            </LocalizedClientLink>
+          </ProductStory>
+        </div>
+      ) : (
+        <ProductStories tea={tea} hojicha={product.metadata?.kind === "hojicha"} />
+      )}
       <CompleteTheRitual product={product} catalog={catalog} region={region} />
 
       <div className="border-t border-mist">

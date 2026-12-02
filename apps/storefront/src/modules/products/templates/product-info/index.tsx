@@ -4,13 +4,16 @@ import { Eyebrow } from "@modules/common/components/label"
 
 export default function ProductInfo({ product }: { product: HttpTypes.StoreProduct }) {
   const origin = product.metadata?.origin
+  const isRitualSet = product.handle === "ritual-preparation-set"
 
   return (
     <div id="product-info" className="flex flex-col gap-3 small:gap-4">
       <Eyebrow>
-        {typeof origin === "string"
-          ? origin
-          : isTea(product) ? "Fanjing Mountain, Guizhou" : "Teaware"}
+        {isRitualSet && product.subtitle
+          ? product.subtitle
+          : typeof origin === "string"
+            ? origin
+            : isTea(product) ? "Fanjing Mountain, Guizhou" : "Teaware"}
       </Eyebrow>
       <h1
         className="editorial-heading text-storefront-product"
