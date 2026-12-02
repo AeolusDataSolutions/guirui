@@ -6,7 +6,7 @@ export const refillForTea: Readonly<Record<string, string>> = {
   "ceremonial-matcha": "ceremonial-matcha-refill",
   "roasted-hojicha": "roasted-hojicha-refill",
 }
-export const refillCartridgeImage = "/images/products/guirui-refill-cutout.webp"
+export const refillCartridgeImage = "/images/products/guirui-refill-cutout.webp?finish=matte-white-studio-v2"
 
 export function teaForRefill(handle: string) {
   return Object.keys(refillForTea).find((tea) => refillForTea[tea] === handle)

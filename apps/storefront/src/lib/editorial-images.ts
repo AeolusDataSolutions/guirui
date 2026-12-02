@@ -13,7 +13,7 @@ export function resolveProductImage(image?: string | null) {
     path === "/images/products/guirui-tin-cutout.webp" ||
     path === "/images/products/guirui-tin-and-refill-cutout.webp"
   ) {
-    return `${path}?finish=matte-white-front`
+    return `${path}?finish=matte-white-studio-v2`
   }
   return path
 }
