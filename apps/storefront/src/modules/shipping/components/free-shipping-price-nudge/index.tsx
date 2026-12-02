@@ -310,7 +310,7 @@ function FreeShippingPopup({
 
           <LocalizedClientLink
             className="btn-secondary flex-1 whitespace-nowrap bg-paper px-3"
-            href="/store"
+            href="/#lineup"
           >
             Keep shopping
           </LocalizedClientLink>
