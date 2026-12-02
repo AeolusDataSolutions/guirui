@@ -191,7 +191,8 @@ restart both.
    with the query in 6.3 after turning it back on.
 2. Wholesale app: set `NEXT_PUBLIC_STANDING_ORDERS_ENABLED=false` and rebuild, to
    hide the tick box on the cart. Without this the portal still offers it but
-   no standing order is made.
+   no standing order is made, and each order placed with the box ticked sends
+   the owner a `Standing Order Not Started` (reason `switch_off`).
 
 What keeps working while it is off: buyers can still read their standing
 orders and cancel them in the portal, and staff can read them and pause or
@@ -228,6 +229,13 @@ tick: read `last_error` and the worker log (`[Standing order] Run sorun_...`).
 The job keeps trying until the run is 3 days late, then moves it to `held`, or to
 `needs_attention` if a cart or payment already exists.
 
+A run that was already started (it has a cart or a payment) when its standing
+order was paused or canceled is ended as `skipped` by the next tick, and a
+payment Stripe holds for it that was not taken is canceled. A payment that is
+processing or taken is settled as usual. Until such a run has ended, resuming
+the order is refused ("Your last shipment is still being closed"), so a resume
+never charges the old run beside the new one.
+
 ### 6.4 Retrying a held run
 
 On the standing order's page, the held run has a **Retry** button (API:
@@ -237,7 +245,6 @@ the run; the worker's next tick charges it and places the order. It is refused
 unless all of these hold:
 
 - the run is `held` and has no payment of its own;
-- the buyer was reminded (a run is never charged without a reminder);
 - the standing order is `active` and the company is approved;
 - standing orders are switched on;
 - the items still ship, at today's prices, for no more than the amount the
@@ -250,6 +257,16 @@ unless all of these hold:
 If a retry is refused, the message says which one. A run whose total went above
 the reminder cannot be retried; the buyer can edit the order (they are told the
 new total) or skip the run, and the next date stays scheduled.
+
+A run held before its buyer was reminded (no amount told, for example held at
+reminder time because an item was out of stock) is retried differently, since a
+run is never charged without a reminder: Retry prices the order's items now,
+stores that total and those lines as told, sends the buyer a `Standing Order
+Reminder` and makes the run due **two days later** (Los Angeles), so the buyer
+can skip or edit first. The reminder gives that day as `ChargeDate` and the day
+after as `ShipDate`. The same guards apply, except the told-amount ones. If the
+reminder cannot be sent, the run is left held as it was and the retry is
+refused.
 
 ### 6.5 Refunding a run that charged but placed no order
 
@@ -296,6 +313,7 @@ not set.
 | `Standing Order Paused` | buyer and owner copy | the order was paused (second decline, company suspended) |
 | `Standing Order Canceled` | buyer | the order was canceled |
 | `Standing Order Needs Attention` | owner only | charged but no order, or a run that keeps failing; see 6.5 |
+| `Standing Order Not Started` | owner only | an order was placed with "Repeat this order" ticked, and no standing order was started |
 
 Orders placed by a run also send the existing `Wholesale Order Placed`.
 
@@ -308,8 +326,21 @@ Also:
   Failed only): all events but Started and Canceled.
 - `UnitPrice` inside each `Items` entry: Reminder only.
 - `CardBrand`, `CardLast4`: Reminder, Payment Failed and Needs Attention only.
-- `Reason`: the cause, when there is one.
-- Owner copies add `Audience` = `internal`, `BuyerEmail` and `CompanyName`.
+- `ReasonCode` and `Reason`, when there is a cause: a fixed code and its plain
+  words, the same for the buyer and the owner. Codes: `late`, `not_reminded`,
+  `total_rose`, `card_declined` (every Payment Failed), `payment_failed`,
+  `card_unusable`, `spending_limit`, `business_not_approved`, `paused_by_you`,
+  `paused_by_guirui`, `item_unavailable`, `out_of_stock`, `shipping_cost`, and
+  `other` for anything else (an error, an address problem).
+- Owner copies add `Audience` = `internal`, `BuyerEmail`, `CompanyName` and
+  `ReasonDetail`, the stored reason as written (a Stripe message or an error
+  included). The buyer never gets `ReasonDetail`.
+
+`Standing Order Not Started` has its own properties, for the owner only:
+`OrderId` (the placed order), `Reason` (`switch_off`, `no_saved_card`,
+`not_a_card`, `company_not_approved`, `order_not_eligible`,
+`nothing_repeatable`) and `Audience` = `internal`. The worker log has the same
+as a warning, with ids only.
 
 `uniqueId` is what stops Klaviyo creating a duplicate when Medusa redelivers an
 event. The key is the Medusa event name and the run id (the standing order id for
@@ -322,6 +353,11 @@ Started and Canceled), with these additions:
   the same run is sent but one delivered twice is dropped.
 - The owner's copy adds `:internal`, so neither copy hides the other. Needs
   Attention goes only to the owner and has no suffix.
+- Not Started is keyed `not_started:<order id>`, so it is sent once per order.
+
+A reminder that cannot be handed to the event bus is taken back: the run goes
+back to `scheduled` with nothing told, so the next tick reminds it again (or,
+past its charge day, it is held, never charged).
 
 ### 6.7 Before turning it on in production
 
@@ -356,9 +392,10 @@ Production stays off until every item is done.
   `apps/backend/medusa-config.ts` before turning it on, or keep a single worker
   container. A Postgres advisory lock backs this up for a run, but it is not a
   reason to run two workers.
-- [ ] The compose file for the environment passes `STANDING_ORDERS_ENABLED` and
-  `STANDING_ORDERS_PERCENT_OFF` to both `backend` and `worker`, and
-  `NEXT_PUBLIC_STANDING_ORDERS_ENABLED` to the wholesale build. Confirm with
-  `printenv` inside the running containers.
+- [x] The compose files (`infra/docker-compose.prod.yml`, `.staging.yml`) pass
+  `STANDING_ORDERS_ENABLED` (default `false`) and `STANDING_ORDERS_PERCENT_OFF`
+  (default `0`) to both `backend` and `worker`, and
+  `NEXT_PUBLIC_STANDING_ORDERS_ENABLED` to the wholesale build. Set the values
+  in Coolify; confirm with `printenv` inside the running containers.
 - [ ] A production database backup is taken (`scripts/backup-db.sh prod-remote`)
   just before the switch is turned on.
