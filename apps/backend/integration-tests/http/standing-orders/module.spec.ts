@@ -65,6 +65,15 @@ medusaIntegrationTestRunner({
         expect(Number(order.runs[0].told_amount)).toBe(99.95)
       })
 
+      it("indexes the placed order of a run, for the admin order page", async () => {
+        const pg = getContainer().resolve(ContainerRegistrationKeys.PG_CONNECTION)
+        const { rows } = await pg.raw(
+          "select indexdef from pg_indexes where tablename = 'standing_order_run' and indexname = 'IDX_standing_order_run_order_id'",
+        )
+        expect(rows).toHaveLength(1)
+        expect(rows[0].indexdef).toMatch(/\(order_id\) WHERE \(deleted_at IS NULL\)/)
+      })
+
       it("rejects a second run with the same ship_on for one order", async () => {
         const order = await service().createStandingOrders(orderInput({ source_order_id: "order_runs" }))
         await service().createStandingOrderRuns({ standing_order_id: order.id, ship_on: "2026-12-14" })

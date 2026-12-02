@@ -56,6 +56,8 @@ export type StoreChangeStandingOrderType = z.infer<typeof StoreChangeStandingOrd
 export const StoreChangeStandingOrder = z
   .object({
     items: StandingOrderItems.optional(),
+    /** The total the buyer was shown for `items` (the estimate), in dollars. */
+    expected_total: z.number().min(0).max(1_000_000).optional(),
     weeks: Weeks.optional(),
     day: Day.optional(),
     shipping_address: ShippingAddress.optional(),
@@ -64,14 +66,12 @@ export const StoreChangeStandingOrder = z
   .refine((body) => Object.values(body).some((value) => value !== undefined), {
     message: "Nothing to change.",
   })
+  .refine((body) => (body.items === undefined) === (body.expected_total === undefined), {
+    message: "Send new items with the total that was shown for them, and a total only with items.",
+  })
 
 export type StoreEstimateStandingOrderType = z.infer<typeof StoreEstimateStandingOrder>
 export const StoreEstimateStandingOrder = z.object({ items: StandingOrderItems }).strict()
-
-export type StoreEstimateNewStandingOrderType = z.infer<typeof StoreEstimateNewStandingOrder>
-export const StoreEstimateNewStandingOrder = z
-  .object({ region_id: z.string().min(1).max(100), items: StandingOrderItems })
-  .strict()
 
 export type StoreChangeStandingOrderCardType = z.infer<typeof StoreChangeStandingOrderCard>
 export const StoreChangeStandingOrderCard = z

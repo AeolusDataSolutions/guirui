@@ -50,6 +50,23 @@ medusaIntegrationTestRunner({
         expect(statuses[20]).toEqual(429)
       })
 
+      it("counts standing order estimates and card setups in the same limit", async () => {
+        const storeHeaders = generateStoreHeaders({
+          publishableKey: await generatePublishableKey(getContainer()),
+        })
+        const post = (path: string) =>
+          api.post(`/store/standing-orders${path}`, {}, storeHeaders).catch((e) => e.response)
+        const statuses: number[] = []
+        for (let i = 0; i < 21; i++) {
+          statuses.push((await post("/sord_1/estimate")).status)
+        }
+        expect(statuses[20]).toEqual(429)
+        expect((await post("/SORD_1/Estimate")).status).toEqual(429)
+        expect((await post("/setup-intent")).status).toEqual(429)
+        // A standing order's other routes are not limited.
+        expect((await post("/sord_1/skip")).status).not.toEqual(429)
+      })
+
       it("accepts a 2 MB body on /store/order-help (body parser limit is 18mb)", async () => {
         const big = "a".repeat(2 * 1024 * 1024)
         const res = await api

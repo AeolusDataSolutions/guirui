@@ -1043,6 +1043,15 @@
           "expression": "CREATE INDEX IF NOT EXISTS \"IDX_standing_order_run_retry_on\" ON \"standing_order_run\" (\"retry_on\") WHERE deleted_at IS NULL"
         },
         {
+          "keyName": "IDX_standing_order_run_order_id",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_standing_order_run_order_id\" ON \"standing_order_run\" (\"order_id\") WHERE deleted_at IS NULL"
+        },
+        {
           "keyName": "standing_order_run_pkey",
           "columnNames": [
             "id"

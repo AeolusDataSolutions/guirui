@@ -1,6 +1,7 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { addDays, firstShipOn, followingShipOn, resumeShipOn } from "../../../src/utils/standing-order/dates"
 import { estimateRun } from "../../../src/utils/standing-order/estimate"
+import { REFUSALS } from "../../../src/workflows/standing-order/change"
 import { processRun } from "../../../src/workflows/standing-order/process-run"
 import { QUANTITY, TOTAL, UNIT } from "../../utils/standing-order-world"
 import { buildStoreWorld, fromToday, today, upcoming, type StoreWorld } from "../../utils/store-standing-orders"
@@ -8,6 +9,8 @@ import { buildStoreWorld, fromToday, today, upcoming, type StoreWorld } from "..
 jest.setTimeout(240 * 1000)
 
 const SEVEN = 512.19
+/** An expected total no edit here comes near, where the total is not what is tested. */
+const ANY = 100000
 const ADDRESS = {
   first_name: "Ada",
   last_name: "Buyer",
@@ -42,7 +45,7 @@ medusaIntegrationTestRunner({
     describe("items", () => {
       it("before the charge day replace what a reminded run was told with the new total", async () => {
         const { orderId, runId } = await t.createUpcoming({}, { told_lines: told(QUANTITY) })
-        const { status, data } = await t.post(`/${orderId}`, { items: [line(7)] })
+        const { status, data } = await t.post(`/${orderId}`, { items: [line(7)], expected_total: ANY })
         expect(status).toBe(200)
         expect(data.standing_order.runs[0]).toMatchObject({ id: runId, told_amount: SEVEN, told_lines: told(7) })
         const run = await t.s.run(runId)
@@ -53,7 +56,7 @@ medusaIntegrationTestRunner({
 
       it("before the reminder leave the run to be told later", async () => {
         const { orderId, runId } = await t.createUpcoming({}, { status: "scheduled", reminded_at: null, told_amount: null })
-        expect((await t.post(`/${orderId}`, { items: [line(7)] })).status).toBe(200)
+        expect((await t.post(`/${orderId}`, { items: [line(7)], expected_total: ANY })).status).toBe(200)
         expect(await t.s.run(runId)).toMatchObject({ status: "scheduled", told_amount: null, told_lines: null })
         expect(await quantities(orderId)).toEqual([7])
       })
@@ -64,7 +67,7 @@ medusaIntegrationTestRunner({
           { next_ship_on: shipOn },
           { ship_on: shipOn, told_lines: told(QUANTITY) },
         )
-        expect((await t.post(`/${orderId}`, { items: [line(7)] })).status).toBe(200)
+        expect((await t.post(`/${orderId}`, { items: [line(7)], expected_total: ANY })).status).toBe(200)
         const run = await t.s.run(runId)
         expect(run).toMatchObject({ status: "reminded", told_lines: told(QUANTITY) })
         expect(Number(run.told_amount)).toBe(TOTAL)
@@ -95,7 +98,7 @@ medusaIntegrationTestRunner({
 
         it("when an item is lowered for the following run", async () => {
           const { orderId, runId } = await heldOrder()
-          expect((await t.post(`/${orderId}`, { items: [line(2)] })).status).toBe(200)
+          expect((await t.post(`/${orderId}`, { items: [line(2)], expected_total: ANY })).status).toBe(200)
           await expectChargedAtHeldPrice(runId)
         })
 
@@ -111,7 +114,7 @@ medusaIntegrationTestRunner({
       it("refuse unknown, retail and sample variants, and save nothing", async () => {
         const { orderId, runId } = await t.createUpcoming({}, { told_lines: told(QUANTITY) })
         for (const id of ["variant_missing", t.s.w.retail.variantId, t.sampleVariantId]) {
-          const { status, data } = await t.post(`/${orderId}`, { items: [line(1, id)] })
+          const { status, data } = await t.post(`/${orderId}`, { items: [line(1, id)], expected_total: ANY })
           expect(status).toBe(400)
           expect(data.message).toEqual(expect.any(String))
         }
@@ -123,20 +126,34 @@ medusaIntegrationTestRunner({
         const { orderId } = await t.createUpcoming({}, {}, [
           { variant_id: variantId, quantity: 10, held_amount: 60, held_until: "2999-01-01" },
         ])
-        await t.post(`/${orderId}`, { items: [line(12)] })
+        await t.post(`/${orderId}`, { items: [line(12)], expected_total: ANY })
         let [item] = (await t.s.order(orderId)).items
         expect([Number(item.quantity), Number(item.held_amount), item.held_until]).toEqual([12, 60, "2999-01-01"])
 
-        const { data } = await t.post(`/${orderId}`, { items: [line(5)] })
+        const { data } = await t.post(`/${orderId}`, { items: [line(5)], expected_total: ANY })
         ;[item] = (await t.s.order(orderId)).items
         expect([Number(item.quantity), Number(item.held_amount), item.held_until]).toEqual([5, UNIT, "2999-01-01"])
         expect(data.standing_order.runs[0].told_amount).toBe(TOTAL)
       })
 
+      it("refuse a total above the one the buyer was shown, and save nothing", async () => {
+        const { orderId, runId } = await t.createUpcoming({}, { told_lines: told(QUANTITY) })
+        const { status, data } = await t.post(`/${orderId}`, { items: [line(7)], expected_total: SEVEN - 0.01 })
+        expect(status).toBe(409)
+        expect(data.message).toBe(REFUSALS.totalRose)
+        expect(await quantities(orderId)).toEqual([QUANTITY])
+        const run = await t.s.run(runId)
+        expect(run).toMatchObject({ told_lines: told(QUANTITY) })
+        expect(Number(run.told_amount)).toBe(TOTAL)
+
+        expect((await t.post(`/${orderId}`, { items: [line(7)], expected_total: SEVEN })).status).toBe(200)
+        expect(Number((await t.s.run(runId)).told_amount)).toBe(SEVEN)
+      })
+
       it("are refused with the switch off", async () => {
         const { orderId } = await t.createUpcoming()
         process.env.STANDING_ORDERS_ENABLED = "false"
-        expect((await t.post(`/${orderId}`, { items: [line(7)] })).status).toBe(409)
+        expect((await t.post(`/${orderId}`, { items: [line(7)], expected_total: ANY })).status).toBe(409)
         expect((await t.post(`/${orderId}`, { day: 3 })).status).toBe(200)
         expect(await quantities(orderId)).toEqual([QUANTITY])
       })
@@ -146,12 +163,15 @@ medusaIntegrationTestRunner({
       it.each<[string, Record<string, unknown>]>([
         ["weeks 3", { weeks: 3 }],
         ["day 5", { day: 5 }],
-        ["quantity 0", { items: [{ variant_id: "v", quantity: 0 }] }],
-        ["quantity 201", { items: [{ variant_id: "v", quantity: 201 }] }],
-        ["a fraction", { items: [{ variant_id: "v", quantity: 1.5 }] }],
-        ["a variant twice", { items: [{ variant_id: "v", quantity: 1 }, { variant_id: "v", quantity: 2 }] }],
-        ["51 lines", { items: Array.from({ length: 51 }, (_, i) => ({ variant_id: `v${i}`, quantity: 1 })) }],
-        ["no items", { items: [] }],
+        ["quantity 0", { items: [{ variant_id: "v", quantity: 0 }], expected_total: ANY }],
+        ["quantity 201", { items: [{ variant_id: "v", quantity: 201 }], expected_total: ANY }],
+        ["a fraction", { items: [{ variant_id: "v", quantity: 1.5 }], expected_total: ANY }],
+        ["a variant twice", { items: [{ variant_id: "v", quantity: 1 }, { variant_id: "v", quantity: 2 }], expected_total: ANY }],
+        ["51 lines", { items: Array.from({ length: 51 }, (_, i) => ({ variant_id: `v${i}`, quantity: 1 })), expected_total: ANY }],
+        ["no items", { items: [], expected_total: ANY }],
+        ["items without the total the buyer was shown", { items: [{ variant_id: "v", quantity: 1 }] }],
+        ["a negative total", { items: [{ variant_id: "v", quantity: 1 }], expected_total: -1 }],
+        ["a total without items", { day: 1, expected_total: ANY }],
         ["nothing", {}],
         ["an unknown field", { status: "active" }],
         ["an address without a city", { shipping_address: { ...ADDRESS, city: "" } }],

@@ -1,6 +1,6 @@
-import { Modules } from "@medusajs/framework/utils"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { addDays, resumeShipOn } from "../../../src/utils/standing-order/dates"
+import { REFUSALS } from "../../../src/workflows/standing-order/change"
 import { STRIPE_PROVIDER } from "../../utils/fake-stripe"
 import { TOTAL } from "../../utils/standing-order-world"
 import { buildStoreWorld, fromToday, today, upcoming, type StoreWorld } from "../../utils/store-standing-orders"
@@ -292,34 +292,17 @@ medusaIntegrationTestRunner({
         { variant_id: variantId ?? t.s.w.wholesale.variantId, quantity },
       ]
 
-      it("prices a new standing order for the cart", async () => {
-        const { status, data } = await t.post("/estimate", { region_id: t.s.w.regionId, items: items(5) })
-        expect(status).toBe(200)
-        expect(data).toEqual({
-          items: [{ variant_id: t.s.w.wholesale.variantId, quantity: 5, unit: 73.17 }],
-          total: TOTAL,
-          tax_included: false,
-        })
-        expect((await t.post("/estimate", { region_id: t.s.w.regionId, items: items(1, t.s.w.retail.variantId) })).status).toBe(400)
-        expect((await t.post("/estimate", { region_id: "reg_missing", items: items(1) })).status).toBe(404)
+      it("has no estimate for a new standing order", async () => {
+        const answer = await t.post("/estimate", { region_id: t.s.w.regionId, items: items(5) })
+        expect(answer.status).toBe(404)
       })
 
-      it("includes tax once the buyer has an address in the region", async () => {
-        const customers = getContainer().resolve(Modules.CUSTOMER) as any
-        await customers.createCustomerAddresses({
-          customer_id: t.s.buyer.customerId,
-          first_name: "Ada",
-          last_name: "Buyer",
-          address_1: "1 Main St",
-          city: "Seattle",
-          province: "WA",
-          postal_code: "98101",
-          country_code: "us",
-          is_default_shipping: true,
-        })
-        const { status, data } = await t.post("/estimate", { region_id: t.s.w.regionId, items: items(5) })
-        expect(status).toBe(200)
-        expect(data).toMatchObject({ total: TOTAL, tax_included: true })
+      it("refuses to estimate while the switch is off", async () => {
+        const { orderId } = await t.createUpcoming()
+        process.env.STANDING_ORDERS_ENABLED = "false"
+        const { status, data } = await t.post(`/${orderId}/estimate`, { items: items(7) })
+        expect(status).toBe(409)
+        expect(data.message).toBe(REFUSALS.off)
       })
 
       it("prices new items for a standing order", async () => {

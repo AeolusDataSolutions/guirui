@@ -45,4 +45,6 @@ export const StandingOrderRun = model
     { on: ["standing_order_id", "ship_on"], unique: true },
     { on: ["status", "ship_on"] },
     { on: ["retry_on"] },
+    // The admin order page looks a placed order's run up by it.
+    { on: ["order_id"] },
   ])

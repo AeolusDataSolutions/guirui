@@ -18,7 +18,6 @@ import { wholesaleChannelIds } from "../wholesale/wholesale-channels"
 import {
   StoreChangeStandingOrder,
   StoreChangeStandingOrderCard,
-  StoreEstimateNewStandingOrder,
   StoreEstimateStandingOrder,
 } from "./validators"
 
@@ -101,7 +100,7 @@ const ownOrderOnly: Middleware = async (req, res, next) => {
  * POST paths beside `:id` that `POST /store/standing-orders/:id` would also
  * match. They have no GET route, so a GET of them is checked as an order id.
  */
-const NOT_ORDER_IDS = new Set(["estimate", "setup-intent"])
+const NOT_ORDER_IDS = new Set(["setup-intent"])
 
 /** Leaves the POST paths in NOT_ORDER_IDS to their own middlewares. */
 const forOrderIds = (...middlewares: Middleware[]): Middleware[] =>
@@ -116,11 +115,6 @@ export const storeStandingOrdersMiddlewares: MiddlewareRoute[] = [
     method: "ALL",
     matcher: "/store/standing-orders*",
     middlewares: [authenticate("customer", ["session", "bearer"]), wholesaleOnly],
-  },
-  {
-    method: ["POST"],
-    matcher: "/store/standing-orders/estimate",
-    middlewares: [approvedOnly, validateAndTransformBody(StoreEstimateNewStandingOrder)],
   },
   {
     method: ["POST"],

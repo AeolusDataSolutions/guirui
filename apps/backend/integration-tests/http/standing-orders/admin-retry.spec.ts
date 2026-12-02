@@ -262,7 +262,7 @@ medusaIntegrationTestRunner({
         await t.s.service.updateStandingOrderRuns({ id: nextId, status: "reminded", reminded_at: new Date(), told_amount: TOTAL })
 
         const items = [{ variant_id: t.s.w.wholesale.variantId, quantity: 7 }]
-        expect((await t.post(`/${orderId}`, { items })).status).toBe(200)
+        expect((await t.post(`/${orderId}`, { items, expected_total: 512.19 })).status).toBe(200)
         expect(Number((await t.s.run(nextId)).told_amount)).not.toBe(TOTAL)
         expect(await t.s.run(runId)).toMatchObject({ status: "reminded", told_amount: TOTAL })
 
