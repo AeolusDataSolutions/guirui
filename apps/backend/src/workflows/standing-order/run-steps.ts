@@ -8,15 +8,13 @@ import { RUN_ID_METADATA_KEY } from "../../utils/standing-order/reserved-metadat
 import { buildRunCart, deleteRunCart, type RunCart, type RunCartLine } from "../../utils/standing-order/run-cart"
 import { isStockError, ITEM_PROBLEMS } from "../../utils/standing-order/run-items"
 import { COMPLETIONS_CLOSED, RUN_REASONS, type Outcome } from "../../utils/standing-order/run-plan"
-import { isRefusal } from "../../utils/standing-order/stripe-intents"
+import { isDefiniteRefusal } from "../../utils/standing-order/stripe-intents"
 import { orderIdForCart } from "./cart-order"
 import { hold, isTaken, needsAttention } from "./finish-run"
 import type { RunContext } from "./run-context"
 import { describeError } from "./run-errors"
+import { intentsAtStripe, storeIntentId } from "./run-intents"
 import { whileCartLocked } from "./run-lock"
-
-/** A clock can differ a little from Stripe's. */
-const CLOCK_SLACK_MS = 10 * 60 * 1000
 
 function required<T>(value: T | null | undefined, what: string): T {
   if (value === null || value === undefined) {
@@ -64,20 +62,12 @@ type Lost = "none" | "adopted" | "taken"
  * session is gone can never place an order, so it is canceled.
  */
 async function adoptLostIntent(context: RunContext): Promise<Lost> {
-  const { container, service, run, order, customer, cart, gateway } = context
-  const { sessions, createdAt } = required(cart, "cart")
-  if (!gateway?.isStripe || !customer.accountHolderId) {
-    return "none"
-  }
-  const intents = await gateway.intentsForRun({
-    customerId: customer.accountHolderId,
-    runId: run.id,
-    since: new Date(createdAt.getTime() - CLOCK_SLACK_MS),
-  })
-  for (const intent of intents) {
+  const { container, service, run, order, cart, gateway } = context
+  const { sessions } = required(cart, "cart")
+  for (const intent of await intentsAtStripe(context)) {
     const session = sessions.find(({ id }) => id === intent.metadata.session_id)
     if (!session || intent.status === "canceled") {
-      if (isTaken((await gateway.cancel(intent.id)).status)) {
+      if (isTaken((await gateway!.cancel(intent.id)).status)) {
         return "taken"
       }
       continue
@@ -90,12 +80,7 @@ async function adoptLostIntent(context: RunContext): Promise<Lost> {
       amount: intent.amount / 100,
       data: { ...(session.data as object), id: intent.id, amount: intent.amount, status: intent.status },
     })
-    await service.updateStandingOrderRuns({
-      id: run.id,
-      payment_session_id: session.id,
-      payment_intent_id: intent.id,
-    })
-    return "adopted"
+    return (await storeIntentId(service, run.id, session.id, intent.id)) ? "adopted" : "none"
   }
   return "none"
 }
@@ -146,11 +131,10 @@ export async function createIntent(context: RunContext): Promise<Outcome> {
       "The payment was created without an answer from Stripe.",
     )
   }
-  await service.updateStandingOrderRuns({
-    id: run.id,
-    payment_session_id: session.id,
-    payment_intent_id: intentId,
-  })
+  if (!(await storeIntentId(service, run.id, session.id, intentId))) {
+    // The run got a payment meanwhile. Only that one may ever be confirmed.
+    await gateway.cancel(intentId)
+  }
   return null
 }
 
@@ -158,7 +142,11 @@ export async function createIntent(context: RunContext): Promise<Outcome> {
 export async function confirm(context: RunContext): Promise<Outcome> {
   const { service, order, run } = context
   const gateway = required(context.gateway, "payment provider")
-  const answer = await gateway.confirm(required(context.intent, "payment").id, {
+  const { id } = required(context.intent, "payment")
+  if ((await service.retrieveStandingOrderRun(run.id)).payment_intent_id !== id) {
+    throw new MedusaError(MedusaError.Types.CONFLICT, "The run's payment changed before it was confirmed.")
+  }
+  const answer = await gateway.confirm(id, {
     paymentMethod: required(order.payment_method_id, "card"),
     idempotencyKey: `standing-order-run-${run.id}-${run.attempt}`,
   })
@@ -212,7 +200,7 @@ export async function refund(context: RunContext): Promise<Outcome> {
         idempotencyKey: `standing-order-refund-${run.id}`,
       })
     } catch (error) {
-      if (!isRefusal(error)) {
+      if (!isDefiniteRefusal(error)) {
         throw error
       }
       return true

@@ -1,5 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { completeCartWorkflow } from "@medusajs/medusa/core-flows"
+import { completeCartWorkflow, processPaymentWorkflow } from "@medusajs/medusa/core-flows"
 import { processRun } from "../../src/workflows/standing-order/process-run"
 import { STRIPE_PROVIDER, type FakeStripe } from "./fake-stripe"
 import { NEXT_SHIP_ON, NOW, SHIP_ON, type StandingOrderWorld } from "./standing-order-world"
@@ -25,6 +25,21 @@ export function stripeRunTools(
   const webhookCompletes = async (runId: string) => {
     const cartId = (await world().run(runId)).cart_id as string
     return (await completeCartWorkflow(container()).run({ input: { id: cartId } })).result.id
+  }
+  /**
+   * What Medusa does when Stripe's webhook says the payment succeeded:
+   * authorize and capture the session, then complete the cart.
+   */
+  const webhookPays = async (runId: string) => {
+    const { payment_session_id } = await world().run(runId)
+    const intent = [...stripe.intents.values()].find(({ metadata }) => metadata.session_id === payment_session_id)
+    await processPaymentWorkflow(container()).run({
+      input: {
+        action: "captured",
+        data: { session_id: payment_session_id, amount: (intent?.amount ?? 0) / 100 },
+      } as never,
+      throwOnError: false,
+    })
   }
   /** Dies once when a request or its answer passes. */
   const die = (when: "before" | "after", pattern: RegExp) => {
@@ -60,6 +75,7 @@ export function stripeRunTools(
     useCard,
     onlyIntent,
     webhookCompletes,
+    webhookPays,
     die,
     expectOneOrder,
     expectNothingCharged,

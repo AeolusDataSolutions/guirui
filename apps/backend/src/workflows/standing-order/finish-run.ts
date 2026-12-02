@@ -1,14 +1,22 @@
+import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { STANDING_ORDER_MODULE } from "../../modules/standing-order"
+import type StandingOrderModuleService from "../../modules/standing-order/service"
 import type { FinishRunInput } from "../../modules/standing-order/service"
-import { addDays } from "../../utils/standing-order/dates"
+import { addDays, todayIn } from "../../utils/standing-order/dates"
 import {
   StandingOrderEvents,
   type StandingOrderEventData,
 } from "../../utils/standing-order/event-names"
-import { RUN_REASONS, type Outcome } from "../../utils/standing-order/run-plan"
+import { isPastLateLimit, RUN_REASONS, type Outcome } from "../../utils/standing-order/run-plan"
+import { isFinished } from "../../utils/standing-order/run-status"
+import { isDefiniteRefusal } from "../../utils/standing-order/stripe-intents"
 import type { RunContext } from "./run-context"
+import { describeError } from "./run-errors"
+import { intentsAtStripe } from "./run-intents"
 
 type EventName = (typeof StandingOrderEvents)[keyof typeof StandingOrderEvents]
+type Ended = { orderId: string; runId: string }
 
 const RETRY_AFTER_DAYS = 2
 /** Payment statuses in which money is taken or on its way. */
@@ -16,52 +24,95 @@ const TAKEN = ["succeeded", "processing", "requires_capture"]
 
 export const isTaken = (status: string): boolean => TAKEN.includes(status)
 
+const logger = (container: MedusaContainer) => container.resolve(ContainerRegistrationKeys.LOGGER)
+
 /**
  * Tells the rest of the system, after the writes. The state is already stored,
  * so a failing event bus is logged and does not fail the run.
  */
-async function emit(
-  { container, order, run }: RunContext,
-  name: EventName,
-  reason?: string,
-): Promise<void> {
-  const data: StandingOrderEventData = { id: order.id, run_id: run.id, ...(reason ? { reason } : {}) }
+async function emit(container: MedusaContainer, { orderId, runId }: Ended, name: EventName, reason?: string) {
+  const data: StandingOrderEventData = { id: orderId, run_id: runId, ...(reason ? { reason } : {}) }
   try {
     await container.resolve(Modules.EVENT_BUS).emit({ name, data })
   } catch (error) {
-    container
-      .resolve(ContainerRegistrationKeys.LOGGER)
-      .error(`[Standing order] Run ${run.id}: ${name} was not emitted: ${(error as Error)?.message}`)
+    logger(container).error(`[Standing order] Run ${runId}: ${name} was not emitted: ${describeError(error)}`)
   }
 }
 
 const isUniqueConflict = (error: unknown): boolean =>
   /unique|already exists/i.test(String((error as Error)?.message))
 
-async function finish(context: RunContext, input: Omit<FinishRunInput, "runId" | "today">) {
-  const { service, run, today } = context
-  const all = { ...input, runId: run.id, today }
+async function finishRun(service: StandingOrderModuleService, input: FinishRunInput): Promise<boolean> {
   try {
-    return await service.finishRun(all)
+    return await service.finishRun(input)
   } catch (error) {
     if (!isUniqueConflict(error)) {
       throw error
     }
     // Someone planned the next run at the same moment: it is found this time.
-    return service.finishRun(all)
+    return service.finishRun(input)
   }
 }
 
-/**
- * Cancels a payment that was never taken. Returns false when it turns out to be
- * taken or on its way, in which case the run may not end: it must be settled.
- */
-async function releasePayment({ gateway, intent }: RunContext): Promise<boolean> {
-  if (!gateway || !intent) {
-    return true
+const finish = ({ service, run, today }: RunContext, input: Omit<FinishRunInput, "runId" | "today">) =>
+  finishRun(service, { ...input, runId: run.id, today })
+
+const ended = ({ order, run }: RunContext): Ended => ({ orderId: order.id, runId: run.id })
+
+/** Cancels at Stripe. A refusal for good is logged, and the status last read stands. */
+async function cancelAtStripe(context: RunContext, id: string, lastStatus: string): Promise<string> {
+  try {
+    return (await context.gateway!.cancel(id)).status
+  } catch (error) {
+    if (!isDefiniteRefusal(error)) {
+      throw error
+    }
+    logger(context.container).warn(
+      `[Standing order] Run ${context.run.id}: payment ${id} was not canceled: ${describeError(error)}`,
+    )
+    return lastStatus
   }
-  const { status } = await gateway.cancel(intent.id)
-  return !isTaken(status)
+}
+
+type Released = "released" | "taken" | "lost_taken"
+
+/**
+ * Cancels the run's payments that were never taken, the stored one or one whose
+ * id was lost. "taken": the stored payment turns out to be taken or on its way,
+ * so the run must be settled instead. "lost_taken": one the run cannot settle.
+ */
+async function releasePayment(context: RunContext): Promise<Released> {
+  const { gateway, intent } = context
+  if (!gateway) {
+    return "released"
+  }
+  if (intent) {
+    return isTaken(await cancelAtStripe(context, intent.id, intent.status)) ? "taken" : "released"
+  }
+  let lost: { id: string; status: string }[]
+  try {
+    lost = await intentsAtStripe(context)
+  } catch (error) {
+    if (!isDefiniteRefusal(error)) {
+      throw error
+    }
+    return "released"
+  }
+  for (const { id, status } of lost.filter(({ status }) => status !== "canceled")) {
+    if (isTaken(await cancelAtStripe(context, id, status))) {
+      return "lost_taken"
+    }
+  }
+  return "released"
+}
+
+/** Runs `end` once the run's payments are released. */
+async function afterRelease(context: RunContext, end: () => Promise<Outcome>): Promise<Outcome> {
+  const released = await releasePayment(context)
+  if (released === "taken") {
+    return null
+  }
+  return released === "lost_taken" ? needsAttention(context, RUN_REASONS.unknownPayment) : end()
 }
 
 export async function succeed(context: RunContext, orderId: string): Promise<Outcome> {
@@ -69,43 +120,35 @@ export async function succeed(context: RunContext, orderId: string): Promise<Out
   return "adopt_order"
 }
 
-export async function skip(context: RunContext): Promise<Outcome> {
-  if (!(await releasePayment(context))) {
-    return null
-  }
-  await finish(context, { run: { status: "skipped" } })
-  return "skip"
-}
+export const skip = (context: RunContext): Promise<Outcome> =>
+  afterRelease(context, async () => {
+    await finish(context, { run: { status: "skipped" } })
+    return "skip"
+  })
 
-export async function hold(context: RunContext, reason: string): Promise<Outcome> {
-  if (!(await releasePayment(context))) {
-    return null
-  }
-  if (await finish(context, { run: { status: "held", last_error: reason } })) {
-    await emit(context, StandingOrderEvents.Held, reason)
-  }
-  return "hold"
-}
+export const hold = (context: RunContext, reason: string): Promise<Outcome> =>
+  afterRelease(context, async () => {
+    if (await finish(context, { run: { status: "held", last_error: reason } })) {
+      await emit(context.container, ended(context), StandingOrderEvents.Held, reason)
+    }
+    return "hold"
+  })
 
 /** Stops the standing order: the card was declined twice, or the business is not approved. */
-export async function pause(context: RunContext, reason: string): Promise<Outcome> {
-  if (!(await releasePayment(context))) {
-    return null
-  }
-  const status = reason === RUN_REASONS.declined ? "failed" : "held"
-  if (await finish(context, { run: { status, last_error: reason }, pauseReason: reason })) {
-    await emit(context, StandingOrderEvents.Paused, reason)
-  }
-  return "pause"
-}
+export const pause = (context: RunContext, reason: string): Promise<Outcome> =>
+  afterRelease(context, async () => {
+    const status = reason === RUN_REASONS.declined ? "failed" : "held"
+    if (await finish(context, { run: { status, last_error: reason }, pauseReason: reason })) {
+      await emit(context.container, ended(context), StandingOrderEvents.Paused, reason)
+    }
+    return "pause"
+  })
 
 export async function needsAttention(context: RunContext, reason: string): Promise<Outcome> {
   const { run, intent, now } = context
   const refunded = intent?.refunded && !run.refunded_at ? { refunded_at: now } : {}
-  if (
-    await finish(context, { run: { status: "needs_attention", last_error: reason, ...refunded } })
-  ) {
-    await emit(context, StandingOrderEvents.NeedsAttention, reason)
+  if (await finish(context, { run: { status: "needs_attention", last_error: reason, ...refunded } })) {
+    await emit(context.container, ended(context), StandingOrderEvents.NeedsAttention, reason)
   }
   return "needs_attention"
 }
@@ -119,6 +162,34 @@ export async function scheduleRetry(context: RunContext): Promise<Outcome> {
     retry_on: addDays(today, RETRY_AFTER_DAYS),
     last_error: intent?.error ?? "declined",
   })
-  await emit(context, StandingOrderEvents.PaymentFailed, intent?.error ?? undefined)
+  await emit(context.container, ended(context), StandingOrderEvents.PaymentFailed, intent?.error ?? undefined)
   return "declined"
+}
+
+/**
+ * Ends a run that keeps failing once it is past its late limit, so the owner is
+ * told and the next date is planned. One that has, or may have, a payment needs
+ * attention; one that cannot have one is held. Null when it is not due to end.
+ */
+export async function giveUp(
+  container: MedusaContainer,
+  runId: string,
+  now: Date,
+  error: unknown,
+): Promise<Outcome> {
+  const service: StandingOrderModuleService = container.resolve(STANDING_ORDER_MODULE)
+  const run = await service.retrieveStandingOrderRun(runId)
+  const today = todayIn(now)
+  if (isFinished(run.status) || !isPastLateLimit({ shipOn: run.ship_on, retryOn: run.retry_on, today })) {
+    return null
+  }
+  // A payment may exist as soon as the cart does: its id can be lost.
+  const mayHavePayment = Boolean(run.payment_intent_id || run.payment_session_id || run.cart_id)
+  const status = mayHavePayment ? "needs_attention" : "held"
+  const reason = `The run kept failing: ${describeError(error)}`
+  if (await finishRun(service, { runId, today, run: { status, last_error: reason } })) {
+    const name = mayHavePayment ? StandingOrderEvents.NeedsAttention : StandingOrderEvents.Held
+    await emit(container, { orderId: run.standing_order_id, runId }, name, reason)
+  }
+  return mayHavePayment ? "needs_attention" : "hold"
 }

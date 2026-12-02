@@ -2,6 +2,7 @@ import {
   cancelIntent,
   confirmIntent,
   findIntentsForRun,
+  isDefiniteRefusal,
   refundIntent,
   retrieveIntent,
   retrievePaymentMethod,
@@ -293,5 +294,31 @@ describe("findIntentsForRun", () => {
     const found = await findIntentsForRun({ customerId: "cus_1", runId: "run_1", since: new Date(0) }, deps)
     expect(found.map(({ id }) => id)).toEqual(["pi_a", "pi_b"])
     expect(new URL(calls[1].url).searchParams.get("starting_after")).toBe("pi_a")
+  })
+})
+
+describe("isDefiniteRefusal", () => {
+  it.each([400, 401, 402, 403, 404, 422])("is true for a %s: asking again will not help", (status) => {
+    expect(isDefiniteRefusal(new StripeRequestError(status))).toBe(true)
+  })
+
+  it.each([409, 429, 500, 503, null])("is false for %s: the outcome is open", (status) => {
+    expect(isDefiniteRefusal(new StripeRequestError(status))).toBe(false)
+  })
+
+  it("is false for anything that is not Stripe's answer", () => {
+    expect(isDefiniteRefusal(new Error("Stripe is not configured."))).toBe(false)
+  })
+})
+
+describe("cancelIntent when Stripe refuses for good", () => {
+  it.each([403, 404])("keeps the intent as last read on a %s", async (status) => {
+    const { deps } = fakeStripe(ok(body()), failed(status, { type: "invalid_request_error" }), failed(status, {}))
+    expect((await cancelIntent("pi_1", deps)).status).toBe("requires_confirmation")
+  })
+
+  it.each([409, 429])("throws on a %s", async (status) => {
+    const { deps } = fakeStripe(ok(body()), failed(status, { type: "api_error" }))
+    await expect(cancelIntent("pi_1", deps)).rejects.toBeInstanceOf(StripeRequestError)
   })
 })

@@ -357,6 +357,25 @@ medusaIntegrationTestRunner({
         expect(await s.carts(runId)).toHaveLength(0)
       })
 
+      it("is held when late even if its items cannot be checked", async () => {
+        const { runId } = await s.createOrder()
+        const query = s.query as any
+        const graph = query.graph
+        query.graph = (input: { entity: string }, ...rest: unknown[]) => {
+          if (input.entity === "product_variant") {
+            throw new Error("variants are unreadable")
+          }
+          return graph.call(query, input, ...rest)
+        }
+        try {
+          await expect(run(runId)).rejects.toThrow(/unreadable/)
+          expect(await run(runId, daysLater(4))).toBe("hold")
+          expect((await s.run(runId)).last_error).toBe(RUN_REASONS.late)
+        } finally {
+          query.graph = graph
+        }
+      })
+
       it("records an error, and is as it was for the next time", async () => {
         const { orderId, runId } = await s.createOrder({
           shipping_address: { address_1: "1 Rue", country_code: "ca", postal_code: "H2X 1Y4" },

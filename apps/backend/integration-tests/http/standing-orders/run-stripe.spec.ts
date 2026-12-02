@@ -2,6 +2,7 @@ import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { CHARGE_PROBLEMS } from "../../../src/workflows/standing-order/run-facts"
 import { processRun } from "../../../src/workflows/standing-order/process-run"
+import { RUN_REASONS } from "../../../src/utils/standing-order/run-plan"
 import { adminHeaders } from "../../utils/admin"
 import { FakeStripe, installFakeStripe, STRIPE_CUSTOMER, STRIPE_PROVIDER } from "../../utils/fake-stripe"
 import {
@@ -255,6 +256,63 @@ medusaIntegrationTestRunner({
         process.env.STANDING_ORDERS_ENABLED = "false"
         expect(await run(runId, minutesLater(15))).toBe("nothing")
         expect(stripe.intents.size).toBe(0)
+      })
+    })
+
+    describe("errors that will not go away", () => {
+      const refuseReads = (status: number) => {
+        stripe.before = (request) =>
+          request.startsWith("GET read pi_") ? { ok: false, status, text: async () => "{}" } : null
+      }
+
+      it("leave the run for the next job until its late limit, then ask for attention", async () => {
+        const { orderId, runId } = await create()
+        s.dieWriting("completion_attempts")
+        await expect(run(runId)).rejects.toThrow(/died/)
+        refuseReads(404)
+        await expect(run(runId, daysLater(3))).rejects.toThrow(/404/)
+        expect((await s.run(runId)).status).toBe("processing")
+        expect(names(orderId)).toEqual([])
+        expect(await run(runId, daysLater(4))).toBe("needs_attention")
+        expect((await s.run(runId)).last_error).toMatch(/kept failing.*404/)
+        expect(names(orderId)).toEqual(["needs_attention"])
+        expect(await nextRuns(orderId)).toEqual([NEXT_SHIP_ON])
+        expect(await run(runId, daysLater(5))).toBe("nothing")
+      })
+
+      it("end a run without a payment as held", async () => {
+        const { orderId, runId } = await create()
+        const query = container().resolve(ContainerRegistrationKeys.QUERY) as any
+        const graph = query.graph
+        query.graph = (input: { entity: string }, ...rest: unknown[]) => {
+          if (input.entity === "customer") {
+            throw new Error("customers are unreadable")
+          }
+          return graph.call(query, input, ...rest)
+        }
+        try {
+          await expect(run(runId, daysLater(3))).rejects.toThrow(/unreadable/)
+          expect(await run(runId, daysLater(4))).toBe("hold")
+        } finally {
+          query.graph = graph
+        }
+        expect((await s.run(runId)).last_error).toMatch(/kept failing: customers are unreadable/)
+        expect(names(orderId)).toEqual(["held"])
+        expect(await nextRuns(orderId)).toEqual([NEXT_SHIP_ON])
+      })
+
+      it("cannot keep a late run from being held: lateness comes before the card", async () => {
+        const { orderId, runId } = await create({ payment_method_id: "card_legacy" })
+        await expect(run(runId)).rejects.toThrow(/Invalid Stripe id/)
+        expect(await run(runId, daysLater(4))).toBe("hold")
+        expect((await s.run(runId)).last_error).toBe(RUN_REASONS.late)
+        expect(names(orderId)).toEqual(["held"])
+      })
+
+      it("end the run without a key, once it is late", async () => {
+        const { runId } = await create()
+        const keyless = { ...stripe.deps, stripe: { ...stripe.deps.stripe, apiKey: undefined } }
+        await expect(processRun(container(), runId, daysLater(4), keyless)).resolves.toBe("hold")
       })
     })
 

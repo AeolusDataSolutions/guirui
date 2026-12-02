@@ -5,6 +5,7 @@ import { adminHeaders } from "../../utils/admin"
 import { FakeStripe, installFakeStripe } from "../../utils/fake-stripe"
 import {
   buildStandingOrderWorld,
+  expectAround,
   minutesLater,
   NEXT_SHIP_ON,
   type StandingOrderWorld,
@@ -19,7 +20,7 @@ medusaIntegrationTestRunner({
     let s: StandingOrderWorld
     const container = () => getContainer()
     const tools = stripeRunTools(container, stripe, () => s)
-    const { run, create, nextRuns, names, onlyIntent, webhookCompletes, die } = tools
+    const { run, create, webhookPays, nextRuns, names, onlyIntent, webhookCompletes, die } = tools
 
     beforeAll(async () => {
       s = await buildStandingOrderWorld({ api, adminHeaders, container: container() })
@@ -89,7 +90,7 @@ medusaIntegrationTestRunner({
         await expect(run(runId, minutesLater(22))).rejects.toThrow(/died/)
         expect(await run(runId, minutesLater(37))).toBe("needs_attention")
         expect(stripe.refunds).toHaveLength(1)
-        expect((await s.run(runId)).refunded_at).toEqual(minutesLater(37))
+        expectAround((await s.run(runId)).refunded_at, minutesLater(37))
       })
 
       it("is refunded once when the answer is lost", async () => {
@@ -116,6 +117,35 @@ medusaIntegrationTestRunner({
         expect(names(orderId)).toEqual(["needs_attention"])
       })
 
+      it.each([401, 403, 404])(
+        "needs attention, with a notice, when Stripe refuses the refund with a %s",
+        async (status) => {
+          const { orderId, runId } = await stuck()
+          stripe.before = (request) =>
+            /refunds$/.test(request)
+              ? { ok: false, status, text: async () => JSON.stringify({ error: { type: "invalid_request_error" } }) }
+              : null
+          expect(await run(runId, minutesLater(22))).toBe("needs_attention")
+          expect(await s.run(runId)).toMatchObject({
+            status: "needs_attention",
+            refunded_at: null,
+            last_error: RUN_REASONS.refundRefused,
+          })
+          expect(names(orderId)).toEqual(["needs_attention"])
+        },
+      )
+
+      it.each([409, 429, 500])("tries the refund again later after a %s", async (status) => {
+        const { runId } = await stuck()
+        stripe.before = (request) =>
+          /refunds$/.test(request) ? { ok: false, status, text: async () => "{}" } : null
+        await expect(run(runId, minutesLater(22))).rejects.toThrow(/Stripe request failed/)
+        expect((await s.run(runId)).status).toBe("processing")
+        stripe.before = null
+        expect(await run(runId, minutesLater(37))).toBe("needs_attention")
+        expect(stripe.refunds).toHaveLength(1)
+      })
+
       it("needs attention when Stripe refuses the refund, and no order can follow", async () => {
         const { orderId, runId } = await stuck()
         stripe.before = (request) =>
@@ -134,10 +164,69 @@ medusaIntegrationTestRunner({
         stripe.refund(onlyIntent().id)
         await s.setCompany("approved")
         expect(await run(runId, minutesLater(13))).toBe("needs_attention")
-        expect((await s.run(runId)).refunded_at).toEqual(minutesLater(13))
+        expectAround((await s.run(runId)).refunded_at, minutesLater(13))
         expect(stripe.refunds).toHaveLength(1)
         expect(await s.placed(runId)).toHaveLength(0)
         await expect(webhookCompletes(runId)).rejects.toMatchObject({ message: expect.stringMatching(/refunded/) })
+      })
+
+      describe("and Stripe's webhook", () => {
+        /** Charged, stopped before the job places the order. */
+        const charged = async () => {
+          const made = await create()
+          s.dieWriting("completion_attempts")
+          await expect(run(made.runId)).rejects.toThrow(/died/)
+          return made
+        }
+
+        it("places the order before the job does: the job adopts it", async () => {
+          const { orderId, runId } = await charged()
+          await webhookPays(runId)
+          expect(await run(runId, minutesLater(15))).toBe("adopt_order")
+          expect(stripe.charges).toHaveLength(1)
+          expect(stripe.refunds).toEqual([])
+          expect(await s.placed(runId)).toHaveLength(1)
+          expect(names(orderId)).toEqual([])
+        })
+
+        it("fails after the suspension: Medusa refunds once, the run needs attention", async () => {
+          const { orderId, runId } = await charged()
+          await s.setCompany("suspended")
+          await webhookPays(runId)
+          // Medusa also opened a new session, whose payment is never confirmed.
+          expect(stripe.refunds).toEqual(stripe.charges)
+          expect(await run(runId, minutesLater(15))).toBe("needs_attention")
+          expect(await run(runId, minutesLater(60))).toBe("nothing")
+          expect(stripe.charges).toHaveLength(1)
+          expect(stripe.refunds).toHaveLength(1)
+          expect(await s.placed(runId)).toHaveLength(0)
+          expectAround((await s.run(runId)).refunded_at, minutesLater(15))
+          expect(names(orderId)).toEqual(["needs_attention"])
+        })
+
+        it("arrives after the refund: no order and no second refund", async () => {
+          const { orderId, runId } = await stuck()
+          expect(await run(runId, minutesLater(22))).toBe("needs_attention")
+          await s.setCompany("approved")
+          await webhookPays(runId)
+          expect(await s.placed(runId)).toHaveLength(0)
+          expect(stripe.charges).toHaveLength(1)
+          expect(stripe.refunds).toHaveLength(1)
+          expect(names(orderId)).toEqual(["needs_attention"])
+        })
+
+        it("arrives while the refund is under way: no order and one refund", async () => {
+          const { orderId, runId } = await stuck()
+          die("before", /refunds$/)
+          await expect(run(runId, minutesLater(22))).rejects.toThrow(/no answer/)
+          await s.setCompany("approved")
+          await webhookPays(runId)
+          expect(await s.placed(runId)).toHaveLength(0)
+          expect(await run(runId, minutesLater(37))).toBe("needs_attention")
+          expect(stripe.charges).toHaveLength(1)
+          expect(stripe.refunds).toHaveLength(1)
+          expect(names(orderId)).toEqual(["needs_attention"])
+        })
       })
 
       it("is not charged again when Medusa refunds a failed completion by itself", async () => {

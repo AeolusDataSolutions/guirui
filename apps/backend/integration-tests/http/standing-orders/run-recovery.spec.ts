@@ -8,6 +8,7 @@ import { processRun } from "../../../src/workflows/standing-order/process-run"
 import { adminHeaders } from "../../utils/admin"
 import {
   buildStandingOrderWorld,
+  expectAround,
   daysLater,
   minutesLater,
   NEXT_SHIP_ON,
@@ -64,9 +65,9 @@ medusaIntegrationTestRunner({
         expect(await run(runId, minutesLater(22))).toBe("needs_attention")
         const after = await s.run(runId)
         expect(after).toMatchObject({ status: "needs_attention", order_id: null, last_error: RUN_REASONS.refunded })
-        expect(after.refunded_at).toEqual(minutesLater(22))
+        expectAround(after.refunded_at, minutesLater(22))
         expect(await run(runId, minutesLater(60))).toBe("nothing")
-        expect((await s.run(runId)).refunded_at).toEqual(minutesLater(22))
+        expectAround((await s.run(runId)).refunded_at, minutesLater(22))
         expect(s.events(orderId).map(({ name }) => name)).toEqual(["standing_order.needs_attention"])
         expect(await s.placed(runId)).toHaveLength(0)
         expect(await nextRuns(orderId)).toEqual([[NEXT_SHIP_ON, "scheduled"]])
@@ -162,14 +163,25 @@ medusaIntegrationTestRunner({
         expect(await nextRuns(orderId)).toEqual([[NEXT_SHIP_ON, "scheduled"]])
       })
 
-      it("while a run ends: it ends whole the next time, with one event", async () => {
+      it("while a run ends: it ends whole the next time", async () => {
+        const { orderId, runId } = await s.createOrder({ skip_next: true })
+        s.dieFinishing()
+        await expect(run(runId)).rejects.toThrow(/died/)
+        expect((await s.run(runId)).status).toBe("reminded")
+        expect(await s.order(orderId)).toMatchObject({ skip_next: true, next_ship_on: SHIP_ON })
+        expect(await run(runId)).toBe("skip")
+        expect((await s.run(runId)).status).toBe("skipped")
+        expect(await s.order(orderId)).toMatchObject({ skip_next: false, next_ship_on: NEXT_SHIP_ON })
+        expect(await nextRuns(orderId)).toEqual([[NEXT_SHIP_ON, "scheduled"]])
+      })
+
+      it("while a late run ends: it is ended at once, with one notice", async () => {
         const { orderId, runId } = await s.createOrder()
         s.dieFinishing()
-        await expect(run(runId, daysLater(7))).rejects.toThrow(/died/)
-        expect((await s.run(runId)).status).toBe("reminded")
-        expect(s.events(orderId)).toEqual([])
-        await run(runId, daysLater(7))
-        expect((await s.run(runId)).status).toBe("held")
+        expect(await run(runId, daysLater(7))).toBe("hold")
+        expect((await s.run(runId)).last_error).toBe("The run kept failing: died finishing")
+        expect(s.events(orderId).map(({ name }) => name)).toEqual(["standing_order.held"])
+        expect(await run(runId, daysLater(7))).toBe("nothing")
         expect(s.events(orderId)).toHaveLength(1)
       })
     })
@@ -219,7 +231,7 @@ medusaIntegrationTestRunner({
         const first = await s.createOrder()
         const second = await s.createOrder()
         const seen: string[] = []
-        await processDueRuns(container(), NOW, (async (c, id, now) => {
+        await processDueRuns(container(), () => NOW, (async (c, id, now) => {
           seen.push(id)
           if (seen.length === 1) {
             throw new Error("boom")
@@ -237,7 +249,7 @@ medusaIntegrationTestRunner({
         await s.createOrder({}, { ship_on: "2027-01-13" })
         await s.createOrder({}, { status: "held" })
         const seen: string[] = []
-        await processDueRuns(container(), NOW, (async (_c, id) => {
+        await processDueRuns(container(), () => NOW, (async (_c, id) => {
           seen.push(id)
           return "nothing"
         }) as typeof processRun)
@@ -249,7 +261,7 @@ medusaIntegrationTestRunner({
           await s.createOrder()
         }
         const seen: string[] = []
-        await processDueRuns(container(), NOW, (async (_c, id) => {
+        await processDueRuns(container(), () => NOW, (async (_c, id) => {
           seen.push(id)
           return "nothing"
         }) as typeof processRun)
@@ -262,7 +274,7 @@ medusaIntegrationTestRunner({
         await expect(run(started.runId)).rejects.toThrow(/died/)
         const fresh = await s.createOrder()
         process.env.STANDING_ORDERS_ENABLED = "false"
-        await processDueRuns(container(), NOW)
+        await processDueRuns(container(), () => NOW)
         expect(await s.placed(started.runId)).toHaveLength(1)
         expect(await s.placed(fresh.runId)).toHaveLength(0)
         expect((await s.run(fresh.runId)).status).toBe("reminded")
