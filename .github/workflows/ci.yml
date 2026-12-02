@@ -21,6 +21,27 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Detect Changed Areas
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Path Filter
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            backend:
+              - 'apps/backend/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - '.nvmrc'
+              - '.github/workflows/ci.yml'
+
   validate:
     name: Lint, Typecheck & Build
     runs-on: ubuntu-latest
@@ -189,15 +210,6 @@ jobs:
             exit 1
           fi
 
-      - name: Backend HTTP integration tests
-        working-directory: apps/backend
-        env:
-          DB_HOST: localhost
-          DB_PORT: "5432"
-          DB_USERNAME: postgres
-          DB_PASSWORD: postgres
-        run: pnpm run test:integration:http
-
       - name: Start backend
         working-directory: apps/backend
         run: |
@@ -258,10 +270,88 @@ jobs:
           tail -n 200 "$RUNNER_TEMP/storefront.log" || true
           tail -n 200 "$RUNNER_TEMP/wholesale.log" || true
 
+  backend-integration:
+    name: Backend HTTP Tests (${{ matrix.shard }}/4)
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: guirui_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d guirui_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/guirui_ci
+      REDIS_URL: redis://localhost:6379
+      JWT_SECRET: ci_jwt_secret
+      ORDER_LINK_SECRET: ci_order_link_secret_0000000000000000000000000000000000000000000
+      COOKIE_SECRET: ci_cookie_secret
+      STORE_CORS: http://localhost:8000,http://localhost:8001
+      ADMIN_CORS: http://localhost:9000
+      AUTH_CORS: http://localhost:9000,http://localhost:8000,http://localhost:8001
+      STOREFRONT_URL: http://localhost:8000
+      WHOLESALE_URL: http://localhost:8001
+      DISABLE_MEDUSA_ADMIN: "true"
+      MEDUSA_PUBLISHABLE_KEY: pk_ci_0000000000000000000000000000000000000000000000000000000000000001
+      WHOLESALE_PUBLISHABLE_KEY: pk_ci_0000000000000000000000000000000000000000000000000000000000000002
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.2
+
+      - name: Setup Node.js (version pinned in .nvmrc)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: "pnpm"
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Backend HTTP integration tests (shard ${{ matrix.shard }}/4)
+        working-directory: apps/backend
+        run: pnpm run test:integration:http -- --shard=${{ matrix.shard }}/4
+
   deploy-staging:
     name: Deploy to Staging
-    needs: [validate, e2e]
-    if: github.ref == 'refs/heads/staging' && github.event_name == 'push'
+    needs: [validate, e2e, backend-integration]
+    if: >-
+      always() &&
+      github.ref == 'refs/heads/staging' &&
+      github.event_name == 'push' &&
+      needs.validate.result == 'success' &&
+      needs.e2e.result == 'success' &&
+      (needs.backend-integration.result == 'success' || needs.backend-integration.result == 'skipped')
     runs-on: ubuntu-latest
     environment:
       name: staging
@@ -307,8 +397,14 @@ jobs:
 
   deploy-production:
     name: Deploy to Production
-    needs: [validate, e2e]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [validate, e2e, backend-integration]
+    if: >-
+      always() &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'push' &&
+      needs.validate.result == 'success' &&
+      needs.e2e.result == 'success' &&
+      (needs.backend-integration.result == 'success' || needs.backend-integration.result == 'skipped')
     runs-on: ubuntu-latest
     environment:
       name: production
