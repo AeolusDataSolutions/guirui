@@ -2,12 +2,23 @@ import { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
+import { refillProduct, teaForRefill } from "@lib/retail-catalog"
 import { canonicalUrl } from "@lib/util/seo"
 import ProductTemplate from "@modules/products/templates"
 
 type Props = {
   params: Promise<{ countryCode: string; handle: string }>
   searchParams: Promise<{ v_id?: string }>
+}
+
+async function getPageProduct(countryCode: string, handle: string) {
+  const parentHandle = teaForRefill(handle)
+  const { response: { products } } = await listProducts({
+    countryCode,
+    queryParams: { handle: parentHandle ?? handle },
+  })
+  const product = products[0]
+  return parentHandle ? refillProduct(product) : product
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -19,10 +30,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     notFound()
   }
 
-  const product = await listProducts({
-    countryCode: params.countryCode,
-    queryParams: { handle },
-  }).then(({ response }) => response.products[0])
+  const product = await getPageProduct(params.countryCode, handle)
 
   if (!product) {
     notFound()
@@ -53,10 +61,7 @@ export default async function ProductPage(props: Props) {
     notFound()
   }
 
-  const pricedProduct = await listProducts({
-    countryCode: params.countryCode,
-    queryParams: { handle: params.handle },
-  }).then(({ response }) => response.products[0])
+  const pricedProduct = await getPageProduct(params.countryCode, params.handle)
 
   if (!pricedProduct) {
     notFound()

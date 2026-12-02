@@ -132,7 +132,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
         <div
           className={clx(
             "relative w-full",
-            !isRitualSet && "bg-paper-deep",
+            !isRitualSet && !isComposite && "bg-paper-deep",
             isComposite
               ? "pb-[16%]"
               : isRitualSet

@@ -2,6 +2,48 @@ import type { HttpTypes } from "@medusajs/types"
 
 export const teaHandles = ["ceremonial-matcha", "roasted-hojicha"]
 export const teawareHandles = ["ritual-preparation-set"]
+export const refillForTea: Readonly<Record<string, string>> = {
+  "ceremonial-matcha": "ceremonial-matcha-refill",
+  "roasted-hojicha": "roasted-hojicha-refill",
+}
+export const refillCartridgeImage = "/images/products/guirui-refill-cutout.webp?finish=matte-white-studio-v2"
+
+export function teaForRefill(handle: string) {
+  return Object.keys(refillForTea).find((tea) => refillForTea[tea] === handle)
+}
+
+/** The public refill page uses the existing tea variant's prices, inventory and cart ID. */
+export function refillProduct(product?: HttpTypes.StoreProduct): HttpTypes.StoreProduct | undefined {
+  if (!product) return
+
+  const handle = refillForTea[product.handle]
+  const variant = product.variants?.find(({ metadata }) => metadata?.format === "refill")
+  if (!handle || !variant) return
+
+  const image = { id: "refill-cartridge", url: refillCartridgeImage, metadata: null, rank: 0 }
+  const tea = product.metadata?.kind === "hojicha" ? "our slow-roasted hojicha" : "our first-harvest ceremonial matcha"
+  return {
+    ...product,
+    handle,
+    title: `${product.title} Refill`,
+    subtitle: "30 g sealed refill cartridge",
+    description: `Refill your Guirui tin with 30 g of ${tea}. This pack contains one foil-sealed aluminium insert. The outer tin is sold separately.`,
+    thumbnail: refillCartridgeImage,
+    images: [image],
+    options: (product.options ?? []).flatMap((option) => {
+      const selection = variant.options?.find((value) => value.option_id === option.id)
+      if (!selection) return []
+      const values = (option.values ?? []).filter((value) => value.value === selection.value)
+      return values.length ? [{ ...option, values }] : []
+    }),
+    variants: [{ ...variant, thumbnail: refillCartridgeImage, images: [image] }],
+    metadata: {
+      ...product.metadata,
+      packshot_background: null,
+      contents: ["30 g of tea powder in a sealed refill cartridge"],
+    },
+  }
+}
 export const retailHandles = [...teaHandles, ...teawareHandles]
 
 export function productsInOrder<T extends Pick<HttpTypes.StoreProduct, "handle">>(

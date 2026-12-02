@@ -256,25 +256,25 @@ body {
   }
 }
 
-/* The photo behind a product cut-out: tinted towards the page and faded out at the
-   bottom on an eased curve, so it has no hard lower edge. */
+/* Round off the lower corners and ease the bottom edge into the page. */
 .packshot-backdrop {
-  --packshot-fade: linear-gradient(
-    to top,
-    rgb(0 0 0 / 0) 0%,
-    rgb(0 0 0 / 0.02) 4%,
-    rgb(0 0 0 / 0.1) 8%,
-    rgb(0 0 0 / 0.26) 12%,
-    rgb(0 0 0 / 0.5) 16%,
-    rgb(0 0 0 / 0.74) 20%,
-    rgb(0 0 0 / 0.9) 24%,
-    rgb(0 0 0 / 0.98) 28%,
-    rgb(0 0 0) 32%
+  --packshot-bottom-fade: linear-gradient(
+    to bottom,
+    black 78%,
+    rgb(0 0 0 / 0.82) 86%,
+    rgb(0 0 0 / 0.38) 92%,
+    rgb(0 0 0 / 0.08) 97%,
+    transparent 99%
   );
-  -webkit-mask-image: var(--packshot-fade);
-  mask-image: var(--packshot-fade);
-  filter: saturate(0.95);
-  opacity: 0.85;
+  --packshot-corner-stops: transparent 12%, rgb(0 0 0 / 0.5) 50%, black;
+  --packshot-mask: var(--packshot-bottom-fade),
+    radial-gradient(ellipse 24% 35% at bottom left, var(--packshot-corner-stops)),
+    radial-gradient(ellipse 24% 35% at bottom right, var(--packshot-corner-stops));
+  -webkit-mask-image: var(--packshot-mask);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--packshot-mask);
+  mask-composite: intersect;
+  clip-path: inset(0 0 0.6% 0);
 }
 
 /* The tin on the tea pages comes apart as the section scrolls by. --tin-open runs from 0
@@ -303,15 +303,15 @@ body {
 }
 
 .tin-reveal-cap {
-  transform: translateY(calc(var(--tin-open) * -61.4%));
+  transform: translateY(calc(clamp(0, var(--tin-open) / 0.86, 1) * -61.4%));
 }
 
 .tin-reveal-lid {
-  transform: translateY(calc(clamp(0, (var(--tin-open) - 0.1) / 0.9, 1) * -40.9%));
+  transform: translateY(calc(clamp(0, (var(--tin-open) - 0.16) / 0.78, 1) * -40.9%));
 }
 
 .tin-reveal-refill {
-  transform: translateY(calc(clamp(0, (var(--tin-open) - 0.3) / 0.7, 1) * -34.4%));
+  transform: translateY(calc(clamp(0, (var(--tin-open) - 0.34) / 0.66, 1) * -34.4%));
 }
 
 @media (min-width: 1024px) {
