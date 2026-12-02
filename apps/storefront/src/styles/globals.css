@@ -256,25 +256,33 @@ body {
   }
 }
 
-/* The photo behind a product cut-out: tinted towards the page and faded out at the
-   bottom on an eased curve, so it has no hard lower edge. */
+/* Feather the background photo into the page on all sides, with a longer fade under the product. */
 .packshot-backdrop {
-  --packshot-fade: linear-gradient(
-    to top,
-    rgb(0 0 0 / 0) 0%,
-    rgb(0 0 0 / 0.02) 4%,
-    rgb(0 0 0 / 0.1) 8%,
-    rgb(0 0 0 / 0.26) 12%,
-    rgb(0 0 0 / 0.5) 16%,
-    rgb(0 0 0 / 0.74) 20%,
-    rgb(0 0 0 / 0.9) 24%,
-    rgb(0 0 0 / 0.98) 28%,
-    rgb(0 0 0) 32%
+  --packshot-vertical-fade: linear-gradient(
+    to bottom,
+    transparent,
+    rgb(0 0 0 / 0.3) 5%,
+    rgb(0 0 0 / 0.78) 12%,
+    black 20% 51%,
+    rgb(0 0 0 / 0.8) 65%,
+    rgb(0 0 0 / 0.47) 78%,
+    rgb(0 0 0 / 0.13) 90%,
+    transparent 98%
   );
-  -webkit-mask-image: var(--packshot-fade);
-  mask-image: var(--packshot-fade);
-  filter: saturate(0.95);
-  opacity: 0.85;
+  --packshot-horizontal-fade: linear-gradient(
+    to right,
+    transparent,
+    rgb(0 0 0 / 0.57) 8%,
+    black 19% 81%,
+    rgb(0 0 0 / 0.57) 92%,
+    transparent
+  );
+  -webkit-mask-image: var(--packshot-vertical-fade), var(--packshot-horizontal-fade);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--packshot-vertical-fade), var(--packshot-horizontal-fade);
+  mask-composite: intersect;
+  filter: saturate(0.85);
+  opacity: 0.78;
 }
 
 /* The tin on the tea pages comes apart as the section scrolls by. --tin-open runs from 0
