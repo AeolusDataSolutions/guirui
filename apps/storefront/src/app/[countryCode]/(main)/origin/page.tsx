@@ -56,14 +56,17 @@ const GARDEN_PRACTICES = [
       "We feed it with local plant ash and our own compost of fallen wood and leaves.",
   },
   {
+    label: "Shading",
+    value: "Before the spring harvest, to deepen colour and umami.",
+  },
+  {
     label: "Picking",
     value:
       "By hand, in spring and summer. We take only what is needed and leave the rest on the tree.",
   },
   {
     label: "Milling",
-    value:
-      "The leaves are steamed, dried and finely milled into powder by machine. We don't call it stone-milled.",
+    value: "The leaves are steamed, dried and finely milled into powder.",
   },
 ]
 
@@ -111,10 +114,11 @@ function CaptionedPhoto({
   caption,
   sizes,
   className,
-}: Photo & { sizes: string; className?: string }) {
+  aspectClass = "aspect-[4/3]",
+}: Photo & { sizes: string; className?: string; aspectClass?: string }) {
   return (
     <figure className={className}>
-      <div className="relative aspect-[4/3] overflow-hidden bg-paper-deep">
+      <div className={`relative ${aspectClass} overflow-hidden bg-paper-deep`}>
         <Image
           src={src}
           alt={alt}
@@ -189,16 +193,30 @@ export default function OriginPage() {
         className="border-b border-mist bg-paper-deep/55"
       >
         <div className="content-container flex flex-col gap-10 py-16 small:gap-14 small:py-24">
-          <div className="flex max-w-prose flex-col gap-4">
-            <Eyebrow>Our name</Eyebrow>
-            <h2 id="three-hearts" className="editorial-heading">
-              Made with three hearts
-            </h2>
-            <p className="text-storefront-body text-ink-muted">
-              The second character of Guirui, <span lang="zh">蕊</span>, is the
-              innermost heart of a flower. It is written with three hearts,{" "}
-              <span lang="zh">心</span>. They are how we work.
-            </p>
+          <div className="grid items-center gap-8 small:grid-cols-12 small:gap-12">
+            <div className="flex max-w-prose flex-col gap-4 small:col-span-5">
+              <Eyebrow>Our name</Eyebrow>
+              <h2 id="three-hearts" className="editorial-heading">
+                Made with three hearts
+              </h2>
+              <p className="text-storefront-body text-ink-muted">
+                The second character of Guirui, <span lang="zh">蕊</span>, is the
+                innermost heart of a flower. It is written with three hearts,{" "}
+                <span lang="zh">心</span>. They are how we work.
+              </p>
+            </div>
+            <div className="small:col-span-7">
+              <div className="relative aspect-[36/19] w-full overflow-hidden">
+                <Image
+                  src={photos.threeHearts}
+                  alt="Calligraphy breakdown of Guirui (贵蕊), showing how 蕊 is formed from the blossom radical 艹 above three hearts 心"
+                  fill
+                  loading="lazy"
+                  sizes="(min-width: 1024px) 52vw, 100vw"
+                  className="object-contain"
+                />
+              </div>
+            </div>
           </div>
           <dl className="grid gap-8 small:grid-cols-3 small:gap-12">
             {THREE_HEARTS.map(({ name, chinese, text }) => (
@@ -235,23 +253,45 @@ export default function OriginPage() {
           <div className="contents small:col-span-6 small:flex small:flex-col small:gap-6">
             <CaptionedPhoto
               className="order-2"
-              src={photos.harvestLeaves}
-              alt="A picker's hands holding freshly picked tea leaves"
-              caption="Fresh leaves, picked by hand"
+              src={photos.teaGardenMist}
+              alt="Terraced green tea rows growing alongside native evergreen pines and maples in mountain mist"
+              caption="Tea rows among native forest in the mountain mist"
+              aspectClass="aspect-[3/4]"
               sizes="(min-width: 1024px) 44vw, 100vw"
             />
-            <div className="order-5 grid grid-cols-2 gap-4 small:gap-6">
-              {GARDEN_PHOTOS.map((photo) => (
-                <CaptionedPhoto
-                  key={photo.src}
-                  {...photo}
-                  sizes="(min-width: 1024px) 21vw, 46vw"
-                />
-              ))}
-            </div>
           </div>
         </div>
       </section>
+
+      <EditorialSpread
+        eyebrow="Shading & picking"
+        title="Shaded and picked by hand"
+        image={photos.harvestLeaves}
+        imageAlt="A picker's hands holding freshly picked tea leaves"
+        imageCaption="Fresh leaves, picked by hand"
+        imagePosition="left"
+        surface="paper-deep"
+        gallery={
+          <div className="grid grid-cols-2 gap-4 small:gap-6">
+            {GARDEN_PHOTOS.map((photo) => (
+              <CaptionedPhoto
+                key={photo.src}
+                {...photo}
+                sizes="(min-width: 1024px) 21vw, 46vw"
+              />
+            ))}
+          </div>
+        }
+      >
+        <p>
+          Before the spring harvest, we stretch shade netting over the tea rows
+          to deepen the leaves&apos; colour and umami.
+        </p>
+        <p>
+          We pick by hand in spring and summer, taking only what is needed and
+          leaving the rest on the tree so each bush can recover.
+        </p>
+      </EditorialSpread>
 
       <EditorialSpread
         eyebrow="The mountain"
@@ -277,6 +317,11 @@ export default function OriginPage() {
           hills around it, wrapped in mist for much of the year. It has been a
           UNESCO Biosphere Reserve since {fanjingshan.biosphereYear} and a World
           Heritage Site since {fanjingshan.heritageYear}.
+        </p>
+        <p>
+          Because the site is protected, the garden cannot simply be expanded.
+          The size of each harvest is set by the mountain, which is why we make
+          matcha in small batches.
         </p>
         <p>
           Its forests shelter plants and animals found in few other places,
@@ -325,35 +370,17 @@ export default function OriginPage() {
       </EditorialSpread>
 
       <section aria-labelledby="we-grow-it" className="bg-paper">
-        <div className="content-container grid gap-10 py-16 small:grid-cols-12 small:gap-12 small:py-24">
-          <div className="flex flex-col items-start gap-6 small:col-span-6">
-            <h2 id="we-grow-it" className="display">
-              We don&apos;t source our matcha.
-              <br />
-              We grow it.
-            </h2>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-              <LocalizedClientLink href="/store" className="btn-ink">
-                Shop the tea
-              </LocalizedClientLink>
-              <LocalizedClientLink
-                href="/quality"
-                className="text-storefront-small underline underline-offset-4 hover:text-matcha"
-              >
-                How it&apos;s made
-              </LocalizedClientLink>
-            </div>
+        <div className="content-container flex flex-col items-start gap-6 py-16 small:py-24">
+          <h2 id="we-grow-it" className="display">
+            We don&apos;t source our matcha.
+            <br />
+            We grow it.
+          </h2>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+            <LocalizedClientLink href="/#lineup" className="btn-ink">
+              Shop the tea
+            </LocalizedClientLink>
           </div>
-          <EditorialFacts
-            className="small:col-span-6"
-            rows={[
-              { label: "Origin", value: `${fanjingshan.name}, Tongren, ${fanjingshan.province}` },
-              { label: "Cultivation", value: brand.farmingShort },
-              { label: "Harvest", value: "Spring and summer, picked by hand" },
-              { label: "Producer", value: brand.legalName },
-              { label: "Importer", value: brand.importer },
-            ]}
-          />
         </div>
       </section>
     </>

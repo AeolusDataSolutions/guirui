@@ -60,10 +60,12 @@ const legacyRetailPaths = {
   "/products/whisk-and-bowl-set": "/products/ritual-preparation-set",
   "/products/ritual-starter": "/products/ritual-preparation-set",
   "/products/bamboo-whisk": "/products/ritual-preparation-set",
-  "/products/fanjingshan-flight": "/store",
-  "/find-your-matcha": "/store",
-  "/collections/the-ladder": "/store",
-  "/collections/sets": "/store",
+  "/products/fanjingshan-flight": "/#lineup",
+  "/find-your-matcha": "/#lineup",
+  "/collections/the-ladder": "/#lineup",
+  "/collections/sets": "/#lineup",
+  "/quality": "/origin",
+  "/store": "/#lineup",
 }
 
 /**
@@ -213,10 +215,20 @@ const nextConfig = {
           },
         ],
       },
+      {
+        source: "/images/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400",
+          },
+        ],
+      },
     ]
   },
   images: {
-    unoptimized: true,
+    loader: "custom",
+    loaderFile: "./src/lib/cloudflare-image-loader.ts",
     remotePatterns: [
       {
         protocol: "http",

@@ -17,9 +17,7 @@ export const revalidate = 3600
 /** Public static pages. "" is the home page. */
 const STATIC_PATHS = [
   "",
-  "/store",
   "/origin",
-  "/quality",
   "/brew",
   "/brew/tools",
   ...PREP_METHOD_ORDER.map(methodPath),

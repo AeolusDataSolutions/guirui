@@ -232,7 +232,7 @@ const CartDropdownContent = ({
             <div>
               <div className="flex py-16 flex-col gap-y-4 items-center justify-center">
                 <span className="text-sm text-ink-soft">Your shopping bag is empty.</span>
-                <LocalizedClientLink href="/store" className="btn-secondary" onClick={close}>
+                <LocalizedClientLink href="/#lineup" className="btn-secondary" onClick={close}>
                   Explore products
                 </LocalizedClientLink>
               </div>
