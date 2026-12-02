@@ -1,5 +1,7 @@
 import { features } from "@/lib/features"
 import { listApprovals } from "@/lib/data/approvals"
+import { hasStandingOrders } from "@/lib/data/standing-orders"
+import { standingOrdersEnabled } from "@/lib/util/standing-order"
 import AccountNav from "@/modules/account/components/account-nav"
 import { B2BCustomer } from "@/types"
 import { ApprovalStatusType, ApprovalType } from "@/types/approval"
@@ -22,6 +24,11 @@ const AccountLayout: React.FC<AccountLayoutProps> = async ({
         })
       : null
 
+  // Kept for a buyer who has one even with the switch off, so they can cancel it.
+  const showStandingOrders = customer
+    ? standingOrdersEnabled() || (await hasStandingOrders())
+    : false
+
   const numPendingApprovals = approvals?.carts_with_approvals?.length ?? 0
 
   return (
@@ -33,6 +40,7 @@ const AccountLayout: React.FC<AccountLayoutProps> = async ({
               <AccountNav
                 customer={customer}
                 numPendingApprovals={numPendingApprovals}
+                showStandingOrders={showStandingOrders}
               />
             )}
           </div>

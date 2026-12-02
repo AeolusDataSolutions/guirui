@@ -2,7 +2,18 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
   CONSENT_VERSION,
+  attentionOf,
+  buyerMessage,
+  canEdit,
   canRepeat,
+  canSkip,
+  clampQuantity,
+  draftChanged,
+  draftProblem,
+  editTarget,
+  runLabel,
+  toAddressInput,
+  upcomingRun,
   choiceToMetadata,
   metadataToChoice,
   needsNewPaymentSession,
@@ -173,4 +184,215 @@ test("holds the card form while a mismatched session is replaced and retries a b
   assert.equal(replacementStep({ stale: true, inFlight: true, attempts: 1 }), "wait")
   assert.equal(replacementStep({ stale: true, inFlight: false, attempts: 2 }), "replace")
   assert.equal(replacementStep({ stale: true, inFlight: false, attempts: 3 }), "failed")
+})
+
+const run = (over: Record<string, unknown> = {}) => ({
+  id: "sorun_1",
+  ship_on: "2026-12-14",
+  charge_on: "2026-12-13",
+  status: "scheduled",
+  told_amount: null,
+  told_lines: null,
+  reminded_at: null,
+  retry_on: null,
+  order_id: null,
+  ...over,
+})
+const standing = (over: Record<string, unknown> = {}) => ({
+  status: "active",
+  paused_reason: null,
+  next_ship_on: "2026-12-14",
+  next_charge_on: "2026-12-13",
+  runs: [run()],
+  ...over,
+})
+
+test("labels a run by what the buyer should read", () => {
+  assert.equal(runLabel(run()), "scheduled")
+  assert.equal(runLabel(run({ status: "reminded" })), "reminded")
+  assert.equal(runLabel(run({ status: "processing" })), "charging")
+  assert.equal(runLabel(run({ status: "succeeded", order_id: "order_1" })), "shipped")
+  assert.equal(runLabel(run({ status: "held" })), "held")
+  assert.equal(runLabel(run({ status: "failed" })), "declined")
+  assert.equal(runLabel(run({ status: "skipped" })), "skipped")
+  assert.equal(runLabel(run({ status: "needs_attention" })), "attention")
+  assert.equal(runLabel(run({ status: "mystery" })), "unknown")
+})
+
+test("a run waiting for its second card attempt is labeled retrying", () => {
+  assert.equal(runLabel(run({ status: "processing", retry_on: "2026-12-15" })), "retrying")
+  assert.equal(runLabel(run({ status: "failed", retry_on: "2026-12-15" })), "declined")
+})
+
+test("a canceled standing order cannot be edited, any other can", () => {
+  assert.equal(canEdit(standing({ status: "canceled" }), "2026-12-01"), false)
+  assert.equal(canEdit(standing(), "2026-12-01"), true)
+  assert.equal(canEdit(standing({ status: "paused", runs: [] }), "2026-12-01"), true)
+})
+
+test("an edit before the charge day is for the open run, on or after it for the next", () => {
+  assert.deepEqual(editTarget(standing(), "2026-12-12"), { applies: "upcoming", shipOn: "2026-12-14" })
+  assert.deepEqual(editTarget(standing(), "2026-12-13"), { applies: "following", shipOn: "2026-12-14" })
+  assert.deepEqual(editTarget(standing(), "2026-12-14"), { applies: "following", shipOn: "2026-12-14" })
+})
+
+test("an edit while a run is being charged is for the one after it", () => {
+  const busy = standing({ runs: [run({ status: "processing" })] })
+  assert.deepEqual(editTarget(busy, "2026-12-01"), { applies: "following", shipOn: "2026-12-14" })
+  const retrying = standing({ runs: [run({ status: "reminded", retry_on: "2026-12-16" })] })
+  assert.deepEqual(editTarget(retrying, "2026-12-01"), { applies: "following", shipOn: "2026-12-14" })
+})
+
+test("edit targets of a paused, canceled or run-less order", () => {
+  assert.deepEqual(editTarget(standing({ status: "paused", runs: [] }), "2026-12-01"), {
+    applies: "resume",
+    shipOn: null,
+  })
+  assert.equal(editTarget(standing({ status: "canceled" }), "2026-12-01"), null)
+  assert.deepEqual(
+    editTarget(standing({ runs: undefined, next_ship_on: null, next_charge_on: null }), "2026-12-01"),
+    { applies: "following", shipOn: null }
+  )
+  assert.deepEqual(editTarget(standing({ runs: undefined }), "2026-12-01"), {
+    applies: "upcoming",
+    shipOn: "2026-12-14",
+  })
+})
+
+test("the upcoming run is the earliest one nothing has finished", () => {
+  const runs = [
+    run({ id: "later", ship_on: "2027-01-11", charge_on: "2027-01-10" }),
+    run({ id: "now", status: "reminded" }),
+    run({ id: "past", ship_on: "2026-11-16", charge_on: "2026-11-15", status: "succeeded" }),
+  ]
+  assert.equal(upcomingRun({ runs })?.id, "now")
+  assert.equal(upcomingRun({ runs: [runs[2]] }), null)
+  assert.equal(upcomingRun({}), null)
+})
+
+test("skipping is offered only for a quiet run before its charge day", () => {
+  assert.equal(canSkip(standing(), "2026-12-12"), true)
+  assert.equal(canSkip(standing(), "2026-12-13"), false)
+  assert.equal(canSkip(standing({ runs: [run({ status: "processing" })] }), "2026-12-01"), false)
+  assert.equal(canSkip(standing({ runs: [run({ retry_on: "2026-12-16" })] }), "2026-12-01"), false)
+  assert.equal(canSkip(standing({ status: "paused", runs: [] }), "2026-12-01"), false)
+  assert.equal(canSkip(standing({ runs: [] }), "2026-12-01"), false)
+})
+
+test("says in plain words why an order is paused", () => {
+  const paused = (paused_reason: string | null) =>
+    attentionOf(standing({ status: "paused", paused_reason, runs: [] }))
+  assert.deepEqual(paused("buyer"), { key: "pausedByYou", shipOn: null })
+  assert.equal(paused("admin")?.key, "pausedByGuirui")
+  assert.equal(paused("company_suspended")?.key, "companySuspended")
+  assert.equal(paused("The card was declined twice.")?.key, "cardDeclined")
+  assert.equal(paused("The business is not approved.")?.key, "companyNotApproved")
+  assert.equal(paused("The payment was canceled.")?.key, "paymentFailed")
+  assert.equal(paused("something new")?.key, "pausedOther")
+  assert.equal(paused(null)?.key, "pausedOther")
+})
+
+test("an active order shows the trouble of its latest finished run only", () => {
+  const withRuns = (...runs: ReturnType<typeof run>[]) => attentionOf(standing({ runs }))
+  const next = run({ id: "next", ship_on: "2027-01-11", charge_on: "2027-01-10" })
+  const closed = (status: string) =>
+    run({ id: "old", ship_on: "2026-12-14", charge_on: "2026-12-13", status })
+  assert.deepEqual(withRuns(next, closed("held")), { key: "runHeld", shipOn: "2026-12-14" })
+  assert.equal(withRuns(next, closed("failed"))?.key, "cardDeclined")
+  assert.equal(withRuns(next, closed("needs_attention"))?.key, "runAttention")
+  assert.equal(withRuns(next, closed("succeeded")), null)
+  assert.equal(withRuns(next, closed("skipped")), null)
+  assert.equal(withRuns(next), null)
+  assert.equal(attentionOf(standing({ status: "canceled" })), null)
+})
+
+test("shows the backend message only where it is written for buyers", () => {
+  assert.equal(buyerMessage(409, "Guirui paused this standing order. Contact Guirui to resume it."), "Guirui paused this standing order. Contact Guirui to resume it.")
+  assert.equal(buyerMessage(400, "There is not enough stock."), "There is not enough stock.")
+  assert.equal(buyerMessage(400, "Invalid request: Field 'items' is required"), null)
+  assert.equal(buyerMessage(403, "Standing orders are only on the wholesale site."), null)
+  assert.equal(buyerMessage(500, "boom"), null)
+  assert.equal(buyerMessage(409, "   "), null)
+  assert.equal(buyerMessage(undefined, "x"), null)
+})
+
+test("quantities are whole numbers from 1 to 200", () => {
+  assert.equal(clampQuantity("12"), 12)
+  assert.equal(clampQuantity(200), 200)
+  assert.equal(clampQuantity("1"), 1)
+  assert.equal(clampQuantity("0"), null)
+  assert.equal(clampQuantity("201"), null)
+  assert.equal(clampQuantity("2.5"), null)
+  assert.equal(clampQuantity(""), null)
+  assert.equal(clampQuantity("abc"), null)
+})
+
+test("a draft needs one to fifty distinct lines with valid quantities", () => {
+  assert.equal(draftProblem([{ variant_id: "a", quantity: 3 }]), null)
+  assert.equal(draftProblem([]), "empty")
+  assert.equal(
+    draftProblem([
+      { variant_id: "a", quantity: 1 },
+      { variant_id: "a", quantity: 2 },
+    ]),
+    "duplicate"
+  )
+  assert.equal(draftProblem([{ variant_id: "a", quantity: 0 }]), "quantity")
+  assert.equal(draftProblem([{ variant_id: "a", quantity: 201 }]), "quantity")
+  assert.equal(
+    draftProblem(Array.from({ length: 51 }, (_, i) => ({ variant_id: `v${i}`, quantity: 1 }))),
+    "tooMany"
+  )
+})
+
+test("a draft that matches the saved items is not a change", () => {
+  const saved = [
+    { variant_id: "a", quantity: 3, held_amount: null, held_until: null },
+    { variant_id: "b", quantity: 1, held_amount: 10, held_until: "2027-01-01" },
+  ]
+  assert.equal(
+    draftChanged(saved, [
+      { variant_id: "b", quantity: 1 },
+      { variant_id: "a", quantity: 3 },
+    ]),
+    false
+  )
+  assert.equal(draftChanged(saved, [{ variant_id: "a", quantity: 3 }]), true)
+  assert.equal(
+    draftChanged(saved, [
+      { variant_id: "a", quantity: 4 },
+      { variant_id: "b", quantity: 1 },
+    ]),
+    true
+  )
+})
+
+test("an address is sent with only the fields the backend accepts", () => {
+  const sent = toAddressInput({
+    id: "caaddr_1",
+    created_at: "x",
+    first_name: " Ana ",
+    last_name: "Ng",
+    company: null,
+    address_1: "1 Main St",
+    address_2: "",
+    city: "Portland",
+    province: "OR",
+    postal_code: "97201",
+    country_code: "US",
+    phone: undefined,
+  })
+  assert.deepEqual(sent, {
+    first_name: "Ana",
+    last_name: "Ng",
+    company: null,
+    address_1: "1 Main St",
+    address_2: null,
+    city: "Portland",
+    province: "OR",
+    postal_code: "97201",
+    country_code: "us",
+    phone: null,
+  })
+  assert.equal(toAddressInput({ first_name: "Ana" }), null)
 })

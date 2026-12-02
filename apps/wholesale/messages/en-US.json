@@ -81,7 +81,8 @@
     "orders": "Orders",
     "approvals": "Approvals",
     "quotes": "Quotes",
-    "logOut": "Log out"
+    "logOut": "Log out",
+    "standingOrders": "Standing orders"
   },
   "Home": {
     "description": "We grow our matcha in our family’s tea garden on Fanjing Mountain, Guizhou. Apply for a wholesale account for your café or shop.",
@@ -324,6 +325,154 @@
     "consentNeeded": "Agree to the automatic charges above to repeat this order. Until you do, it ships once.",
     "shipDates": "First ship dates:",
     "sampleNote": "The free sample box is not repeated.",
-    "saveFailed": "We could not save your choice. Please try again."
+    "saveFailed": "We could not save your choice. Please try again.",
+    "account": {
+      "title": "Standing orders",
+      "intro": "Shipments that repeat on a schedule. We email you 4 days before each one ships and charge your saved card the day before.",
+      "loadFailed": "We could not load your standing orders. Please refresh the page to try again.",
+      "emptyTitle": "You have no standing orders.",
+      "emptyBody": "Choose Repeat this order when you check out to start one.",
+      "browse": "Browse the catalog",
+      "manage": "Manage",
+      "manageLabel": "Manage the standing order that ships every {weeks} weeks",
+      "back": "All standing orders",
+      "cadence": "Every {weeks} weeks on {day}",
+      "status": {
+        "active": "Active",
+        "paused": "Paused",
+        "canceled": "Canceled"
+      },
+      "nextShip": "Next shipment: {date}",
+      "noNextShip": "No upcoming shipment",
+      "totalTold": "Total {amount}",
+      "totalLater": "Total confirmed 4 days before shipping",
+      "itemCount": "{count, plural, one {# item} other {# items}}",
+      "detailTitle": "Standing order",
+      "switchOff": "New standing orders are turned off right now. You can still cancel this one.",
+      "canceledNote": "This standing order is canceled. No further charges will be made.",
+      "next": {
+        "heading": "Next shipment",
+        "ships": "Ships {date}",
+        "charged": "Your card is charged on {date}.",
+        "total": "Total {amount}",
+        "told": "We emailed you this total. Your card will not be charged more than this.",
+        "notTold": "We email you the total 4 days before it ships.",
+        "charging": "This shipment is being charged now.",
+        "retry": "Your card was declined. We try it once more on {date}.",
+        "none": "There is no upcoming shipment.",
+        "paused": "Nothing ships while this standing order is paused.",
+        "skip": "Skip this shipment",
+        "skipNote": "You can skip until the day before it is charged."
+      },
+      "applies": {
+        "upcoming": "A change now applies to your {date} shipment.",
+        "following": "It is too late to change your {date} shipment, so a change now applies to the one after it.",
+        "followingNext": "A change now applies to the shipment after your next one.",
+        "resume": "You paused this standing order. A change now applies once you resume it."
+      },
+      "schedule": {
+        "heading": "Schedule",
+        "save": "Save schedule",
+        "note": "Changing the schedule can move your next shipment."
+      },
+      "items": {
+        "heading": "Items",
+        "quantity": "Quantity of {name}",
+        "remove": "Remove {name}",
+        "unit": "{amount} each",
+        "unknown": "Item no longer available",
+        "add": "Add a product",
+        "addPlaceholder": "Choose a product",
+        "addButton": "Add",
+        "estimating": "Updating the total…",
+        "estimate": "New total {amount}",
+        "taxIncluded": "Includes tax.",
+        "taxExcluded": "Tax is added when it is charged.",
+        "estimateFailed": "We could not work out the new total. Check the items and try again.",
+        "save": "Save items",
+        "discard": "Discard changes",
+        "problem": {
+          "empty": "Keep at least one item. To stop shipments, pause or cancel instead.",
+          "tooMany": "A standing order holds up to 50 products.",
+          "duplicate": "Each product can appear only once.",
+          "quantity": "Quantities are whole numbers from 1 to 200."
+        }
+      },
+      "address": {
+        "heading": "Shipping address",
+        "edit": "Edit address",
+        "save": "Save address",
+        "cancel": "Cancel",
+        "country": "Country",
+        "missing": "Fill in every field marked required.",
+        "firstName": "First name",
+        "lastName": "Last name",
+        "company": "Company",
+        "address1": "Address",
+        "address2": "Apartment, suite, etc.",
+        "city": "City",
+        "province": "State or province",
+        "postalCode": "Postal code",
+        "phone": "Phone"
+      },
+      "card": {
+        "heading": "Payment card",
+        "current": "{brand} ending in {last4}",
+        "none": "No card saved.",
+        "replace": "Replace card",
+        "save": "Save card",
+        "cancel": "Cancel",
+        "unavailable": "Card entry is not available right now. Please try again later.",
+        "failed": "We could not save that card. Check the details or use another card."
+      },
+      "manageHeading": "Pause or cancel",
+      "pause": "Pause",
+      "pauseNote": "Pausing stops shipments and charges until you resume.",
+      "resume": "Resume",
+      "resumeNote": "Resuming sets your next shipment at least 5 days away.",
+      "cancel": "Cancel standing order",
+      "cancelTitle": "Cancel this standing order?",
+      "cancelBody": "It stops now, online. No further charges will be made and nothing more will ship. Shipments you already paid for are not affected.",
+      "cancelConfirm": "Yes, cancel it",
+      "cancelKeep": "Keep it",
+      "history": {
+        "heading": "Past shipments",
+        "empty": "Nothing has shipped yet.",
+        "viewOrder": "View order",
+        "viewOrderLabel": "View the order for the {date} shipment"
+      },
+      "run": {
+        "scheduled": "Scheduled",
+        "reminded": "Reminder sent",
+        "charging": "Being charged",
+        "retrying": "Card retry coming",
+        "shipped": "Shipped",
+        "held": "Not shipped",
+        "declined": "Card declined",
+        "skipped": "Skipped",
+        "attention": "Needs a look",
+        "unknown": "Unknown"
+      },
+      "attention": {
+        "pausedByYou": "You paused this standing order. Resume it when you are ready.",
+        "pausedByGuirui": "Guirui paused this standing order. Contact Guirui to resume it.",
+        "companySuspended": "Your business account is suspended, so this standing order is paused. Contact Guirui.",
+        "companyNotApproved": "Your business is not approved right now, so this standing order is paused. Contact Guirui.",
+        "cardDeclined": "Your card was declined, so this standing order is paused. Replace your card, then resume.",
+        "paymentFailed": "We could not complete the payment, so this standing order is paused. Check your card, then resume.",
+        "pausedOther": "This standing order is paused. Contact Guirui if you are not sure why.",
+        "runHeld": "We did not ship your {date} order. Guirui will be in touch.",
+        "runAttention": "Your {date} shipment needs a look from Guirui. We will contact you."
+      },
+      "done": {
+        "saved": "Saved.",
+        "skipped": "Next shipment skipped.",
+        "paused": "Standing order paused.",
+        "resumed": "Standing order resumed.",
+        "canceled": "Standing order canceled. No further charges will be made.",
+        "cardReplaced": "Card replaced."
+      },
+      "error": "Something went wrong. Please try again."
+    }
   }
 }

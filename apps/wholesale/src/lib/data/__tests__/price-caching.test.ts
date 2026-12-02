@@ -15,6 +15,7 @@ it("no price-bearing data module uses the cache tags", () => {
     "cart.ts",
     "categories.ts",
     "collections.ts",
+    "standing-orders.ts",
   ]) {
     const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8")
     assert.doesNotMatch(source, /getCacheOptions|next:\s*{/, file)
