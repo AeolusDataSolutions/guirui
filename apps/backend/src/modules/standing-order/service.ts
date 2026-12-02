@@ -79,6 +79,37 @@ class StandingOrderModuleService extends MedusaService({
     return true
   }
 
+  /**
+   * Pauses a standing order that is active, under the lock of its row, so a
+   * cancel by the buyer comes either before this, and stays, or after it.
+   * Its next date is left as it is. Returns false, changing nothing, when the
+   * order was not active.
+   */
+  @InjectManager()
+  async pauseStandingOrder(
+    input: { id: string; reason: string },
+    @MedusaContext() sharedContext: Context = {},
+  ): Promise<boolean> {
+    return this.pauseStandingOrder_(input, sharedContext)
+  }
+
+  @InjectTransactionManager()
+  protected async pauseStandingOrder_(
+    { id, reason }: { id: string; reason: string },
+    @MedusaContext() sharedContext: Context = {},
+  ): Promise<boolean> {
+    await (sharedContext.transactionManager as EntityManager).execute(
+      "select id from standing_order where id = ? for update",
+      [id],
+    )
+    const order = await this.retrieveStandingOrder(id, {}, sharedContext)
+    if (order.status !== "active") {
+      return false
+    }
+    await this.updateStandingOrders({ id, status: "paused", paused_reason: reason }, sharedContext)
+    return true
+  }
+
   @InjectTransactionManager()
   protected async planNextRun_(
     order: { id: string; cadence_weeks: number; ship_day: number },

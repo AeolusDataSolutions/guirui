@@ -16,7 +16,7 @@ import { describeError } from "./run-errors"
 import { intentsAtStripe } from "./run-intents"
 
 type EventName = (typeof StandingOrderEvents)[keyof typeof StandingOrderEvents]
-type Ended = { orderId: string; runId: string }
+export type Ended = { orderId: string; runId: string }
 
 const RETRY_AFTER_DAYS = 2
 /** Payment statuses in which money is taken or on its way. */
@@ -30,8 +30,19 @@ const logger = (container: MedusaContainer) => container.resolve(ContainerRegist
  * Tells the rest of the system, after the writes. The state is already stored,
  * so a failing event bus is logged and does not fail the run.
  */
-async function emit(container: MedusaContainer, { orderId, runId }: Ended, name: EventName, reason?: string) {
-  const data: StandingOrderEventData = { id: orderId, run_id: runId, ...(reason ? { reason } : {}) }
+export async function emit(
+  container: MedusaContainer,
+  { orderId, runId }: Ended,
+  name: EventName,
+  reason?: string,
+  lines?: StandingOrderEventData["lines"],
+) {
+  const data: StandingOrderEventData = {
+    id: orderId,
+    run_id: runId,
+    ...(reason ? { reason } : {}),
+    ...(lines ? { lines } : {}),
+  }
   try {
     await container.resolve(Modules.EVENT_BUS).emit({ name, data })
   } catch (error) {

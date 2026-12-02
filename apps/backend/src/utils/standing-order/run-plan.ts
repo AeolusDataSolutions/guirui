@@ -1,4 +1,4 @@
-import { chargeOn, daysBetween } from "./dates"
+import { chargeOn, daysBetween, remindOn } from "./dates"
 
 /** Days a charge or a retry may be late before the run is held. */
 const LATE_LIMIT_DAYS = 3
@@ -80,6 +80,28 @@ const hold = (reason: string): NextStep => ({ do: "hold", reason })
 /** More than 3 days after the charge date, or after the retry date when set. */
 export const isPastLateLimit = (run: { shipOn: string; retryOn: string | null; today: string }): boolean =>
   daysBetween(run.retryOn ?? chargeOn(run.shipOn), run.today) > LATE_LIMIT_DAYS
+
+/**
+ * Whether a run is to be reminded now: from the reminder day up to, not
+ * including, the charge day. On or after that day the run has no reminder, and
+ * is held when it comes to be charged.
+ */
+export const isReminderDue = (facts: {
+  enabled: boolean
+  orderStatus: string
+  runStatus: string
+  companyStatus: string | null
+  skipNext: boolean
+  shipOn: string
+  today: string
+}): boolean =>
+  facts.enabled &&
+  facts.orderStatus === "active" &&
+  facts.runStatus === "scheduled" &&
+  facts.companyStatus === "approved" &&
+  !facts.skipNext &&
+  remindOn(facts.shipOn) <= facts.today &&
+  facts.today < chargeOn(facts.shipOn)
 
 /** The rules a charge must pass, or null when it passes them all. */
 function chargeProblem(facts: RunFacts): NextStep | null {

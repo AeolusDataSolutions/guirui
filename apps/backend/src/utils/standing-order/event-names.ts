@@ -8,4 +8,10 @@ export const StandingOrderEvents = {
   NeedsAttention: "standing_order.needs_attention",
 } as const
 
-export type StandingOrderEventData = { id: string; run_id?: string; reason?: string }
+/** `lines` are what a reminder told the buyer: variant, quantity, unit price in dollars. */
+export type StandingOrderEventData = {
+  id: string
+  run_id?: string
+  reason?: string
+  lines?: { variant_id: string; quantity: number; unit: number }[]
+}
