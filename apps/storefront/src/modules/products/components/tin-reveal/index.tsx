@@ -5,7 +5,7 @@ import Image from "next/image"
 
 import { scrollProgress } from "@lib/util/scroll-progress"
 
-// Rendered by scripts/product-renders/tin_layers.py. Every layer shares one canvas,
+// Rendered from the approved matte-white Blender model. Every layer shares one canvas,
 // with each part in its closed position; globals.css slides them apart (.tin-reveal).
 const LAYERS = ["shadow", "body", "refill", "lid", "front", "cap"] as const
 
@@ -13,7 +13,7 @@ const PARTS = [
   { name: "Cap", text: "Slips down over the collar.", top: "9.5%" },
   { name: "Inner lid", text: "Closes the tin underneath the cap.", top: "27%" },
   { name: "Sealed refill", text: "Aluminium, with 30 g of tea under a foil seal.", top: "49%" },
-  { name: "Tin", text: "Stainless steel, and yours to keep.", top: "82%" },
+  { name: "Tin", text: "Matte-white stainless steel with laser-etched Fanjing contours.", top: "82%" },
 ]
 
 function PartNames({ className, placed = false }: { className: string; placed?: boolean }) {
@@ -71,7 +71,7 @@ export default function TinReveal() {
             A tin you keep
           </h2>
           <p className="text-storefront-body text-ink-muted">
-            The brushed stainless steel tin holds a replaceable sealed refill.
+            The matte-white stainless steel tin holds a replaceable sealed refill.
             Each tin ships in a square protective box.
           </p>
         </div>
@@ -81,13 +81,13 @@ export default function TinReveal() {
         <div className="tin-reveal-stage">
           <div
             role="img"
-            aria-label="The Guirui tin taken apart: cap, inner lid, foil-sealed refill and engraved tin"
+            aria-label="The matte-white Guirui tin taken apart: cap, inner lid, foil-sealed refill and engraved body"
             className="tin-reveal-parts"
           >
             {LAYERS.map((layer) => (
               <Image
                 key={layer}
-                src={`/images/products/tin-parts/${layer}.webp`}
+                src={`/images/products/tin-parts/${layer}.webp?finish=matte-white`}
                 alt=""
                 fill
                 loading="lazy"

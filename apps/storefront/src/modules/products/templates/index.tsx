@@ -4,7 +4,7 @@ import { notFound } from "next/navigation"
 import { listProductReviews } from "@lib/data/reviews"
 import { getSubscriptionOffer } from "@lib/data/subscriptions"
 import { getBaseURL } from "@lib/util/env"
-import { initialVariant, isTea } from "@lib/retail-catalog"
+import { initialVariant, isTea, refillProduct, teaForRefill } from "@lib/retail-catalog"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { clx } from "@modules/common/components/ui"
@@ -45,13 +45,17 @@ const ProductTemplate = async ({
 
   const url = `${getBaseURL()}/${countryCode}/products/${product.handle}`
   const tea = isTea(product)
+  const tinHandle = teaForRefill(product.handle)
+  const relatedFormat = tinHandle
+    ? catalog.find(({ handle }) => handle === tinHandle)
+    : refillProduct(product)
   const isRitualSet = product.handle === "ritual-preparation-set"
   const imageNote = product.metadata?.image_note
   const resolvedInitialVariantId = initialVariant(product, selectedVariantId)?.id
 
   const [reviews, offer] = await Promise.all([
     listProductReviews(product.id),
-    tea ? getSubscriptionOffer(product.id) : null,
+    tea && !tinHandle ? getSubscriptionOffer(product.id) : null,
   ])
 
   return (
@@ -157,11 +161,20 @@ const ProductTemplate = async ({
             >
               <ProductActionsWrapper
                 id={product.id}
+                refillOnly={!!tinHandle}
                 region={region}
                 offer={offer}
               />
             </Suspense>
             <ProductTabs product={product} />
+            {relatedFormat && (
+              <LocalizedClientLink
+                href={`/products/${relatedFormat.handle}`}
+                className="self-start text-storefront-small underline underline-offset-4 hover:text-matcha"
+              >
+                {tinHandle ? "Shop the refillable tin" : "Shop the 30 g refill"}
+              </LocalizedClientLink>
+            )}
           </div>
         </div>
       </SelectedVariantProvider>
@@ -198,7 +211,11 @@ const ProductTemplate = async ({
           </ProductStory>
         </div>
       ) : (
-        <ProductStories tea={tea} hojicha={product.metadata?.kind === "hojicha"} />
+        <ProductStories
+          tea={tea}
+          hojicha={product.metadata?.kind === "hojicha"}
+          showTin={!tinHandle}
+        />
       )}
       <CompleteTheRitual product={product} catalog={catalog} region={region} />
 

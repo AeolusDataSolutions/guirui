@@ -3,7 +3,11 @@
 Blender scenes for the Guirui packshots and the refillable tin animation. They need Blender 5.3,
 ImageMagick and librsvg. The renders use the wordmark in `apps/storefront/public/images/brand`.
 
-- `render.sh <out-dir>` renders the tin and stick-pack cut-outs and the scroll-apart layers used on the retail site.
+- `render-matte-tin.sh <packed-finish-proof.blend> <out-dir>` renders the current matte-white tin,
+  the sealed refill on its own, and the storefront scroll-apart layers. Use the approved Blender proof
+  from the Guirui packaging handoff. It contains the packed Fanjing laser mask and finish materials.
+- `render.sh <out-dir>` renders the original brushed-metal tin and the stick-pack cut-outs. Render the
+  original tin in a scratch directory to preserve the newer finished-tin files.
 - `tin_parts.py` builds the tin's working parts, rigged and animated, as one `.blend`:
 
 ```sh
