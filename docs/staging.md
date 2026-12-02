@@ -275,3 +275,128 @@ Non-blocking items after phase 1b is live:
   07 Ember $115; 06 out of stock), with no minimum order and free shipping on
   all wholesale orders. Confirm CAD prices and case sizes for the phase 2 seed.
 - [ ] Check Faire's pricing rules before publishing wholesale prices.
+
+## Standing orders rollout
+
+Manual checklist for the standing orders feature (spec:
+`docs/superpowers/specs/2026-12-01-standing-orders-design.md`). Run it on staging
+only, with Stripe test keys. Nothing here has been run yet: it needs a push to
+staging and the owner typing the test cards. Production stays off until the
+runbook's pre-launch checklist in `docs/operations.md` is done.
+
+All "today" dates below are in `America/Los_Angeles`. A run is reminded when its
+`ship_on` is 2 to 4 days away, charged on `ship_on` minus 1 day, and the job runs
+every 15 minutes in the worker container.
+
+### Switch on
+
+- [ ] Deploy the feature to staging (cherry-pick onto `origin/staging`, as above).
+- [ ] Coolify, staging resource: set `STANDING_ORDERS_ENABLED=true` on the backend
+  and the worker (the `STANDING_ORDERS_PERCENT_OFF` default of 0 stays), and
+  `NEXT_PUBLIC_STANDING_ORDERS_ENABLED=true` as a build argument of the wholesale
+  app. Redeploy backend, worker and wholesale. Confirm in each backend container:
+  `printenv STANDING_ORDERS_ENABLED` prints `true`.
+- [ ] Confirm the staging smoke test passes, including
+  `/store/standing-orders refuses anonymous wholesale visitors`.
+
+### First order (the owner types the card)
+
+- [ ] As an approved staging buyer, add a wholesale product to the cart, tick
+  "Repeat this order", pick a cadence and a ship day, and accept the terms.
+- [ ] Pay with Stripe's `4242 4242 4242 4242` (any future expiry, any CVC). The
+  owner types it.
+- [ ] Confirm the order is placed, the standing order appears under
+  Account, Standing orders, and the admin Standing orders page lists it with a
+  scheduled run. The backend log shows the Klaviyo `Standing Order Started` event
+  (Klaviyo is off on staging, so it is logged as would-send).
+
+### Bring one run forward
+
+Find the run, then pull it close. Replace `<standing_order_id>` with the id from
+the admin page (`sord_...`). Use the staging database (`psql` in the postgres
+container).
+
+```sql
+-- 1. Look at it.
+select r.id, r.ship_on, r.status, s.next_ship_on
+from standing_order_run r
+join standing_order s on s.id = r.standing_order_id
+where s.id = '<standing_order_id>' and r.deleted_at is null
+order by r.ship_on;
+
+-- 2. Put the shipment 4 days out, so the reminder is due on the next tick.
+update standing_order_run
+set ship_on = ((now() at time zone 'America/Los_Angeles')::date + 4)::text
+where standing_order_id = '<standing_order_id>' and status = 'scheduled';
+update standing_order
+set next_ship_on = ((now() at time zone 'America/Los_Angeles')::date + 4)::text
+where id = '<standing_order_id>';
+```
+
+- [ ] Wait for the next quarter-hour tick. The worker log shows
+  `[Standing order] Run sorun_...: reminded`, and the run's status is `reminded`
+  with a `told_amount`. A run is never charged without this.
+- [ ] Move the charge day to today (ship tomorrow):
+
+```sql
+update standing_order_run
+set ship_on = ((now() at time zone 'America/Los_Angeles')::date + 1)::text
+where standing_order_id = '<standing_order_id>' and status = 'reminded';
+update standing_order
+set next_ship_on = ((now() at time zone 'America/Los_Angeles')::date + 1)::text
+where id = '<standing_order_id>';
+```
+
+- [ ] Wait for the next tick (up to 15 minutes). The worker log shows the run
+  processed, the run is `succeeded` with an `order_id`, and a second order exists
+  in the admin, paid, with the buyer's address and free shipping. A following run
+  is scheduled one cadence later.
+- [ ] Stripe dashboard (test mode), Payments: exactly one charge for the run. Search
+  `metadata['standing_order_run_id']:'sorun_...'`; there is one PaymentIntent,
+  `Succeeded`, for the told amount.
+
+### Decline
+
+- [ ] In the portal, change the standing order's card to Stripe's
+  always-declines card `4000 0000 0000 0341` (saving it succeeds; charging it
+  fails). The owner types it.
+- [ ] Bring the next run forward with both steps above.
+- [ ] After the charge tick: the run's `attempt` goes from 1 to 2, `retry_on` is
+  2 days ahead and `last_error` is set, and the log shows the
+  `Standing Order Payment Failed` event (buyer and owner copy). No order was placed.
+- [ ] Pull the retry forward and wait one tick:
+
+```sql
+update standing_order_run
+set retry_on = ((now() at time zone 'America/Los_Angeles')::date)::text
+where id = '<run_id>';
+```
+
+- [ ] The retry also declines: the standing order is `paused`, the buyer and owner
+  events are logged, and Stripe shows one declined PaymentIntent per attempt, none
+  succeeded.
+
+### Suspension
+
+- [ ] With a fresh active standing order whose run is `reminded` and due, suspend
+  the company in the admin before the charge tick. After the tick nothing is
+  charged, the standing order is `paused`, and Stripe shows no new payment.
+- [ ] Reinstate the company and confirm the standing order stays paused (reinstating
+  does not resume). Resume it in the portal and confirm the next run is at least
+  5 days away.
+
+### Worker restart mid-run
+
+- [ ] With another run reminded and due, watch the worker log. As soon as it shows
+  the run being processed, restart only the worker container in Coolify.
+- [ ] After the worker is back, wait up to two ticks. The run finishes: one order,
+  `succeeded`. Stripe shows exactly one charge for the run, not two. If the
+  restart landed after the order, nothing changes and that is fine.
+
+### Final check
+
+- [ ] Stripe dashboard (test mode): one charge per run that succeeded, none for
+  the declined, suspended or skipped runs.
+- [ ] Set `STANDING_ORDERS_ENABLED` back to unset (or `false`) when finished, unless
+  testing continues, and confirm no run is `processing`, `held` or
+  `needs_attention` (the query in `docs/operations.md`).

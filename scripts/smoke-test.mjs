@@ -61,6 +61,8 @@ const RITUAL_PHOTOS = [
   "ritual-ceramic-rim-detail.webp",
 ]
 
+const STANDING_ORDERS_PATH = "/store/standing-orders"
+
 let failures = 0
 const pass = (msg) => console.log(`  ok    ${msg}`)
 const fail = (msg) => {
@@ -237,8 +239,9 @@ async function wholesaleChecks() {
   if (!WHOLESALE_URL || !WHOLESALE_PUBLISHABLE_KEY) return
   console.log(`Wholesale ${WHOLESALE_URL}`)
 
-  // The catalog needs a signed-in wholesale account, in the API as well as the site.
-  for (const path of CATALOG_PATHS) {
+  // The catalog and standing orders need a signed-in wholesale account, in the
+  // API as well as the site.
+  for (const path of [...CATALOG_PATHS, STANDING_ORDERS_PATH]) {
     const { status } = await fetch(`${BACKEND_URL}${path}`, {
       headers: { "x-publishable-api-key": WHOLESALE_PUBLISHABLE_KEY },
     })
