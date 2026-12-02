@@ -8,6 +8,7 @@ import type {
 } from "../../../modules/standing-order/models"
 import type StandingOrderModuleService from "../../../modules/standing-order/service"
 import { chargeOn } from "../../../utils/standing-order/dates"
+import { OPEN_STATUSES } from "../../../utils/standing-order/run-status"
 
 /** Past and upcoming runs shown with a standing order, latest first. */
 const RUNS_SHOWN = 12
@@ -38,7 +39,12 @@ const storeRun = (run: Run) => ({
  * What a buyer sees of a standing order: the card only as brand and last four,
  * and no ids of the payment provider.
  */
-export const storeStandingOrder = (order: Order, items: readonly Item[], runs?: readonly Run[]) => ({
+export const storeStandingOrder = (
+  order: Order,
+  items: readonly Item[],
+  runs?: readonly Run[],
+  upcomingRun?: Run | null,
+) => ({
   id: order.id,
   status: order.status,
   paused_reason: order.paused_reason,
@@ -61,6 +67,16 @@ export const storeStandingOrder = (order: Order, items: readonly Item[], runs?: 
     held_until: item.held_until,
   })),
   ...(runs ? { runs: runs.map(storeRun) } : {}),
+  ...(upcomingRun !== undefined ? { upcoming_run: upcomingRun ? storeUpcomingRun(upcomingRun) : null } : {}),
+})
+
+/** The run a list row needs: when it ships, where it stands and what the buyer was told. */
+const storeUpcomingRun = (run: Run) => ({
+  ship_on: run.ship_on,
+  charge_on: chargeOn(run.ship_on),
+  status: run.status,
+  told_amount: amount(run.told_amount),
+  retry_on: run.retry_on,
 })
 
 const serviceOf = (container: MedusaContainer): StandingOrderModuleService =>
@@ -82,11 +98,26 @@ export async function listStoreStandingOrders(
   container: MedusaContainer,
   { customerId, companyId }: { customerId: string; companyId: string },
 ) {
-  const orders = await serviceOf(container).listStandingOrders(
+  const service = serviceOf(container)
+  const orders = await service.listStandingOrders(
     { customer_id: customerId, company_id: companyId },
     { relations: ["items"], order: { created_at: "DESC" } },
   )
+  const open = orders.length
+    ? ((await service.listStandingOrderRuns(
+        { standing_order_id: orders.map(({ id }) => id), status: [...OPEN_STATUSES] } as never,
+        {
+          select: ["id", "standing_order_id", "ship_on", "status", "told_amount", "retry_on"],
+          order: { ship_on: "ASC" },
+        },
+      )) as unknown as (Run & { standing_order_id: string })[])
+    : []
   return orders.map((order) =>
-    storeStandingOrder(order as unknown as Order, order.items as unknown as Item[]),
+    storeStandingOrder(
+      order as unknown as Order,
+      order.items as unknown as Item[],
+      undefined,
+      open.find((run) => run.standing_order_id === order.id) ?? null,
+    ),
   )
 }

@@ -4,6 +4,7 @@ import {
   replaceStandingOrderCard,
   startCardSetup,
 } from "@/lib/data/standing-orders"
+import { cardSetupStep } from "@/lib/util/standing-order"
 import Button from "@/modules/common/components/button"
 import { stripeAppearance } from "@/modules/checkout/components/payment-wrapper/stripe-wrapper"
 import type { StandingOrder } from "@/types/standing-order"
@@ -15,7 +16,7 @@ import {
 } from "@stripe/react-stripe-js"
 import { loadStripe } from "@stripe/stripe-js"
 import { useTranslations } from "next-intl"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { Controls } from "../shared/controls"
 import Section from "../shared/section"
 import StatusMessage from "../shared/status-message"
@@ -40,6 +41,41 @@ export default function CardForm({
   const [secret, setSecret] = useState<string | null>(null)
   const [starting, setStarting] = useState(false)
   const [failed, setFailed] = useState<string | null>(null)
+  const returned = useRef(false)
+
+  const save = async (paymentMethodId: string) => {
+    const ok = await controls.act(
+      "card",
+      () => replaceStandingOrderCard(order.id, paymentMethodId),
+      t("done.cardReplaced")
+    )
+    if (ok) setSecret(null)
+    return ok
+  }
+
+  // A card that needed the bank's own page (3-D Secure) comes back to this
+  // page with the SetupIntent in the address: read its status, then save it.
+  useEffect(() => {
+    if (returned.current || !stripePromise) return
+    const query = new URLSearchParams(window.location.search)
+    const clientSecret = query.get("setup_intent_client_secret")
+    if (!clientSecret) return
+    returned.current = true
+    window.history.replaceState(null, "", window.location.pathname)
+    stripePromise
+      .then((stripe) => stripe?.retrieveSetupIntent(clientSecret))
+      .then(async (result) => {
+        const step = cardSetupStep(
+          result?.setupIntent?.status,
+          result?.setupIntent?.payment_method
+        )
+        if (step.action === "save") await save(step.paymentMethodId)
+        else setFailed(t("card.failed"))
+      })
+      .catch(() => setFailed(t("card.failed")))
+    // Runs once, on the page that Stripe sent the buyer back to.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const begin = async () => {
     setStarting(true)
@@ -90,16 +126,8 @@ export default function CardForm({
         >
           <SetupForm
             onCancel={() => setSecret(null)}
-            onSaved={async (paymentMethodId) => {
-              const ok = await controls.act(
-                "card",
-                () => replaceStandingOrderCard(order.id, paymentMethodId),
-                t("done.cardReplaced")
-              )
-              if (ok) setSecret(null)
-              return ok
-            }}
-            pending={controls.pending}
+            onSaved={save}
+            busy={controls.busy !== null}
           />
         </Elements>
       )}
@@ -116,11 +144,11 @@ export default function CardForm({
 function SetupForm({
   onSaved,
   onCancel,
-  pending,
+  busy,
 }: {
   onSaved: (paymentMethodId: string) => Promise<boolean>
   onCancel: () => void
-  pending: boolean
+  busy: boolean
 }) {
   const t = useTranslations("StandingOrder.account.card")
   const stripe = useStripe()
@@ -136,14 +164,16 @@ function SetupForm({
       const { error: stripeError, setupIntent } = await stripe.confirmSetup({
         elements,
         redirect: "if_required",
-        confirmParams: { return_url: window.location.href },
+        confirmParams: {
+          return_url: `${window.location.origin}${window.location.pathname}`,
+        },
       })
-      const paymentMethod = setupIntent?.payment_method
-      if (stripeError || typeof paymentMethod !== "string") {
+      const step = cardSetupStep(setupIntent?.status, setupIntent?.payment_method)
+      if (stripeError || step.action !== "save") {
         setError(stripeError?.message ?? t("failed"))
         return
       }
-      await onSaved(paymentMethod)
+      await onSaved(step.paymentMethodId)
     } catch {
       setError(t("failed"))
     } finally {
@@ -168,13 +198,13 @@ function SetupForm({
       <div className="flex flex-wrap gap-2">
         <Button
           type="submit"
-          isLoading={working || pending}
+          isLoading={working || busy}
           disabled={!stripe || !elements}
           data-testid="standing-order-card-save"
         >
           {t("save")}
         </Button>
-        <Button type="button" variant="secondary" disabled={working || pending} onClick={onCancel}>
+        <Button type="button" variant="secondary" disabled={working || busy} onClick={onCancel}>
           {t("cancel")}
         </Button>
       </div>

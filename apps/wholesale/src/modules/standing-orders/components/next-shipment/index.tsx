@@ -14,12 +14,14 @@ import { useStandingOrderFormat } from "../shared/use-format"
 export default function NextShipment({
   order,
   names,
+  catalogFailed,
   today,
   readOnly,
   controls,
 }: {
   order: StandingOrder
   names: ReadonlyMap<string, string>
+  catalogFailed: boolean
   today: string
   readOnly: boolean
   controls: Controls
@@ -27,7 +29,8 @@ export default function NextShipment({
   const t = useTranslations("StandingOrder.account")
   const format = useStandingOrderFormat()
   const run = order.status === "active" ? upcomingRun(order) : null
-  const nameOf = (variantId: string) => names.get(variantId) ?? t("items.unknown")
+  const nameOf = (variantId: string) =>
+    names.get(variantId) ?? t(catalogFailed ? "items.unnamed" : "items.unknown")
 
   const lines = run?.told_lines ?? order.items
   const told = run?.told_amount ?? null
@@ -78,7 +81,7 @@ export default function NextShipment({
               <Button
                 type="button"
                 variant="secondary"
-                isLoading={controls.pending}
+                isLoading={controls.busy === "next"} disabled={controls.busy !== null}
                 onClick={() =>
                   controls.act(
                     "next",

@@ -31,7 +31,7 @@
       },
       "nextShip": "Prochaine expédition : {date}",
       "noNextShip": "Aucune expédition à venir",
-      "totalTold": "Total {amount}",
+      "totalTold": "Total annoncé : {amount}",
       "totalLater": "Total confirmé 4 jours avant l’expédition",
       "itemCount": "{count, plural, one {# article} other {# articles}}",
       "detailTitle": "Commande récurrente",
@@ -41,7 +41,7 @@
         "heading": "Prochaine expédition",
         "ships": "Expédition le {date}",
         "charged": "Votre carte est débitée le {date}.",
-        "total": "Total {amount}",
+        "total": "Total annoncé : {amount}",
         "told": "Nous vous avons écrit ce total. Votre carte ne sera pas débitée d’un montant supérieur.",
         "notTold": "Nous vous écrivons le total 4 jours avant l’expédition.",
         "charging": "Cette expédition est en cours de prélèvement.",
@@ -67,7 +67,7 @@
         "quantity": "Quantité de {name}",
         "remove": "Retirer {name}",
         "unit": "{amount} chacun",
-        "unknown": "Article plus disponible",
+        "unknown": "Article non disponible",
         "add": "Ajouter un produit",
         "addPlaceholder": "Choisir un produit",
         "addButton": "Ajouter",
@@ -83,7 +83,9 @@
           "tooMany": "Une commande récurrente contient jusqu’à 50 produits.",
           "duplicate": "Chaque produit ne peut figurer qu’une seule fois.",
           "quantity": "Les quantités sont des nombres entiers de 1 à 200."
-        }
+        },
+        "catalogFailed": "Nous n’avons pas pu charger la liste de produits : les articles ne peuvent pas être modifiés pour le moment. Actualisez la page pour réessayer.",
+        "unnamed": "Article"
       },
       "address": {
         "heading": "Adresse de livraison",

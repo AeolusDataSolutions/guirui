@@ -184,36 +184,53 @@ export async function replaceStandingOrderCard(
   return attempt(() => changed(`/${id}/payment-method`, { payment_method_id: paymentMethodId }))
 }
 
-const MAX_CATALOG_PRODUCTS = 100
+const CATALOG_PAGE = 100
+/** A bound on the loop below, not a limit anyone should reach. */
+const MAX_CATALOG_PAGES = 30
 
 /**
- * The variants of the wholesale catalog, priced ones and the sample box. The
- * sample box is flagged: it can be named on a line but never added or priced.
+ * The variants of the wholesale catalog, every page of it: priced ones and the
+ * sample box. The sample box is flagged: it can be named on a line but never
+ * added or priced. Null when the catalog could not be read, so the page says so
+ * instead of treating every line as unavailable.
  */
-export async function listAddableVariants(regionId: string): Promise<CatalogVariant[]> {
-  if (!ID.test(regionId)) return []
-  return sdk.client
-    .fetch<{ products: HttpTypes.StoreProduct[] }>("/store/products", {
-      query: {
-        region_id: regionId,
-        limit: MAX_CATALOG_PRODUCTS,
-        fields: "id,title,metadata,*variants,*variants.calculated_price",
-      },
-      headers: { ...(await getAuthHeaders()) },
-      ...pricedFetchOptions,
-    })
-    .then(({ products }) =>
-      products.flatMap((product) =>
-        (product.variants ?? [])
-          .filter((variant) => isSampleProduct(product) || variant.calculated_price)
-          .map((variant) => ({
-            variant_id: variant.id,
-            label: variantLabel(product.title, variant.title),
-            sample: isSampleProduct(product),
-          }))
-      )
-    )
-    .catch(() => [])
+export async function listAddableVariants(regionId: string): Promise<CatalogVariant[] | null> {
+  if (!ID.test(regionId)) return null
+  const headers = { ...(await getAuthHeaders()) }
+  const variants: CatalogVariant[] = []
+
+  try {
+    for (let page = 0; page < MAX_CATALOG_PAGES; page++) {
+      const { products, count } = await sdk.client.fetch<{
+        products: HttpTypes.StoreProduct[]
+        count: number
+      }>("/store/products", {
+        query: {
+          region_id: regionId,
+          limit: CATALOG_PAGE,
+          offset: page * CATALOG_PAGE,
+          fields: "id,title,metadata,*variants,*variants.calculated_price",
+        },
+        headers,
+        ...pricedFetchOptions,
+      })
+      for (const product of products) {
+        for (const variant of product.variants ?? []) {
+          if (isSampleProduct(product) || variant.calculated_price) {
+            variants.push({
+              variant_id: variant.id,
+              label: variantLabel(product.title, variant.title),
+              sample: isSampleProduct(product),
+            })
+          }
+        }
+      }
+      if ((page + 1) * CATALOG_PAGE >= count || products.length === 0) return variants
+    }
+    return variants
+  } catch {
+    return null
+  }
 }
 
 const variantLabel = (product: string, variant: string | null | undefined): string =>

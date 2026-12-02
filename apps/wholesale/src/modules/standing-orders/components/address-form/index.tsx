@@ -98,10 +98,10 @@ export default function AddressForm({
           )}
           <EditNote target={target} />
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" isLoading={controls.pending} data-testid="standing-order-address-save">
+            <Button type="submit" isLoading={controls.busy === "address"} disabled={controls.busy !== null} data-testid="standing-order-address-save">
               {t("save")}
             </Button>
-            <Button type="button" variant="secondary" disabled={controls.pending} onClick={close}>
+            <Button type="button" variant="secondary" disabled={controls.busy !== null} onClick={close}>
               {t("cancel")}
             </Button>
           </div>

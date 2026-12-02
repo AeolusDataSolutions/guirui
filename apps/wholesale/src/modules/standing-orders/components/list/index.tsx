@@ -1,6 +1,6 @@
 "use client"
 
-import { upcomingRun } from "@/lib/util/standing-order"
+import { listRow } from "@/lib/util/standing-order"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
 import type { StandingOrder } from "@/types/standing-order"
 import { useTranslations } from "next-intl"
@@ -53,9 +53,7 @@ export default function StandingOrderList({
 function StandingOrderRow({ order }: { order: StandingOrder }) {
   const t = useTranslations("StandingOrder.account")
   const format = useStandingOrderFormat()
-  const open = order.status === "canceled" ? null : upcomingRun(order)
-  const nextShipOn = order.status === "active" ? (open?.ship_on ?? order.next_ship_on) : null
-  const total = open?.told_amount ?? null
+  const { shipOn: nextShipOn, total, showTotal } = listRow(order)
 
   return (
     <article
@@ -82,7 +80,7 @@ function StandingOrderRow({ order }: { order: StandingOrder }) {
             ? t("nextShip", { date: format.date(nextShipOn) })
             : t("noNextShip")}
         </p>
-        {order.status !== "canceled" && (
+        {showTotal && (
           <p className="break-words text-ink-muted">
             {total !== null
               ? t("totalTold", { amount: format.money(total, order.currency_code) })

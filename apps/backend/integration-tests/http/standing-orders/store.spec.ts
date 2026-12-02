@@ -41,6 +41,34 @@ medusaIntegrationTestRunner({
         expect((await t.get("", t.other.headers)).data).toEqual({ standing_orders: [], count: 0 })
       })
 
+      it("lists each order's upcoming run in one answer, with no hidden fields", async () => {
+        const { orderId } = await t.createUpcoming(
+          { card_brand: "visa", card_last4: "4242", payment_method_id: "pm_good", provider_id: STRIPE_PROVIDER },
+          { cart_id: "cart_hidden", payment_intent_id: "pi_hidden", payment_session_id: "payses_hidden", last_error: "secret" },
+        )
+        const { data } = await t.get("")
+        const listed = data.standing_orders.find(({ id }: { id: string }) => id === orderId)
+        expect(listed.upcoming_run).toEqual({
+          ship_on: upcoming().shipOn,
+          charge_on: upcoming().chargeOn,
+          status: "reminded",
+          told_amount: TOTAL,
+          retry_on: null,
+        })
+        expect(listed.runs).toBeUndefined()
+        const text = JSON.stringify(data)
+        for (const hidden of ["cart_hidden", "pi_hidden", "payses_hidden", "secret", "pm_good", STRIPE_PROVIDER]) {
+          expect(text).not.toContain(hidden)
+        }
+      })
+
+      it("lists no upcoming run for a canceled order", async () => {
+        const { orderId } = await t.createUpcoming()
+        expect((await t.post(`/${orderId}/cancel`)).status).toBe(200)
+        const listed = (await t.get("")).data.standing_orders.find(({ id }: { id: string }) => id === orderId)
+        expect(listed.upcoming_run).toBeNull()
+      })
+
       it("hides another business's order on every route", async () => {
         const { orderId } = await t.createUpcoming()
         const answers = await Promise.all([
@@ -299,6 +327,7 @@ medusaIntegrationTestRunner({
         const { status, data } = await t.post(`/${orderId}/estimate`, { items: items(7) })
         expect(status).toBe(200)
         expect(data.total).toBe(512.19)
+        expect(data.tax_included).toBe(true)
         expect((await t.post(`/${orderId}/estimate`, { items: items(1, t.sampleVariantId) })).status).toBe(400)
       })
     })

@@ -12,5 +12,6 @@ export const POST = async (
     res.status(400).json({ type: "invalid_data", message: problem })
     return
   }
-  res.json({ items: toldLines(lines), total })
+  // The saved address is priced with its tax, as the new-order estimate does.
+  res.json({ items: toldLines(lines), total, tax_included: true })
 }
