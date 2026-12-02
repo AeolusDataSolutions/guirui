@@ -1,6 +1,6 @@
 import type { KlaviyoEventPayload } from "../klaviyo"
 import { normalizeCountry, wholesalePageUrl } from "../lifecycle-payloads"
-import { chargeOn } from "./dates"
+import { addDays, chargeOn } from "./dates"
 import { StandingOrderEvents } from "./event-names"
 
 /** Events about a standing order that exists. `NotStarted` has none: see `buildNotStartedNotice`. */
@@ -105,12 +105,14 @@ function uniqueIdOf({ event, run, standingOrder, at }: NoticeInput): string {
 
 function propertiesOf(input: NoticeInput): Record<string, unknown> {
   const { standingOrder, run, items, reason } = input
-  const shipOn = run?.ship_on ?? standingOrder.next_ship_on ?? undefined
+  // A reminder for a held run tried again: it is charged on its retry date.
+  const retried = input.event === StandingOrderEvents.Reminder ? run?.retry_on : null
+  const shipOn = retried ? addDays(retried, 1) : (run?.ship_on ?? standingOrder.next_ship_on ?? undefined)
   return compact({
     StandingOrderId: standingOrder.id,
     RunId: run?.id,
     ShipDate: shipOn,
-    ChargeDate: shipOn ? chargeOn(shipOn) : undefined,
+    ChargeDate: retried ?? (shipOn ? chargeOn(shipOn) : undefined),
     RetryDate: run?.retry_on,
     Items: items.map((item) =>
       compact({

@@ -147,6 +147,11 @@ describe("buildStandingOrderNotices", () => {
     expect(buildStandingOrderNotices(input())[0].uniqueId).toBe(buildStandingOrderNotices(input())[0].uniqueId)
   })
 
+  it("gives a reminder for a run tried again the dates of the retry", () => {
+    const [notice] = buildStandingOrderNotices(input({ run: { ...input().run!, retry_on: "2027-01-20" } }))
+    expect(notice.properties).toMatchObject({ ChargeDate: "2027-01-20", ShipDate: "2027-01-21" })
+  })
+
   it("gives the retry date of a failed payment", () => {
     const [notice] = buildStandingOrderNotices(
       input({ event: StandingOrderEvents.PaymentFailed, run: { ...input().run!, retry_on: "2027-01-13" } }),

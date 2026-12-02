@@ -1,11 +1,12 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+import { Modules } from "@medusajs/framework/utils"
 import { addDays, todayIn } from "../../../src/utils/standing-order/dates"
 import { processDueRuns } from "../../../src/workflows/standing-order/process-due-runs"
 import { retryHeldRun } from "../../../src/workflows/standing-order/retry-run"
 import { adminStandingOrders } from "../../utils/admin-standing-orders"
 import { STRIPE_CUSTOMER, STRIPE_PROVIDER } from "../../utils/fake-stripe"
 import { TOTAL } from "../../utils/standing-order-world"
-import { buildStoreWorld, fromToday, upcoming, type StoreWorld } from "../../utils/store-standing-orders"
+import { buildStoreWorld, fromToday, noonOn, upcoming, type StoreWorld } from "../../utils/store-standing-orders"
 
 jest.setTimeout(240 * 1000)
 
@@ -127,12 +128,6 @@ medusaIntegrationTestRunner({
         await expectRefused(runId, /payment/)
       })
 
-      it("a run that was never reminded: no reminder, no charge", async () => {
-        const noAmount = await t.createUpcoming({}, { ...HELD, told_amount: null })
-        await expectRefused(noAmount.runId, /reminder/)
-        const noReminder = await t.createUpcoming({}, { ...HELD, reminded_at: null })
-        await expectRefused(noReminder.runId, /reminder/)
-      })
 
       it("a paused or canceled standing order, and a business that is not approved", async () => {
         const paused = await t.createUpcoming({ status: "paused" }, HELD)
@@ -161,6 +156,82 @@ medusaIntegrationTestRunner({
         const { runId } = await t.createUpcoming({}, HELD)
         process.env.STANDING_ORDERS_ENABLED = "false"
         await expectRefused(runId, /turned off/)
+      })
+    })
+
+    describe("a run held before its buyer was reminded", () => {
+      const NEVER_TOLD = { told_amount: null, told_lines: null, reminded_at: null }
+      const remindedNames = (orderId: string) =>
+        t.s.events(orderId).filter(({ name }) => name === "standing_order.reminder")
+
+      it.each([
+        ["no amount told", NEVER_TOLD],
+        ["no reminder sent", { reminded_at: null }],
+      ])("with %s is reminded now and charged two days later", async (_name, never) => {
+        const { orderId, runId } = await t.createUpcoming({}, { ...HELD, ...never })
+        const answer = await retry(runId)
+        expect(answer.status).toBe(200)
+        const run = await t.s.run(runId)
+        expect(run).toMatchObject({
+          status: "reminded",
+          retry_on: fromToday(2),
+          cart_id: null,
+          payment_session_id: null,
+          attempt: 1,
+          confirmed_attempt: 0,
+          last_error: null,
+          told_lines: [{ variant_id: t.s.w.wholesale.variantId, quantity: 5, unit: 73.17 }],
+        })
+        expect(Number(run.told_amount)).toBe(TOTAL)
+        expect(run.reminded_at).not.toBeNull()
+        expect(remindedNames(orderId).map(({ data }) => data.run_id)).toEqual([runId])
+
+        // Not before the buyer has had notice.
+        await processDueRuns(getContainer(), () => noonOn(fromToday(1)))
+        expect(await t.s.placed(runId)).toHaveLength(0)
+        expect((await t.s.run(runId)).status).toBe("reminded")
+        await processDueRuns(getContainer(), () => noonOn(fromToday(2)))
+        expect(await t.s.placed(runId)).toHaveLength(1)
+        expect((await t.s.run(runId)).status).toBe("succeeded")
+      })
+
+      it("keeps the other refusals: an item that cannot ship, a paused order, the next run", async () => {
+        const unsellable = await t.createUpcoming(
+          {},
+          { ...HELD, ...NEVER_TOLD },
+          [{ variant_id: t.sampleVariantId, quantity: 1 }],
+        )
+        await expectRefused(unsellable.runId, /not for sale to wholesale buyers/)
+        const paused = await t.createUpcoming({ status: "paused" }, { ...HELD, ...NEVER_TOLD })
+        await expectRefused(paused.runId, /active/)
+        const made = await t.createUpcoming({}, { ...HELD, ...NEVER_TOLD, ship_on: fromToday(-5) })
+        await t.s.service.createStandingOrderRuns({ standing_order_id: made.orderId, ship_on: upcoming().shipOn, status: "reminded" })
+        await expectRefused(made.runId, /next shipment/)
+        expect(remindedNames(made.orderId)).toEqual([])
+      })
+
+      it("is left as it was when the reminder cannot be announced", async () => {
+        const { orderId, runId } = await t.createUpcoming({}, { ...HELD, ...NEVER_TOLD })
+        const bus = getContainer().resolve(Modules.EVENT_BUS) as any
+        const emit = bus.emit
+        bus.emit = async (message: { name?: string }, ...rest: unknown[]) => {
+          if (message?.name === "standing_order.reminder") {
+            throw new Error("event bus is down")
+          }
+          return emit.call(bus, message, ...rest)
+        }
+        const { updated_at: _before, ...before } = await t.s.run(runId)
+        try {
+          const answer = await retry(runId)
+          expect(answer.status).toBe(409)
+          expect(answer.data.message).toMatch(/reminder could not be sent/)
+        } finally {
+          bus.emit = emit
+        }
+        // Put back as it was: still held, never told, so never charged.
+        const { updated_at: _after, ...after } = await t.s.run(runId)
+        expect(after).toEqual(before)
+        expect(remindedNames(orderId)).toEqual([])
       })
     })
 
