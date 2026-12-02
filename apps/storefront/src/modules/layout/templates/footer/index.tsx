@@ -1,4 +1,4 @@
-import { brand, fanjingshan, organic } from "@lib/brand"
+import { brand, organic } from "@lib/brand"
 import { listRegions } from "@lib/data/regions"
 import { helpNav, learnNav, shopNav } from "@lib/navigation"
 import { isExternalHref, wholesaleUrl } from "@lib/wholesale-url"
@@ -9,7 +9,7 @@ import NewsletterForm from "@modules/marketing/components/newsletter-form"
 
 const linkClass = "inline-block py-1 underline-offset-4 hover:underline"
 const groups = [
-  { title: "Shop", links: [{ label: "Shop all", href: "/store" }, ...shopNav] },
+  { title: "Shop", links: [{ label: "Shop all", href: "/#lineup" }, ...shopNav] },
   { title: "Help", links: [...helpNav, { label: brand.email, href: `mailto:${brand.email}` }] },
   { title: "About", links: learnNav },
   {
@@ -94,9 +94,6 @@ export default async function Footer() {
             {/* Kept to the left: the free shipping message covers the right corner. */}
             <RegionSwitch options={regionOptions} />
           </div>
-          <span>
-            Grown on {fanjingshan.name}, {fanjingshan.province} · {fanjingshan.heritageLine}
-          </span>
           {organic.certified && organic.certifier && (
             <span>
               Certified organic by {organic.certifier}

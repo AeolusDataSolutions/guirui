@@ -30,10 +30,12 @@ describe("retired retail routes", () => {
     ["/products/whisk-and-bowl-set", "/products/ritual-preparation-set"],
     ["/products/ritual-starter", "/products/ritual-preparation-set"],
     ["/products/bamboo-whisk", "/products/ritual-preparation-set"],
-    ["/products/fanjingshan-flight", "/store"],
-    ["/find-your-matcha", "/store"],
-    ["/collections/the-ladder", "/store"],
-    ["/collections/sets", "/store"],
+    ["/products/fanjingshan-flight", "/#lineup"],
+    ["/find-your-matcha", "/#lineup"],
+    ["/collections/the-ladder", "/#lineup"],
+    ["/collections/sets", "/#lineup"],
+    ["/quality", "/origin"],
+    ["/store", "/#lineup"],
   ])("permanently redirects %s to %s in each country", async (source, destination) => {
     for (const country of ["us", "ca"]) {
       const response = await unstable_getResponseFromNextConfig({
@@ -48,7 +50,7 @@ describe("retired retail routes", () => {
   })
 
   it("keeps the new product and order routes available", async () => {
-    for (const path of ["/us/products/ceremonial-matcha", "/ca/store", "/us/order/order_1/confirmed"]) {
+    for (const path of ["/us/products/ceremonial-matcha", "/ca/origin", "/us/order/order_1/confirmed"]) {
       const response = await unstable_getResponseFromNextConfig({ url: origin + path, nextConfig })
       expect(getRedirectUrl(response)).toBeNull()
     }

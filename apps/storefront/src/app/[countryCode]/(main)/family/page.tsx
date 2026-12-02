@@ -144,7 +144,7 @@ export default function FamilyPage() {
         />
         {family.gardenDetail && <p>{family.gardenDetail}</p>}
         <div className="pt-1">
-          <LocalizedClientLink href="/quality" className="btn-secondary">
+          <LocalizedClientLink href="/origin#garden" className="btn-secondary">
             See the full process
           </LocalizedClientLink>
         </div>
@@ -226,7 +226,7 @@ export default function FamilyPage() {
             </p>
           </div>
           <div className="small:col-span-6 flex flex-wrap gap-3 small:justify-end">
-            <LocalizedClientLink href="/store" className="btn-ink">
+            <LocalizedClientLink href="/#lineup" className="btn-ink">
               Shop the teas
             </LocalizedClientLink>
           </div>

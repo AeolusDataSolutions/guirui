@@ -82,7 +82,7 @@ const ProductTemplate = async ({
               </li>
               <li>
                 <LocalizedClientLink
-                  href="/store"
+                  href="/#lineup"
                   className="underline underline-offset-4 hover:text-matcha"
                 >
                   Shop
