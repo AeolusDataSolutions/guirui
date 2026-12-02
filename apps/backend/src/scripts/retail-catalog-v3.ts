@@ -131,7 +131,6 @@ function teaProduct(
         images: [STICKS_CUTOUT],
         thumbnail: STICKS_CUTOUT,
       },
-      // Proposed prices; the owner confirms them before release.
       {
         title: "30g Refill",
         sku: refillSku,
@@ -164,7 +163,8 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
     },
     "03-grove-matcha",
     [TRIO_TIN_SKUS[0], "GR-CM-S12", REFILL_SKUS[0]],
-    [{ usd: 32, cad: 44 }, { usd: 26, cad: 36 }, { usd: 26, cad: 36 }],
+    // Owner-approved 2026-12-02.
+    [{ usd: 38, cad: 52 }, { usd: 30, cad: 42 }, { usd: 28, cad: 39 }],
   ),
   teaProduct(
     {
@@ -177,6 +177,7 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
     },
     "06-ember-hojicha",
     [TRIO_TIN_SKUS[1], "GR-HJ-S12", REFILL_SKUS[1]],
+    // The refill price is proposed; the owner confirms it before release.
     [{ usd: 22, cad: 30 }, { usd: 18, cad: 25 }, { usd: 18, cad: 25 }],
   ),
   {
@@ -216,3 +217,10 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
     ],
   },
 ]
+
+/** Catalog USD/CAD price of every retail tea variant, by SKU. */
+export const RETAIL_TEA_PRICES: ReadonlyMap<string, CatalogPrices> = new Map(
+  RETAIL_CATALOG_V3
+    .filter(({ metadata }) => metadata.kind === "matcha" || metadata.kind === "hojicha")
+    .flatMap(({ variants }) => variants.map(({ sku, prices }) => [sku, prices] as const)),
+)

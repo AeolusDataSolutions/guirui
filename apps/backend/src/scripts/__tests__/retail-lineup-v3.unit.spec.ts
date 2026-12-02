@@ -1,4 +1,9 @@
-import { LEGACY_RETAIL_HANDLES, REFILL_SKUS, RETAIL_CATALOG_V3 } from "../retail-catalog-v3"
+import {
+  LEGACY_RETAIL_HANDLES,
+  REFILL_SKUS,
+  RETAIL_CATALOG_V3,
+  RETAIL_TEA_PRICES,
+} from "../retail-catalog-v3"
 import {
   categoryIdsFor,
   planMissingVariants,
@@ -255,7 +260,7 @@ describe("tea packshots", () => {
     const refills = teas.map(({ variants }) => variants[2])
     expect(refills.map(({ sku }) => sku)).toEqual(REFILL_SKUS)
     expect(refills.map(({ prices }) => prices)).toEqual([
-      { usd: 26, cad: 36 },
+      { usd: 28, cad: 39 },
       { usd: 18, cad: 25 },
     ])
     for (const refill of refills) {
@@ -265,6 +270,17 @@ describe("tea packshots", () => {
       expect(refill.images?.[0]).toMatch(/guirui-tin-and-refill-cutout\.webp$/)
       expect(refill.thumbnail).toBe(refill.images?.[0])
     }
+  })
+
+  it("prices each format at the owner's retail prices", () => {
+    expect(Object.fromEntries(RETAIL_TEA_PRICES)).toEqual({
+      "GR-CM-T30": { usd: 38, cad: 52 },
+      "GR-CM-S12": { usd: 30, cad: 42 },
+      "GR-CM-R30": { usd: 28, cad: 39 },
+      "GR-HJ-T30": { usd: 22, cad: 30 },
+      "GR-HJ-S12": { usd: 18, cad: 25 },
+      "GR-HJ-R30": { usd: 18, cad: 25 },
+    })
   })
 
   it("uses the catalog thumbnail when present and falls back to the first image", () => {

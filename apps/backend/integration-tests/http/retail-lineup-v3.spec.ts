@@ -4,12 +4,15 @@ import {
   createProductsWorkflow,
   createPromotionsWorkflow,
   createShippingProfilesWorkflow,
+  createAndLinkProductOptionsToProductWorkflow,
   createStockLocationsWorkflow,
+  deleteProductVariantsWorkflow,
   updateProductVariantsWorkflow,
 } from "@medusajs/medusa/core-flows"
 import releaseRetailLineupV3 from "../../src/migration-scripts/release-2026-12-02-retail-lineup-v3"
 import releaseWholesaleQuantityBreaks from "../../src/migration-scripts/release-2026-12-04-wholesale-quantity-breaks"
 import updateRitualSetPrices from "../../src/migration-scripts/release-2026-12-05-ritual-set-prices"
+import releaseRefillCartridges from "../../src/migration-scripts/release-2026-12-07-refill-cartridges"
 import { setupWholesale } from "../../src/scripts/wholesale-setup"
 
 jest.setTimeout(120 * 1000)
@@ -20,8 +23,8 @@ const legacyHandles = [
   "whisk-and-bowl-set", "ritual-starter", "tin-and-refill",
 ]
 const retail = {
-  "ceremonial-matcha": { "GR-CM-T30": [32, 44], "GR-CM-S12": [26, 36] },
-  "roasted-hojicha": { "GR-HJ-T30": [22, 30], "GR-HJ-S12": [18, 25] },
+  "ceremonial-matcha": { "GR-CM-T30": [38, 52], "GR-CM-S12": [30, 42], "GR-CM-R30": [28, 39] },
+  "roasted-hojicha": { "GR-HJ-T30": [22, 30], "GR-HJ-S12": [18, 25], "GR-HJ-R30": [18, 25] },
   "ritual-preparation-set": { "GR-SET-RP": [79, 109] },
   "bamboo-whisk": { "GR-WHISK": [24, 33] },
 }
@@ -166,13 +169,14 @@ medusaIntegrationTestRunner({
         ])]))
       }
       const linked = await imageLinks()
-      for (const [handle, tin, sticks] of [
-        ["ceremonial-matcha", "GR-CM-T30", "GR-CM-S12"], ["roasted-hojicha", "GR-HJ-T30", "GR-HJ-S12"],
+      for (const [handle, tin, sticks, refill] of [
+        ["ceremonial-matcha", "GR-CM-T30", "GR-CM-S12", "GR-CM-R30"],
+        ["roasted-hojicha", "GR-HJ-T30", "GR-HJ-S12", "GR-HJ-R30"],
       ]) {
         expect(linked[handle]).toHaveLength(2)
-        expect(linked[handle]).toEqual(expect.arrayContaining([
-          ["guirui-tin-and-refill-cutout.webp", [tin]], ["guirui-sticks-cutout.webp", [sticks]],
-        ]))
+        const [, tinImageSkus] = linked[handle].find(([file]) => file === "guirui-tin-and-refill-cutout.webp")!
+        expect([...(tinImageSkus as string[])].sort()).toEqual([tin, refill].sort())
+        expect(linked[handle]).toContainEqual(["guirui-sticks-cutout.webp", [sticks]])
       }
       for (const handle of ["ceremonial-matcha", "roasted-hojicha"]) {
         const sticks = catalog.get(handle)!.variants!.find((variant) => variant?.sku?.endsWith("S12"))
@@ -210,13 +214,13 @@ medusaIntegrationTestRunner({
           return variant!.inventory_items![0]!.inventory_item_id!
         }),
       )
-      expect(new Set(inventoryItemIds).size).toBe(12)
+      expect(new Set(inventoryItemIds).size).toBe(14)
       const { data: levels } = await query().graph({
         entity: "inventory_level",
         fields: ["inventory_item_id", "stocked_quantity"],
         filters: { inventory_item_id: inventoryItemIds, location_id: warehouseId },
       })
-      expect(levels).toHaveLength(12)
+      expect(levels).toHaveLength(14)
       expect(levels.every((level) => Number(level.stocked_quantity) === 1000)).toBe(true)
 
       const [trio] = await getContainer().resolve(Modules.PROMOTION).listPromotions({ code: "TRIO" }, {
@@ -304,6 +308,68 @@ medusaIntegrationTestRunner({
       )).toEqual(expect.arrayContaining([["usd", 79, null], ["cad", 109, null], ["cad", 85, 10]]))
       await updateRitualSetPrices(args)
       expect(await readRitualPrices()).toEqual(updatedRitualPrices)
+    })
+
+    it("adds the refills to teas launched with two formats and reprices Ceremonial Matcha", async () => {
+      const args = { container: getContainer() }
+      await releaseRetailLineupV3(args)
+      // Put the teas back the way production has them: no refill format, and
+      // Ceremonial Matcha at its launch prices.
+      const { data: teas } = await query().graph({
+        entity: "product",
+        fields: ["id", "handle", "options.id", "options.values.id", "options.values.value", "variants.id", "variants.sku"],
+        filters: { handle: ["ceremonial-matcha", "roasted-hojicha"] },
+      })
+      const refillIds = teas.flatMap(({ variants }) =>
+        (variants ?? []).filter((variant) => variant?.sku?.endsWith("R30")).map((variant) => variant!.id))
+      expect(refillIds).toHaveLength(2)
+      await deleteProductVariantsWorkflow(args.container).run({ input: { ids: refillIds } })
+      for (const { id, options } of teas) {
+        const [format] = options!
+        await createAndLinkProductOptionsToProductWorkflow(args.container).run({
+          input: {
+            product_id: id,
+            update: [{
+              product_option_id: format!.id,
+              remove: format!.values!.filter((value) => value?.value === "30g Refill").map((value) => value!.id),
+            }],
+          },
+        })
+      }
+      const launchPrices = { "GR-CM-T30": [32, 44], "GR-CM-S12": [26, 36] }
+      const matchaVariants = teas.find(({ handle }) => handle === "ceremonial-matcha")!.variants!
+      await updateProductVariantsWorkflow(args.container).run({
+        input: {
+          product_variants: Object.entries(launchPrices).map(([sku, [usd, cad]]) => ({
+            id: matchaVariants.find((variant) => variant?.sku === sku)!.id,
+            prices: [{ currency_code: "usd", amount: usd }, { currency_code: "cad", amount: cad }],
+          })),
+        },
+      })
+
+      await releaseRefillCartridges(args)
+      const catalog = await readCatalog()
+      const prices = (handle: string) => Object.fromEntries((catalog.get(handle)!.variants ?? []).map((variant) => [
+        variant!.sku,
+        Object.fromEntries((variant!.price_set?.prices ?? [])
+          .filter((price) => !price?.price_list?.id)
+          .map((price) => [price!.currency_code, Number(price!.amount)])),
+      ]))
+      for (const handle of ["ceremonial-matcha", "roasted-hojicha"] as const) {
+        expect(prices(handle)).toEqual(Object.fromEntries(Object.entries(retail[handle])
+          .map(([sku, [usd, cad]]) => [sku, { usd, cad }])))
+        const refill = catalog.get(handle)!.variants!.find((variant) => variant?.sku?.endsWith("R30"))
+        expect(refill?.inventory_items).toHaveLength(1)
+        expect(refill?.thumbnail).toMatch(/guirui-tin-and-refill-cutout\.webp$/)
+      }
+
+      const snapshot = [...catalog.values()].flatMap((product) => (product.variants ?? []).flatMap((variant) => [
+        variant?.id, ...(variant?.price_set?.prices ?? []).map((price) => `${price?.id}:${price?.amount}`),
+      ])).sort()
+      await releaseRefillCartridges(args)
+      expect([...(await readCatalog()).values()].flatMap((product) => (product.variants ?? []).flatMap((variant) => [
+        variant?.id, ...(variant?.price_set?.prices ?? []).map((price) => `${price?.id}:${price?.amount}`),
+      ])).sort()).toEqual(snapshot)
     })
   },
 })
