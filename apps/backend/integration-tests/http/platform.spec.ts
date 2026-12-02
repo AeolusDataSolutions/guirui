@@ -50,21 +50,23 @@ medusaIntegrationTestRunner({
         expect(statuses[20]).toEqual(429)
       })
 
-      it("counts standing order estimates and card setups in the same limit", async () => {
+      it("never limits standing order routes by client IP: buyers share the app server's", async () => {
         const storeHeaders = generateStoreHeaders({
           publishableKey: await generatePublishableKey(getContainer()),
         })
         const post = (path: string) =>
           api.post(`/store/standing-orders${path}`, {}, storeHeaders).catch((e) => e.response)
+        // The test before this one used up this client's auth limit.
+        expect((await api.post("/store/wholesale/applications", {}, storeHeaders).catch((e) => e.response)).status).toEqual(429)
         const statuses: number[] = []
         for (let i = 0; i < 21; i++) {
           statuses.push((await post("/sord_1/estimate")).status)
         }
-        expect(statuses[20]).toEqual(429)
-        expect((await post("/SORD_1/Estimate")).status).toEqual(429)
-        expect((await post("/setup-intent")).status).toEqual(429)
-        // A standing order's other routes are not limited.
-        expect((await post("/sord_1/skip")).status).not.toEqual(429)
+        statuses.push((await post("/setup-intent")).status)
+        for (const action of ["skip", "pause", "resume", "cancel", "payment-method"]) {
+          statuses.push((await post(`/sord_1/${action}`)).status)
+        }
+        expect(statuses).not.toContain(429)
       })
 
       it("accepts a 2 MB body on /store/order-help (body parser limit is 18mb)", async () => {

@@ -52,8 +52,6 @@ const SENSITIVE_AUTH_RATE_LIMIT_MAX = 5
 
 type AuthRateLimitTier = 'auth' | 'sensitive-auth'
 
-const STANDING_ORDER_ESTIMATE_PATH = /^\/store\/standing-orders\/[^/]+\/estimate\/?$/
-
 type RateLimitBucket = {
   count: number
   resetAt: number
@@ -97,14 +95,9 @@ const getAuthRateLimitTier = (pathname: string): AuthRateLimitTier | null => {
     return 'auth'
   }
 
-  // Each card setup creates a SetupIntent at Stripe, and each estimate builds
-  // and deletes a cart.
-  if (
-    normalized === '/store/standing-orders/setup-intent' ||
-    STANDING_ORDER_ESTIMATE_PATH.test(normalized)
-  ) {
-    return 'auth'
-  }
+  // Standing order routes are left out on purpose: they need a signed-in
+  // buyer, and the wholesale app calls them from its own server, so a bucket
+  // per client IP would be shared by every buyer.
 
   return null
 }
