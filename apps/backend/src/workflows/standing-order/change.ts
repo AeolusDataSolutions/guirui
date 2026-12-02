@@ -1,5 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { COMPANY_MODULE } from "../../modules/company"
 import { STANDING_ORDER_MODULE } from "../../modules/standing-order"
 import type StandingOrderModuleService from "../../modules/standing-order/service"
 import { usShippingAddressProblem } from "../../modules/us-sales-tax/cart-validation"
@@ -26,6 +27,8 @@ import { whileOrderRunsLocked } from "./run-lock"
 
 /** `paused_reason` of an order the buyer paused. */
 export const PAUSED_BY_BUYER = "buyer"
+/** `paused_reason` of an order an admin paused. */
+export const PAUSED_BY_ADMIN = "admin"
 
 /** Why a buyer's change was refused. Shown to the buyer. */
 export const REFUSALS = {
@@ -33,6 +36,7 @@ export const REFUSALS = {
   canceled: "This standing order is canceled.",
   notActive: "Only an active standing order can be changed this way.",
   notPaused: "Only a paused standing order can be resumed.",
+  companyNotApproved: "The business is not approved, so its standing order can't be resumed.",
   noCard: "Add a card before resuming this standing order.",
   noOpenRun: "There is no upcoming shipment to skip.",
   tooLate: "The next shipment is already being charged, so it can no longer be skipped.",
@@ -265,15 +269,16 @@ export async function skipNextRun(
  * once, by the call that paused it. Pausing a paused order changes nothing
  * but ends open runs a failed call left behind.
  */
-export async function pauseByBuyer(
+async function pauseOrder(
   container: MedusaContainer,
   orderId: string,
-  now: Date = new Date(),
+  reason: typeof PAUSED_BY_BUYER | typeof PAUSED_BY_ADMIN,
+  now: Date,
 ): Promise<void> {
   const today = todayIn(now)
   await whileOrderRunsLocked(container, orderId, async (runs) => {
-    if (await serviceOf(container).pauseStandingOrder({ id: orderId, reason: PAUSED_BY_BUYER })) {
-      await emitOrderEvent(container, StandingOrderEvents.Paused, orderId, PAUSED_BY_BUYER)
+    if (await serviceOf(container).pauseStandingOrder({ id: orderId, reason })) {
+      await emitOrderEvent(container, StandingOrderEvents.Paused, orderId, reason)
     } else if ((await readOrder(container, orderId)).status !== "paused") {
       throw new ChangeRefused(409, REFUSALS.notActive)
     }
@@ -281,15 +286,43 @@ export async function pauseByBuyer(
   })
 }
 
+export const pauseByBuyer = (container: MedusaContainer, orderId: string, now: Date = new Date()) =>
+  pauseOrder(container, orderId, PAUSED_BY_BUYER, now)
+
+export const pauseByAdmin = (container: MedusaContainer, orderId: string, now: Date = new Date()) =>
+  pauseOrder(container, orderId, PAUSED_BY_ADMIN, now)
+
 /**
  * Resumes a paused standing order that has a card, with a run on its ship day
  * at least 5 days away, so a reminder goes out first. The caller checks that
  * the business is approved.
  */
-export async function resumeByBuyer(
+export const resumeByBuyer = (container: MedusaContainer, orderId: string, now: Date = new Date()) =>
+  resumeOrder(container, orderId, now)
+
+/** As the buyer's resume, and the business must be approved: the admin route has no such check before it. */
+export async function resumeByAdmin(
   container: MedusaContainer,
   orderId: string,
   now: Date = new Date(),
+): Promise<void> {
+  return resumeOrder(container, orderId, now, async (order) => {
+    const status = await container
+      .resolve(COMPANY_MODULE)
+      .retrieveCompany(order.company_id, { select: ["id", "status"] })
+      .then((company: { status: string }) => company.status)
+      .catch(() => null)
+    if (status !== "approved") {
+      throw new ChangeRefused(409, REFUSALS.companyNotApproved)
+    }
+  })
+}
+
+async function resumeOrder(
+  container: MedusaContainer,
+  orderId: string,
+  now: Date,
+  check: (order: Order) => Promise<void> = async () => undefined,
 ): Promise<void> {
   if (!isEnabled(process.env)) {
     throw new ChangeRefused(409, REFUSALS.off)
@@ -300,6 +333,7 @@ export async function resumeByBuyer(
     if (order.status !== "paused") {
       throw new ChangeRefused(409, REFUSALS.notPaused)
     }
+    await check(order)
     if (!hasCard(order)) {
       throw new ChangeRefused(409, REFUSALS.noCard)
     }
@@ -312,7 +346,7 @@ export async function resumeByBuyer(
 }
 
 /**
- * Cancels a standing order at once, with the switch off too. Its open runs end
+ * Cancels a standing order, for the buyer or an admin, at once, with the switch off too. Its open runs end
  * skipped and none is planned; a run being charged is left to end on its own,
  * and the job charges nothing more once it sees the order canceled. The buyer
  * is told once, by the call that canceled it. Canceling again changes nothing
@@ -331,3 +365,6 @@ export async function cancelByBuyer(
     await endOpenRuns(container, runs, today)
   })
 }
+
+/** An admin cancels exactly as the buyer does: the same writes and the same event. */
+export const cancelByAdmin = cancelByBuyer

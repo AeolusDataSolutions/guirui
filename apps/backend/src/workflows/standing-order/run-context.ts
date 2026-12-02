@@ -64,7 +64,7 @@ export const defaultDeps = (): RunDeps => ({
   env: process.env,
 })
 
-async function loadCustomer(container: MedusaContainer, order: Order): Promise<RunCustomer> {
+export async function loadCustomer(container: MedusaContainer, order: Order): Promise<RunCustomer> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const {
     data: [customer],

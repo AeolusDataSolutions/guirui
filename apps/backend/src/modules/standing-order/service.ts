@@ -240,6 +240,49 @@ class StandingOrderModuleService extends MedusaService({
     return next
   }
 
+  /**
+   * Makes a held run due again, as an admin's retry: reminded, to be tried
+   * today, with nothing of its earlier cart or payment, under the lock of the
+   * order's row so a pause or a cancel comes either before this, and the run is
+   * left as it is, or after it. Returns false, changing nothing, when the run is
+   * no longer held, has a payment now, or its order is not active.
+   */
+  @InjectManager()
+  async reopenHeldRun(
+    input: { runId: string; retryOn: string },
+    @MedusaContext() sharedContext: Context = {},
+  ): Promise<boolean> {
+    return this.reopenHeldRun_(input, sharedContext)
+  }
+
+  @InjectTransactionManager()
+  protected async reopenHeldRun_(
+    { runId, retryOn }: { runId: string; retryOn: string },
+    @MedusaContext() sharedContext: Context = {},
+  ): Promise<boolean> {
+    const found = await this.retrieveStandingOrderRun(runId, {}, sharedContext)
+    const order = await this.lockOrder_(found.standing_order_id, sharedContext)
+    const run = await this.retrieveStandingOrderRun(runId, {}, sharedContext)
+    if (run.status !== "held" || run.payment_intent_id || order.status !== "active") {
+      return false
+    }
+    await this.updateStandingOrderRuns(
+      {
+        id: runId,
+        status: "reminded",
+        retry_on: retryOn,
+        cart_id: null,
+        payment_session_id: null,
+        confirmed_attempt: 0,
+        attempt: 1,
+        completion_attempts: 0,
+        last_error: null,
+      },
+      sharedContext,
+    )
+    return true
+  }
+
   /** Locks the order's row for the rest of the transaction and reads it. */
   @InjectTransactionManager()
   protected async lockOrder_(id: string, @MedusaContext() sharedContext: Context = {}) {

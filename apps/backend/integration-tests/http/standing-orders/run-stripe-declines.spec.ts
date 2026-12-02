@@ -277,6 +277,26 @@ medusaIntegrationTestRunner({
         expect(onlyIntent().status).toBe("canceled")
       })
 
+      it("never adopts the payment of an earlier cart of the same run", async () => {
+        const { orderId, runId } = await create()
+        s.dieWriting("payment_intent_id")
+        await expect(run(runId)).rejects.toThrow(/died/)
+        const earlier = onlyIntent().id
+        // The run starts over with a new cart, as when an admin tries a held run again.
+        await s.service.updateStandingOrderRuns({
+          id: runId,
+          status: "reminded",
+          cart_id: null,
+          payment_session_id: null,
+        })
+        expect(await run(runId)).toBe("adopt_order")
+        const { payment_intent_id } = await s.run(runId)
+        expect(payment_intent_id).not.toBe(earlier)
+        expect(stripe.intents.get(earlier)!.status).toBe("canceled")
+        expect(stripe.charges).toEqual([payment_intent_id])
+        await expectOneOrder(runId, orderId)
+      })
+
       it("holds a run whose payment was canceled at Stripe", async () => {
         const { runId } = await unconfirmed()
         const intent = onlyIntent()

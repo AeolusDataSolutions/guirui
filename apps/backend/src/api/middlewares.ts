@@ -22,6 +22,7 @@ import { AdminListOrderHelpQuery } from './admin/order-help/validators'
 import { adminApprovalsMiddlewares } from './admin/approvals/middlewares'
 import { adminCompaniesMiddlewares } from './admin/companies/middlewares'
 import { adminOrdersMiddlewares } from './admin/orders/middlewares'
+import { adminStandingOrdersMiddlewares } from './admin/standing-orders/middlewares'
 import { adminQuotesMiddlewares } from './admin/quotes/middlewares'
 import { storeApprovalsMiddlewares } from './store/approvals/middlewares'
 import { storeCartsMiddlewares } from './store/carts/middlewares'
@@ -343,6 +344,7 @@ export default defineMiddlewares({
     ...adminCompaniesMiddlewares,
     ...adminOrdersMiddlewares,
     ...adminQuotesMiddlewares,
+    ...adminStandingOrdersMiddlewares,
     ...adminApprovalsMiddlewares,
     ...storeCartsMiddlewares,
     ...storeCompaniesMiddlewares,
