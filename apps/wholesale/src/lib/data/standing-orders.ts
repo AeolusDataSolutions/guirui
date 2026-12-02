@@ -11,7 +11,9 @@ import {
   draftProblem,
   REPEAT_DAYS,
   REPEAT_WEEKS,
+  shownTotal,
   toAddressInput,
+  variantLabel,
   type DraftLine,
   type RepeatChoice,
   type RepeatDay,
@@ -124,14 +126,21 @@ export async function estimateStandingOrder(
   )
 }
 
+/**
+ * Saves new items with the total the buyer was shown for them (the estimate).
+ * The backend refuses the save when its own total is now higher.
+ */
 export async function saveStandingOrderItems(
   id: string,
-  items: DraftLine[]
+  items: DraftLine[],
+  expectedTotal: number
 ): Promise<ActionResult> {
-  if (!ID.test(id) || draftProblem(items) !== null) return invalid
+  const total = shownTotal(expectedTotal)
+  if (!ID.test(id) || draftProblem(items) !== null || total === null) return invalid
   return attempt(() =>
     changed(`/${id}`, {
       items: items.map(({ variant_id, quantity }) => ({ variant_id, quantity })),
+      expected_total: total,
     })
   )
 }
@@ -232,8 +241,3 @@ export async function listAddableVariants(regionId: string): Promise<CatalogVari
     return null
   }
 }
-
-const variantLabel = (product: string, variant: string | null | undefined): string =>
-  variant && variant !== "Default" && variant !== product
-    ? `${product} - ${variant}`
-    : product

@@ -71,6 +71,11 @@ const Payment = ({
     activeSession && needsNewPaymentSession(cart, activeSession)
   )
   const step = replacementStep({ stale, inFlight, attempts })
+  // A card entered on the stale session does not carry over to its
+  // replacement: Continue waits until a card is entered on the new one.
+  if (stale && paymentComplete) {
+    setPaymentComplete(false)
+  }
   const staleProviderId = stale ? activeSession?.provider_id : undefined
 
   useEffect(() => {

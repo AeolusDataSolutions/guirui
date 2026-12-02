@@ -107,7 +107,9 @@ export default function StandingOrderDetail({
         </p>
       )}
 
-      <NextShipment order={order} names={names} catalogFailed={catalog === null} today={today} readOnly={!enabled} controls={shared} />
+      {order.status !== "canceled" && (
+        <NextShipment order={order} names={names} catalogFailed={catalog === null} today={today} readOnly={!enabled} controls={shared} />
+      )}
 
       <Schedule
         key={scheduleKey}
@@ -168,7 +170,7 @@ export default function StandingOrderDetail({
         </Section>
       )}
 
-      <PastRuns order={order} />
+      <PastRuns order={order} today={today} />
     </div>
   )
 }

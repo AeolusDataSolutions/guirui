@@ -61,7 +61,7 @@ export type StandingOrder = {
   upcoming_run?: UpcomingRunSummary | null
 }
 
-/** What the estimate route answers. `tax_included` only comes with the first-order estimate. */
+/** What the estimate route answers. Its total includes tax for the saved address. */
 export type StandingOrderEstimate = {
   items: ToldLine[]
   total: number

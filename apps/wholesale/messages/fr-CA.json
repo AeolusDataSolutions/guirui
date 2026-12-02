@@ -42,7 +42,7 @@
         "ships": "Expédition le {date}",
         "charged": "Votre carte est débitée le {date}.",
         "total": "Total annoncé : {amount}",
-        "told": "Nous vous avons écrit ce total. Votre carte ne sera pas débitée d’un montant supérieur.",
+        "told": "Votre carte ne sera pas débitée d’un montant supérieur à ce total.",
         "notTold": "Nous vous écrivons le total 4 jours avant l’expédition.",
         "charging": "Cette expédition est en cours de prélèvement.",
         "retry": "Votre carte a été refusée. Nous réessayons une fois le {date}.",
@@ -55,7 +55,9 @@
         "upcoming": "Une modification s’applique maintenant à votre expédition du {date}.",
         "following": "Il est trop tard pour modifier votre expédition du {date} : une modification s’applique maintenant à la suivante.",
         "followingNext": "Une modification s’applique maintenant à l’expédition après la prochaine.",
-        "resume": "Vous avez mis cette commande récurrente en pause. Une modification s’applique dès que vous la reprenez."
+        "resume": "Vous avez mis cette commande récurrente en pause. Une modification s’applique dès que vous la reprenez.",
+        "resumeGuirui": "Guirui a mis cette commande récurrente en pause. Une modification s’applique dès sa reprise.",
+        "resumeOther": "Cette commande récurrente est en pause. Une modification s’applique dès sa reprise."
       },
       "schedule": {
         "heading": "Horaire",
@@ -158,7 +160,7 @@
         "skipped": "Prochaine expédition sautée.",
         "paused": "Commande récurrente mise en pause.",
         "resumed": "Commande récurrente reprise.",
-        "canceled": "Commande récurrente annulée. Aucun autre prélèvement ne sera effectué.",
+        "canceled": "Commande récurrente annulée.",
         "cardReplaced": "Carte remplacée."
       },
       "error": "Un problème est survenu. Veuillez réessayer."

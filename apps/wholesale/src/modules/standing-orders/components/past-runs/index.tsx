@@ -1,19 +1,17 @@
 "use client"
 
-import { OPEN_RUN_STATUSES, runLabel } from "@/lib/util/standing-order"
+import { pastRuns, runLabel } from "@/lib/util/standing-order"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
 import type { StandingOrder } from "@/types/standing-order"
 import { useTranslations } from "next-intl"
 import Section from "../shared/section"
 import { useStandingOrderFormat } from "../shared/use-format"
 
-/** Every shipment that has ended, latest first, each with a link to its order. */
-export default function PastRuns({ order }: { order: StandingOrder }) {
+/** The shipments behind the buyer (see `pastRuns`), latest first, each with a link to its order. */
+export default function PastRuns({ order, today }: { order: StandingOrder; today: string }) {
   const t = useTranslations("StandingOrder.account")
   const format = useStandingOrderFormat()
-  const past = (order.runs ?? [])
-    .filter((run) => !OPEN_RUN_STATUSES.includes(run.status))
-    .sort((a, b) => b.ship_on.localeCompare(a.ship_on))
+  const past = pastRuns(order.runs, today)
 
   return (
     <Section title={t("history.heading")} testId="standing-order-history">

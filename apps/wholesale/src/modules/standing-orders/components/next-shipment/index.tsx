@@ -10,7 +10,11 @@ import Section from "../shared/section"
 import StatusMessage from "../shared/status-message"
 import { useStandingOrderFormat } from "../shared/use-format"
 
-/** The shipment that comes next: its date, items and total, and whether the buyer was told the total. */
+/**
+ * The shipment that comes next: its date, items and total, and whether the
+ * buyer was told the total. Not shown for a canceled order, which says so once
+ * at the top of the page.
+ */
 export default function NextShipment({
   order,
   names,
@@ -38,9 +42,7 @@ export default function NextShipment({
 
   return (
     <Section title={t("next.heading")} testId="standing-order-next">
-      {order.status === "canceled" ? (
-        <p className="break-words text-ink-muted">{t("canceledNote")}</p>
-      ) : order.status === "paused" ? (
+      {order.status === "paused" ? (
         <p className="break-words text-ink-muted">{t("next.paused")}</p>
       ) : !run ? (
         <p className="break-words text-ink-muted">{t("next.none")}</p>
