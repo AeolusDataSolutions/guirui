@@ -153,13 +153,13 @@ async function addressFor(
  * What the first run of a standing order started now from `items` would
  * charge: the buyer's ladder and the repeat-order discount, with no held price
  * yet, today. The total includes tax for the buyer's saved address in the
- * region; with no such address, it is the items alone. Null when the region
- * does not exist.
+ * region; with no such address, it is the items alone, and `taxIncluded` says
+ * which. Null when the region does not exist.
  */
 export async function estimateNewOrder(
   container: MedusaContainer,
   input: { customerId: string; regionId: string; items: readonly RunItem[] },
-): Promise<RunEstimate | null> {
+): Promise<(RunEstimate & { taxIncluded: boolean }) | null> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const {
     data: [region],
@@ -174,18 +174,19 @@ export async function estimateNewOrder(
   const priced = { customer_id: input.customerId, region_id: region.id, currency_code: region.currency_code, items: [] }
   const { lines, problem } = await checkRunItems(container, priced, input.items, todayIn(new Date()))
   if (problem) {
-    return { lines, total: itemsTotal(lines), problem }
+    return { lines, total: itemsTotal(lines), problem, taxIncluded: false }
   }
   const countries = (region.countries ?? []).map((country) => String(country?.iso_2).toLowerCase())
   const shippingAddress = await addressFor(container, input.customerId, countries)
   if (!shippingAddress) {
-    return { lines, total: itemsTotal(lines), problem: null }
+    return { lines, total: itemsTotal(lines), problem: null, taxIncluded: false }
   }
-  return estimateCart(container, {
+  const estimate = await estimateCart(container, {
     customerId: input.customerId,
     regionId: region.id,
     currencyCode: region.currency_code,
     shippingAddress,
     lines,
   })
+  return { ...estimate, taxIncluded: true }
 }

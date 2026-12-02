@@ -8,6 +8,7 @@ import {
   followingShipOn,
   nextShipOn,
   remindOn,
+  rescheduledShipOn,
   resumeShipOn,
   SHIP_DAYS,
   todayIn,
@@ -155,5 +156,27 @@ describe("followingShipOn", () => {
     for (const shipOn of ["2026-10-27", "2027-03-09"]) {
       expect(followingShipOn({ shipOn, weeks: 2, day: 2, today: addDays(shipOn, -1) })).toBe(addDays(shipOn, 14))
     }
+  })
+})
+
+describe("rescheduledShipOn", () => {
+  // 2027-01-12 is a Tuesday; the shipment before it was four weeks earlier.
+  const shipOn = "2027-01-12"
+
+  it("counts the new cadence from the shipment before, on the new day", () => {
+    expect(rescheduledShipOn({ shipOn, oldWeeks: 4, weeks: 8, day: 3, today: "2026-12-01" })).toBe("2027-02-10")
+    expect(rescheduledShipOn({ shipOn, oldWeeks: 4, weeks: 4, day: 1, today: "2026-12-01" })).toBe("2027-01-11")
+  })
+
+  it("never pulls a longer cadence earlier than the shipment it replaces", () => {
+    const later = rescheduledShipOn({ shipOn, oldWeeks: 4, weeks: 8, day: 2, today: "2026-12-01" })
+    expect(later > shipOn).toBe(true)
+  })
+
+  it("can bring a shorter cadence forward, but never within 5 days", () => {
+    expect(rescheduledShipOn({ shipOn, oldWeeks: 4, weeks: 2, day: 2, today: "2026-12-01" })).toBe("2026-12-29")
+    expect(rescheduledShipOn({ shipOn, oldWeeks: 4, weeks: 2, day: 2, today: "2027-01-02" })).toBe(
+      resumeShipOn("2027-01-02", 2),
+    )
   })
 })

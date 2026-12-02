@@ -21,5 +21,5 @@ export const POST = async (
     res.status(400).json({ type: "invalid_data", message: estimate.problem })
     return
   }
-  res.json({ items: toldLines(estimate.lines), total: estimate.total })
+  res.json({ items: toldLines(estimate.lines), total: estimate.total, tax_included: estimate.taxIncluded })
 }

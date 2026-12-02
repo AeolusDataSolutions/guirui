@@ -1,14 +1,13 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { remindRun } from "../../../src/workflows/standing-order/remind-runs"
 import { STRIPE_PROVIDER } from "../../utils/fake-stripe"
-import { NEXT_SHIP_ON, NOW, SHIP_ON, UNIT } from "../../utils/standing-order-world"
+import { chargeOn } from "../../../src/utils/standing-order/dates"
+import { UNIT } from "../../utils/standing-order-world"
 import { stripeRunTools } from "../../utils/stripe-run-tools"
-import { buildStoreWorld, type StoreWorld } from "../../utils/store-standing-orders"
+import { buildStoreWorld, noonOn, upcoming, type StoreWorld } from "../../utils/store-standing-orders"
 
 jest.setTimeout(240 * 1000)
 
-/** Four days before shipping, at noon in Los Angeles. */
-const REMIND_AT = new Date("2027-01-09T20:00:00Z")
 /** Long enough for a request that is not held by a lock to finish. */
 const WAIT_MS = 1500
 
@@ -29,6 +28,10 @@ medusaIntegrationTestRunner({
     let t: StoreWorld
     const container = () => getContainer()
     const tools = () => stripeRunTools(container, t.stripe, () => t.s)
+    /** An upcoming run on the buyer's card, reminded. */
+    const create = () => t.createUpcoming({ provider_id: STRIPE_PROVIDER, payment_method_id: "pm_good" })
+    /** The job, on the run's charge day. */
+    const charge = (runId: string, at: Date = upcoming().chargeAt) => tools().run(runId, at)
     const statuses = async (orderId: string) =>
       (await t.s.order(orderId)).runs
         .map(({ ship_on, status }) => [ship_on, status])
@@ -60,33 +63,33 @@ medusaIntegrationTestRunner({
       }
 
       it("and a cancel at the same moment: the charged run stands, nothing more is charged", async () => {
-        const { orderId, runId } = await tools().create()
+        const { orderId, runId } = await create()
         const held = duringCharge(() => t.post(`/${orderId}/cancel`))
-        expect(await tools().run(runId)).toBe("adopt_order")
+        expect(await charge(runId)).toBe("adopt_order")
         const { pending, waited } = await held()
         expect(waited).toBe(true)
         expect((await pending).status).toBe(200)
 
         expect(t.stripe.charges).toHaveLength(1)
         expect(await t.s.placed(runId)).toHaveLength(1)
-        expect(await statuses(orderId)).toEqual([[SHIP_ON, "succeeded"], [NEXT_SHIP_ON, "skipped"]])
+        expect(await statuses(orderId)).toEqual([[upcoming().shipOn, "succeeded"], [upcoming().nextShipOn, "skipped"]])
         expect(await t.s.order(orderId)).toMatchObject({ status: "canceled", next_ship_on: null })
-        const next = (await t.s.order(orderId)).runs.find(({ ship_on }) => ship_on === NEXT_SHIP_ON)
-        expect(await tools().run(next.id, new Date("2027-02-08T20:00:00Z"))).toBe("nothing")
+        const next = (await t.s.order(orderId)).runs.find(({ ship_on }) => ship_on === upcoming().nextShipOn)
+        expect(await charge(next.id, noonOn(chargeOn(upcoming().nextShipOn)))).toBe("nothing")
         expect(t.stripe.charges).toHaveLength(1)
       })
 
       it("after a cancel charges nothing", async () => {
-        const { orderId, runId } = await tools().create()
+        const { orderId, runId } = await create()
         expect((await t.post(`/${orderId}/cancel`)).status).toBe(200)
-        expect(await tools().run(runId)).toBe("nothing")
+        expect(await charge(runId)).toBe("nothing")
         await tools().expectNothingCharged(runId)
         expect(t.stripe.intents.size).toBe(0)
-        expect(await statuses(orderId)).toEqual([[SHIP_ON, "skipped"]])
+        expect(await statuses(orderId)).toEqual([[upcoming().shipOn, "skipped"]])
       })
 
       it("and a skip at the same moment: the skip is refused and the next run stays", async () => {
-        const { orderId, runId } = await tools().create()
+        const { orderId, runId } = await create()
         // The job has the run's lock and is about to store its cart: to the
         // buyer, the run still looks open.
         const service = t.s.service
@@ -100,7 +103,7 @@ medusaIntegrationTestRunner({
           return real.call(service, data, ...rest)
         }
         try {
-          expect(await tools().run(runId)).toBe("adopt_order")
+          expect(await charge(runId)).toBe("adopt_order")
         } finally {
           service.updateStandingOrderRuns = real
         }
@@ -109,15 +112,15 @@ medusaIntegrationTestRunner({
         const refused = await pending
         expect(refused.status).toBe(409)
         expect(t.stripe.charges).toHaveLength(1)
-        expect(await statuses(orderId)).toEqual([[SHIP_ON, "succeeded"], [NEXT_SHIP_ON, "scheduled"]])
+        expect(await statuses(orderId)).toEqual([[upcoming().shipOn, "succeeded"], [upcoming().nextShipOn, "scheduled"]])
       })
 
       it("after a skip charges nothing", async () => {
-        const { orderId, runId } = await tools().create()
+        const { orderId, runId } = await create()
         expect((await t.post(`/${orderId}/skip`)).status).toBe(200)
-        expect(await tools().run(runId, NOW)).toBe("nothing")
+        expect(await charge(runId)).toBe("nothing")
         await tools().expectNothingCharged(runId)
-        expect(await statuses(orderId)).toEqual([[SHIP_ON, "skipped"], [NEXT_SHIP_ON, "scheduled"]])
+        expect(await statuses(orderId)).toEqual([[upcoming().shipOn, "skipped"], [upcoming().nextShipOn, "scheduled"]])
       })
     })
 
@@ -135,7 +138,7 @@ medusaIntegrationTestRunner({
       }
 
       it("waits for the reminder, then tells the buyer the new total", async () => {
-        const { orderId, runId } = await t.s.createOrder({ provider_id: STRIPE_PROVIDER }, UNREMINDED)
+        const { orderId, runId } = await t.createUpcoming({ provider_id: STRIPE_PROVIDER }, UNREMINDED)
         const service = t.s.service
         const real = service.updateStandingOrderRuns
         let held: ReturnType<typeof startAndWait<{ status: number }>> | null = null
@@ -147,7 +150,7 @@ medusaIntegrationTestRunner({
           return real.call(service, data, ...rest)
         }
         try {
-          expect(await remindRun(container(), runId, REMIND_AT)).toBe("reminded")
+          expect(await remindRun(container(), runId, upcoming().remindAt)).toBe("reminded")
         } finally {
           service.updateStandingOrderRuns = real
         }
@@ -158,12 +161,12 @@ medusaIntegrationTestRunner({
       })
 
       it("holds the reminder until it is saved, which then tells the new items", async () => {
-        const { orderId, runId } = await t.s.createOrder({}, UNREMINDED)
+        const { orderId, runId } = await t.createUpcoming({}, UNREMINDED)
         const service = t.s.service
         const real = service.changeStandingOrder
         let held: ReturnType<typeof startAndWait<string>> | null = null
         service.changeStandingOrder = async (...args: unknown[]) => {
-          held ??= startAndWait(() => remindRun(container(), runId, REMIND_AT))
+          held ??= startAndWait(() => remindRun(container(), runId, upcoming().remindAt))
           await held
           return real.apply(service, args)
         }

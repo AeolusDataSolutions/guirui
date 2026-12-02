@@ -1,5 +1,5 @@
 import type { PriceBreak } from "../../wholesale-price-breaks"
-import { isEnabled, itemsTotal, percentOff, unitPrice } from "../pricing"
+import { capAtTold, isEnabled, itemsTotal, percentOff, unitPrice } from "../pricing"
 
 const breaks: PriceBreak[] = [
   { min_quantity: 1, max_quantity: 4, amount: 115 },
@@ -72,5 +72,33 @@ describe("isEnabled", () => {
     expect(isEnabled({ STANDING_ORDERS_ENABLED: "1" })).toBe(false)
     expect(isEnabled({ STANDING_ORDERS_ENABLED: "TRUE" })).toBe(false)
     expect(isEnabled({})).toBe(false)
+  })
+})
+
+describe("capAtTold", () => {
+  const told = [
+    { variant_id: "v1", quantity: 5, unit: 60 },
+    { variant_id: "v2", quantity: 2, unit: 10 },
+  ]
+
+  it("never prices a told line above its told unit", () => {
+    expect(
+      capAtTold(
+        [
+          { variant_id: "v1", quantity: 5, unit: 73.17 },
+          { variant_id: "v2", quantity: 2, unit: 9.5 },
+        ],
+        told,
+      ),
+    ).toEqual([
+      { variant_id: "v1", quantity: 5, unit: 60 },
+      { variant_id: "v2", quantity: 2, unit: 9.5 },
+    ])
+  })
+
+  it("leaves lines that were not told as they are", () => {
+    expect(capAtTold([{ variant_id: "v3", quantity: 1, unit: 5 }], told)).toEqual([
+      { variant_id: "v3", quantity: 1, unit: 5 },
+    ])
   })
 })

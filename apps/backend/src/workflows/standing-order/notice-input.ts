@@ -86,6 +86,7 @@ export async function loadNoticeInput(
           attempt: run.attempt,
           retry_on: run.retry_on,
           told_amount: run.told_amount === null ? null : Number(run.told_amount),
+          reminded_at: run.reminded_at ? new Date(run.reminded_at).toISOString() : null,
         }
       : null,
     items,

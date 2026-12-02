@@ -1,9 +1,9 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
-import { followingShipOn, resumeShipOn } from "../../../src/utils/standing-order/dates"
+import { addDays, firstShipOn, followingShipOn, resumeShipOn } from "../../../src/utils/standing-order/dates"
 import { estimateRun } from "../../../src/utils/standing-order/estimate"
 import { processRun } from "../../../src/workflows/standing-order/process-run"
-import { QUANTITY, SHIP_ON, TOTAL, UNIT } from "../../utils/standing-order-world"
-import { buildStoreWorld, fromToday, today, type StoreWorld } from "../../utils/store-standing-orders"
+import { QUANTITY, TOTAL, UNIT } from "../../utils/standing-order-world"
+import { buildStoreWorld, fromToday, today, upcoming, type StoreWorld } from "../../utils/store-standing-orders"
 
 jest.setTimeout(240 * 1000)
 
@@ -41,7 +41,7 @@ medusaIntegrationTestRunner({
 
     describe("items", () => {
       it("before the charge day replace what a reminded run was told with the new total", async () => {
-        const { orderId, runId } = await t.s.createOrder({}, { told_lines: told(QUANTITY) })
+        const { orderId, runId } = await t.createUpcoming({}, { told_lines: told(QUANTITY) })
         const { status, data } = await t.post(`/${orderId}`, { items: [line(7)] })
         expect(status).toBe(200)
         expect(data.standing_order.runs[0]).toMatchObject({ id: runId, told_amount: SEVEN, told_lines: told(7) })
@@ -52,7 +52,7 @@ medusaIntegrationTestRunner({
       })
 
       it("before the reminder leave the run to be told later", async () => {
-        const { orderId, runId } = await t.s.createOrder({}, { status: "scheduled", reminded_at: null, told_amount: null })
+        const { orderId, runId } = await t.createUpcoming({}, { status: "scheduled", reminded_at: null, told_amount: null })
         expect((await t.post(`/${orderId}`, { items: [line(7)] })).status).toBe(200)
         expect(await t.s.run(runId)).toMatchObject({ status: "scheduled", told_amount: null, told_lines: null })
         expect(await quantities(orderId)).toEqual([7])
@@ -60,7 +60,7 @@ medusaIntegrationTestRunner({
 
       it("from the charge day change only the following run", async () => {
         const shipOn = fromToday(1)
-        const { orderId, runId } = await t.s.createOrder(
+        const { orderId, runId } = await t.createUpcoming(
           { next_ship_on: shipOn },
           { ship_on: shipOn, told_lines: told(QUANTITY) },
         )
@@ -77,8 +77,39 @@ medusaIntegrationTestRunner({
         expect(next).toMatchObject({ problem: null, total: SEVEN })
       })
 
+      describe("on the charge day, the run keeps the prices it was told", () => {
+        const heldOrder = async () => {
+          const shipOn = fromToday(1)
+          return t.createUpcoming(
+            { next_ship_on: shipOn },
+            { ship_on: shipOn, told_lines: [{ variant_id: variantId, quantity: QUANTITY, unit: 60 }], told_amount: 300 },
+            [{ variant_id: variantId, quantity: QUANTITY, held_amount: 60, held_until: "2999-01-01" }],
+          )
+        }
+        const expectChargedAtHeldPrice = async (runId: string) => {
+          expect(await processRun(getContainer(), runId, new Date())).toBe("adopt_order")
+          const [placed] = await t.s.placed(runId)
+          expect(placed.items.map((item) => [Number(item.quantity), Number(item.unit_price)])).toEqual([[QUANTITY, 60]])
+          expect(Number(placed.total)).toBe(300)
+        }
+
+        it("when an item is lowered for the following run", async () => {
+          const { orderId, runId } = await heldOrder()
+          expect((await t.post(`/${orderId}`, { items: [line(2)] })).status).toBe(200)
+          await expectChargedAtHeldPrice(runId)
+        })
+
+        it("when an item is removed for the following run", async () => {
+          const { orderId, runId } = await heldOrder()
+          const { items } = await t.s.order(orderId)
+          await t.s.service.deleteStandingOrderItems(items.map(({ id }) => id))
+          await t.s.service.createStandingOrderItems({ standing_order_id: orderId, variant_id: "variant_other", quantity: 1 })
+          await expectChargedAtHeldPrice(runId)
+        })
+      })
+
       it("refuse unknown, retail and sample variants, and save nothing", async () => {
-        const { orderId, runId } = await t.s.createOrder({}, { told_lines: told(QUANTITY) })
+        const { orderId, runId } = await t.createUpcoming({}, { told_lines: told(QUANTITY) })
         for (const id of ["variant_missing", t.s.w.retail.variantId, t.sampleVariantId]) {
           const { status, data } = await t.post(`/${orderId}`, { items: [line(1, id)] })
           expect(status).toBe(400)
@@ -89,7 +120,7 @@ medusaIntegrationTestRunner({
       })
 
       it("keep a held price when raised and take today's price when lowered", async () => {
-        const { orderId } = await t.s.createOrder({}, {}, [
+        const { orderId } = await t.createUpcoming({}, {}, [
           { variant_id: variantId, quantity: 10, held_amount: 60, held_until: "2999-01-01" },
         ])
         await t.post(`/${orderId}`, { items: [line(12)] })
@@ -103,7 +134,7 @@ medusaIntegrationTestRunner({
       })
 
       it("are refused with the switch off", async () => {
-        const { orderId } = await t.s.createOrder()
+        const { orderId } = await t.createUpcoming()
         process.env.STANDING_ORDERS_ENABLED = "false"
         expect((await t.post(`/${orderId}`, { items: [line(7)] })).status).toBe(409)
         expect((await t.post(`/${orderId}`, { day: 3 })).status).toBe(200)
@@ -125,20 +156,23 @@ medusaIntegrationTestRunner({
         ["an unknown field", { status: "active" }],
         ["an address without a city", { shipping_address: { ...ADDRESS, city: "" } }],
       ])("is refused with %s", async (_name, body) => {
-        const { orderId } = await t.s.createOrder()
+        const { orderId } = await t.createUpcoming()
         expect((await t.post(`/${orderId}`, body)).status).toBe(400)
         expect(await t.s.order(orderId)).toMatchObject({ cadence_weeks: 4, ship_day: 2, status: "active" })
       })
     })
 
     describe("cadence and ship day", () => {
-      it("before the charge day move the open run to the new day at least 5 days away, to be told again", async () => {
-        const { orderId, runId } = await t.s.createOrder({}, { told_lines: told(QUANTITY) })
-        const shipOn = resumeShipOn(today(), 3)
+      it("before the charge day count the new cadence from the shipment before, to be told again", async () => {
+        const { shipOn } = upcoming()
+        const { orderId, runId } = await t.createUpcoming({}, { told_lines: told(QUANTITY) })
+        // Four weeks before this run, plus eight, on Wednesday: later, never earlier.
+        const moved = firstShipOn(addDays(shipOn, -28), 8, 3)
+        expect(moved > shipOn).toBe(true)
         const { data } = await t.post(`/${orderId}`, { day: 3, weeks: 8 })
-        expect(data.standing_order).toMatchObject({ ship_day: 3, cadence_weeks: 8, next_ship_on: shipOn })
+        expect(data.standing_order).toMatchObject({ ship_day: 3, cadence_weeks: 8, next_ship_on: moved })
         expect(await t.s.run(runId)).toMatchObject({
-          ship_on: shipOn,
+          ship_on: moved,
           status: "scheduled",
           reminded_at: null,
           told_amount: null,
@@ -146,27 +180,39 @@ medusaIntegrationTestRunner({
         })
       })
 
+      it("before the charge day bring a shorter cadence forward, at least 5 days away", async () => {
+        const { orderId, runId } = await t.createUpcoming()
+        const { data } = await t.post(`/${orderId}`, { weeks: 2 })
+        const moved = resumeShipOn(today(), 2) > firstShipOn(addDays(upcoming().shipOn, -28), 2, 2)
+          ? resumeShipOn(today(), 2)
+          : firstShipOn(addDays(upcoming().shipOn, -28), 2, 2)
+        expect(moved < upcoming().shipOn).toBe(true)
+        expect(data.standing_order.next_ship_on).toBe(moved)
+        expect((await t.s.run(runId)).ship_on).toBe(moved)
+      })
+
       it("while a run is being charged apply from the run after it", async () => {
-        const { orderId, runId } = await t.s.createOrder({}, { status: "processing", cart_id: "cart_3" })
+        const { orderId, runId } = await t.createUpcoming({}, { status: "processing", cart_id: "cart_3" })
         expect((await t.post(`/${orderId}`, { weeks: 8, day: 1 })).status).toBe(200)
-        expect(await t.s.order(orderId)).toMatchObject({ cadence_weeks: 8, ship_day: 1, next_ship_on: SHIP_ON })
-        expect(await t.s.run(runId)).toMatchObject({ ship_on: SHIP_ON, status: "processing" })
+        const { shipOn } = upcoming()
+        expect(await t.s.order(orderId)).toMatchObject({ cadence_weeks: 8, ship_day: 1, next_ship_on: shipOn })
+        expect(await t.s.run(runId)).toMatchObject({ ship_on: shipOn, status: "processing" })
 
         await t.s.service.finishRun({ runId, today: today(), run: { status: "succeeded" } })
-        const next = followingShipOn({ shipOn: SHIP_ON, weeks: 8, day: 1, today: today() })
-        expect(next).toBe("2027-03-08")
+        const next = followingShipOn({ shipOn, weeks: 8, day: 1, today: today() })
+        expect(next).toBe(addDays(shipOn, 8 * 7 - 1))
         expect((await t.s.order(orderId)).next_ship_on).toBe(next)
       })
 
       it("are refused once the order is canceled", async () => {
-        const { orderId } = await t.s.createOrder({ status: "canceled", next_ship_on: null })
+        const { orderId } = await t.createUpcoming({ status: "canceled", next_ship_on: null })
         expect((await t.post(`/${orderId}`, { day: 1 })).status).toBe(409)
       })
     })
 
     describe("the address", () => {
       it("is saved for runs not yet built, and a reminded run is told again", async () => {
-        const { orderId, runId } = await t.s.createOrder({}, { told_lines: told(2), told_amount: 1 })
+        const { orderId, runId } = await t.createUpcoming({}, { told_lines: told(2), told_amount: 1 })
         const { status } = await t.post(`/${orderId}`, { shipping_address: ADDRESS })
         expect(status).toBe(200)
         expect((await t.s.order(orderId)).shipping_address).toMatchObject({ ...ADDRESS, country_code: "us" })
@@ -176,7 +222,7 @@ medusaIntegrationTestRunner({
       })
 
       it("must be in the order's region and have a ZIP code tax can use", async () => {
-        const { orderId } = await t.s.createOrder()
+        const { orderId } = await t.createUpcoming()
         expect((await t.post(`/${orderId}`, { shipping_address: { ...ADDRESS, country_code: "ca" } })).status).toBe(400)
         expect((await t.post(`/${orderId}`, { shipping_address: { ...ADDRESS, postal_code: "ABCDE" } })).status).toBe(400)
         expect((await t.s.order(orderId)).shipping_address).toMatchObject({ address_1: "1 Main St" })

@@ -61,3 +61,20 @@ export const unitPrice = (input: {
 /** Sum of unit price times quantity for each line. */
 export const itemsTotal = (lines: readonly { unit: number; quantity: number }[]): number =>
   lines.reduce((sum, { unit, quantity }) => sum + toCents(unit) * quantity, 0) / 100
+
+/**
+ * Lines of a run that a reminder told, priced no higher than told: a price
+ * worked out now that is above the told one (a held price lost to an edit for
+ * the following run, a hold that ended since) gives way to it, and a lower one
+ * stands. Lines that were not told are left as they are.
+ */
+export const capAtTold = <T extends { variant_id: string; unit: number }>(
+  lines: readonly T[],
+  told: readonly { variant_id: string; unit: number }[],
+): T[] => {
+  const toldUnits = new Map(told.map(({ variant_id, unit }) => [variant_id, Number(unit)]))
+  return lines.map((line) => {
+    const cap = toldUnits.get(line.variant_id)
+    return cap !== undefined && cap < line.unit ? { ...line, unit: cap } : line
+  })
+}

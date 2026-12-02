@@ -6,6 +6,7 @@ import { usShippingAddressProblem } from "../../modules/us-sales-tax/cart-valida
 import { MANUAL_PROVIDER, STRIPE_CARD_PROVIDER } from "../../scripts/payment-providers"
 import {
   chargeOn,
+  rescheduledShipOn,
   resumeShipOn,
   todayIn,
   type CadenceWeeks,
@@ -148,8 +149,9 @@ async function heldItemsFor(
  * one meanwhile.
  *
  * Before the open run's charge day:
- * - a new cadence or ship day moves the run to the first such day at least 5
- *   days away; it is reminded again;
+ * - a new cadence or ship day moves the run: the new cadence is counted from
+ *   the shipment before it, on the new day, at least 5 days away (see
+ *   `rescheduledShipOn`); it is reminded again;
  * - new items or a new address on a run already reminded are estimated, and
  *   the total and lines the buyer now sees replace what the run was told.
  * From the charge day, or while a run is being charged, the change is saved
@@ -178,14 +180,20 @@ export async function changeStandingOrder(
     const address = change.shipping_address
       ? await checkedAddress(container, order.region_id, change.shipping_address)
       : undefined
-    const weeks = change.weeks ?? order.cadence_weeks
+    const weeks = (change.weeks ?? order.cadence_weeks) as CadenceWeeks
     const day = (change.day ?? order.ship_day) as ShipDay
     const rescheduled = weeks !== order.cadence_weeks || day !== order.ship_day
 
     const moved = rescheduled && changeable
       ? {
           id: changeable.id,
-          ship_on: resumeShipOn(today, day),
+          ship_on: rescheduledShipOn({
+            shipOn: changeable.ship_on,
+            oldWeeks: order.cadence_weeks as CadenceWeeks,
+            weeks,
+            day,
+            today,
+          }),
           status: "scheduled",
           reminded_at: null,
           told_amount: null,
@@ -252,8 +260,10 @@ export async function skipNextRun(
 }
 
 /**
- * Pauses an active standing order. Its open run ends skipped and none is
- * planned; a run being charged is left to end on its own.
+ * Pauses an active standing order. Its open runs end skipped and none is
+ * planned; a run being charged is left to end on its own. The buyer is told
+ * once, by the call that paused it. Pausing a paused order changes nothing
+ * but ends open runs a failed call left behind.
  */
 export async function pauseByBuyer(
   container: MedusaContainer,
@@ -261,17 +271,14 @@ export async function pauseByBuyer(
   now: Date = new Date(),
 ): Promise<void> {
   const today = todayIn(now)
-  const paused = await whileOrderRunsLocked(container, orderId, async (runs) => {
-    if (!(await serviceOf(container).pauseStandingOrder({ id: orderId, reason: PAUSED_BY_BUYER }))) {
-      return false
+  await whileOrderRunsLocked(container, orderId, async (runs) => {
+    if (await serviceOf(container).pauseStandingOrder({ id: orderId, reason: PAUSED_BY_BUYER })) {
+      await emitOrderEvent(container, StandingOrderEvents.Paused, orderId, PAUSED_BY_BUYER)
+    } else if ((await readOrder(container, orderId)).status !== "paused") {
+      throw new ChangeRefused(409, REFUSALS.notActive)
     }
     await endOpenRuns(container, runs, today)
-    return true
   })
-  if (!paused) {
-    throw new ChangeRefused(409, REFUSALS.notActive)
-  }
-  await emitOrderEvent(container, StandingOrderEvents.Paused, orderId, PAUSED_BY_BUYER)
 }
 
 /**
@@ -307,8 +314,9 @@ export async function resumeByBuyer(
 /**
  * Cancels a standing order at once, with the switch off too. Its open runs end
  * skipped and none is planned; a run being charged is left to end on its own,
- * and the job charges nothing more once it sees the order canceled. Canceling
- * twice changes nothing.
+ * and the job charges nothing more once it sees the order canceled. The buyer
+ * is told once, by the call that canceled it. Canceling again changes nothing
+ * but ends open runs a failed call left behind.
  */
 export async function cancelByBuyer(
   container: MedusaContainer,
@@ -316,14 +324,10 @@ export async function cancelByBuyer(
   now: Date = new Date(),
 ): Promise<void> {
   const today = todayIn(now)
-  const canceled = await whileOrderRunsLocked(container, orderId, async (runs) => {
-    if (!(await serviceOf(container).cancelStandingOrder(orderId))) {
-      return false
+  await whileOrderRunsLocked(container, orderId, async (runs) => {
+    if (await serviceOf(container).cancelStandingOrder(orderId)) {
+      await emitOrderEvent(container, StandingOrderEvents.Canceled, orderId)
     }
     await endOpenRuns(container, runs, today)
-    return true
   })
-  if (canceled) {
-    await emitOrderEvent(container, StandingOrderEvents.Canceled, orderId)
-  }
 }

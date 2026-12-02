@@ -2,9 +2,10 @@ import { usShippingAddressProblem } from "../../modules/us-sales-tax/cart-valida
 import { isUsSalesTaxEnabled } from "../../modules/us-sales-tax/constants"
 import { checkSpendingLimit } from "../../utils/check-spending-limit"
 import { chargeOn } from "../../utils/standing-order/dates"
-import { isEnabled } from "../../utils/standing-order/pricing"
+import { capAtTold, isEnabled } from "../../utils/standing-order/pricing"
 import type { RunCartLine } from "../../utils/standing-order/run-cart"
-import { checkRunItems, type RunItem } from "../../utils/standing-order/run-items"
+import { checkRunItems } from "../../utils/standing-order/run-items"
+import type { ToldLine } from "../../utils/standing-order/event-names"
 import { isPastLateLimit, toCents, type RunFacts } from "../../utils/standing-order/run-plan"
 import type { RunContext } from "./run-context"
 
@@ -73,15 +74,19 @@ async function chargeProblem(
 ): Promise<{ lines: RunCartLine[]; problem: string | null }> {
   const { container, order, run, cart, today } = context
   const on = chargeOn(run.ship_on)
+  // Edits made since the cart was built, or since the reminder told its lines,
+  // are for the following run. Told lines never cost more than told.
+  const told = cart ? null : (run.told_lines as ToldLine[] | null)
   const { lines, problem } = await checkRunItems(
     container,
     order,
-    // Edits made since the cart was built, or since the reminder told its
-    // lines, are for the following run.
-    cart ? cart.items : ((run.told_lines as RunItem[] | null) ?? order.items),
+    cart ? cart.items : (told ?? order.items),
     on > today ? on : today,
   )
-  return { lines, problem: problem ?? cartProblem(context) ?? (await cardProblem(context)) }
+  return {
+    lines: told ? capAtTold(lines, told) : lines,
+    problem: problem ?? cartProblem(context) ?? (await cardProblem(context)),
+  }
 }
 
 /** Turns what was read about a run into what decides its next step. */
