@@ -95,7 +95,10 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
 
   if (count === 0 || !activeImage) {
     return (
-      <div className="relative aspect-[5/4] small:aspect-square w-full overflow-hidden bg-paper-deep flex items-center justify-center">
+      <div className={clx(
+        "relative aspect-[5/4] small:aspect-square w-full overflow-hidden flex items-center justify-center",
+        !isRitualSet && "bg-paper-deep"
+      )}>
         <span className="text-storefront-small text-ink-muted">
           No imagery available
         </span>
@@ -108,7 +111,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
     ?? (count > 1 ? `${title}, frame ${safeIndex + 1} of ${count}` : title)
   const formattedIndex = `${safeIndex + 1} / ${count}`
   const arrowStyle = isRitualSet
-    ? "absolute bottom-2 z-20 hidden size-9 items-center justify-center text-ink-soft hover:bg-paper/60 hover:text-ink focus-visible:outline focus-visible:outline-2 small:flex"
+    ? "absolute bottom-2 z-20 hidden size-9 items-center justify-center text-ink-soft hover:bg-paper-deep hover:text-ink focus-visible:outline focus-visible:outline-2 small:flex"
     : "absolute top-1/2 z-20 flex size-8 -translate-y-1/2 items-center justify-center border border-mist-strong bg-paper-light/85 text-ink backdrop-blur-sm transition-all hover:border-ink hover:bg-ink hover:text-paper-light small:size-9 small:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
 
   return (
@@ -121,7 +124,8 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
       {/* Primary editorial packshot / frame */}
       <div
         className={clx(
-          "relative w-full group select-none bg-paper-deep",
+          "relative w-full group select-none",
+          !isRitualSet && "bg-paper-deep",
           isComposite
             ? "pb-[16%]"
             : isRitualSet
@@ -277,7 +281,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
                   className={clx(
                     "relative aspect-square w-full overflow-hidden border transition-all duration-150",
                     isRitualSet ? "hidden small:block" : "block",
-                    isRitualSet ? "bg-paper-deep" : !isCutoutImage(image.url) && "bg-paper-light",
+                    !isRitualSet && !isCutoutImage(image.url) && "bg-paper-light",
                     isRitualSet
                       ? isSelected ? "border-ink" : "border-transparent group-hover/thumb:border-mist-strong"
                       : isSelected
