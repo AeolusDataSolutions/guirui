@@ -5,9 +5,11 @@ import {
   createPromotionsWorkflow,
   createShippingProfilesWorkflow,
   createStockLocationsWorkflow,
+  updateProductVariantsWorkflow,
 } from "@medusajs/medusa/core-flows"
 import releaseRetailLineupV3 from "../../src/migration-scripts/release-2026-12-02-retail-lineup-v3"
 import releaseWholesaleQuantityBreaks from "../../src/migration-scripts/release-2026-12-04-wholesale-quantity-breaks"
+import updateRitualSetPrices from "../../src/migration-scripts/release-2026-12-05-ritual-set-prices"
 import { setupWholesale } from "../../src/scripts/wholesale-setup"
 
 jest.setTimeout(120 * 1000)
@@ -20,7 +22,7 @@ const legacyHandles = [
 const retail = {
   "ceremonial-matcha": { "GR-CM-T30": [32, 44], "GR-CM-S12": [26, 36] },
   "roasted-hojicha": { "GR-HJ-T30": [22, 30], "GR-HJ-S12": [18, 25] },
-  "ritual-preparation-set": { "GR-SET-RP": [72, 99] },
+  "ritual-preparation-set": { "GR-SET-RP": [79, 109] },
   "bamboo-whisk": { "GR-WHISK": [24, 33] },
 }
 const wholesale = {
@@ -275,6 +277,33 @@ medusaIntegrationTestRunner({
       await releaseWholesaleQuantityBreaks(args)
       await releaseRetailLineupV3(args)
       expect(await readLadder()).toEqual(ladder)
+
+      const ritualVariant = catalog.get("ritual-preparation-set")!.variants![0]!
+      await updateProductVariantsWorkflow(args.container).run({
+        input: {
+          product_variants: [{
+            id: ritualVariant.id,
+            prices: [
+              { currency_code: "usd", amount: 72 },
+              { currency_code: "cad", amount: 99 },
+              { currency_code: "cad", amount: 85, min_quantity: 10 },
+            ],
+          }],
+        },
+      })
+      const readRitualPrices = () => args.container.resolve(Modules.PRICING).listPrices({
+        price_set_id: [ritualVariant.price_set!.id],
+      }, { order: { id: "ASC" } })
+      const oldPriceIds = (await readRitualPrices()).map(({ id }) => id)
+      await updateRitualSetPrices(args)
+      const updatedRitualPrices = await readRitualPrices()
+      expect(updatedRitualPrices).toHaveLength(3)
+      expect(updatedRitualPrices.map(({ id }) => id)).toEqual(oldPriceIds)
+      expect(updatedRitualPrices.map(({ currency_code, amount, min_quantity }) =>
+        [currency_code, Number(amount), min_quantity == null ? null : Number(min_quantity)],
+      )).toEqual(expect.arrayContaining([["usd", 79, null], ["cad", 109, null], ["cad", 85, 10]]))
+      await updateRitualSetPrices(args)
+      expect(await readRitualPrices()).toEqual(updatedRitualPrices)
     })
   },
 })
