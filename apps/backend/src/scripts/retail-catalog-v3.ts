@@ -52,7 +52,7 @@ const TIN_PACKAGING =
 const STICKS_PACKAGING =
   "12 single-serve sticks of 2 g each, in matte white kraft paper with an aluminium-foil lining."
 const REFILL_PACKAGING =
-  "The sealed aluminium refill from the 30g Refillable Tin, in a small box. Fits the Guirui tin; the tin is not included."
+  "The sealed aluminium refill from the Refillable Tin + 30g Refill, in a small box. Fits the Guirui tin; the tin is not included."
 const imageNote = "Product photos are placeholders."
 
 export const RITUAL_SET_SKU = "GR-SET-RP"
@@ -104,7 +104,7 @@ function teaProduct(
       origin: "Fanjing Mountain, Tongren, Guizhou, China",
       grams_per_serving: GRAMS_PER_SERVING,
       contents: [
-        "30g Refillable Tin: 30 g of tea powder in a replaceable sealed aluminium refill",
+        "Refillable Tin + 30g Refill: steel tin with 30 g of tea powder in a replaceable sealed aluminium refill",
         "12 Sticks: 12 single-serve sticks with 2 g of tea powder each",
       ],
       ...facts,
@@ -115,7 +115,7 @@ function teaProduct(
     variants: [
       // Estimated packaged shipping weights, in grams.
       {
-        title: "30g Refillable Tin",
+        title: "Refillable Tin + 30g Refill",
         sku: tinSku,
         weight: 120,
         prices: tinPrices,

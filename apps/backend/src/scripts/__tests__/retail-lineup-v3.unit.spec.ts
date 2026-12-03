@@ -254,8 +254,8 @@ describe("tea packshots", () => {
 
   it("offers each tea as a tin, sticks and a 30g refill", () => {
     expect(teas.map(({ variants }) => variants.map(({ title }) => title))).toEqual([
-      ["30g Refillable Tin", "12 Sticks", "30g Refill"],
-      ["30g Refillable Tin", "12 Sticks", "30g Refill"],
+      ["Refillable Tin + 30g Refill", "12 Sticks", "30g Refill"],
+      ["Refillable Tin + 30g Refill", "12 Sticks", "30g Refill"],
     ])
     const refills = teas.map(({ variants }) => variants[2])
     expect(refills.map(({ sku }) => sku)).toEqual(REFILL_SKUS)
