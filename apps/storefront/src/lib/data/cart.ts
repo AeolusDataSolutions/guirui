@@ -3,6 +3,7 @@
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
 import {
+  AUTOMATIC_DISCOUNT_REPLACED_MESSAGE,
   CODE_NOT_APPLIED_MESSAGE,
   isMissingEmailError,
   pendingCodeMessage,
@@ -443,6 +444,14 @@ export async function applyPromoCode(
     const fulfillmentCacheTag = await getCacheTag("fulfillment")
     revalidateTag(fulfillmentCacheTag)
 
+    // An ambassador code takes the automatic bundle discount off the cart;
+    // say so rather than let the discount vanish silently.
+    const automaticBefore = (cart?.promotions ?? []).filter((p) => p.is_automatic)
+    const remaining = new Set((updated.cart?.promotions ?? []).map((p) => p.id))
+    if (automaticBefore.some((p) => !remaining.has(p.id))) {
+      return { success: true, message: AUTOMATIC_DISCOUNT_REPLACED_MESSAGE }
+    }
+
     return { success: true }
   } catch (error: any) {
     const errorData = error?.response?.data
@@ -657,6 +666,13 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
  * @param cartId - optional - The ID of the cart to place an order for.
  * @returns The cart object if the order was successful, or null if not.
  */
+function usedCodeFromError(error: unknown): string | null {
+  const data = (error as { response?: { data?: { message?: unknown } } })
+    ?.response?.data
+  const message = typeof data?.message === "string" ? data.message : ""
+  return message.match(/^The code (\S+) has already been used with /)?.[1] ?? null
+}
+
 export async function placeOrder(cartId?: string) {
   const id = cartId || (await getCartId())
 
@@ -675,7 +691,15 @@ export async function placeOrder(cartId?: string) {
       revalidateTag(cartCacheTag)
       return cartRes
     })
-    .catch(medusaError)
+    .catch(async (error) => {
+      // The backend refuses a code its email already used. The shopper sees
+      // the message as is; the cookie must not put the code back afterwards.
+      const used = usedCodeFromError(error)
+      if (used) {
+        await clearReferralIfMatches(used)
+      }
+      return medusaError(error)
+    })
 
   if (cartRes?.type === "order") {
     const countryCode =

@@ -19,7 +19,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({
   const [code, setCode] = useState("")
   const [errorMessage, setErrorMessage] = useState("")
   const [status, setStatus] = useState("")
-  const [pendingMessage, setPendingMessage] = useState("")
+  const [note, setNote] = useState("")
   const [isPending, startTransition] = useTransition()
 
   const { promotions = [] } = cart
@@ -31,7 +31,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({
 
     setErrorMessage("")
     setStatus("")
-    setPendingMessage("")
+    setNote("")
 
     startTransition(async () => {
       try {
@@ -44,8 +44,13 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({
         setCode("")
         if (res.pending) {
           const message = res.message || `${trimmed} will be applied at checkout.`
-          setPendingMessage(message)
+          setNote(message)
           setStatus(message)
+          return
+        }
+        if (res.message) {
+          setNote(res.message)
+          setStatus(`Coupon ${trimmed} applied. ${res.message}`)
           return
         }
         setStatus(`Coupon ${trimmed} applied.`)
@@ -58,6 +63,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({
   const handleRemove = async (promoCode: string) => {
     setErrorMessage("")
     setStatus("")
+    setNote("")
     startTransition(async () => {
       try {
         const res = await removePromoCode(promoCode)
@@ -119,12 +125,12 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({
           </p>
         )}
 
-        {pendingMessage ? (
+        {note ? (
           <p
             className="text-xs text-ink-muted font-sans mt-1.5 leading-snug"
             data-testid="discount-pending-message"
           >
-            {pendingMessage}
+            {note}
           </p>
         ) : (
           pendingReferralCode && (

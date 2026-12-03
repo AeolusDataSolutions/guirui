@@ -1,5 +1,7 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+import { Modules } from "@medusajs/framework/utils"
 import { adminHeaders, createAdminUser } from "../utils/admin"
+import { assertPromotionAttributeBudgets } from "../../src/workflows/hooks/assert-promotion-attribute-budgets"
 import {
   buildWholesaleWorld,
   createCart,
@@ -15,6 +17,8 @@ const CART_FIELDS = "+email,+discount_total,+promotions.code"
 
 // Proves how Medusa 2.23 treats an ambassador code whose campaign budget is
 // use_by_attribute on customer_email, limit 1. The storefront relies on this.
+// Medusa already drops the code when the cart email changes to a used one; the
+// completion check covers the remaining case of two carts holding the code.
 medusaIntegrationTestRunner({
   testSuite: ({ api, getContainer }) => {
     let w: WholesaleWorld
@@ -178,22 +182,91 @@ medusaIntegrationTestRunner({
       expect(res.data.cart.discount_total).toBeGreaterThan(0)
     })
 
-    // Observed gap: changing the email does not recompute promotions, and
-    // completion does not re-check the budget, so a code applied under a fresh
-    // email survives a swap to an email that already used one.
-    it("keeps the code when the email is swapped to a used one afterwards", async () => {
+    // The database is restored between tests, so each scenario sets up its own
+    // earlier use.
+    const useCodeOnce = async (email: string) => {
+      const cartId = await newCart(email)
+      expect((await applyCode(cartId, CODE)).status).toBe(200)
+      await pay(cartId)
+      expect((await complete(cartId)).status).toBe(200)
+    }
+
+    it("drops the code when the email is swapped to a used one", async () => {
+      await useCodeOnce("friend-a@example.com")
+
       const cartId = await newCart("friend-c@example.com")
       expect((await applyCode(cartId, CODE)).status).toBe(200)
 
       const res = await setEmail(cartId, "friend-a@example.com")
       expect(res.status).toBe(200)
-      expect(codesOf(res.data.cart)).toEqual([CODE])
-      expect(res.data.cart.discount_total).toBe(15)
+      expect(codesOf(res.data.cart)).toEqual([])
+      expect(res.data.cart.discount_total).toBe(0)
+    })
 
-      await pay(cartId)
-      const done = await complete(cartId)
+    // Two carts for one email can both hold the code, since usage is only
+    // counted at completion. Medusa recomputes promotions as the second cart is
+    // paid, so it loses the code instead of reusing it.
+    it("completes a second cart for a used email without the discount", async () => {
+      const first = await newCart("friend-d@example.com")
+      const second = await newCart("friend-d@example.com")
+      expect((await applyCode(first, CODE)).status).toBe(200)
+      expect((await applyCode(second, CODE)).status).toBe(200)
+
+      await pay(first)
+      expect((await complete(first)).status).toBe(200)
+
+      await pay(second)
+      expect(codesOf(await getCart(second))).toEqual([])
+      const done = await complete(second)
       expect(done.status).toBe(200)
-      expect(done.data.type).toBe("order")
+      expect(done.data.order.discount_total).toBe(0)
+    })
+
+    // Safety net behind the two scenarios above: if a cart ever reaches
+    // completion holding a code its email already used (here forced by editing
+    // the cart behind Medusa's back), the completion check refuses it.
+    describe("assertPromotionAttributeBudgets", () => {
+      const forceEmail = async (cartId: string, email: string) => {
+        const container = getContainer()
+        await container.resolve(Modules.CART).updateCarts(cartId, { email })
+        return container
+      }
+
+      it("refuses a code the cart email already used", async () => {
+        await useCodeOnce("friend-a@example.com")
+        const cartId = await newCart("friend-c@example.com")
+        expect((await applyCode(cartId, CODE)).status).toBe(200)
+
+        const container = await forceEmail(cartId, "friend-a@example.com")
+        expect(codesOf(await getCart(cartId))).toEqual([CODE])
+        await expect(
+          assertPromotionAttributeBudgets(container, cartId),
+        ).rejects.toMatchObject({
+          type: "not_allowed",
+          message: `The code ${CODE} has already been used with this email address. Remove it to place your order`,
+        })
+      })
+
+      it("also refuses a differently cased email", async () => {
+        await useCodeOnce("friend-a@example.com")
+        const cartId = await newCart("friend-c@example.com")
+        expect((await applyCode(cartId, CODE)).status).toBe(200)
+
+        const container = await forceEmail(cartId, "Friend-A@Example.com")
+        await expect(
+          assertPromotionAttributeBudgets(container, cartId),
+        ).rejects.toMatchObject({ type: "not_allowed" })
+      })
+
+      it("allows an email that has not used the code", async () => {
+        await useCodeOnce("friend-a@example.com")
+        const cartId = await newCart("friend-c@example.com")
+        expect((await applyCode(cartId, CODE)).status).toBe(200)
+
+        await expect(
+          assertPromotionAttributeBudgets(getContainer(), cartId),
+        ).resolves.toBeUndefined()
+      })
     })
   },
 })
