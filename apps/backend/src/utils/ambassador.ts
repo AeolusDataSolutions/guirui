@@ -64,3 +64,16 @@ type RuleLike = { attribute?: string | null }
 export function lacksNoAmbassadorRule(rules: RuleLike[] | null | undefined): boolean {
   return !(rules ?? []).some((rule) => rule.attribute === AMBASSADOR_CONTEXT_ATTRIBUTE)
 }
+
+export const AMBASSADOR_CAMPAIGN_NAME = "Ambassador pilot"
+
+/**
+ * Budget of the ambassador campaign: each customer email can use one ambassador
+ * code in total, across all ambassador codes. Medusa calls this budget type
+ * "use_by_attribute" (usage limited per value of an attribute).
+ */
+export const AMBASSADOR_CAMPAIGN_BUDGET = {
+  type: "use_by_attribute" as const,
+  attribute: "customer_email",
+  limit: 1,
+}

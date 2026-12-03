@@ -77,9 +77,9 @@ export async function submitCafeInquiry(
 }
 
 /**
- * "Ask to join" request from /ambassadors, delivered to Klaviyo for the team
- * inbox. There is no marketing consent here, so the backend never subscribes
- * the applicant to a list.
+ * "Ask to join" request from /ambassadors, stored in Medusa for the team to
+ * read in the admin. There is no marketing consent here, so the applicant is
+ * never added to a list.
  */
 export async function submitAmbassadorApplication(
   _prev: FormState,

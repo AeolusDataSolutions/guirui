@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { klaviyoSignupWorkflow } from "../../../workflows/klaviyo-signup"
+import { createAmbassadorApplicationWorkflow } from "../../../workflows/ambassador/create-ambassador-application"
 import type { StoreAmbassadorApplicationType } from "./validators"
 
 export const POST = async (
@@ -14,35 +14,16 @@ export const POST = async (
     return
   }
 
-  const [first_name, ...rest] = body.name.trim().split(/\s+/)
-
-  // The "Submitted Ambassador Application" metric is what a Klaviyo flow
-  // listens to in order to notify the team inbox.
-  //
-  // subscribe is false on purpose: the form has no consent checkbox, so the
-  // applicant is never added to a marketing list. The profile and the event
-  // are still recorded so the team can reply personally.
-  await klaviyoSignupWorkflow(req.scope).run({
+  // The team reads applications in the admin (GET /admin/ambassador-applications)
+  // and replies personally. Nothing is sent to an email or marketing service:
+  // the form has no consent checkbox, so the applicant is not put on any list.
+  await createAmbassadorApplicationWorkflow(req.scope).run({
     input: {
-      email: body.email,
-      source: "Ambassador application",
-      list: "newsletter",
-      subscribe: false,
-      first_name,
-      last_name: rest.join(" ") || undefined,
-      properties: {
-        partner_type: "ambassador applicant",
-        country: body.country,
-      },
-      event: {
-        name: "Submitted Ambassador Application",
-        properties: {
-          name: body.name,
-          country: body.country,
-          where_you_share: body.where_you_share,
-          message: body.message,
-        },
-      },
+      name: body.name,
+      email: body.email.toLowerCase(),
+      country: body.country,
+      where_you_share: body.where_you_share,
+      message: body.message || undefined,
     },
   })
 

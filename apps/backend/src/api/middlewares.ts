@@ -20,6 +20,7 @@ import { AdminListReviewsQuery, AdminReviewAction } from './admin/reviews/valida
 import { StoreOrderHelp } from './store/order-help/validators'
 import { StoreOrderLinkReturn } from './store/order-links/[token]/returns/validators'
 import { AdminListOrderHelpQuery } from './admin/order-help/validators'
+import { adminAmbassadorsMiddlewares } from './admin/ambassadors/middlewares'
 import { adminApprovalsMiddlewares } from './admin/approvals/middlewares'
 import { adminCompaniesMiddlewares } from './admin/companies/middlewares'
 import { adminOrdersMiddlewares } from './admin/orders/middlewares'
@@ -355,6 +356,7 @@ export default defineMiddlewares({
       middlewares: [validateAndTransformBody(AdminReviewAction)],
     },
     // B2B modules ported from medusajs/b2b-starter (company, quote, approval).
+    ...adminAmbassadorsMiddlewares,
     ...adminCompaniesMiddlewares,
     ...adminOrdersMiddlewares,
     ...adminQuotesMiddlewares,
