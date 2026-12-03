@@ -13,8 +13,14 @@ const isStaging = process.env.NEXT_PUBLIC_DEPLOY_ENV === "staging"
 
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseURL()),
-  icons: { icon: "/favicon.ico" },
   robots: isStaging ? { index: false, follow: false } : undefined,
+  openGraph: {
+    siteName: "Guirui Matcha",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+  },
 }
 
 export default async function RootLayout({
