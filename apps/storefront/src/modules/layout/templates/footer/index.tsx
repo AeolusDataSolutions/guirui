@@ -15,10 +15,8 @@ const groups = [
   {
     title: "Wholesale",
     links: [
-      { label: "Wholesale site", href: wholesaleUrl("/") },
-      { label: "Wholesale store", href: wholesaleUrl("/store") },
-      { label: "Open a wholesale account", href: wholesaleUrl("/apply") },
-      { label: "Request samples", href: "/cafes/samples" },
+      { label: "Wholesale portal", href: wholesaleUrl("/") },
+      { label: "Request samples", href: wholesaleUrl("/samples") },
     ],
   },
 ]

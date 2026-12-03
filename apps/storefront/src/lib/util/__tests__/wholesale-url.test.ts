@@ -66,32 +66,8 @@ describe("isExternalHref", () => {
   })
 })
 
-describe("megaMenuItems wholesale links", () => {
-  it("points the three wholesale mega-menu links at the wholesale site", () => {
-    const links = megaMenuItems
-      .find((i) => i.id === "cafes")!
-      .sections.flatMap((s) => s.subColumns.flat())
-
-    for (const label of [
-      "Wholesale teas (1 kg)",
-      "Wholesale site",
-      "Open Wholesale Account",
-    ]) {
-      assert.match(
-        links.find((l) => l.label === label)!.href,
-        /^https:\/\/.*wholesale/
-      )
-    }
-
-    for (const label of ["Request samples", "Request a cupping call", "Contact the team"]) {
-      assert.equal(links.find((l) => l.label === label)!.href, "/cafes/samples")
-    }
-  })
-})
-
 describe("primary navigation", () => {
-  it("sends Cafés to the wholesale landing page", () => {
-    const { href } = primaryNav.find(({ label }) => label === "Cafés")!
-    assert.equal(href, "https://wholesale.guiruimatcha.com/")
+  it("hides Cafés from the retail primary navigation", () => {
+    assert.equal(primaryNav.find(({ label }) => label === "Cafés"), undefined)
   })
 })
