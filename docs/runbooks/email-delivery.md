@@ -136,7 +136,8 @@ excluded from subsequent sends. [Listmonk bounce handling](https://listmonk.app/
    configured in each client. Trust the SMTP certificate chain in both
    clients. If using a private CA, install its root in the Listmonk container
    trust store and set `STAGING_SMTP_CA_FILE` in the staging shop to the
-   absolute host path of the readable CA certificate. The staging backend
+   absolute host path of the readable CA certificate and
+   `STAGING_SMTP_CA_TARGET` to `/run/guirui/smtp-ca.pem`. The staging backend
    and worker mount that certificate read-only and add it to Node's trust.
    Mailpit capture verifies app transport, message content,
    and the subscriber flow.
