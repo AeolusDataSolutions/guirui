@@ -62,9 +62,9 @@ describe("the Cafés page", () => {
     ["/cafes", "/"],
     ["/us/cafes", "/us"],
     ["/ca/cafes", "/ca"],
-    ["/cafes/samples", "/samples"],
-    ["/us/cafes/samples", "/us/samples"],
-    ["/ca/cafes/samples", "/ca/samples"],
+    ["/cafes/samples", "/apply"],
+    ["/us/cafes/samples", "/us/apply"],
+    ["/ca/cafes/samples", "/ca/apply"],
   ])("permanently sends %s to the wholesale site", async (source, destination) => {
     const response = await unstable_getResponseFromNextConfig({
       url: `${origin}${source}?utm_source=qr`,

@@ -255,7 +255,6 @@ async function wholesaleChecks() {
     ["/us", "Wholesale", `rel="canonical" href="${WHOLESALE_URL}/us"`, "mist-matcha-1kg-cutout"],
     ["/us/store", "Sign in to see the wholesale catalog."],
     ["/us/apply", "Apply"],
-    ["/us/samples", "Request wholesale samples"],
   ]) {
     const { ok, detail } = await waitForPage(path, texts, WHOLESALE_URL)
     check(ok, `${path} renders (${detail})`)
