@@ -61,8 +61,8 @@ export default function ContactPage() {
             {brand.wholesaleEmail}
           </a>{" "}
           or{" "}
-          <a href={wholesaleUrl("/samples")} className="underline underline-offset-4">
-            request samples
+          <a href={wholesaleUrl("/apply")} className="underline underline-offset-4">
+            apply for a wholesale account
           </a>
           .
         </p>
