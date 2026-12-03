@@ -1,6 +1,5 @@
 import { photos } from "./brand.ts"
 import { shopNav } from "./navigation.ts"
-import { wholesaleUrl } from "./wholesale-url.ts"
 
 export type MegaMenuLink = {
   label: string
@@ -123,45 +122,6 @@ export const megaMenuItems: MegaMenuItem[] = [
           [
             { label: "Ritual Preparation Set", href: "/products/ritual-preparation-set" },
             { label: "Bamboo Scoop (Chashaku)", href: "/brew/tools#chashaku" },
-          ],
-        ],
-      },
-    ],
-  },
-  {
-    id: "cafes",
-    label: "For cafés",
-    href: wholesaleUrl("/"),
-    featuredCard: {
-      image: photos.icedLatte,
-      title: "Specialty Coffee & Bars",
-      href: wholesaleUrl("/"),
-    },
-    sections: [
-      {
-        title: "Wholesale Program",
-        subColumns: [
-          [
-            { label: "Wholesale teas (1 kg)", href: wholesaleUrl("/store") },
-            { label: "Request samples", href: "/cafes/samples" },
-          ],
-          [
-            { label: "Wholesale site", href: wholesaleUrl("/") },
-          ],
-        ],
-      },
-      {
-        title: "Barista & Inquiries",
-        subColumns: [
-          [
-            { label: "Staff Calibration & Training", href: wholesaleUrl("/") },
-            { label: "Commercial Teaware Supply", href: wholesaleUrl("/") },
-            { label: "Barista Workflow Guides", href: wholesaleUrl("/") },
-          ],
-          [
-            { label: "Open Wholesale Account", href: wholesaleUrl("/apply") },
-            { label: "Request a cupping call", href: "/cafes/samples" },
-            { label: "Contact the team", href: "/cafes/samples" },
           ],
         ],
       },

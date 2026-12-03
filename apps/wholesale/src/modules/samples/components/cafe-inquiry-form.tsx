@@ -1,8 +1,7 @@
 "use client"
 
-import { FormState, submitCafeInquiry } from "@lib/data/marketing"
-import { identify } from "@lib/klaviyo"
-import { useActionState, useEffect, useId } from "react"
+import { FormState, submitCafeInquiry } from "@/lib/data/marketing"
+import { useActionState, useId } from "react"
 
 const initial: FormState = { status: "idle" }
 
@@ -30,21 +29,15 @@ export default function CafeInquiryForm() {
   const messageId = `${idPrefix}-message`
   const consentId = `${idPrefix}-consent`
 
-  useEffect(() => {
-    if (state.status === "success" && state.email) {
-      identify({ email: state.email, customer_type: "cafe" })
-    }
-  }, [state])
-
   if (state.status === "success") {
     return (
       <div
-        className="border-mist-strong p-8 bg-paper-deep text-ink"
+        className="border-mist-strong bg-paper-deep p-8 text-ink"
         role="status"
         data-testid="cafe-inquiry-success"
       >
         <p className="editorial-heading">Thank you</p>
-        <p className="text-base text-ink-soft leading-relaxed mt-3 max-w-[460px]">
+        <p className="mt-3 max-w-[460px] text-base leading-relaxed text-ink-soft">
           We have your details and will be in touch soon with wholesale pricing
           and sample availability.
         </p>
@@ -55,10 +48,10 @@ export default function CafeInquiryForm() {
   return (
     <form
       action={action}
-      className="flex flex-col gap-5 bg-paper-light border border-mist-strong p-6 small:p-8"
+      className="flex flex-col gap-5 border border-mist-strong bg-paper-light p-6 small:p-8"
       data-testid="cafe-inquiry-form"
     >
-      <div className="grid xsmall:grid-cols-2 gap-4">
+      <div className="grid gap-4 xsmall:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <label htmlFor={nameId} className="label-eyebrow text-ink">
             Your name <span aria-hidden>*</span>
@@ -191,15 +184,15 @@ export default function CafeInquiryForm() {
           id={consentId}
           type="checkbox"
           name="marketing_consent"
-          className="mt-1 h-4 w-4 accent-ink border border-mist-strong"
+          className="mt-1 h-4 w-4 border border-mist-strong accent-ink"
         />
-        <label htmlFor={consentId} className="text-sm text-ink-soft leading-snug">
+        <label htmlFor={consentId} className="text-sm leading-snug text-ink-soft">
           Send me harvest updates and new-lot offers for cafés.
         </label>
       </div>
 
       {state.status === "error" && (
-        <p className="text-ember text-storefront-small" role="alert">
+        <p className="text-storefront-small text-ember" role="alert">
           {state.message}
         </p>
       )}

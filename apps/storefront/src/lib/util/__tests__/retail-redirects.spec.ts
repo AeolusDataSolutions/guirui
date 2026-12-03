@@ -62,21 +62,16 @@ describe("the Cafés page", () => {
     ["/cafes", "/"],
     ["/us/cafes", "/us"],
     ["/ca/cafes", "/ca"],
-  ])("temporarily sends %s to the wholesale landing page", async (source, destination) => {
+    ["/cafes/samples", "/samples"],
+    ["/us/cafes/samples", "/us/samples"],
+    ["/ca/cafes/samples", "/ca/samples"],
+  ])("permanently sends %s to the wholesale site", async (source, destination) => {
     const response = await unstable_getResponseFromNextConfig({
       url: `${origin}${source}?utm_source=qr`,
       nextConfig,
     })
-    expect(response.status).toBe(307)
+    expect(response.status).toBe(308)
     expect(getRedirectUrl(response)).toBe(`${wholesale}${destination}?utm_source=qr`)
-  })
-
-  it("keeps the sample form on the retail site", async () => {
-    const response = await unstable_getResponseFromNextConfig({
-      url: `${origin}/us/cafes/samples`,
-      nextConfig,
-    })
-    expect(getRedirectUrl(response)).toBeNull()
   })
 })
 

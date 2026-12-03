@@ -1,45 +1,48 @@
+import { getSiteOrigin, STORE_NAME } from "@/lib/util/site"
+import LocalizedClientLink from "@/modules/common/components/localized-client-link"
+import CafeInquiryForm from "@/modules/samples/components/cafe-inquiry-form"
 import { Metadata } from "next"
 
-import { brand } from "@lib/brand"
-import { canonicalUrl } from "@lib/util/seo"
-import { wholesaleUrl } from "@lib/wholesale-url"
-import { Eyebrow } from "@modules/common/components/label"
-import CafeInquiryForm from "@modules/content/components/cafe-inquiry-form"
-
-export const metadata: Metadata = {
-  title: `Request wholesale samples | ${brand.name}`,
-  description:
-    "Ask for matcha and hojicha samples and wholesale pricing for your café or tea bar.",
-  alternates: { canonical: canonicalUrl("/cafes/samples") },
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const [{ countryCode }, origin] = await Promise.all([params, getSiteOrigin()])
+  return {
+    title: `Request wholesale samples | ${STORE_NAME}`,
+    description:
+      "Ask for matcha and hojicha samples and wholesale pricing for your café or tea bar.",
+    alternates: { canonical: `${origin}/${countryCode}/samples` },
+  }
 }
 
-/** The sample form. /cafes itself redirects to the wholesale site (next.config.js). */
-export default function CafeSamplesPage() {
+export default function SamplesPage() {
   return (
     <section className="border-b border-mist bg-paper">
       <div className="content-container grid items-start gap-10 py-12 small:grid-cols-12 small:gap-12 small:py-16">
         <div className="flex max-w-[440px] flex-col gap-3 small:col-span-5">
-          <Eyebrow>For cafés &amp; tea bars</Eyebrow>
+          <p className="label-eyebrow">For cafés &amp; tea bars</p>
           <h1 className="editorial-heading">Request wholesale samples</h1>
           <p className="text-base leading-relaxed text-ink-soft">
             Tell us about your bar and the drinks on your menu. We&apos;ll reply
             with wholesale pricing and sample availability.
           </p>
           <p className="text-storefront-small">
-            <a
-              href={wholesaleUrl("/store")}
+            <LocalizedClientLink
+              href="/store"
               className="underline underline-offset-4 hover:text-matcha"
             >
               See the wholesale catalog
-            </a>
+            </LocalizedClientLink>
           </p>
           <p className="label-eyebrow pt-2">
             Or email{" "}
             <a
-              href={`mailto:${brand.wholesaleEmail}`}
+              href="mailto:hello@guiruimatcha.com"
               className="text-ink underline underline-offset-4 hover:text-matcha"
             >
-              {brand.wholesaleEmail}
+              hello@guiruimatcha.com
             </a>
           </p>
         </div>

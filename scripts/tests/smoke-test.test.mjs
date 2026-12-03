@@ -57,6 +57,9 @@ const wholesale = ({ expectedAuth, retailBuild = false } = {}) =>
     if (req.url === "/us/apply") {
       return res.end("<html>Apply for a wholesale account</html>")
     }
+    if (req.url === "/us/samples") {
+      return res.end("<html>Request wholesale samples</html>")
+    }
     if (req.url === "/us/store") {
       return res.end(
         retailBuild

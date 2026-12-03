@@ -37,6 +37,9 @@ export default async function CatalogActions({
           {t("Layout.logIn")}
         </LocalizedClientLink>
       )}
+      <LocalizedClientLink href="/samples" className="btn-secondary border border-ink">
+        Request free samples
+      </LocalizedClientLink>
     </>
   )
 }

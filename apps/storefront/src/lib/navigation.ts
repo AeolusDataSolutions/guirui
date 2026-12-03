@@ -1,5 +1,4 @@
 import { family, isFamilyPageReady } from "./family.ts"
-import { wholesaleUrl } from "./wholesale-url.ts"
 
 export const shopNav = [
   { label: "Matcha", href: "/products/ceremonial-matcha" },
@@ -12,7 +11,6 @@ export const primaryNav = [
   ...shopNav,
   { label: "Brew", href: "/brew" },
   { label: "Origin", href: "/origin" },
-  { label: "Cafés", href: wholesaleUrl("/") },
 ]
 
 export const learnNav = [
