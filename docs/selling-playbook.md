@@ -30,7 +30,7 @@ Prices are placeholders: check them against landed cost before launch.
 | --- | --- |
 | **Ritual Starter** | Bundle product, one variant per grade. Each is a Medusa inventory kit (that grade's tin + the Whisk & Bowl Set), priced 10% below the parts. Stock comes off the real SKUs. |
 | **Tin + Refill** | Same pattern: a grade's tin + its 100g pouch, 10% off. |
-| **Third tin half price** | Automatic promotion `TRIO`: buy two 30g tins, the cheapest third tin is 50% off. |
+| **Third tin half price** | Automatic promotion `TRIO`: buy two 30g tins, the cheapest third tin is 50% off. Not combined with an ambassador code (see Referral links). |
 | **Flight credit** | Buying the Flight creates a single-use code `FLIGHT-XXXXXXXX` worth what was paid (subscriber `flight-credit.ts`), sent to Klaviyo as the "Earned Flight Credit" event. |
 | **Free shipping** | Standard shipping is free from $60 USD / $80 CAD (shipping price rules on `item_total`). |
 
@@ -45,6 +45,7 @@ An ambassador shares `https://guiruimatcha.com/us?ref=MEIQI15`, or any page with
 - One code per order: if the cart already has a manual code, the referral code is not applied. If Medusa rejects the code (unknown or expired), or the email already used an ambassador code (Medusa answers 200 and leaves it off), the cookie is cleared. A typed code that does not land shows "Ambassador codes work once per email address". Removing the code from the cart also clears the cookie.
 - Create a code in Medusa Admin under Promotions: type standard, percentage 15, target order, not automatic, code in upper case (3 to 32 characters: letters, digits, `-`, `_`). Put the ambassador's name and email in the description. Put it in the single campaign "Ambassador pilot", whose budget is Usage, limit 1, "Limit usage per: Customer Email". Each email address then gets one ambassador discount in total, across all ambassador codes.
 - Changing the cart email to one that already used a code is not a loophole: Medusa recomputes promotions on an email change and drops the code. As a safety net, completion also re-checks every `use_by_attribute` budget on the cart (`assert-promotion-attribute-budgets.ts`, called from the cart completion hook) and refuses with "The code X has already been used with this email address. Remove it to place your order". If that ever shows at checkout, the storefront clears the referral cookie so the code is not put back. See `apps/backend/integration-tests/http/ambassador-promotion-budget.spec.ts`.
+- Ambassador codes do not stack with `TRIO`. The campaign's Identifier must be exactly `ambassador-pilot`: a `setPromotionContext` hook (`set-promotion-context.ts`) sets `ambassador_code: "true"` when the cart holds a code from that campaign, and `TRIO` has the rule `ambassador_code ne "true"`. The release script `release-2026-12-10-trio-no-ambassador-stacking.ts` adds that rule on `db:migrate`. Applying an ambassador code to a cart with `TRIO` swaps the bundle discount for the code, and the storefront says so. Other manual codes still stack with `TRIO`. See `ambassador-trio-stacking.spec.ts`.
 
 ## Klaviyo setup
 
