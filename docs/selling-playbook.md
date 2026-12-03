@@ -40,8 +40,11 @@ An ambassador shares `https://guiruimatcha.com/us?ref=MEIQI15`, or any page with
 
 - The middleware strips `ref` with one redirect and stores the code (upper-cased) in the `_guirui_ref` cookie for 30 days. A later link overwrites it (last click wins). A malformed code is dropped without a cookie.
 - The code is applied to the cart when the shopper adds something to it. Subscription adds are skipped.
-- One code per order: if the cart already has a manual code, the referral code is not applied. If Medusa rejects the code (unknown or expired), the cookie is cleared and nothing is shown. Removing the code from the cart also clears the cookie.
-- Create a code in Medusa Admin under Promotions: type standard, percentage 15, target order, not automatic, code in upper case (3 to 32 characters: letters, digits, `-`, `_`). Put the ambassador's name and email in the description.
+- Medusa needs the cart's email to check the once-per-friend budget. A guest cart has no email when they add to cart, so the code waits in the cookie and is applied when the shopper submits the address step at checkout (logged-in customers have an email already and get it at add-to-cart). Until then the cart and checkout summaries show "Your code MEIQI15 will be applied at checkout."
+- A code typed into the cart before an email exists is rejected by Medusa; the storefront saves it in the same cookie and says it will be applied at checkout.
+- One code per order: if the cart already has a manual code, the referral code is not applied. If Medusa rejects the code (unknown or expired), or the email already used an ambassador code (Medusa answers 200 and leaves it off), the cookie is cleared. A typed code that does not land shows "Ambassador codes work once per email address". Removing the code from the cart also clears the cookie.
+- Create a code in Medusa Admin under Promotions: type standard, percentage 15, target order, not automatic, code in upper case (3 to 32 characters: letters, digits, `-`, `_`). Put the ambassador's name and email in the description. Put it in the single campaign "Ambassador pilot", whose budget is Usage, limit 1, "Limit usage per: Customer Email". Each email address then gets one ambassador discount in total, across all ambassador codes.
+- Known gap: Medusa does not recompute promotions when the cart email changes, and completion does not re-check the budget, so a shopper can apply the code under a fresh email and then switch to one that already used it. See `apps/backend/integration-tests/http/ambassador-promotion-budget.spec.ts`.
 
 ## Klaviyo setup
 

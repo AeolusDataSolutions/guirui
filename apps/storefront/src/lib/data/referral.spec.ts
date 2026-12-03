@@ -16,12 +16,12 @@ vi.mock("./cookies", () => ({
 }))
 vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }))
 
-import { applyReferralCode, clearReferralIfMatches } from "./referral"
+import { applyReferralCode, clearReferralIfMatches, getPendingReferralCode } from "./referral"
 
 beforeEach(() => {
   vi.clearAllMocks()
-  retrieve.mockResolvedValue({ cart: { promotions: [] } })
-  update.mockResolvedValue({})
+  retrieve.mockResolvedValue({ cart: { email: "a@example.com", promotions: [] } })
+  update.mockResolvedValue({ cart: { promotions: [{ code: "MEIQI15" }] } })
 })
 
 describe("applyReferralCode", () => {
@@ -34,16 +34,16 @@ describe("applyReferralCode", () => {
 
   it("skips a cart that already has a manual code", async () => {
     getReferralCode.mockResolvedValue("MEIQI15")
-    retrieve.mockResolvedValue({ cart: { promotions: [{ code: "WELCOME10", is_automatic: false }] } })
+    retrieve.mockResolvedValue({ cart: { email: "a@example.com", promotions: [{ code: "WELCOME10", is_automatic: false }] } })
     await applyReferralCode("cart_1")
     expect(update).not.toHaveBeenCalled()
   })
 
   it("applies the code when only automatic promotions are present", async () => {
     getReferralCode.mockResolvedValue("MEIQI15")
-    retrieve.mockResolvedValue({ cart: { promotions: [{ code: "TRIO", is_automatic: true }] } })
+    retrieve.mockResolvedValue({ cart: { email: "a@example.com", promotions: [{ code: "TRIO", is_automatic: true }] } })
     await applyReferralCode("cart_1")
-    expect(update).toHaveBeenCalledWith("cart_1", { promo_codes: ["MEIQI15"] }, {}, {})
+    expect(update).toHaveBeenCalledWith("cart_1", { promo_codes: ["MEIQI15"] }, { fields: "*promotions" }, {})
     expect(clearReferralCode).not.toHaveBeenCalled()
   })
 
@@ -51,6 +51,30 @@ describe("applyReferralCode", () => {
     getReferralCode.mockResolvedValue("NOPE123")
     update.mockRejectedValue(new Error("promotion not found"))
     await expect(applyReferralCode("cart_1")).resolves.toBeUndefined()
+    expect(clearReferralCode).toHaveBeenCalled()
+  })
+
+  it("does nothing and keeps the cookie while the cart has no email", async () => {
+    getReferralCode.mockResolvedValue("MEIQI15")
+    retrieve.mockResolvedValue({ cart: { email: null, promotions: [] } })
+    await applyReferralCode("cart_1")
+    expect(update).not.toHaveBeenCalled()
+    expect(clearReferralCode).not.toHaveBeenCalled()
+  })
+
+  it("keeps the cookie when Medusa still reports the email as missing", async () => {
+    getReferralCode.mockResolvedValue("MEIQI15")
+    update.mockRejectedValue(
+      new Error('Attribute value for "customer_email" is required by promotion campaing budget')
+    )
+    await applyReferralCode("cart_1")
+    expect(clearReferralCode).not.toHaveBeenCalled()
+  })
+
+  it("clears the cookie when the email already used an ambassador code (200, code left off)", async () => {
+    getReferralCode.mockResolvedValue("MEIQI15")
+    update.mockResolvedValue({ cart: { promotions: [] } })
+    await applyReferralCode("cart_1")
     expect(clearReferralCode).toHaveBeenCalled()
   })
 
@@ -72,5 +96,22 @@ describe("clearReferralIfMatches", () => {
     getReferralCode.mockResolvedValue("MEIQI15")
     await clearReferralIfMatches("WELCOME10")
     expect(clearReferralCode).not.toHaveBeenCalled()
+  })
+})
+
+describe("getPendingReferralCode", () => {
+  it("returns the cookie code when it is not on the cart", async () => {
+    getReferralCode.mockResolvedValue("MEIQI15")
+    expect(await getPendingReferralCode({ promotions: [] })).toBe("MEIQI15")
+  })
+
+  it("returns null once the code is on the cart", async () => {
+    getReferralCode.mockResolvedValue("MEIQI15")
+    expect(await getPendingReferralCode({ promotions: [{ code: "meiqi15" }] })).toBeNull()
+  })
+
+  it("returns null without a cookie", async () => {
+    getReferralCode.mockResolvedValue(undefined)
+    expect(await getPendingReferralCode({ promotions: [] })).toBeNull()
   })
 })

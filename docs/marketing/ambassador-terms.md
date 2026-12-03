@@ -27,7 +27,8 @@ words.
   friends. It stays with them for 30 days, so they don't have to buy right
   away.
 - **15% off for the people you share with.** The code takes 15% off their
-  order at checkout.
+  first ambassador order at checkout. It works once per person: one
+  ambassador discount per email address.
 - **15% of what they spend, paid in cash.** You earn 15% of the net order
   value. Net means the product subtotal after the discount. It does not
   include shipping, tax, or anything that is returned or refunded. Cash, not
@@ -99,15 +100,15 @@ one business day.
 - **Codes:** one Medusa promotion per ambassador: 15% percentage, order
   target, `is_automatic: false`. Name it after the ambassador and use upper
   case. Note the ambassador's name and email in the promotion's description
-  or campaign so it can be reported on.
+  so it can be reported on. Every ambassador promotion goes in the single
+  "Ambassador pilot" campaign, whose budget is type Usage, limit 1, "Limit
+  usage per: Customer Email". That makes each email address good for one
+  ambassador discount in total, across all ambassador codes.
 - **Monthly report:** orders placed with each code, minus refunds, filtered
   to orders whose return window has closed (delivered more than 30 days ago,
   from `returnsPolicy.returnWindowDays`). Retail sales channel only. Exclude
   orders whose customer email matches the ambassador's own email.
 - **Open points for the owner:**
-  - Can each friend use the code once only, or on every order? The terms
-    above don't limit it. Medusa promotions have no per-customer limit out
-    of the box, so a limit means extra work.
   - Should the payout minimum be C$25 or C$35 in Canada? The draft uses
     US$25 / C$25.
   - Check the 1099 threshold for the payout year before the first payout.

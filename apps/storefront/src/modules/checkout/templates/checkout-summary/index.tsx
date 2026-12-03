@@ -5,7 +5,13 @@ import CartTotals from "@modules/common/components/cart-totals"
 import { HttpTypes } from "@medusajs/types"
 import { getCartDiscountLabel } from "@lib/util/subscriptions"
 
-const CheckoutSummary = ({ cart }: { cart: HttpTypes.StoreCart }) => {
+const CheckoutSummary = ({
+  cart,
+  pendingReferralCode,
+}: {
+  cart: HttpTypes.StoreCart
+  pendingReferralCode?: string | null
+}) => {
   return (
     <aside
       aria-label="Order summary"
@@ -18,7 +24,7 @@ const CheckoutSummary = ({ cart }: { cart: HttpTypes.StoreCart }) => {
         <EditorialDivider className="my-5" />
         <ItemsPreviewTemplate cart={cart} />
         <div className="my-4">
-          <DiscountCode cart={cart} />
+          <DiscountCode cart={cart} pendingReferralCode={pendingReferralCode} />
         </div>
         <EditorialDivider className="my-4" />
         <CartTotals totals={cart} discountLabel={getCartDiscountLabel(cart)} />

@@ -35,3 +35,28 @@ export function splitReferral(params: URLSearchParams): ReferralSplit {
     search: query ? `?${query}` : "",
   }
 }
+
+/**
+ * Medusa rejects a code whose campaign budget is per customer email (the
+ * ambassador pilot) while the cart has no email yet. This is the exact
+ * wording as of 2.23, proven in the backend integration test
+ * ambassador-promotion-budget.spec.ts.
+ */
+const MISSING_EMAIL_PATTERN = /attribute value for .* is required by promotion/i
+
+/** True when Medusa refused a code only because the cart has no email yet. */
+export function isMissingEmailError(message: string | null | undefined): boolean {
+  return !!message && MISSING_EMAIL_PATTERN.test(message)
+}
+
+/**
+ * For an email that already used an ambassador code Medusa answers 200 and
+ * simply leaves the code off the cart, so this text is shown when a typed
+ * code did not land.
+ */
+export const CODE_NOT_APPLIED_MESSAGE =
+  "This code couldn't be applied to this order. Ambassador codes work once per email address, so it may already have been used."
+
+export function pendingCodeMessage(code: string): string {
+  return `${code} will be applied at checkout, once we have your email.`
+}
