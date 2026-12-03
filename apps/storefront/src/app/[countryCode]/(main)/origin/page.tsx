@@ -11,7 +11,7 @@ import { EditorialSpread } from "@modules/editorial/editorial-spread"
 
 export const metadata: Metadata = {
   title: `Our origin: Fanjing Mountain | ${brand.name}`,
-  description: `We are a Tujia and Miao family growing tea on Fanjing Mountain, a UNESCO World Heritage Site in Guizhou, China. We don't source our matcha. We grow it.`,
+  description: `We are a Tujia and Miao family growing tea on Fanjing Mountain, a UNESCO World Heritage Site in Guizhou, China. Grown on our mountain, by our family.`,
   alternates: { canonical: canonicalUrl("/origin") },
 }
 
@@ -372,9 +372,9 @@ export default function OriginPage() {
       <section aria-labelledby="we-grow-it" className="bg-paper">
         <div className="content-container flex flex-col items-start gap-6 py-16 small:py-24">
           <h2 id="we-grow-it" className="display">
-            We don&apos;t source our matcha.
+            Grown on our mountain,
             <br />
-            We grow it.
+            by our family.
           </h2>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
             <LocalizedClientLink href="/#lineup" className="btn-ink">
