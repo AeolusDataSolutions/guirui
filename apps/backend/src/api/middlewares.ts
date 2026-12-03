@@ -50,7 +50,9 @@ const RATE_LIMIT_MAX_BUCKETS = 10_000
 const AUTH_RATE_LIMIT_MAX = 20
 const SENSITIVE_AUTH_RATE_LIMIT_MAX = 5
 
-type AuthRateLimitTier = 'auth' | 'sensitive-auth'
+const NEWSLETTER_RATE_LIMIT_MAX = 5
+
+type AuthRateLimitTier = 'auth' | 'sensitive-auth' | 'newsletter'
 
 type RateLimitBucket = {
   count: number
@@ -95,6 +97,8 @@ const getAuthRateLimitTier = (pathname: string): AuthRateLimitTier | null => {
     return 'auth'
   }
 
+  if (normalized === '/store/cafe-inquiry' || normalized === '/store/cafe-inquiry/') return 'auth'
+
   // Standing order routes are left out on purpose: they need a signed-in
   // buyer, and the wholesale app calls them from its own server, so a bucket
   // per client IP would be shared by every buyer.
@@ -103,6 +107,7 @@ const getAuthRateLimitTier = (pathname: string): AuthRateLimitTier | null => {
 }
 
 const getRateLimitMax = (tier: AuthRateLimitTier): number => {
+  if (tier === 'newsletter') return NEWSLETTER_RATE_LIMIT_MAX
   return tier === 'sensitive-auth' ? SENSITIVE_AUTH_RATE_LIMIT_MAX : AUTH_RATE_LIMIT_MAX
 }
 
@@ -177,7 +182,9 @@ const authRateLimitMiddleware = (
     return next()
   }
 
-  const tier = getAuthRateLimitTier(getRequestPath(req))
+  const path = getRequestPath(req).toLowerCase()
+  const isNewsletter = req.method === 'POST' && (path === '/store/newsletter' || path === '/store/newsletter/')
+  const tier = isNewsletter ? 'newsletter' : getAuthRateLimitTier(path)
 
   if (!tier) {
     return next()
@@ -202,7 +209,9 @@ const authRateLimitMiddleware = (
     res.setHeader('Retry-After', String(retryAfter))
     res.status(429).json({
       type: 'rate_limit',
-      message: 'Too many authentication attempts. Try again later.',
+      message: tier === 'newsletter'
+        ? 'Too many newsletter signups. Try again later.'
+        : 'Too many authentication attempts. Try again later.',
     })
 
     return

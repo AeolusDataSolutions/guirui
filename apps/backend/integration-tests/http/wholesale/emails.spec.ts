@@ -2,14 +2,21 @@ import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { adminHeaders, createAdminUser } from "../../utils/admin"
 import { createApplicant } from "../../utils/wholesale-approval"
 import { placeWholesaleOrder, buildWholesaleWorld, type WholesaleWorld } from "../../utils/wholesale-world"
-import * as klaviyo from "../../../src/utils/klaviyo"
+import { dispatchServiceEmail } from "../../../src/email/dispatch"
 
 jest.setTimeout(120 * 1000)
 
-jest.mock("../../../src/utils/klaviyo", () => ({
-  ...jest.requireActual("../../../src/utils/klaviyo"),
-  dispatchKlaviyoEvent: jest.fn().mockResolvedValue(true),
-}))
+jest.mock("../../../src/email/dispatch", () => {
+  const original = jest.requireActual("../../../src/email/dispatch")
+  const send = jest.fn().mockResolvedValue(true)
+  return {
+    ...original,
+    dispatchServiceEmail: send,
+    dispatchServiceEmails: async (messages: unknown[], container: unknown) => {
+      await Promise.all(messages.map((message) => send(message, container)))
+    },
+  }
+})
 
 const sentMetrics = (spy: jest.Mock) =>
   spy.mock.calls.map(([payload]) => payload.metricName as string)
@@ -30,16 +37,18 @@ const eventually = async (check: () => void, tries = 40) => {
 medusaIntegrationTestRunner({
   testSuite: ({ api, getContainer }) => {
     let w: WholesaleWorld
-    const spy = jest.mocked(klaviyo.dispatchKlaviyoEvent)
+    const spy = jest.mocked(dispatchServiceEmail)
     const sentEvent = (metricName: string) =>
       spy.mock.calls.find(([payload]) => payload.metricName === metricName)?.[0]
 
     beforeAll(async () => {
+      process.env.SMTP_ENABLED = "true"
       const container = getContainer()
       await createAdminUser(adminHeaders, container)
       w = await buildWholesaleWorld({ api, adminHeaders, container })
     })
 
+    afterAll(() => { delete process.env.SMTP_ENABLED })
     beforeEach(() => spy.mockClear())
 
     it("sends the received and internal notice emails on application, then approved and the order event", async () => {

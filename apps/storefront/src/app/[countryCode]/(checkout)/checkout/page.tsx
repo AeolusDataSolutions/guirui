@@ -13,8 +13,6 @@ import SubscriptionBlocked from "@modules/checkout/components/subscription-block
 import SubscriptionGate from "@modules/checkout/components/subscription-gate"
 import CheckoutForm from "@modules/checkout/templates/checkout-form"
 import CheckoutSummary from "@modules/checkout/templates/checkout-summary"
-import { getBaseURL } from "@lib/util/env"
-import TrackStartedCheckout from "@modules/checkout/components/track-started-checkout"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
@@ -22,10 +20,7 @@ export const metadata: Metadata = {
   title: "Checkout",
 }
 
-export default async function Checkout(props: {
-  params: Promise<{ countryCode: string }>
-}) {
-  const { countryCode } = await props.params
+export default async function Checkout() {
   const cart = await retrieveCart()
 
   if (!cart) {
@@ -64,10 +59,6 @@ export default async function Checkout(props: {
   return (
     <div className="grid grid-cols-1 small:grid-cols-[minmax(0,1fr)_380px] large:grid-cols-[minmax(0,1fr)_416px] content-container gap-12 small:gap-x-12 large:gap-x-20 py-16 small:py-24">
       <h1 className="sr-only">Checkout</h1>
-      <TrackStartedCheckout
-        cart={cart}
-        checkoutUrl={`${getBaseURL()}/${countryCode}/checkout`}
-      />
       {subscriptionNotice ? (
         <SubscriptionBlocked message={subscriptionNotice} />
       ) : needsSignIn ? (

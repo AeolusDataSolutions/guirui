@@ -35,6 +35,7 @@ export type ModuleCompany = {
   resale_certificate_file_id: string | null
   tax_exempt: boolean
   approved_at: Date | null
+  rejected_at: Date | null
   approved_by: string | null
   notes: string | null
   created_at: Date

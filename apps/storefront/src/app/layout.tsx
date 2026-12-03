@@ -3,14 +3,12 @@ import { getBaseURL } from "@lib/util/env"
 import { buildWebSiteJsonLd, serializeJsonLd } from "@lib/util/seo"
 import CookieNotice from "@modules/layout/components/cookie-notice"
 import { Metadata } from "next"
-import Script from "next/script"
 import "@fontsource-variable/montserrat"
 import "@fontsource/baskervville/400-italic.css"
 import "@fontsource/baskervville/400.css"
 import "@fontsource/baskervville/500.css"
 import "styles/globals.css"
 
-const KLAVIYO_COMPANY_ID = process.env.NEXT_PUBLIC_KLAVIYO_COMPANY_ID
 /** Google Search Console HTML-tag verification token; unset means no tag. */
 const GOOGLE_SITE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
 
@@ -84,15 +82,6 @@ export default function RootLayout(props: { children: React.ReactNode }) {
             __html: serializeJsonLd(buildWebSiteJsonLd()),
           }}
         />
-        {/* The Privacy page says no marketing tracker runs in the browser. Before setting
-            the id, ask for consent first (Quebec needs opt-in) and update that page. */}
-        {KLAVIYO_COMPANY_ID && (
-          <Script
-            id="klaviyo-onsite"
-            strategy="afterInteractive"
-            src={`https://static.klaviyo.com/onsite/js/klaviyo.js?company_id=${encodeURIComponent(KLAVIYO_COMPANY_ID)}`}
-          />
-        )}
       </body>
     </html>
   )
