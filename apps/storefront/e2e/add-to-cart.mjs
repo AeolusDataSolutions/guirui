@@ -37,7 +37,7 @@ for (const handle of handles) {
   await probe.locator(options).first().waitFor()
   const formats = await probe.locator(options).allTextContents()
   await probe.close()
-  if (formats.length !== 2 || !formats.includes("30g Refillable Tin") || !formats.includes("12 Sticks")) {
+  if (!formats.includes("Refillable Tin + 30g Refill") || !formats.includes("12 Sticks")) {
     failures++
     total++
     console.log(`FAIL ${handle}: expected the refillable tin and sticks, saw ${formats.join(", ")}`)

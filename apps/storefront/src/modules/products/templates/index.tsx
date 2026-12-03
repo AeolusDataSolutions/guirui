@@ -4,7 +4,7 @@ import { notFound } from "next/navigation"
 import { listProductReviews } from "@lib/data/reviews"
 import { getSubscriptionOffer } from "@lib/data/subscriptions"
 import { getBaseURL } from "@lib/util/env"
-import { initialVariant, isTea, refillProduct, teaForRefill } from "@lib/retail-catalog"
+import { initialVariant, isTea, teaForRefill } from "@lib/retail-catalog"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { clx } from "@modules/common/components/ui"
@@ -48,7 +48,7 @@ const ProductTemplate = async ({
   const tinHandle = teaForRefill(product.handle)
   const relatedFormat = tinHandle
     ? catalog.find(({ handle }) => handle === tinHandle)
-    : refillProduct(product)
+    : undefined
   const isRitualSet = product.handle === "ritual-preparation-set"
   const imageNote = product.metadata?.image_note
   const resolvedInitialVariantId = initialVariant(product, selectedVariantId)?.id
