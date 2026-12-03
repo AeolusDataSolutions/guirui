@@ -12,6 +12,7 @@ import { canonicalUrl } from "@lib/util/seo"
 import PrepToolsRow from "@modules/brew/components/prep-tools-row"
 import ToolsList from "@modules/brew/components/tools-list"
 import WhiskCare from "@modules/brew/components/whisk-care"
+import AiImageCaption from "@modules/common/components/ai-image-caption"
 import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
@@ -53,15 +54,18 @@ export default function BrewToolsPage() {
 
       <section aria-labelledby="tools-list-heading" className={SECTION}>
         <div className="content-container grid gap-8 py-12 small:grid-cols-2 small:gap-6 small:py-16">
-          <div className="relative aspect-[3/2] w-full self-start bg-paper-deep">
-            <Image
-              src={PREP_ILLUSTRATIONS.tools.src}
-              alt={PREP_ILLUSTRATIONS.tools.alt}
-              fill
-              priority
-              sizes="(min-width: 1024px) 50vw, 100vw"
-              className="object-cover"
-            />
+          <div className="self-start">
+            <div className="relative aspect-[3/2] w-full bg-paper-deep">
+              <Image
+                src={PREP_ILLUSTRATIONS.tools.src}
+                alt={PREP_ILLUSTRATIONS.tools.alt}
+                fill
+                priority
+                sizes="(min-width: 1024px) 50vw, 100vw"
+                className="object-cover"
+              />
+            </div>
+            <AiImageCaption />
           </div>
           <div className="flex flex-col gap-5">
             <h2 id="tools-list-heading" className="editorial-heading">

@@ -7,6 +7,7 @@ import { JOURNAL_ARTICLES, getArticle } from "@lib/journal/articles"
 import { articleJsonLd } from "@lib/journal/structured-data"
 import { canonicalUrl, getCanonicalBase, serializeJsonLd } from "@lib/util/seo"
 import { Eyebrow } from "@modules/common/components/label"
+import AiImageCaption from "@modules/common/components/ai-image-caption"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import ArticleBody from "@modules/journal/components/article-body"
 import ArticleCard from "@modules/journal/components/article-card"
@@ -81,6 +82,7 @@ export default async function JournalArticlePage({ params }: Props) {
               className="object-cover"
             />
           </div>
+          <AiImageCaption />
         </div>
         <div className="content-container max-w-reading pb-16 small:pb-24">
           <ArticleBody blocks={article.blocks} />
