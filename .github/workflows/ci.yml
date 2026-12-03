@@ -46,14 +46,14 @@ jobs:
               - '.github/workflows/ci.yml'
 
   validate:
-    name: Lint, Typecheck & Build
+    name: Lint, Typecheck & Script Tests
     runs-on: ubuntu-latest
+    # `next lint` loads next.config.js, which refuses to start without these.
     env:
       NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || 'pk_c862e348dcd623c2b73fc08dd7e9f75df7f1f0f07b744c1c63862b6a05fcaaa2' }}
       NEXT_PUBLIC_MEDUSA_BACKEND_URL: http://localhost:9000
       NEXT_PUBLIC_BASE_URL: http://localhost:8000
       NEXT_PUBLIC_DEFAULT_REGION: us
-
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -78,12 +78,6 @@ jobs:
       - name: Run Typecheck
         run: pnpm typecheck
 
-      - name: Backend unit tests
-        run: pnpm --filter @dtc/backend test:unit
-
-      - name: Storefront tests
-        run: pnpm --filter @dtc/storefront test
-
       - name: Deploy script tests
         run: bash scripts/tests/coolify-deploy.test.sh
 
@@ -96,8 +90,88 @@ jobs:
       - name: Docker disk guard script tests
         run: bash scripts/tests/docker-disk-guard.test.sh
 
+      - name: Validate Docker Compose Configuration
+        env:
+          POSTGRES_PASSWORD: test_password
+          JWT_SECRET: test_jwt_secret
+          COOKIE_SECRET: test_cookie_secret
+          STORE_CORS: http://localhost:8000
+          ADMIN_CORS: http://localhost:9000
+          AUTH_CORS: http://localhost:9000
+          NEXT_PUBLIC_MEDUSA_BACKEND_URL: http://localhost:9000
+          NEXT_PUBLIC_BASE_URL: http://localhost:8000
+          NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: pk_test_key
+          WHOLESALE_PUBLISHABLE_KEY: pk_test_key
+        run: |
+          docker compose -f infra/docker-compose.prod.yml config --quiet
+          docker compose -f infra/docker-compose.staging.yml config --quiet
+
+  validate-backend:
+    name: Backend Unit Tests & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.2
+
+      - name: Setup Node.js (version pinned in .nvmrc)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: "pnpm"
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Backend unit tests
+        run: pnpm --filter @dtc/backend test:unit
+
       - name: Build Backend
         run: pnpm --filter @dtc/backend build
+
+  validate-frontend:
+    name: Frontend Tests & Build
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || 'pk_c862e348dcd623c2b73fc08dd7e9f75df7f1f0f07b744c1c63862b6a05fcaaa2' }}
+      NEXT_PUBLIC_MEDUSA_BACKEND_URL: http://localhost:9000
+      NEXT_PUBLIC_BASE_URL: http://localhost:8000
+      NEXT_PUBLIC_DEFAULT_REGION: us
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.2
+
+      - name: Setup Node.js (version pinned in .nvmrc)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: "pnpm"
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Cache Next.js build cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            apps/storefront/.next/cache
+            apps/wholesale/.next/cache
+          key: ${{ runner.os }}-next-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/storefront/src/**', 'apps/wholesale/src/**') }}
+          restore-keys: |
+            ${{ runner.os }}-next-${{ hashFiles('pnpm-lock.yaml') }}-
+            ${{ runner.os }}-next-
+
+      - name: Storefront unit tests
+        run: pnpm --filter @dtc/storefront test
 
       - name: Build Storefront
         env:
@@ -116,22 +190,6 @@ jobs:
           NEXT_PUBLIC_STRIPE_KEY: ""
           NEXT_PUBLIC_DEPLOY_ENV: production
         run: pnpm --filter @dtc/wholesale build
-
-      - name: Validate Docker Compose Configuration
-        env:
-          POSTGRES_PASSWORD: test_password
-          JWT_SECRET: test_jwt_secret
-          COOKIE_SECRET: test_cookie_secret
-          STORE_CORS: http://localhost:8000
-          ADMIN_CORS: http://localhost:9000
-          AUTH_CORS: http://localhost:9000
-          NEXT_PUBLIC_MEDUSA_BACKEND_URL: http://localhost:9000
-          NEXT_PUBLIC_BASE_URL: http://localhost:8000
-          NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: pk_test_key
-          WHOLESALE_PUBLISHABLE_KEY: pk_test_key
-        run: |
-          docker compose -f infra/docker-compose.prod.yml config --quiet
-          docker compose -f infra/docker-compose.staging.yml config --quiet
 
   e2e:
     name: Migrations, Catalog & Smoke Test
@@ -229,6 +287,17 @@ jobs:
           tail -n 200 "$RUNNER_TEMP/backend.log"
           exit 1
 
+      - name: Cache Next.js build cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            apps/storefront/.next/cache
+            apps/wholesale/.next/cache
+          key: ${{ runner.os }}-next-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/storefront/src/**', 'apps/wholesale/src/**') }}
+          restore-keys: |
+            ${{ runner.os }}-next-${{ hashFiles('pnpm-lock.yaml') }}-
+            ${{ runner.os }}-next-
+
       - name: Build and start storefront
         working-directory: apps/storefront
         env:
@@ -277,14 +346,14 @@ jobs:
           tail -n 200 "$RUNNER_TEMP/wholesale.log" || true
 
   backend-integration:
-    name: Backend HTTP Tests (${{ matrix.shard }}/4)
+    name: Backend HTTP Tests (${{ matrix.shard }}/6)
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     services:
       postgres:
         image: postgres:16-alpine
@@ -344,19 +413,21 @@ jobs:
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Backend HTTP integration tests (shard ${{ matrix.shard }}/4)
+      - name: Backend HTTP integration tests (shard ${{ matrix.shard }}/6)
         working-directory: apps/backend
-        run: pnpm run test:integration:http --shard=${{ matrix.shard }}/4
+        run: pnpm run test:integration:http --shard=${{ matrix.shard }}/6
 
   deploy-staging:
     name: Deploy to Staging
-    needs: [changes, validate, e2e, backend-integration]
+    needs: [changes, validate, validate-backend, validate-frontend, e2e, backend-integration]
     if: >-
       always() &&
       github.ref == 'refs/heads/staging' &&
       github.event_name == 'push' &&
       needs.changes.result == 'success' &&
       needs.validate.result == 'success' &&
+      needs.validate-backend.result == 'success' &&
+      needs.validate-frontend.result == 'success' &&
       needs.e2e.result == 'success' &&
       (needs.backend-integration.result == 'success' || needs.backend-integration.result == 'skipped')
     runs-on: ubuntu-latest
@@ -404,13 +475,15 @@ jobs:
 
   deploy-production:
     name: Deploy to Production
-    needs: [changes, validate, e2e, backend-integration]
+    needs: [changes, validate, validate-backend, validate-frontend, e2e, backend-integration]
     if: >-
       always() &&
       github.ref == 'refs/heads/main' &&
       github.event_name == 'push' &&
       needs.changes.result == 'success' &&
       needs.validate.result == 'success' &&
+      needs.validate-backend.result == 'success' &&
+      needs.validate-frontend.result == 'success' &&
       needs.e2e.result == 'success' &&
       (needs.backend-integration.result == 'success' || needs.backend-integration.result == 'skipped')
     runs-on: ubuntu-latest

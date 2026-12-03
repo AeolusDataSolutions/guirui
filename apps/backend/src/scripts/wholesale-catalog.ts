@@ -171,7 +171,8 @@ export const WHOLESALE_CATALOG = [
     notesFrom: "06-ember-hojicha",
     introduction:
       "Our green tea, slow-roasted until it turns the colour of autumn leaves. Toasty and caramel-sweet, for hojicha lattes, ice cream and baking.",
-    prices: { usd: 230, cad: 320 },
-    wholesalePrices: { usd: 115, cad: 160 },
+    // Raised from US$115 / C$160 (owner, 2026-12-02): the tea costs as much as 02 Dew.
+    prices: { usd: 278, cad: 390 },
+    wholesalePrices: { usd: 139, cad: 195 },
   }),
 ]
