@@ -15,7 +15,8 @@ const boxImage = image("sample-box")
 const netGrams = POUCH_GRAMS * WHOLESALE_CATALOG.length
 
 /**
- * One box with a 20 g pouch of each wholesale tea, free, one per business.
+ * One box with a 20 g pouch of each wholesale tea, free, one per business. The
+ * buyer pays shipping (see wholesale-shipping-policy.ts).
  * Priced at zero for everyone: only approved buyers can put a wholesale product
  * in a cart.
  */
@@ -24,7 +25,7 @@ export const SAMPLE_BOX = {
   title: "Free sample box",
   subtitle: "All six teas, 20 g of each",
   description:
-    "Taste every tea before you order a 1 kg bag: 01 Mist, 02 Dew, 03 Grove, 04 Ridge, 05 Summit and 07 Ember.\n\nOne free box per business, with free shipping. For staff to taste. Not for resale.",
+    "Taste every tea before you order a 1 kg bag: 01 Mist, 02 Dew, 03 Grove, 04 Ridge, 05 Summit and 07 Ember.\n\nOne free box per business; you pay shipping. For staff to taste. Not for resale.",
   images: [boxImage, ...WHOLESALE_CATALOG.map(({ handle }) => image(handle.replace(/-1kg$/, "")))],
   metadata: {
     kind: SAMPLE_KIND,

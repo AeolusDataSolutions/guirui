@@ -3,6 +3,7 @@ import {
   ContainerRegistrationKeys,
   MedusaError,
 } from "@medusajs/framework/utils"
+import { businessCustomerIds } from "../../utils/wholesale-colleagues"
 import { isSampleProduct, sampleProblem } from "../../utils/wholesale-samples"
 
 type Line = { variant_id?: string | null; quantity: number }
@@ -16,21 +17,10 @@ export async function orderedSampleVariantIds(
   customerId: string,
 ): Promise<Set<string>> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const {
-    data: [customer],
-  } = await query.graph({
-    entity: "customer",
-    fields: ["id", "employee.company.employees.customer.id"],
-    filters: { id: customerId },
-  })
-  const colleagues = (customer?.employee?.company?.employees ?? []).flatMap(
-    (employee) => (employee?.customer?.id ? [employee.customer.id] : []),
-  )
-
   const { data: orders } = await query.graph({
     entity: "order",
     fields: ["id", "status", "items.variant_id", "items.product.metadata"],
-    filters: { customer_id: [...new Set([customerId, ...colleagues])] },
+    filters: { customer_id: await businessCustomerIds(container, customerId) },
   })
 
   return new Set(

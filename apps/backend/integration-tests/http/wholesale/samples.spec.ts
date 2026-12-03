@@ -1,12 +1,13 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import releaseWholesaleFreeShipping from "../../../src/migration-scripts/release-2026-12-05-wholesale-free-shipping"
 import releaseWholesaleSampleBox from "../../../src/migration-scripts/release-2026-12-05-wholesale-sample-box"
 import { adminHeaders, createAdminUser } from "../../utils/admin"
 import { createApplicant } from "../../utils/wholesale-approval"
+import { applyShippingPolicy, useLiveShippingPrices } from "../../utils/wholesale-shipping"
 import {
   buildWholesaleWorld,
   createCart,
+  prepareCartForCompletion,
   type WholesaleWorld,
 } from "../../utils/wholesale-world"
 
@@ -29,12 +30,26 @@ medusaIntegrationTestRunner({
       )
     const ordered = async () =>
       (await api.get("/store/wholesale/samples", buyer.headers)).data.ordered_variant_ids
-    const complete = async (cartId: string) => {
-      await api.post(
-        `/store/carts/${cartId}/shipping-methods`,
-        { option_id: w.wholesale.shippingOptionId },
-        buyer.headers,
-      )
+    /** Pays for the cart with the system provider, as a buyer who owes shipping does. */
+    const complete = async (cartId: string, pay = true) => {
+      const { shipping_options: options } = (
+        await api.get(`/store/shipping-options?cart_id=${cartId}`, buyer.headers)
+      ).data
+      const [cheapest] = [...options].sort((a, b) => a.amount - b.amount)
+      if (pay) {
+        await prepareCartForCompletion({
+          api,
+          headers: buyer.headers,
+          cartId,
+          shippingOptionId: cheapest.id,
+        })
+      } else {
+        await api.post(
+          `/store/carts/${cartId}/shipping-methods`,
+          { option_id: cheapest.id },
+          buyer.headers,
+        )
+      }
       return api.post(`/store/carts/${cartId}/complete`, {}, buyer.headers)
     }
 
@@ -56,35 +71,21 @@ medusaIntegrationTestRunner({
       expect(products[0].variants).toHaveLength(1)
       boxId = products[0].variants[0]!.id
 
-      // Like the live standard option: paid, and free over an order total.
-      const option = (
-        await api.get(
-          `/admin/shipping-options/${w.wholesale.shippingOptionId}?fields=*prices`,
-          adminHeaders,
-        )
-      ).data.shipping_option
-      await api.post(
-        `/admin/shipping-options/${option.id}`,
-        {
-          prices: [
-            ...option.prices.map(({ id }) => ({ id, amount: 5, currency_code: "usd" })),
-            {
-              amount: 0,
-              currency_code: "usd",
-              rules: [{ attribute: "item_total", operator: "gte", value: 60 }],
-            },
-          ],
-        },
+      // The live standard option after release 2026-12-05, then the shipping policy.
+      await useLiveShippingPrices({
+        api,
         adminHeaders,
-      )
-      await releaseWholesaleFreeShipping({ container })
-      await releaseWholesaleFreeShipping({ container })
+        container,
+        shippingOptionId: w.wholesale.shippingOptionId,
+        afterFreeShippingRelease: true,
+      })
+      await applyShippingPolicy(container)
 
       buyer = await createApplicant({ api, world: w, email: "samples@example.com" })
       await api.post(`/admin/companies/${buyer.companyId}/approve`, {}, adminHeaders)
     })
 
-    it("ships free on the wholesale site and not on the retail site", async () => {
+    it("charges shipping for the box on the wholesale site and the retail rate on the retail site", async () => {
       const shippingTotal = async (headers, variantId: string) => {
         const cart = await createCart({ api, regionId: w.regionId, headers, email: buyer.email })
         if (variantId !== w.retail.variantId) {
@@ -97,7 +98,7 @@ medusaIntegrationTestRunner({
         )
         return data.cart.shipping_total
       }
-      expect(await shippingTotal(buyer.headers, boxId)).toBe(0)
+      expect(await shippingTotal(buyer.headers, boxId)).toBe(10)
       // An empty retail cart is below the order total that makes shipping free.
       expect(await shippingTotal(w.retail.headers, w.retail.variantId)).toBe(5)
     })
@@ -133,7 +134,7 @@ medusaIntegrationTestRunner({
       expect([two.status, two.data.message]).toEqual(limit)
     })
 
-    it("takes a free order without payment, fulfills it, and allows no second box until it is canceled", async () => {
+    it("takes a box order that pays only shipping, fulfills it, and allows no second box until it is canceled", async () => {
       expect(await ordered()).toEqual([])
       const spare = await newCart()
       await add(spare.id, boxId)
@@ -142,7 +143,7 @@ medusaIntegrationTestRunner({
       await add(cart.id, boxId)
       const { data } = await complete(cart.id)
       expect(data.type).toBe("order")
-      expect(data.order.total).toBe(0)
+      expect(data.order.total).toBe(10)
       expect(await ordered()).toEqual([boxId])
 
       const again = await newCart()
@@ -159,8 +160,17 @@ medusaIntegrationTestRunner({
       const reordered = (await complete(spare.id)).data.order
 
       const { order } = (
-        await api.get(`/admin/orders/${reordered.id}?fields=*items`, adminHeaders)
+        await api.get(
+          `/admin/orders/${reordered.id}?fields=*items,*payment_collections,*payment_collections.payments`,
+          adminHeaders,
+        )
       ).data
+      // The box is free but its shipping is not, so the order has a payment to capture.
+      await api.post(
+        `/admin/payments/${order.payment_collections[0].payments[0].id}/capture`,
+        {},
+        adminHeaders,
+      )
       const location = (await api.get("/admin/stock-locations", adminHeaders)).data.stock_locations[0]
       const fulfilled = await api.post(
         `/admin/orders/${order.id}/fulfillments`,
@@ -177,7 +187,7 @@ medusaIntegrationTestRunner({
       expect((await failure(api.get("/store/wholesale/samples", w.wholesale.headers))).status).toBe(401)
       const cart = await newCart()
       await add(cart.id, w.wholesale.variantId)
-      const refused = await failure(complete(cart.id))
+      const refused = await failure(complete(cart.id, false))
       expect(refused.status).toBe(400)
     })
   },
