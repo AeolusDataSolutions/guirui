@@ -12,7 +12,13 @@ const MAX_CERTIFICATE_BASE64_LENGTH =
 
 const text = (max: number) => z.string().trim().min(1).max(max)
 const optionalText = (max: number) =>
-  z.string().trim().max(max).nullable().optional()
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullable()
+    .optional()
+    .transform((value) => (value ? value : undefined))
 
 export const StoreWholesaleApplication = z
   .object({
@@ -20,22 +26,22 @@ export const StoreWholesaleApplication = z
       .object({
         email: z.string().trim().email().max(254),
         first_name: text(100),
-        last_name: text(100),
+        last_name: optionalText(100),
         phone: optionalText(40),
       })
       .strict(),
     company: z
       .object({
-        name: text(200),
-        business_type: z.enum(BUSINESS_TYPES),
-        country: z.enum(["us", "ca"]),
-        address: text(200),
-        city: text(100),
-        state: text(100),
-        zip: text(20),
+        name: optionalText(200),
+        business_type: z.enum(BUSINESS_TYPES).nullable().optional(),
+        country: z.enum(["us", "ca"]).optional().default("us"),
+        address: optionalText(200),
+        city: optionalText(100),
+        state: optionalText(100),
+        zip: optionalText(20),
         phone: optionalText(40),
-        website_or_social: text(300),
-        expected_monthly_volume: text(200),
+        website_or_social: optionalText(300),
+        expected_monthly_volume: optionalText(200),
         us_ein: optionalText(20),
         ca_gst_hst_number: optionalText(30),
       })

@@ -55,9 +55,20 @@ it("rejects unsupported countries and business types", () => {
   assert.ok(errors({ business_type: "restaurant" }).business_type)
 })
 
-it("requires the contact and business information", () => {
-  for (const field of Object.keys(fields)) {
+it("requires only first_name and email; all other fields are optional", () => {
+  for (const field of ["first_name", "email"] as const) {
     assert.ok(errors({ [field]: " " })[field], field)
+  }
+  const minimal = validateApplication({
+    first_name: "Sam",
+    email: "sam@example.com",
+  })
+  assert.equal(minimal.ok, true)
+  if (minimal.ok) {
+    assert.equal(minimal.value.first_name, "Sam")
+    assert.equal(minimal.value.email, "sam@example.com")
+    assert.equal(minimal.value.country, "us")
+    assert.equal(minimal.value.business_type, undefined)
   }
 })
 

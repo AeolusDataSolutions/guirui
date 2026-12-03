@@ -3,6 +3,7 @@
 import { submitApplication } from "@/lib/data/wholesale"
 import {
   applicationCountries,
+  applicationFieldMaxLengths,
   businessTypes,
   certificateTypes,
   getCertificateError,
@@ -19,7 +20,7 @@ import {
 
 type Contact = Record<"first_name" | "last_name" | "email" | "phone", string>
 type FieldName =
-  | keyof typeof requiredApplicationFields
+  | keyof typeof applicationFieldMaxLengths
   | "password"
   | "country"
   | "business_type"
@@ -119,13 +120,14 @@ export default function ApplicationForm({
     help?: string
   ) => {
     const maxLength =
-      requiredApplicationFields[name as keyof typeof requiredApplicationFields]
+      applicationFieldMaxLengths[name as keyof typeof applicationFieldMaxLengths]
+    const required = name in requiredApplicationFields
     return renderField(
       name,
       (props) => (
         <input
           className={fieldClass}
-          required={Boolean(maxLength)}
+          required={required}
           maxLength={maxLength}
           {...props}
           {...options}
@@ -197,9 +199,8 @@ export default function ApplicationForm({
               className={fieldClass}
               value={businessType}
               onChange={(event) => setBusinessType(event.target.value)}
-              required
             >
-              <option value="" disabled>
+              <option value="">
                 {t("selectBusiness")}
               </option>
               {businessTypes.map((type) => (
@@ -216,7 +217,6 @@ export default function ApplicationForm({
               autoComplete="country"
               value={country}
               onChange={(event) => setCountry(event.target.value)}
-              required
             >
               {applicationCountries.map((code) => (
                 <option key={code} value={code}>
