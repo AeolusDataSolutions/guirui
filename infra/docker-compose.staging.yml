@@ -121,7 +121,7 @@ services:
       LISTMONK_NEWSLETTER_LIST_UUID: ${LISTMONK_NEWSLETTER_LIST_UUID:-}
       # Service mail. The server and worker use the same sender.
       SMTP_ENABLED: ${SMTP_ENABLED:-false}
-      NODE_EXTRA_CA_CERTS: ${STAGING_SMTP_CA_FILE:+/run/guirui/smtp-ca.pem}
+      NODE_EXTRA_CA_CERTS: ${STAGING_SMTP_CA_TARGET:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-465}
       SMTP_USER: ${SMTP_USER:-}
@@ -200,7 +200,7 @@ services:
       STRIPE_TAX_ENABLED: ${STRIPE_TAX_ENABLED:-}
       # Service mail. The server and worker use the same sender.
       SMTP_ENABLED: ${SMTP_ENABLED:-false}
-      NODE_EXTRA_CA_CERTS: ${STAGING_SMTP_CA_FILE:+/run/guirui/smtp-ca.pem}
+      NODE_EXTRA_CA_CERTS: ${STAGING_SMTP_CA_TARGET:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-465}
       SMTP_USER: ${SMTP_USER:-}
