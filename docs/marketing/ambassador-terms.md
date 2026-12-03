@@ -2,7 +2,8 @@
 
 Status: DRAFT for owner review (2026-12-03). Linear: LEON-477. Not legal
 advice; have it read before the first payout. The rates and payout rules are
-the defaults the owner adopted on 2026-12-03. This text is the source for the
+the defaults the owner adopted on 2026-12-03; the Canadian payout
+minimum is C$35 (owner, 2026-12-03). This text is the source for the
 `/ambassadors` page and the invitation email.
 
 Copy rules: [brand-claims.md](../brand-claims.md) and
@@ -41,7 +42,7 @@ words.
 - We count your orders once a month.
 - An order earns commission once its 30-day return window has closed. An
   order delivered on 10 March is counted in the payout after 9 April.
-- We pay when you have earned **US$25 / C$25 or more**. Smaller balances roll
+- We pay when you have earned **US$25 / C$35 or more**. Smaller balances roll
   over to the next month and never expire while the programme runs.
 - **United States:** we pay by PayPal. Before your first payout we need a
   completed W-9. If what we pay you in a year reaches the IRS reporting
@@ -81,7 +82,7 @@ words.
 ## Leaving, or changing the terms
 
 - You can stop at any time by telling us. We pay what you've earned on orders
-  whose return window has closed, even if it's under US$25 / C$25.
+  whose return window has closed, even if it's under US$25 / C$35.
 - We can end the pilot, or one ambassador's place in it, with 30 days'
   notice. If we end someone's place because they broke the rules above, we
   can withhold the commission on the orders involved.
@@ -109,8 +110,6 @@ one business day.
   from `returnsPolicy.returnWindowDays`). Retail sales channel only. Exclude
   orders whose customer email matches the ambassador's own email.
 - **Open points for the owner:**
-  - Should the payout minimum be C$25 or C$35 in Canada? The draft uses
-    US$25 / C$25.
   - Check the 1099 threshold for the payout year before the first payout.
 - **Seeded codes:** check whether `MATCHA20` / `WELCOME10` / `TESTCOUPON`
   are live in production. A live `MATCHA20` beats the 15% ambassador code.
