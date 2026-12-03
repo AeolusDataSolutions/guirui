@@ -67,62 +67,12 @@ const ProductTemplate = async ({
       />
       <TrackViewedProduct product={product} url={url} />
       <SelectedVariantProvider initialVariantId={resolvedInitialVariantId}>
-        <div className={clx("content-container pt-4 pb-2 small:pt-8 small:pb-4", isRitualSet && "hidden")}>
-          <nav
-            aria-label="Breadcrumb"
-            className="text-storefront-small text-ink-muted"
-          >
-            <ol className="flex items-center gap-2 flex-wrap">
-              <li>
-                <LocalizedClientLink
-                  href="/"
-                  className="underline underline-offset-4 hover:text-matcha"
-                >
-                  Home
-                </LocalizedClientLink>
-              </li>
-              <li aria-hidden="true" className="text-ink-muted">
-                /
-              </li>
-              <li>
-                <LocalizedClientLink
-                  href="/#lineup"
-                  className="underline underline-offset-4 hover:text-matcha"
-                >
-                  Shop
-                </LocalizedClientLink>
-              </li>
-              {product.collection?.title && (
-                <>
-                  <li aria-hidden="true" className="text-ink-muted">
-                    /
-                  </li>
-                  <li>
-                    <LocalizedClientLink
-                      href={`/collections/${product.collection.handle}`}
-                      className="underline underline-offset-4 hover:text-matcha"
-                    >
-                      {product.collection.title}
-                    </LocalizedClientLink>
-                  </li>
-                </>
-              )}
-              <li aria-hidden="true" className="text-ink-muted">
-                /
-              </li>
-              <li className="text-ink" aria-current="page">
-                {product.title}
-              </li>
-            </ol>
-          </nav>
-        </div>
-
         <div
           className={clx(
             "content-container grid grid-cols-1",
             isRitualSet
               ? "gap-6 pb-12 pt-4 small:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] small:gap-12 small:pb-24 small:pt-10 medium:gap-16"
-              : "gap-4 pb-16 pt-2 small:grid-cols-[3fr_minmax(0,2fr)] small:gap-6 small:pb-24"
+              : "gap-4 pb-16 pt-4 small:grid-cols-[3fr_minmax(0,2fr)] small:gap-6 small:pb-24 small:pt-10"
           )}
           data-testid="product-container"
         >

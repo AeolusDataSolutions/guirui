@@ -1,6 +1,7 @@
 import { Metadata } from "next"
 
 import { brand, fanjingshan } from "@lib/brand"
+import { wholesaleUrl } from "@lib/wholesale-url"
 import {
   policyPaths,
   supportEmail,
@@ -60,9 +61,9 @@ export default function ContactPage() {
             {brand.wholesaleEmail}
           </a>{" "}
           or{" "}
-          <LocalizedClientLink href="/cafes/samples" className="underline underline-offset-4">
+          <a href={wholesaleUrl("/samples")} className="underline underline-offset-4">
             request samples
-          </LocalizedClientLink>
+          </a>
           .
         </p>
       </ContentRow>

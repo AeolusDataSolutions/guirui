@@ -90,11 +90,21 @@ const wholesaleOrigin = () =>
 
 /** The Cafés page moved to the wholesale site. Temporary, so it can come back. */
 const getCafeRedirects = () => [
-  { source: "/cafes", destination: `${wholesaleOrigin()}/`, permanent: false },
+  { source: "/cafes", destination: `${wholesaleOrigin()}/`, permanent: true },
   {
     source: "/:countryCode(\\w{2})/cafes",
     destination: `${wholesaleOrigin()}/:countryCode`,
-    permanent: false,
+    permanent: true,
+  },
+  {
+    source: "/cafes/samples",
+    destination: `${wholesaleOrigin()}/samples`,
+    permanent: true,
+  },
+  {
+    source: "/:countryCode(\\w{2})/cafes/samples",
+    destination: `${wholesaleOrigin()}/:countryCode/samples`,
+    permanent: true,
   },
 ]
 
