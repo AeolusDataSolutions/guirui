@@ -135,8 +135,10 @@ excluded from subsequent sends. [Listmonk bounce handling](https://listmonk.app/
    Mailpit advertises AUTH after STARTTLS and accepts the test credentials
    configured in each client. Trust the SMTP certificate chain in both
    clients. If using a private CA, install its root in the Listmonk container
-   trust store and add it to Node's trust using `NODE_EXTRA_CA_CERTS` in the
-   test deployment. Mailpit capture verifies app transport, message content,
+   trust store and set `STAGING_SMTP_CA_FILE` in the staging shop to the
+   absolute host path of the readable CA certificate. The staging backend
+   and worker mount that certificate read-only and add it to Node's trust.
+   Mailpit capture verifies app transport, message content,
    and the subscriber flow.
    [Mailpit SMTP configuration](https://mailpit.axllent.org/docs/configuration/smtp/)
 2. **Exercise the storefront and admin.** Use controlled fixtures for new
