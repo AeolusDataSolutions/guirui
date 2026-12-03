@@ -16,6 +16,7 @@ import {
 } from "./cookies"
 import { getRegion } from "./regions"
 import { getLocale } from "./locale-actions"
+import { applyReferralCode, clearReferralIfMatches } from "./referral"
 import { syncSubscriptionPricing } from "./subscriptions"
 import type {
   CartConflictReason,
@@ -221,6 +222,9 @@ export async function addToCart({
       .update(cart.id, { metadata: { purchase_mode: "subscription" } }, {}, headers)
       .catch(() => undefined)
     await syncSubscriptionPricing(cart.id)
+  } else {
+    // Never fails the add: a bad or unknown code is dropped inside.
+    await applyReferralCode(cart.id)
   }
 
   // Hand the fresh cart back to the caller. revalidateTag() makes Next.js send
@@ -476,6 +480,9 @@ export async function removePromoCode(
         // Ignored
       }
     }
+
+    // Otherwise the next add-to-cart would put the code straight back.
+    await clearReferralIfMatches(code)
 
     const cartCacheTag = await getCacheTag("carts")
     revalidateTag(cartCacheTag)
