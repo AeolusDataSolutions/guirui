@@ -2,6 +2,11 @@
 
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
+import {
+  CODE_NOT_APPLIED_MESSAGE,
+  isMissingEmailError,
+  pendingCodeMessage,
+} from "@lib/util/referral"
 import { HttpTypes } from "@medusajs/types"
 import { revalidateTag } from "next/cache"
 import { redirect } from "next/navigation"
@@ -13,6 +18,7 @@ import {
   removeCartId,
   setCartId,
   setCountryChoice,
+  setReferralCode,
 } from "./cookies"
 import { getRegion } from "./regions"
 import { getLocale } from "./locale-actions"
@@ -365,7 +371,13 @@ export async function applyPromotions(codes: string[]) {
  */
 export async function applyPromoCode(
   code: string
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{
+  success: boolean
+  error?: string
+  /** The code is saved and will be applied once the cart has an email. */
+  pending?: boolean
+  message?: string
+}> {
   try {
     const cartId = await getCartId()
     if (!cartId) {
@@ -394,9 +406,18 @@ export async function applyPromoCode(
     const updated = await sdk.store.cart.update(
       cartId,
       { promo_codes: nextCodes },
-      {},
+      { fields: "*promotions" },
       headers
     )
+
+    // Medusa answers 200 and drops a code that doesn't count for this cart,
+    // for example an ambassador code the cart's email already used.
+    if (
+      Array.isArray(updated.cart?.promotions) &&
+      !updated.cart.promotions.some((p) => p.code?.toUpperCase() === trimmed)
+    ) {
+      return { success: false, error: CODE_NOT_APPLIED_MESSAGE }
+    }
 
     // If a payment session was already initialized (e.g. Stripe), re-initialize
     // it so the Stripe PaymentIntent amount reflects the newly discounted total.
@@ -429,6 +450,23 @@ export async function applyPromoCode(
       typeof errorData === "object" && errorData !== null
         ? errorData.message || error.message
         : error?.message || "Invalid coupon code"
+
+    // Ambassador codes need the cart's email. Keep the code and apply it at
+    // checkout, the same way a `?ref=` link does.
+    if (isMissingEmailError(message)) {
+      const pendingCode = (code || "").trim().toUpperCase()
+      try {
+        await setReferralCode(pendingCode)
+        revalidateTag(await getCacheTag("carts"))
+        return {
+          success: true,
+          pending: true,
+          message: pendingCodeMessage(pendingCode),
+        }
+      } catch {
+        // Fall through to the plain error.
+      }
+    }
     return {
       success: false,
       error: message.charAt(0).toUpperCase() + message.slice(1),
@@ -564,7 +602,7 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
     if (!formData) {
       throw new Error("No form data found when setting addresses")
     }
-    const cartId = getCartId()
+    const cartId = await getCartId()
     if (!cartId) {
       throw new Error("No existing cart found when setting addresses")
     }
@@ -602,6 +640,9 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
         phone: formData.get("billing_address.phone"),
       }
     await updateCart(data)
+    // The cart has its email now, so an ambassador code held in the cookie can
+    // go on. Never fails the step.
+    await applyReferralCode(cartId)
   } catch (e: any) {
     return e.message
   }

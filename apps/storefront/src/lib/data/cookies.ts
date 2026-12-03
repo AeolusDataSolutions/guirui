@@ -1,7 +1,7 @@
 import "server-only"
 import { cookies as nextCookies } from "next/headers"
 
-import { REF_COOKIE } from "@lib/util/referral"
+import { REF_COOKIE, REF_MAX_AGE_SECONDS } from "@lib/util/referral"
 import { COUNTRY_COOKIE } from "@lib/util/visitor-country"
 
 export const getAuthHeaders = async (): Promise<
@@ -158,6 +158,18 @@ export const setCountryChoice = async (countryCode: string) => {
 export const getReferralCode = async (): Promise<string | undefined> => {
   const cookies = await nextCookies()
   return cookies.get(REF_COOKIE)?.value || undefined
+}
+
+/** Same options as the middleware, so a typed code behaves like a `?ref=` link. */
+export const setReferralCode = async (code: string) => {
+  const cookies = await nextCookies()
+  cookies.set(REF_COOKIE, code, {
+    path: "/",
+    maxAge: REF_MAX_AGE_SECONDS,
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  })
 }
 
 export const clearReferralCode = async () => {
