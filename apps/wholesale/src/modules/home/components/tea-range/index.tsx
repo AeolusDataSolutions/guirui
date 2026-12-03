@@ -2,13 +2,11 @@ import { listRange } from "@/lib/data/range"
 import { canSeeCatalog } from "@/lib/util/catalog-access"
 import type { CompanyAccess } from "@/lib/util/company-status"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
-import FaireDirectLink from "@/modules/common/components/faire-direct-link"
-import CatalogActions from "@/modules/home/components/catalog-actions"
 import Thumbnail from "@/modules/products/components/thumbnail"
 import { getTranslations } from "next-intl/server"
 
 export default async function TeaRange({ access }: { access: CompanyAccess }) {
-  const [{ range, has_samples }, t] = await Promise.all([listRange(), getTranslations("Home")])
+  const [{ range }, t] = await Promise.all([listRange(), getTranslations("Home")])
   if (!range.length) return null
 
   const linked = canSeeCatalog(access)
@@ -49,17 +47,6 @@ export default async function TeaRange({ access }: { access: CompanyAccess }) {
           </li>
         ))}
       </ul>
-      {!linked && (
-        <div className="space-y-4 border-t border-mist pt-8">
-          <p className="max-w-prose text-ink-soft">
-            {t("rangeNote")} {has_samples && t("samplesNote")}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <CatalogActions access={access} />
-          </div>
-          <FaireDirectLink className="max-w-prose" />
-        </div>
-      )}
     </section>
   )
 }
