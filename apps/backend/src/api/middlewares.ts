@@ -11,6 +11,7 @@ import type {
   MedusaRequest,
   MedusaResponse,
 } from '@medusajs/framework/http'
+import { StoreAmbassadorApplication } from './store/ambassador-application/validators'
 import { StoreCafeInquiry } from './store/cafe-inquiry/validators'
 import { StoreNewsletterSignup } from './store/newsletter/validators'
 import { StoreCreateReview } from './store/reviews/validators'
@@ -91,6 +92,15 @@ const getAuthRateLimitTier = (pathname: string): AuthRateLimitTier | null => {
   if (
     normalized === '/store/wholesale/applications' ||
     normalized.startsWith('/store/wholesale/applications/')
+  ) {
+    return 'auth'
+  }
+
+  // Each ambassador application notifies the team inbox, so the form shares
+  // the auth limit (20 per 15 minutes per client) to keep it from being flooded.
+  if (
+    normalized === '/store/ambassador-application' ||
+    normalized.startsWith('/store/ambassador-application/')
   ) {
     return 'auth'
   }
@@ -260,6 +270,11 @@ export default defineMiddlewares({
       method: ['POST'],
       matcher: '/store/cafe-inquiry',
       middlewares: [validateAndTransformBody(StoreCafeInquiry)],
+    },
+    {
+      method: ['POST'],
+      matcher: '/store/ambassador-application',
+      middlewares: [validateAndTransformBody(StoreAmbassadorApplication)],
     },
     {
       method: ['GET'],
