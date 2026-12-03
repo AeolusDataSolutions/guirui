@@ -20,6 +20,7 @@ const STATIC_PATHS = [
   "/origin",
   "/brew",
   "/brew/tools",
+  "/partners",
   ...PREP_METHOD_ORDER.map(methodPath),
   "/journal",
   ...JOURNAL_ARTICLES.map((article) => `/journal/${article.slug}`),

@@ -1,0 +1,81 @@
+import { Metadata } from "next"
+
+import { brand } from "@lib/brand"
+import { wholesaleUrl } from "@lib/wholesale-url"
+import PageHeader, { ContentRow } from "@modules/content/components/page-header"
+import PartnershipForm from "@modules/marketing/components/partnership-form"
+
+export const metadata: Metadata = {
+  title: `Partner with us | ${brand.name}`,
+  description: `Cafés, studios, makers and creators: tell ${brand.name} how you would like to work together, from tastings and sampling to collaborations and gifting.`,
+}
+
+export default function PartnersPage() {
+  return (
+    <>
+      <PageHeader
+        eyebrow="Partnerships"
+        title="Grow something with us"
+        intro={
+          <p>
+            It takes a village to raise a tea farm. If you run a café, a
+            studio, a kitchen or a community, you could be part of ours. Tell
+            us what you have in mind.
+          </p>
+        }
+      />
+
+      <ContentRow label="Cafés" title="On your menu">
+        <p>
+          Pour {brand.name} at your counter and we will help you tell guests
+          where the leaf was grown and who picked it. If you would like to
+          stock it, you can{" "}
+          <a href={wholesaleUrl("/apply")} className="underline underline-offset-4">
+            apply for a wholesale account
+          </a>
+          .
+        </p>
+      </ContentRow>
+
+      <ContentRow label="Tastings" title="Tastings and pop-ups">
+        <p>
+          Hosting a market, a supper or a shop day? We would love to pour
+          matcha alongside you and talk about the mountain it comes from.
+        </p>
+      </ContentRow>
+
+      <ContentRow label="Sampling" title="Share a first cup">
+        <p>
+          Our single-serve 2 g sticks suit yoga studios, run clubs, coworking
+          spaces and events, anywhere people might try matcha for the first
+          time.
+        </p>
+      </ContentRow>
+
+      <ContentRow label="Collaborations" title="Make something together">
+        <p>
+          Bakeries, food makers and kitchens: if you want to cook or bake with
+          our matcha, we would like to hear what you are planning.
+        </p>
+      </ContentRow>
+
+      <ContentRow label="Gifting" title="Corporate gifting">
+        <p>
+          The Ritual Set and our tins make a considered gift for a team or a
+          client. Tell us who it is for and when you need it.
+        </p>
+      </ContentRow>
+
+      <ContentRow label="Creators" title="Writers, makers and tea people">
+        <p>
+          An ambassador programme is coming. Use the form below to get on the
+          list and we will write to you first.
+        </p>
+      </ContentRow>
+
+      <ContentRow label="Write to us" title="Tell us your idea">
+        <PartnershipForm />
+      </ContentRow>
+    </>
+  )
+}

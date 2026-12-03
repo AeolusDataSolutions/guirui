@@ -1,5 +1,6 @@
 "use server"
 
+import { brand } from "@lib/brand"
 import { sdk } from "@lib/config"
 
 export type FormState = {
@@ -72,5 +73,41 @@ export async function submitCafeInquiry(
     return { status: "success", email: get("email") }
   } catch (error) {
     return { status: "error", message: errorMessage(error) }
+  }
+}
+
+/** Partnership inquiry from /partners, delivered to Klaviyo for the team inbox. */
+export async function submitPartnershipInquiry(
+  _prev: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const get = (key: string) => String(formData.get(key) ?? "").trim()
+
+  try {
+    await sdk.client.fetch("/store/partnership-inquiry", {
+      method: "POST",
+      body: {
+        name: get("name"),
+        email: get("email"),
+        organization: get("organization"),
+        partnership_types: formData.getAll("partnership_types").map(String),
+        country: get("country") || "US",
+        city: get("city") || undefined,
+        website_or_social: get("website_or_social") || undefined,
+        audience_reach: get("audience_reach") || "not-sure",
+        timeline: get("timeline") || undefined,
+        message: get("message") || undefined,
+        marketing_consent: formData.get("marketing_consent") === "on",
+        company_website: get("company_website") || undefined,
+      },
+    })
+    return { status: "success", email: get("email") }
+  } catch {
+    // The form checks the fields first, so a failure here is the server's
+    // fault. Its raw text ("Not Found", a schema message) would only confuse.
+    return {
+      status: "error",
+      message: `We could not send your note just now. Please try again, or write to ${brand.email}.`,
+    }
   }
 }

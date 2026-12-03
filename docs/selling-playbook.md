@@ -68,6 +68,7 @@ Storefront (build arg): `NEXT_PUBLIC_KLAVIYO_COMPANY_ID`, the 6-character public
 | Review Published | backend, on approval | Thank-you email with `ReviewURL` |
 | Earned Flight Credit | backend | Flight follow-up email with the `Code` property |
 | Submitted Cafe Inquiry | backend | Notify the wholesale team, café nurture |
+| Submitted Partnership Inquiry | backend, `POST /store/partnership-inquiry` | Notify the team inbox. The store only sends the event, so create a Klaviyo flow on this metric that emails the team (the owner must set this up, or inquiries go unseen) |
 | Created Account | backend | Welcome for account holders |
 
 Every lifecycle event, its properties and its uniqueId are listed in
