@@ -6,6 +6,7 @@ import { getLocale } from "@lib/data/locale-actions"
 import { listRegions } from "@lib/data/regions"
 import { primaryNav } from "@lib/navigation"
 import { shippingPolicy } from "@lib/policies"
+import { wholesaleUrl } from "@lib/wholesale-url"
 import { User } from "@medusajs/icons"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Wordmark from "@modules/common/components/wordmark"
@@ -27,11 +28,20 @@ export default async function Nav() {
   return (
     <AutoHideHeader>
       <div className="bg-ink text-paper">
-        <p className="content-container flex h-8 items-center justify-center text-center text-xs">
-          {isStaging
-            ? "Staging · test payments only"
-            : `Free shipping over $${usd} USD / $${cad} CAD`}
-        </p>
+        <div className="content-container flex h-8 items-center justify-between gap-3 text-xs small:grid small:grid-cols-[1fr_auto_1fr]">
+          <a
+            href={wholesaleUrl("/account")}
+            className="whitespace-nowrap underline-offset-4 hover:underline small:justify-self-start"
+          >
+            Wholesale login
+          </a>
+          <p className="truncate text-center">
+            {isStaging
+              ? "Staging · test payments only"
+              : `Free shipping over $${usd} USD / $${cad} CAD`}
+          </p>
+          <span className="hidden small:block" aria-hidden="true" />
+        </div>
       </div>
 
       <header className="relative h-16 border-b border-mist bg-paper">
