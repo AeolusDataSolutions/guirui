@@ -2,12 +2,16 @@ import { asValue } from "@medusajs/framework/awilix"
 import { ContainerRegistrationKeys, createMedusaContainer } from "@medusajs/framework/utils"
 import { STANDING_ORDER_MODULE } from "../../modules/standing-order"
 import { StandingOrderEvents } from "../../utils/standing-order/event-names"
-import { dispatchKlaviyoEvent } from "../../utils/klaviyo"
+import { dispatchServiceEmail } from "../../email/dispatch"
 import standingOrderNotices, { config } from "../standing-order-notices"
 
-jest.mock("../../utils/klaviyo", () => ({ dispatchKlaviyoEvent: jest.fn().mockResolvedValue(true) }))
+jest.mock("../../email/dispatch", () => ({
+  isEmailDelivery: jest.fn().mockResolvedValue(true),
+  dispatchServiceEmail: jest.fn().mockResolvedValue(true),
+  dispatchServiceEmails: jest.fn(),
+}))
 
-beforeEach(() => jest.mocked(dispatchKlaviyoEvent).mockClear())
+beforeEach(() => jest.mocked(dispatchServiceEmail).mockClear())
 
 const setup = (listStandingOrders: jest.Mock) => {
   const logger = { info: jest.fn(), error: jest.fn(), warn: jest.fn(), debug: jest.fn() }
@@ -22,13 +26,12 @@ const setup = (listStandingOrders: jest.Mock) => {
 
 const handle = (container: unknown) =>
   standingOrderNotices({
-    event: { name: StandingOrderEvents.Held, data: { id: "sord_1", run_id: "sorun_1" } },
+    event: { name: "guirui.email.standing-order", metadata: { source_event: StandingOrderEvents.Held }, data: { id: "sord_1", run_id: "sorun_1" } },
     container,
   } as never)
 
 it("listens to all eight standing order events", () => {
-  expect(config.event).toEqual(Object.values(StandingOrderEvents))
-  expect(config.event).toHaveLength(8)
+  expect(config.event).toEqual([...Object.values(StandingOrderEvents), "guirui.email.standing-order"])
 })
 
 it("tells the owner when a standing order was not started, reading no standing order", async () => {
@@ -46,24 +49,23 @@ it("tells the owner when a standing order was not started, reading no standing o
     else process.env.WHOLESALE_NOTIFY_EMAIL = saved
   }
   expect(listStandingOrders).not.toHaveBeenCalled()
-  expect(dispatchKlaviyoEvent).toHaveBeenCalledTimes(1)
-  expect(jest.mocked(dispatchKlaviyoEvent).mock.calls[0][0]).toMatchObject({
+  expect(dispatchServiceEmail).toHaveBeenCalledTimes(1)
+  expect(jest.mocked(dispatchServiceEmail).mock.calls[0][0]).toMatchObject({
     metricName: "Standing Order Not Started",
     profile: { email: "owner@example.com" },
     uniqueId: "not_started:order_1",
   })
 })
 
-it("logs and returns when something fails, and sends nothing", async () => {
-  const { container, logger } = setup(jest.fn().mockRejectedValue(new Error("database is down")))
-  await expect(handle(container)).resolves.toBeUndefined()
-  expect(logger.error).toHaveBeenCalledTimes(1)
-  expect(dispatchKlaviyoEvent).not.toHaveBeenCalled()
+it("fails the delivery event for retry when the database fails", async () => {
+  const { container } = setup(jest.fn().mockRejectedValue(new Error("database is down")))
+  await expect(handle(container)).rejects.toThrow("database is down")
+  expect(dispatchServiceEmail).not.toHaveBeenCalled()
 })
 
 it("logs and returns when the order is gone", async () => {
   const { container, logger } = setup(jest.fn().mockResolvedValue([]))
   await expect(handle(container)).resolves.toBeUndefined()
   expect(logger.warn).toHaveBeenCalledTimes(1)
-  expect(dispatchKlaviyoEvent).not.toHaveBeenCalled()
+  expect(dispatchServiceEmail).not.toHaveBeenCalled()
 })

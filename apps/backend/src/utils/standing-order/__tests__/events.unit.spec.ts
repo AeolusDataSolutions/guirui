@@ -1,5 +1,5 @@
 import { StandingOrderEvents } from "../event-names"
-import { dispatchKlaviyoEvent } from "../../klaviyo"
+import { redactPayloadForLog } from "../../lifecycle-payloads"
 import { buildNotStartedNotice, buildStandingOrderNotices, type NoticeInput } from "../events"
 
 const NOTIFY = "owner@example.com"
@@ -268,29 +268,14 @@ describe("buildStandingOrderNotices", () => {
     })
   })
 
-  describe("without a Klaviyo key", () => {
-    const savedKey = process.env.KLAVIYO_API_KEY
-    afterEach(() => {
-      if (savedKey === undefined) {
-        delete process.env.KLAVIYO_API_KEY
-      } else {
-        process.env.KLAVIYO_API_KEY = savedKey
-      }
-    })
-
-    const RUN_EVENTS = Object.values(StandingOrderEvents).filter((event) => event !== StandingOrderEvents.NotStarted)
-    it.each(RUN_EVENTS)("logs no email, company or card digits for %s", async (event) => {
-      delete process.env.KLAVIYO_API_KEY
-      const debug = jest.fn()
-      for (const notice of buildStandingOrderNotices(input({ event, reason: "The card was declined." }))) {
-        await dispatchKlaviyoEvent(notice, { debug })
-      }
-      const logged = debug.mock.calls.map(([line]) => String(line)).join("\n")
-      expect(logged).toContain("Standing Order")
-      expect(logged).not.toContain("@")
-      expect(logged).not.toContain("4242")
-      expect(logged).not.toContain("Test Cafe")
-    })
+  const RUN_EVENTS = Object.values(StandingOrderEvents).filter((event) => event !== StandingOrderEvents.NotStarted)
+  it.each(RUN_EVENTS)("redacts email, company and card digits for %s", (event) => {
+    const notices = buildStandingOrderNotices(input({ event, reason: "The card was declined." }))
+    const logged = JSON.stringify(notices.map(redactPayloadForLog))
+    expect(logged).toContain("Standing Order")
+    expect(logged).not.toContain("@")
+    expect(logged).not.toContain("4242")
+    expect(logged).not.toContain("Test Cafe")
   })
 })
 

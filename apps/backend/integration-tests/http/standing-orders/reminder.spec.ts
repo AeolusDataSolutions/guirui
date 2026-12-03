@@ -1,7 +1,7 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { Modules } from "@medusajs/framework/utils"
 import { estimateRun } from "../../../src/utils/standing-order/estimate"
-import * as klaviyo from "../../../src/utils/klaviyo"
+import { dispatchServiceEmail } from "../../../src/email/dispatch"
 import { pauseOrdersOfCompany } from "../../../src/workflows/standing-order/pause-for-company"
 import { processRun } from "../../../src/workflows/standing-order/process-run"
 import { remindRun } from "../../../src/workflows/standing-order/remind-runs"
@@ -18,10 +18,17 @@ import {
 
 jest.setTimeout(240 * 1000)
 
-jest.mock("../../../src/utils/klaviyo", () => ({
-  ...jest.requireActual("../../../src/utils/klaviyo"),
-  dispatchKlaviyoEvent: jest.fn().mockResolvedValue(true),
-}))
+jest.mock("../../../src/email/dispatch", () => {
+  const original = jest.requireActual("../../../src/email/dispatch")
+  const send = jest.fn().mockResolvedValue(true)
+  return {
+    ...original,
+    dispatchServiceEmail: send,
+    dispatchServiceEmails: async (messages: unknown[], container: unknown) => {
+      await Promise.all(messages.map((message) => send(message, container)))
+    },
+  }
+})
 
 /** Four days before shipping, at noon in Los Angeles. */
 const REMIND_AT = new Date("2027-01-09T20:00:00Z")
@@ -45,13 +52,14 @@ medusaIntegrationTestRunner({
   testSuite: ({ api, getContainer }) => {
     let s: StandingOrderWorld
     const container = () => getContainer()
-    const spy = jest.mocked(klaviyo.dispatchKlaviyoEvent)
+    const spy = jest.mocked(dispatchServiceEmail)
     const remind = (runId: string, now: Date = REMIND_AT) => remindRun(container(), runId, now)
     const sent = (metric: string) =>
       spy.mock.calls.map(([payload]) => payload).filter(({ metricName }) => metricName === metric)
     const names = (orderId: string) => s.events(orderId).map(({ name }) => name)
 
     beforeAll(async () => {
+      process.env.SMTP_ENABLED = "true"
       s = await buildStandingOrderWorld({ api, adminHeaders, container: container() })
     })
     beforeEach(() => {
@@ -62,6 +70,7 @@ medusaIntegrationTestRunner({
       s.restore()
     })
     afterAll(() => {
+      delete process.env.SMTP_ENABLED
       delete process.env.STANDING_ORDERS_ENABLED
       delete process.env.WHOLESALE_URL
       delete process.env.WHOLESALE_NOTIFY_EMAIL

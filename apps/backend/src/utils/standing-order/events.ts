@@ -1,4 +1,4 @@
-import type { KlaviyoEventPayload } from "../klaviyo"
+import type { EmailEventPayload } from "../../email/payload"
 import { normalizeCountry, wholesalePageUrl } from "../lifecycle-payloads"
 import { addDays, chargeOn } from "./dates"
 import { StandingOrderEvents } from "./event-names"
@@ -148,17 +148,17 @@ function propertiesOf(input: NoticeInput): Record<string, unknown> {
 }
 
 /**
- * The Klaviyo events for one standing order event. Customer events go to the
+ * The email events for one standing order event. Customer events go to the
  * buyer. Held, Paused and Payment Failed are copied to the owner's inbox, with
  * the buyer and company named; Needs Attention goes to the owner only. The
  * owner's copy has its own key, so neither can hide the other.
  */
-export function buildStandingOrderNotices(input: NoticeInput): KlaviyoEventPayload[] {
+export function buildStandingOrderNotices(input: NoticeInput): EmailEventPayload[] {
   const { event, buyer, notifyEmail, companyName } = input
   const metricName = METRICS[event]
   const properties = propertiesOf(input)
   const uniqueId = uniqueIdOf(input)
-  const notices: KlaviyoEventPayload[] = []
+  const notices: EmailEventPayload[] = []
 
   if (event !== StandingOrderEvents.NeedsAttention && buyer.email) {
     notices.push({
@@ -167,7 +167,7 @@ export function buildStandingOrderNotices(input: NoticeInput): KlaviyoEventPaylo
         email: buyer.email,
         first_name: buyer.first_name,
         last_name: buyer.last_name,
-      }) as KlaviyoEventPayload["profile"],
+      }) as EmailEventPayload["profile"],
       properties,
       uniqueId,
     })
@@ -201,7 +201,7 @@ export function buildNotStartedNotice({
   orderId: string
   reason: string
   notifyEmail: string
-}): KlaviyoEventPayload {
+}): EmailEventPayload {
   return {
     metricName: "Standing Order Not Started",
     profile: { email: notifyEmail },
