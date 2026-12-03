@@ -57,6 +57,13 @@ export function isMissingEmailError(message: string | null | undefined): boolean
 export const CODE_NOT_APPLIED_MESSAGE =
   "This code couldn't be applied to this order. Ambassador codes work once per email address, so it may already have been used."
 
+/**
+ * An automatic promotion (the TRIO bundle discount) does not combine with an
+ * ambassador code, so applying the code takes it off the cart.
+ */
+export const AUTOMATIC_DISCOUNT_REPLACED_MESSAGE =
+  "Your code replaces the bundle discount, since the two can't be combined. Remove the code to get the bundle discount back."
+
 export function pendingCodeMessage(code: string): string {
   return `${code} will be applied at checkout, once we have your email.`
 }
