@@ -9,8 +9,11 @@ const certificateMaxBytes = 4 * 1024 * 1024
 
 export const requiredApplicationFields = {
   first_name: 100,
-  last_name: 100,
   email: 254,
+} as const
+
+export const optionalApplicationFields = {
+  last_name: 100,
   phone: 40,
   name: 200,
   address: 200,
@@ -21,17 +24,23 @@ export const requiredApplicationFields = {
   expected_monthly_volume: 200,
 } as const
 
+export const applicationFieldMaxLengths = {
+  ...requiredApplicationFields,
+  ...optionalApplicationFields,
+} as const
+
 export type ApplicationInput = Record<
   keyof typeof requiredApplicationFields,
   string
-> & {
-  country: (typeof applicationCountries)[number]
-  business_type: (typeof businessTypes)[number]
-  company_phone?: string
-  us_ein?: string
-  ca_gst_hst_number?: string
-  resale_certificate?: File
-}
+> &
+  Partial<Record<keyof typeof optionalApplicationFields, string>> & {
+    country: (typeof applicationCountries)[number]
+    business_type?: (typeof businessTypes)[number]
+    company_phone?: string
+    us_ein?: string
+    ca_gst_hst_number?: string
+    resale_certificate?: File
+  }
 
 export function getCertificateError(file: File) {
   if (file.size > certificateMaxBytes) return "fileSize"
@@ -63,15 +72,31 @@ export function validateApplication(
     })
   ) as Record<keyof typeof requiredApplicationFields, string>
 
+  const optFields = Object.keys(
+    optionalApplicationFields
+  ) as (keyof typeof optionalApplicationFields)[]
+  const optional = Object.fromEntries(
+    optFields.map((field) => {
+      const value = read(field)
+      if (value.length > optionalApplicationFields[field])
+        errors[field] = "tooLong"
+      return [field, value || undefined]
+    })
+  ) as Partial<Record<keyof typeof optionalApplicationFields, string>>
+
   const { email } = required
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "email"
 
-  const country = applicationCountries.find((code) => code === read("country"))
-  const businessType = businessTypes.find(
-    (type) => type === read("business_type")
-  )
+  const rawCountry = read("country")
+  const country = rawCountry
+    ? applicationCountries.find((code) => code === rawCountry)
+    : "us"
+  const rawBusinessType = read("business_type")
+  const businessType = rawBusinessType
+    ? businessTypes.find((type) => type === rawBusinessType)
+    : undefined
   if (!country) errors.country = "country"
-  if (!businessType) errors.business_type = "businessType"
+  if (rawBusinessType && !businessType) errors.business_type = "businessType"
 
   const usEin = read("us_ein")
   const caGstHstNumber = read("ca_gst_hst_number")
@@ -94,7 +119,7 @@ export function validateApplication(
   const certificateError = certificate && getCertificateError(certificate)
   if (certificateError) errors.resale_certificate = certificateError
 
-  if (!country || !businessType || Object.keys(errors).length) {
+  if (!country || Object.keys(errors).length) {
     return { ok: false, errors }
   }
 
@@ -102,6 +127,7 @@ export function validateApplication(
     ok: true,
     value: {
       ...required,
+      ...optional,
       country,
       business_type: businessType,
       company_phone: companyPhone || undefined,

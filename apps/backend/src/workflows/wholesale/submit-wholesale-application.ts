@@ -28,20 +28,20 @@ export type WholesaleApplicationInput = {
   customer: {
     email: string
     first_name: string
-    last_name: string
+    last_name?: string | null
     phone?: string | null
   }
   company: {
-    name: string
-    business_type: BusinessType
-    country: "us" | "ca"
-    address: string
-    city: string
-    state: string
-    zip: string
+    name?: string | null
+    business_type?: BusinessType | null
+    country?: "us" | "ca"
+    address?: string | null
+    city?: string | null
+    state?: string | null
+    zip?: string | null
     phone?: string | null
-    website_or_social: string
-    expected_monthly_volume: string
+    website_or_social?: string | null
+    expected_monthly_volume?: string | null
     us_ein?: string | null
     ca_gst_hst_number?: string | null
   }
@@ -107,7 +107,7 @@ export const submitWholesaleApplicationWorkflow = createWorkflow(
           customerData: {
             email: applicant.customer_email!,
             first_name: input.customer.first_name,
-            last_name: input.customer.last_name,
+            last_name: input.customer.last_name || undefined,
             phone: input.customer.phone ?? undefined,
             metadata: { signup_channel: "wholesale" },
           },
@@ -131,21 +131,21 @@ export const submitWholesaleApplicationWorkflow = createWorkflow(
           return {
             customerId,
             company: {
-              name: company.name,
+              name: company.name || input.customer.first_name || email,
               email,
               phone: company.phone ?? data.input.customer.phone ?? null,
-              address: company.address,
-              city: company.city,
-              state: company.state,
-              zip: company.zip,
-              country: company.country,
+              address: company.address ?? null,
+              city: company.city ?? null,
+              state: company.state ?? null,
+              zip: company.zip ?? null,
+              country: company.country ?? "us",
               logo_url: null,
-              currency_code: currencyForCountry(company.country),
+              currency_code: currencyForCountry(company.country ?? "us"),
               spending_limit_reset_frequency:
                 ModuleCompanySpendingLimitResetFrequency.NEVER,
-              business_type: company.business_type,
-              website_or_social: company.website_or_social,
-              expected_monthly_volume: company.expected_monthly_volume,
+              business_type: company.business_type ?? null,
+              website_or_social: company.website_or_social ?? null,
+              expected_monthly_volume: company.expected_monthly_volume ?? null,
               us_ein: company.us_ein ?? null,
               ca_gst_hst_number: company.ca_gst_hst_number ?? null,
               resale_certificate_file_id: data.certificateFileId,
