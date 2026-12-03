@@ -1,22 +1,22 @@
 import { POST } from "../route"
-import { klaviyoSignupWorkflow } from "../../../../workflows/klaviyo-signup"
+import { createAmbassadorApplicationWorkflow } from "../../../../workflows/ambassador/create-ambassador-application"
 
-jest.mock("../../../../workflows/klaviyo-signup", () => ({
-  klaviyoSignupWorkflow: jest.fn(),
+jest.mock("../../../../workflows/ambassador/create-ambassador-application", () => ({
+  createAmbassadorApplicationWorkflow: jest.fn(),
 }))
 
-const workflowMock = klaviyoSignupWorkflow as unknown as jest.Mock
+const workflowMock = createAmbassadorApplicationWorkflow as unknown as jest.Mock
 
 const body = {
   name: "Mei Qi Zhang",
-  email: "meiqi@example.com",
+  email: "MeiQi@Example.com",
   country: "CA",
   where_you_share: "@meiqi on Instagram",
   message: "I pour it for friends every weekend.",
 }
 
 async function post(validatedBody: Record<string, unknown>) {
-  const run = jest.fn().mockResolvedValue({})
+  const run = jest.fn().mockResolvedValue({ result: {} })
   workflowMock.mockReturnValue({ run })
   const json = jest.fn()
   const res = { status: jest.fn(() => ({ json })) }
@@ -35,7 +35,7 @@ describe("POST /store/ambassador-application", () => {
     workflowMock.mockReset()
   })
 
-  it("skips the workflow when the honeypot is filled", async () => {
+  it("stores nothing when the honeypot is filled", async () => {
     const { run, json, res } = await post({ ...body, company_website: "spam.example" })
 
     expect(workflowMock).not.toHaveBeenCalled()
@@ -44,35 +44,31 @@ describe("POST /store/ambassador-application", () => {
     expect(json).toHaveBeenCalledWith({ received: true })
   })
 
-  it("records the event without subscribing to any list", async () => {
+  it("stores the application with a lower-cased email and answers 201", async () => {
     const { run, json, res } = await post({ ...body, company_website: "" })
 
     expect(run).toHaveBeenCalledTimes(1)
-    const { input } = run.mock.calls[0][0]
-    expect(input).toMatchObject({
-      email: "meiqi@example.com",
-      source: "Ambassador application",
-      subscribe: false,
-      first_name: "Mei",
-      last_name: "Qi Zhang",
-      properties: { country: "CA" },
-      event: {
-        name: "Submitted Ambassador Application",
-        properties: {
-          name: "Mei Qi Zhang",
-          country: "CA",
-          where_you_share: "@meiqi on Instagram",
-          message: "I pour it for friends every weekend.",
-        },
+    expect(run.mock.calls[0][0]).toEqual({
+      input: {
+        name: "Mei Qi Zhang",
+        email: "meiqi@example.com",
+        country: "CA",
+        where_you_share: "@meiqi on Instagram",
+        message: "I pour it for friends every weekend.",
       },
     })
-    expect(input.event.properties).not.toHaveProperty("company_website")
+    expect(run.mock.calls[0][0].input).not.toHaveProperty("company_website")
     expect(res.status).toHaveBeenCalledWith(201)
     expect(json).toHaveBeenCalledWith({ received: true })
   })
 
-  it("lets a Klaviyo failure surface and does not answer 201", async () => {
-    const run = jest.fn().mockRejectedValue(new Error("klaviyo down"))
+  it("leaves the message out when it is empty", async () => {
+    const { run } = await post({ ...body, message: "" })
+    expect(run.mock.calls[0][0].input.message).toBeUndefined()
+  })
+
+  it("lets a storage failure surface and does not answer 201", async () => {
+    const run = jest.fn().mockRejectedValue(new Error("db down"))
     workflowMock.mockReturnValue({ run })
     const json = jest.fn()
     const res = { status: jest.fn(() => ({ json })) }
@@ -82,7 +78,7 @@ describe("POST /store/ambassador-application", () => {
         { scope: {}, validatedBody: body } as unknown as Parameters<typeof POST>[0],
         res as unknown as Parameters<typeof POST>[1]
       )
-    ).rejects.toThrow("klaviyo down")
+    ).rejects.toThrow("db down")
 
     expect(res.status).not.toHaveBeenCalled()
   })

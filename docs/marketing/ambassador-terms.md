@@ -1,7 +1,7 @@
 # Guirui ambassador terms (pilot)
 
-Status: DRAFT for owner review (2026-12-03). Linear: LEON-477. Not legal
-advice; have it read before the first payout. The rates and payout rules are
+Status: approved by the owner (2026-12-03). Linear: LEON-477. Not legal
+advice. The rates and payout rules are
 the defaults the owner adopted on 2026-12-03; the Canadian payout
 minimum is C$35 (owner, 2026-12-03). This text is the source for the
 `/ambassadors` page and the invitation email.
@@ -98,17 +98,35 @@ one business day.
 
 ## Internal notes (not for publication)
 
-- **Codes:** one Medusa promotion per ambassador: 15% percentage, order
-  target, `is_automatic: false`. Name it after the ambassador and use upper
-  case. Note the ambassador's name and email in the promotion's description
-  so it can be reported on. Every ambassador promotion goes in the single
-  "Ambassador pilot" campaign, whose budget is type Usage, limit 1, "Limit
-  usage per: Customer Email". That makes each email address good for one
-  ambassador discount in total, across all ambassador codes.
-- **Monthly report:** orders placed with each code, minus refunds, filtered
-  to orders whose return window has closed (delivered more than 30 days ago,
-  from `returnsPolicy.returnWindowDays`). Retail sales channel only. Exclude
-  orders whose customer email matches the ambassador's own email.
+- **Codes:** create each code with `POST /admin/ambassadors` (`{ name, email,
+  country, code, payout_email?, notes? }`), not by hand in Promotions. It makes
+  one Medusa promotion per ambassador: 15% percentage, order target,
+  `is_automatic: false`, upper case, in the single "Ambassador pilot"
+  campaign, and the ambassador record, in one step. The ambassador's name and
+  email are kept in the promotion's metadata (this Medusa version has no
+  promotion description). The campaign's budget is type Usage per attribute,
+  limit 1, attribute `customer_email`, which makes each email address good for
+  one ambassador discount in total, across all ambassador codes. The campaign
+  is created by the release script
+  `release-2026-12-11-ambassador-pilot-campaign.ts` when `db:migrate` runs,
+  and an existing campaign is left as it is. `POST /admin/ambassadors/:id`
+  with `status: "ended"` switches the code off.
+- **Applications:** "Ask to join" requests are stored in Medusa. List them
+  with `GET /admin/ambassador-applications` and mark them `invited` or
+  `declined` with `POST /admin/ambassador-applications/:id`. Nobody is
+  notified automatically, so look at the new ones now and then.
+- **Monthly report:** `GET /admin/ambassadors/report?period=YYYY-MM` (CSV at
+  `/admin/ambassadors/report.csv`). Orders placed with each code, retail
+  channel only, not cancelled, not from the ambassador's own email, minus
+  returns and refunds, once the return window has closed (30 days after
+  delivery, from `returnsPolicy.returnWindowDays`). Delivery is the
+  fulfillment's `delivered_at`, so mark parcels as delivered in Medusa Admin;
+  without it, shipped date plus 10 days is used. Each ambassador shows
+  commission, total paid, balance and whether it reaches US$25 / C$35. Pay
+  those that do (PayPal for US, Interac e-Transfer for Canada), then record
+  it with `POST /admin/ambassadors/:id/payouts` so the rest rolls over. See
+  "Ambassador admin API" and "Monthly report" in
+  [selling-playbook.md](../selling-playbook.md).
 - **Open points for the owner:**
   - Check the 1099 threshold for the payout year before the first payout.
 - **Seeded codes:** check whether `MATCHA20` / `WELCOME10` / `TESTCOUPON`
