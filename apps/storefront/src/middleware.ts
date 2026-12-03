@@ -2,6 +2,11 @@ import { HttpTypes } from "@medusajs/types"
 import { NextRequest, NextResponse } from "next/server"
 
 import {
+  REF_COOKIE,
+  REF_MAX_AGE_SECONDS,
+  splitReferral,
+} from "./lib/util/referral"
+import {
   COUNTRY_COOKIE,
   resolveCountry,
   VISITOR_COUNTRY_HEADER,
@@ -91,6 +96,40 @@ export async function middleware(request: NextRequest) {
   const country = countryCode || DEFAULT_REGION
   const firstPathSegment = request.nextUrl.pathname.split("/")[1]?.toLowerCase()
   const urlHasCountry = firstPathSegment === country.toLowerCase()
+
+  const referral = splitReferral(request.nextUrl.searchParams)
+
+  if (referral.present) {
+    // One redirect that drops `ref` and, if needed, adds the country.
+    const path = urlHasCountry
+      ? request.nextUrl.pathname
+      : `/${country}${request.nextUrl.pathname === "/" ? "" : request.nextUrl.pathname}`
+    const response = NextResponse.redirect(
+      `${request.nextUrl.origin}${path}${referral.search}`,
+      307
+    )
+    response.headers.set("Cache-Control", "private, no-store")
+    if (referral.code) {
+      // Last click wins: overwrites any earlier code.
+      response.cookies.set(REF_COOKIE, referral.code, {
+        path: "/",
+        maxAge: REF_MAX_AGE_SECONDS,
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+      })
+    }
+    if (!cacheIdCookie) {
+      response.cookies.set("_medusa_cache_id", cacheId, {
+        path: "/",
+        maxAge: 60 * 60 * 24,
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+      })
+    }
+    return response
+  }
 
   if (urlHasCountry) {
     if (!cacheIdCookie) {
