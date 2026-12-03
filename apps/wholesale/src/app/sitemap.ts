@@ -5,7 +5,7 @@ import type { MetadataRoute } from "next"
 export const dynamic = "force-dynamic"
 
 // The catalog needs a wholesale account, so it stays out of the sitemap.
-const PUBLIC_PATHS = ["", "/apply", "/samples"]
+const PUBLIC_PATHS = ["", "/apply"]
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [origin, regions] = await Promise.all([getSiteOrigin(), listRegions()])

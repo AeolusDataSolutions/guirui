@@ -98,12 +98,12 @@ const getCafeRedirects = () => [
   },
   {
     source: "/cafes/samples",
-    destination: `${wholesaleOrigin()}/samples`,
+    destination: `${wholesaleOrigin()}/apply`,
     permanent: true,
   },
   {
     source: "/:countryCode(\\w{2})/cafes/samples",
-    destination: `${wholesaleOrigin()}/:countryCode/samples`,
+    destination: `${wholesaleOrigin()}/:countryCode/apply`,
     permanent: true,
   },
 ]
