@@ -1,4 +1,4 @@
-import { productsInOrder, refillProduct, teaHandles } from "@lib/retail-catalog"
+import { productsInOrder } from "@lib/retail-catalog"
 import { HttpTypes } from "@medusajs/types"
 import ProductPreview from "@modules/products/components/product-preview"
 
@@ -8,8 +8,7 @@ type LineupProps = {
 }
 
 export default function Lineup({ products, region }: LineupProps) {
-  const refills = productsInOrder(products, teaHandles).flatMap((tea) => refillProduct(tea) ?? [])
-  const lineup = [...productsInOrder(products), ...refills]
+  const lineup = productsInOrder(products)
 
   if (!lineup.length) {
     return null
@@ -28,7 +27,11 @@ export default function Lineup({ products, region }: LineupProps) {
         </h2>
       </div>
 
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-8 small:grid-cols-4 small:gap-6">
+      <ul
+        className={`grid grid-cols-2 gap-x-4 gap-y-8 small:gap-6 ${
+          lineup.length === 3 ? "small:grid-cols-3" : "small:grid-cols-4"
+        }`}
+      >
         {lineup.map((product) => (
           <li key={product.id} data-testid={`lineup-${product.handle}`}>
             <ProductPreview
