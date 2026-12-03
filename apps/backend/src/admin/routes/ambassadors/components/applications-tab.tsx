@@ -1,4 +1,6 @@
-import { Badge, Button, Heading, Table, Text, toast } from "@medusajs/ui"
+import { Envelope, Plus, XCircle } from "@medusajs/icons"
+import { Badge, Heading, Table, Text, toast } from "@medusajs/ui"
+import { ActionMenu } from "../../../components/common/action-menu"
 import { useState } from "react"
 import {
   useApplications,
@@ -50,7 +52,6 @@ export const ApplicationsTab = () => {
           <Table.Header>
             <Table.Row>
               <Table.HeaderCell>Name</Table.HeaderCell>
-              <Table.HeaderCell>Email</Table.HeaderCell>
               <Table.HeaderCell>Country</Table.HeaderCell>
               <Table.HeaderCell>Where they share</Table.HeaderCell>
               <Table.HeaderCell>Message</Table.HeaderCell>
@@ -62,14 +63,18 @@ export const ApplicationsTab = () => {
           <Table.Body>
             {data.applications.map((application) => (
               <Table.Row key={application.id}>
-                <Table.Cell>{application.name}</Table.Cell>
-                <Table.Cell>{application.email}</Table.Cell>
+                <Table.Cell className="whitespace-normal">
+                  <div>{application.name}</div>
+                  <div className="text-ui-fg-subtle txt-small break-all">{application.email}</div>
+                </Table.Cell>
                 <Table.Cell>{application.country}</Table.Cell>
                 <Table.Cell className="max-w-[220px] whitespace-normal break-words">
                   <SafeText text={application.where_you_share} />
                 </Table.Cell>
-                <Table.Cell className="max-w-[280px] whitespace-normal break-words">
-                  <SafeText text={application.message} />
+                <Table.Cell className="min-w-[200px] max-w-[280px] whitespace-normal break-words">
+                  <div className="line-clamp-3" title={application.message ?? undefined}>
+                    <SafeText text={application.message} />
+                  </div>
                 </Table.Cell>
                 <Table.Cell>
                   <Badge size="2xsmall" color={COLORS[application.status]}>
@@ -78,21 +83,29 @@ export const ApplicationsTab = () => {
                 </Table.Cell>
                 <Table.Cell>{formatDate(application.created_at)}</Table.Cell>
                 <Table.Cell>
-                  <div className="flex flex-wrap gap-2">
-                    <Button size="small" onClick={() => setCreating(application)}>
-                      Create ambassador
-                    </Button>
-                    {application.status !== "invited" ? (
-                      <Button size="small" variant="secondary" disabled={update.isPending} onClick={() => mark(application.id, "invited")}>
-                        Mark invited
-                      </Button>
-                    ) : null}
-                    {application.status !== "declined" ? (
-                      <Button size="small" variant="secondary" disabled={update.isPending} onClick={() => mark(application.id, "declined")}>
-                        Mark declined
-                      </Button>
-                    ) : null}
-                  </div>
+                  <ActionMenu
+                    groups={[
+                      {
+                        actions: [
+                          {
+                            icon: <Plus />,
+                            label: "Create ambassador",
+                            onClick: () => setCreating(application),
+                          },
+                        ],
+                      },
+                      {
+                        actions: [
+                          ...(application.status !== "invited"
+                            ? [{ icon: <Envelope />, label: "Mark invited", disabled: update.isPending, onClick: () => mark(application.id, "invited") }]
+                            : []),
+                          ...(application.status !== "declined"
+                            ? [{ icon: <XCircle />, label: "Mark declined", disabled: update.isPending, onClick: () => mark(application.id, "declined") }]
+                            : []),
+                        ],
+                      },
+                    ]}
+                  />
                 </Table.Cell>
               </Table.Row>
             ))}
