@@ -13,6 +13,7 @@ import { canonicalUrl, getCanonicalBase, serializeJsonLd } from "@lib/util/seo"
 import TeasForMethod from "@modules/brew/components/teas-for-method"
 import MethodCard from "@modules/brew/components/method-card"
 import { TEMPERATURE_LABELS } from "@modules/brew/components/method-card/labels"
+import AiImageCaption from "@modules/common/components/ai-image-caption"
 import PrepSteps from "@modules/brew/components/prep-steps"
 import PrepToolsRow from "@modules/brew/components/prep-tools-row"
 import QaList from "@modules/brew/components/qa-list"
@@ -64,15 +65,18 @@ export default async function BrewMethodPage({ params }: Props) {
 
       <section className={SECTION}>
         <div className="content-container grid gap-8 py-12 small:grid-cols-2 small:gap-6 small:py-16">
-          <div className="relative aspect-[4/5] w-full self-start bg-paper-deep">
-            <Image
-              src={method.illustration.src}
-              alt={method.illustration.alt}
-              fill
-              priority
-              sizes="(min-width: 1024px) 50vw, 100vw"
-              className="object-cover"
-            />
+          <div className="self-start">
+            <div className="relative aspect-[4/5] w-full bg-paper-deep">
+              <Image
+                src={method.illustration.src}
+                alt={method.illustration.alt}
+                fill
+                priority
+                sizes="(min-width: 1024px) 50vw, 100vw"
+                className="object-cover"
+              />
+            </div>
+            <AiImageCaption />
           </div>
           <div className="flex flex-col gap-5">
             <LocalizedClientLink

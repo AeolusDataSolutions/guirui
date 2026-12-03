@@ -1,4 +1,5 @@
 import { PREP_ILLUSTRATIONS } from "@lib/preparation"
+import AiImageCaption from "@modules/common/components/ai-image-caption"
 import { Eyebrow } from "@modules/common/components/label"
 import Image from "next/image"
 
@@ -23,6 +24,9 @@ export default function BrewHero() {
           sizes="100vw"
           className="object-cover"
         />
+      </div>
+      <div className="content-container py-1.5">
+        <AiImageCaption className="mt-0" />
       </div>
       <div className="content-container py-12 small:absolute small:inset-x-0 small:top-0 small:py-16">
         <div className="flex max-w-md flex-col gap-3 small:bg-paper small:p-6">

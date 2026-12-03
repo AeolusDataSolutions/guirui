@@ -4,6 +4,7 @@ import { brand } from "@lib/brand"
 import { JOURNAL_ARTICLES, UPCOMING } from "@lib/journal/articles"
 import { canonicalUrl } from "@lib/util/seo"
 import { Eyebrow } from "@modules/common/components/label"
+import AiImageCaption from "@modules/common/components/ai-image-caption"
 import { EditorialTitleHeader } from "@modules/editorial/editorial-header"
 import ArticleCard from "@modules/journal/components/article-card"
 import NewsletterForm from "@modules/marketing/components/newsletter-form"
@@ -24,13 +25,16 @@ export default function JournalPage() {
         intro={<p>Stories about the farm, the teas and how to brew them.</p>}
       />
       <section aria-label="Articles" className="border-b border-mist bg-paper">
-        <ul className="content-container grid gap-6 py-12 small:grid-cols-3 small:py-24">
-          {JOURNAL_ARTICLES.map((article) => (
-            <li key={article.slug}>
-              <ArticleCard article={article} />
-            </li>
-          ))}
-        </ul>
+        <div className="content-container py-12 small:py-24">
+          <ul className="grid gap-6 small:grid-cols-3">
+            {JOURNAL_ARTICLES.map((article) => (
+              <li key={article.slug}>
+                <ArticleCard article={article} />
+              </li>
+            ))}
+          </ul>
+          <AiImageCaption className="mt-4" />
+        </div>
       </section>
       <section aria-label="Coming soon" className="border-b border-mist bg-paper">
         <ul className="content-container grid gap-6 py-12 small:grid-cols-2 small:py-16">
