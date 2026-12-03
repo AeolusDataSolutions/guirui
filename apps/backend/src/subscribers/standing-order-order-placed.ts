@@ -5,7 +5,7 @@ import { createStandingOrderFromOrder } from "../workflows/standing-order/create
 /**
  * Starts the standing order a wholesale buyer asked for on the cart. A failure
  * is logged and never rethrown: the order is already placed and must stand,
- * as in the Klaviyo and US sales tax order.placed handlers.
+ * as in the email and US sales tax order.placed handlers.
  */
 export default async function standingOrderOrderPlacedHandler({
   event: { data },

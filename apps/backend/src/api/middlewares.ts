@@ -99,6 +99,8 @@ const getAuthRateLimitTier = (pathname: string): AuthRateLimitTier | null => {
     return 'auth'
   }
 
+  if (normalized === '/store/cafe-inquiry' || normalized === '/store/cafe-inquiry/') return 'auth'
+
   // Each ambassador application notifies the team inbox, so the form shares
   // the auth limit (20 per 15 minutes per client) to keep it from being flooded.
   if (
@@ -117,11 +119,12 @@ const getAuthRateLimitTier = (pathname: string): AuthRateLimitTier | null => {
 
 const getRateLimitTier = (req: MedusaRequest): RateLimitTier | null => {
   // The newsletter endpoint is public, so it gets its own per-IP window.
-  if (req.method === 'POST' && getRequestPath(req).toLowerCase() === '/store/newsletter') {
+  const path = getRequestPath(req).toLowerCase()
+  if (req.method === 'POST' && (path === '/store/newsletter' || path === '/store/newsletter/')) {
     return 'newsletter'
   }
 
-  return getAuthRateLimitTier(getRequestPath(req))
+  return getAuthRateLimitTier(path)
 }
 
 const getRateLimitMax = (tier: RateLimitTier): number => {

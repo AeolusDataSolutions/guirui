@@ -1,6 +1,6 @@
 import { createHash } from "crypto"
 import { MathBN } from "@medusajs/framework/utils"
-import type { KlaviyoEventPayload, KlaviyoProfile } from "./klaviyo"
+import type { EmailEventPayload, EmailEventsProfile } from "../email/payload"
 import { flightItems } from "./flight-credit"
 import { brewGuidePath, brewMethodFor } from "./brew-guide"
 import { estimateDelivery } from "./delivery-estimate"
@@ -17,7 +17,7 @@ import {
 } from "./order-links"
 
 /**
- * Pure builders for the Klaviyo order lifecycle events. Subscribers query the
+ * Pure builders for the order email payloads. Subscribers query the
  * plain records, call one builder and send the result. Builders never throw
  * because a URL cannot be built: the URL is omitted and a warning is logged once.
  */
@@ -276,8 +276,8 @@ export function orderCommon(order: OrderInput): Record<string, unknown> {
   })
 }
 
-/** Profile for Klaviyo, names and phone from shipping first, then billing. */
-export function profileOf(order: OrderInput): KlaviyoProfile {
+/** Recipient profile, names and phone from shipping first, then billing. */
+export function profileOf(order: OrderInput): EmailEventsProfile {
   const shipping = order.shipping_address
   const billing = order.billing_address
   return compact({
@@ -285,7 +285,7 @@ export function profileOf(order: OrderInput): KlaviyoProfile {
     first_name: shipping?.first_name || billing?.first_name || undefined,
     last_name: shipping?.last_name || billing?.last_name || undefined,
     phone_number: shipping?.phone || billing?.phone || undefined,
-  }) as KlaviyoProfile
+  }) as EmailEventsProfile
 }
 
 function addressProperties(address: Address | null | undefined): Record<string, unknown> | undefined {
@@ -313,7 +313,7 @@ function itemsOf(order: OrderInput): Record<string, unknown>[] {
 export function buildPlacedOrder(
   order: OrderInput,
   options: { isFirstOrder: boolean; flightCreditCode?: string | null }
-): KlaviyoEventPayload {
+): EmailEventPayload {
   const items = itemsOf(order)
   const countryCode = countryOf(order)
   const returnsPolicy = pageUrl("/policies/returns", countryCode, "ReturnsPolicyURL")
@@ -344,7 +344,7 @@ export function buildPlacedOrder(
   }
 }
 
-export function buildOrderedProducts(order: OrderInput): KlaviyoEventPayload[] {
+export function buildOrderedProducts(order: OrderInput): EmailEventPayload[] {
   const base = storefrontBase()
   const countryCode = countryOf(order)
   return linesOf(order).map((line, index) => {
@@ -359,7 +359,7 @@ export function buildOrderedProducts(order: OrderInput): KlaviyoEventPayload[] {
   })
 }
 
-export function buildCanceledOrder(order: OrderInput): KlaviyoEventPayload {
+export function buildCanceledOrder(order: OrderInput): EmailEventPayload {
   const items = itemsOf(order)
   return {
     metricName: "Canceled Order",
@@ -466,7 +466,7 @@ export function buildShippedOrder(
   order: OrderInput,
   fulfillment: Fulfillment,
   now: Date = new Date()
-): KlaviyoEventPayload {
+): EmailEventPayload {
   const shippedAt = toDate(fulfillment.shipped_at) ?? now
   const countryCode = countryOf(order)
   const lines = fulfillmentLines(order, fulfillment)
@@ -503,7 +503,7 @@ export function buildDeliveredOrder(
   order: OrderInput,
   fulfillment: Fulfillment,
   now: Date = new Date()
-): KlaviyoEventPayload {
+): EmailEventPayload {
   const deliveredAt = toDate(fulfillment.delivered_at) ?? now
   const lines = fulfillmentLines(order, fulfillment)
   return {
@@ -534,7 +534,7 @@ function returnItems(ret: ReturnInput): Record<string, unknown>[] {
     )
 }
 
-export function buildReturnRequested(order: OrderInput, ret: ReturnInput): KlaviyoEventPayload {
+export function buildReturnRequested(order: OrderInput, ret: ReturnInput): EmailEventPayload {
   return {
     metricName: "Return Requested",
     profile: profileOf(order),
@@ -548,7 +548,7 @@ export function buildReturnRequested(order: OrderInput, ret: ReturnInput): Klavi
   }
 }
 
-export function buildReturnReceived(order: OrderInput, ret: ReturnInput): KlaviyoEventPayload {
+export function buildReturnReceived(order: OrderInput, ret: ReturnInput): EmailEventPayload {
   return {
     metricName: "Return Received",
     profile: profileOf(order),
@@ -562,7 +562,7 @@ export function buildReturnReceived(order: OrderInput, ret: ReturnInput): Klaviy
   }
 }
 
-export function buildRefundedOrder(order: OrderInput, refund: RefundInput): KlaviyoEventPayload {
+export function buildRefundedOrder(order: OrderInput, refund: RefundInput): EmailEventPayload {
   const amount = toMoney(refund.amount)
   return {
     metricName: "Refunded Order",
@@ -578,8 +578,8 @@ export function buildRefundedOrder(order: OrderInput, refund: RefundInput): Klav
   }
 }
 
-/** One Refunded Order event per refund on the payment. Each keeps its own refund id, so a repeated event dedupes in Klaviyo. */
-export function buildRefundedOrders(order: OrderInput, refunds: RefundInput[]): KlaviyoEventPayload[] {
+/** One Refunded Order event per refund on the payment. Each keeps its own refund id, so a repeated event dedupes in the email worker. */
+export function buildRefundedOrders(order: OrderInput, refunds: RefundInput[]): EmailEventPayload[] {
   return refunds.map((refund) => buildRefundedOrder(order, refund))
 }
 
@@ -612,7 +612,7 @@ export function isFirstOrder(
   })
 }
 
-export function buildExchangeCreated(order: OrderInput, exchange: ExchangeInput): KlaviyoEventPayload {
+export function buildExchangeCreated(order: OrderInput, exchange: ExchangeInput): EmailEventPayload {
   const items = (exchange.additional_items ?? [])
     .filter((entry): entry is { quantity: number | string; item?: LineItem | null } => entry != null)
     .map((entry) =>
@@ -630,7 +630,7 @@ export function buildExchangeCreated(order: OrderInput, exchange: ExchangeInput)
   }
 }
 
-export function buildClaimCreated(order: OrderInput, claim: ClaimInput): KlaviyoEventPayload {
+export function buildClaimCreated(order: OrderInput, claim: ClaimInput): EmailEventPayload {
   const items = (claim.claim_items ?? [])
     .filter((entry): entry is NonNullable<typeof entry> => entry != null)
     .map((entry) =>
@@ -657,14 +657,14 @@ export function buildClaimCreated(order: OrderInput, claim: ClaimInput): Klaviyo
 /**
  * Password reset email payload. The email stays out of the URL; the storefront
  * prefills it from the token. The uniqueId hashes the token so the secret never
- * appears in Klaviyo's event log.
+ * appears in the email worker's event log.
  */
 export function buildPasswordReset(input: {
   email: string
   token: string
   countryCode?: string | null
   audience?: "retail" | "wholesale"
-}): KlaviyoEventPayload {
+}): EmailEventPayload {
   const countryCode = normalizeCountry(input.countryCode)
   const resetPath = `/reset-password?token=${encodeURIComponent(input.token)}`
   const resetUrl =
@@ -713,7 +713,7 @@ function redactValue(value: unknown, key: string | undefined): unknown {
  * A copy of the payload that is safe to write to logs: the profile email is
  * replaced by its hash and signed links or tokens are redacted.
  */
-export function redactPayloadForLog(payload: KlaviyoEventPayload): Record<string, unknown> {
+export function redactPayloadForLog(payload: EmailEventPayload): Record<string, unknown> {
   return {
     metricName: payload.metricName,
     uniqueId: payload.uniqueId,

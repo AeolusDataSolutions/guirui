@@ -1,5 +1,7 @@
 # Selling playbook: catalog, offers and Klaviyo
 
+> For the launch email configuration and delivery checks, see the [Medusa, Stalwart, and listmonk runbook](runbooks/email-delivery.md). The Klaviyo recipes below document the earlier design.
+
 How the store is set up to sell, and what to configure outside the code.
 
 ## Catalog (14 SKUs, 8 products)

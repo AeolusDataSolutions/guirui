@@ -105,6 +105,7 @@ jobs:
         run: |
           docker compose -f infra/docker-compose.prod.yml config --quiet
           docker compose -f infra/docker-compose.staging.yml config --quiet
+          LISTMONK_DB_PASSWORD=test_password docker compose --env-file infra/listmonk.env.template -f infra/docker-compose.listmonk.yml config --quiet
 
   validate-backend:
     name: Backend Unit Tests & Build

@@ -73,11 +73,9 @@ export default function PrivacyPolicyPage() {
 
       <ContentRow label="Email" title="Order updates and marketing">
         <p>
-          Order confirmations, shipping and tracking emails, and similar messages
-          about your order are sent through Klaviyo, our email service. Klaviyo
-          also sends marketing email, and only to people who have agreed to
-          receive it. It may tell us whether you opened an email or followed a
-          link in it.
+          We use our own mail server for order and account updates. If you confirm
+          a newsletter subscription, we use your email address to send the
+          newsletter and maintain your subscription preferences.
         </p>
         <p>
           You can unsubscribe from marketing email at any time using the link in

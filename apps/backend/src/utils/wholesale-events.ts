@@ -1,9 +1,9 @@
-import type { KlaviyoEventPayload } from "./klaviyo"
+import type { EmailEventPayload } from "../email/payload"
 import { normalizeCountry, wholesalePageUrl } from "./lifecycle-payloads"
 
 /**
- * Pure builders for the wholesale Klaviyo events. Each sets a stable uniqueId
- * so a redelivered Medusa event cannot create a duplicate Klaviyo event.
+ * Pure builders for the wholesale email events. Each sets a stable uniqueId
+ * so a redelivered Medusa event cannot create a duplicate email event.
  * Links are built on the wholesale host only; a missing WHOLESALE_URL omits
  * the link instead of failing.
  */
@@ -12,6 +12,8 @@ export const DEFAULT_WHOLESALE_NOTIFY_EMAIL = "cafes@guiruimatcha.com"
 
 export type CompanyInput = {
   id: string
+  status?: string
+  notes?: string | null
   name?: string | null
   business_type?: string | null
   country?: string | null
@@ -68,7 +70,7 @@ const profileOf = (customer: ApplicantInput) =>
 export function buildApplicationReceived(
   company: CompanyInput,
   customer: ApplicantInput,
-): KlaviyoEventPayload {
+): EmailEventPayload {
   return {
     metricName: "Wholesale Application Received",
     profile: profileOf(customer),
@@ -86,7 +88,7 @@ export function buildApplicationInternalNotice(
   company: CompanyInput,
   customer: ApplicantInput,
   notifyEmail: string,
-): KlaviyoEventPayload {
+): EmailEventPayload {
   const adminBase = (
     process.env.MEDUSA_BACKEND_URL || "http://localhost:9000"
   ).replace(/\/+$/, "")
@@ -112,7 +114,7 @@ export function buildApplicationInternalNotice(
 export function buildApplicationApproved(
   company: CompanyInput,
   customer: ApplicantInput,
-): KlaviyoEventPayload {
+): EmailEventPayload {
   return {
     metricName: "Wholesale Application Approved",
     profile: profileOf(customer),
@@ -129,7 +131,7 @@ export function buildApplicationRejected(
   company: CompanyInput,
   customer: ApplicantInput,
   reason?: string,
-): KlaviyoEventPayload {
+): EmailEventPayload {
   return {
     metricName: "Wholesale Application Rejected",
     profile: profileOf(customer),
@@ -146,7 +148,7 @@ export function buildApplicationRejected(
 export function buildWholesaleOrderPlaced(
   order: WholesaleOrderInput,
   companyName: string,
-): KlaviyoEventPayload {
+): EmailEventPayload {
   const items = (order.items ?? []).flatMap((item) =>
     item
       ? [

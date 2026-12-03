@@ -1,16 +1,14 @@
 "use client"
 
-import { FormState, subscribeNewsletter } from "@lib/data/marketing"
-import { identify } from "@lib/klaviyo"
+import type { FormState } from "@lib/data/marketing"
+import { subscribeNewsletter } from "@lib/newsletter-client"
 import { clx } from "@modules/common/components/ui"
-import { useActionState, useEffect } from "react"
+import { useActionState } from "react"
 
 const initial: FormState = { status: "idle" }
 
 type NewsletterFormProps = {
   source: string
-  /** Extra Klaviyo profile properties, sent as hidden prop_* fields. */
-  properties?: Record<string, string>
   cta?: string
   tone?: "light" | "dark"
   className?: string
@@ -18,18 +16,11 @@ type NewsletterFormProps = {
 
 export default function NewsletterForm({
   source,
-  properties,
   cta = "Subscribe",
   tone = "light",
   className,
 }: NewsletterFormProps) {
   const [state, action, pending] = useActionState(subscribeNewsletter, initial)
-
-  useEffect(() => {
-    if (state.status === "success" && state.email) {
-      identify({ email: state.email })
-    }
-  }, [state])
 
   if (state.status === "success") {
     return (
@@ -38,7 +29,7 @@ export default function NewsletterForm({
         role="status"
         data-testid="newsletter-success"
       >
-        Thank you. Check your inbox for a welcome from the mountain.
+        If confirmation is needed, check your inbox for a link to subscribe.
       </p>
     )
   }
@@ -47,10 +38,6 @@ export default function NewsletterForm({
 
   return (
     <form action={action} className={clx("flex flex-col gap-2", className)}>
-      <input type="hidden" name="source" value={source} />
-      {Object.entries(properties ?? {}).map(([key, value]) => (
-        <input key={key} type="hidden" name={`prop_${key}`} value={value} />
-      ))}
       <div className="flex flex-wrap gap-2">
         <label htmlFor={`newsletter-${source}`} className="sr-only">
           Email address

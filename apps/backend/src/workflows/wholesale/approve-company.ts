@@ -6,7 +6,7 @@ import {
 import type { ModuleCompany } from "../../types"
 import { updateCompaniesWorkflow } from "../company/workflows/update-companies"
 import { WholesaleEvents } from "../../utils/wholesale"
-import { emitCompanyEvent } from "./company-transition"
+import { emitCompanyDecision } from "./company-transition"
 import { assertCompanyTransitionStep } from "./steps/set-company-status"
 import { syncCompanyGroupMembership } from "./sync-company-group"
 
@@ -43,9 +43,10 @@ export const approveCompanyWorkflow = createWorkflow(
       transform({ input }, ({ input }) => input.company_id),
       "add",
     )
-    emitCompanyEvent(
+    emitCompanyDecision(
       WholesaleEvents.Approved,
-      transform({ input }, ({ input }) => input.company_id),
+      company,
+      "approved",
     )
 
     return new WorkflowResponse(
