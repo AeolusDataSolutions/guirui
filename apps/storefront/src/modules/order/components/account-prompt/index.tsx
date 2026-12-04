@@ -21,7 +21,7 @@ const AccountPrompt = ({ guest }: { guest: boolean }) => {
         in one place.
       </p>
       <LocalizedClientLink
-        href="/account"
+        href="/account?view=register"
         className="btn-secondary w-fit"
         data-testid="account-prompt-link"
       >
