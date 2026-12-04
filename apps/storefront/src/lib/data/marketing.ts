@@ -1,5 +1,6 @@
 "use server"
 
+import { brand } from "@lib/brand"
 import { sdk } from "@lib/config"
 
 export type FormState = {
@@ -38,5 +39,39 @@ export async function submitCafeInquiry(
     return { status: "success", email: get("email") }
   } catch (error) {
     return { status: "error", message: errorMessage(error) }
+  }
+}
+
+/**
+ * "Ask to join" request from /ambassadors, stored in Medusa for the team to
+ * read in the admin. There is no marketing consent here, so the applicant is
+ * never added to a list.
+ */
+export async function submitAmbassadorApplication(
+  _prev: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const get = (key: string) => String(formData.get(key) ?? "").trim()
+
+  try {
+    await sdk.client.fetch("/store/ambassador-application", {
+      method: "POST",
+      body: {
+        name: get("name"),
+        email: get("email"),
+        country: get("country"),
+        where_you_share: get("where_you_share"),
+        message: get("message") || undefined,
+        company_website: get("company_website") || undefined,
+      },
+    })
+    return { status: "success", email: get("email") }
+  } catch {
+    // The form checks the fields first, so a failure here is the server's
+    // fault. Its raw text ("Not Found", a schema message) would only confuse.
+    return {
+      status: "error",
+      message: `We could not send your request just now. Please try again, or write to ${brand.email}.`,
+    }
   }
 }

@@ -32,9 +32,43 @@ Prices are placeholders: check them against landed cost before launch.
 | --- | --- |
 | **Ritual Starter** | Bundle product, one variant per grade. Each is a Medusa inventory kit (that grade's tin + the Whisk & Bowl Set), priced 10% below the parts. Stock comes off the real SKUs. |
 | **Tin + Refill** | Same pattern: a grade's tin + its 100g pouch, 10% off. |
-| **Third tin half price** | Automatic promotion `TRIO`: buy two 30g tins, the cheapest third tin is 50% off. |
+| **Third tin half price** | Automatic promotion `TRIO`: buy two 30g tins, the cheapest third tin is 50% off. Not combined with an ambassador code (see Referral links). |
 | **Flight credit** | Buying the Flight creates a single-use code `FLIGHT-XXXXXXXX` worth what was paid (subscriber `flight-credit.ts`), sent to Klaviyo as the "Earned Flight Credit" event. |
 | **Free shipping** | Standard shipping is free from $60 USD / $80 CAD (shipping price rules on `item_total`). |
+
+## Referral links
+
+An ambassador shares `https://guiruimatcha.com/us?ref=MEIQI15`, or any page with `?ref=CODE`. Terms: [ambassador-terms.md](marketing/ambassador-terms.md).
+
+- The middleware strips `ref` with one redirect and stores the code (upper-cased) in the `_guirui_ref` cookie for 30 days. A later link overwrites it (last click wins). A malformed code is dropped without a cookie.
+- The code is applied to the cart when the shopper adds something to it. Subscription adds are skipped.
+- Medusa needs the cart's email to check the once-per-friend budget. A guest cart has no email when they add to cart, so the code waits in the cookie and is applied when the shopper submits the address step at checkout (logged-in customers have an email already and get it at add-to-cart). Until then the cart and checkout summaries show "Your code MEIQI15 will be applied at checkout."
+- A code typed into the cart before an email exists is rejected by Medusa; the storefront saves it in the same cookie and says it will be applied at checkout.
+- One code per order: if the cart already has a manual code, the referral code is not applied. If Medusa rejects the code (unknown or expired), or the email already used an ambassador code (Medusa answers 200 and leaves it off), the cookie is cleared. A typed code that does not land shows "Ambassador codes work once per email address". Removing the code from the cart also clears the cookie.
+- Create a code with `POST /admin/ambassadors` (see "Ambassador admin API" below), not by hand in Promotions. It creates the promotion (standard, 15% percentage, target order, not automatic, active, code in upper case, 3 to 32 characters: letters, digits, `-`, `_`, starting with a letter or digit) in the single campaign "Ambassador pilot", then the ambassador record, in one workflow. This version of Medusa has no promotion description field, so the ambassador's name and email go in the promotion's `metadata`. The campaign's budget is Usage per attribute, limit 1, attribute `customer_email`, so each email address gets one ambassador discount in total, across all ambassador codes. The campaign comes from the release script `release-2026-12-11-ambassador-pilot-campaign.ts`, which `db:migrate` runs: it creates the campaign when no campaign has the identifier `ambassador-pilot`, and leaves an existing one untouched (it only logs what it has). If the campaign is missing, `POST /admin/ambassadors` answers 400 and nothing is created.
+- Changing the cart email to one that already used a code is not a loophole: Medusa recomputes promotions on an email change and drops the code. As a safety net, completion also re-checks every `use_by_attribute` budget on the cart (`assert-promotion-attribute-budgets.ts`, called from the cart completion hook) and refuses with "The code X has already been used with this email address. Remove it to place your order". If that ever shows at checkout, the storefront clears the referral cookie so the code is not put back. See `apps/backend/integration-tests/http/ambassador-promotion-budget.spec.ts`.
+- Ambassador codes do not stack with `TRIO`. The campaign's Identifier must be exactly `ambassador-pilot`: a `setPromotionContext` hook (`set-promotion-context.ts`) sets `ambassador_code: "true"` when the cart holds a code from that campaign, and `TRIO` has the rule `ambassador_code ne "true"`. The release script `release-2026-12-10-trio-no-ambassador-stacking.ts` adds that rule on `db:migrate`. Applying an ambassador code to a cart with `TRIO` swaps the bundle discount for the code, and the storefront says so. Other manual codes still stack with `TRIO`. See `ambassador-trio-stacking.spec.ts`.
+- The public page is `/ambassadors` (terms from `docs/marketing/ambassador-terms.md`, without the internal notes). Its "Ask to join" form posts to `/store/ambassador-application`, which stores an `ambassador_application` record in Medusa (status `new`) and answers 201. It does not use Klaviyo and does not subscribe the person to any list. Nothing notifies the team: check `GET /admin/ambassador-applications?status=new` (or the admin page) regularly, and set the status to `invited` or `declined` with `POST /admin/ambassador-applications/:id`.
+
+### Ambassador admin API
+
+All routes need an admin session or bearer token. Money is in major units (12.75 is US$12.75), times are UTC. The admin page is built on these.
+
+- `POST /admin/ambassadors` with `{ name, email, country: "US" | "CA", code, payout_email?, notes? }` creates the code and the ambassador. The code is upper-cased; a duplicate (another ambassador, or any existing promotion such as `MATCHA20`) or a missing campaign is a 400 with a message. Answers 201 `{ ambassador }`.
+- `GET /admin/ambassadors?status=active|ended&limit&offset` lists them as `{ ambassadors, count, limit, offset }`, each with `code`, `promotion_status` (`active`, `inactive`, `draft` or null) and `payout_to` (the payout email, else the ambassador's email).
+- `POST /admin/ambassadors/:id` with any of `{ notes, payout_email, status }` (null clears notes or payout email). `status: "ended"` also sets the promotion inactive so the code stops working. `status: "active"` turns it back on.
+- `GET /admin/ambassador-applications?status=new|invited|declined` and `POST /admin/ambassador-applications/:id` with `{ status }`.
+- `POST /admin/ambassadors/:id/payouts` with `{ period: "YYYY-MM", amount, currency_code: "usd" | "cad", reference? }` records a payout you made. Record it after you pay, so the balance rolls over correctly.
+
+### Monthly report
+
+Run it in the first days of the month for the month just ended, for example `GET /admin/ambassadors/report?period=2026-11` (or `report.csv?period=2026-11` for a spreadsheet). `?as_of=YYYY-MM-DD` counts up to the end of that day instead, and with neither it uses today.
+
+- An order counts when it used the ambassador's code (on its line-item adjustments), was placed on a retail channel, is not cancelled, and its email is not the ambassador's own. It becomes eligible when its 30-day return window has closed, measured from delivery.
+- Delivery is the fulfillment's `delivered_at`. The team has to use "Mark as delivered" on the fulfillment in Medusa Admin, because no carrier feed sets it. If a fulfillment was shipped but never marked delivered, shipped date plus 10 days stands in (the row says `estimated_from_shipped_at`). An order with no shipped fulfillment is listed as pending (`not_shipped`) and earns nothing yet.
+- Net is the product subtotal after the discount, without shipping or tax, minus returned units and refunds on the order's payments. Commission is 15% of net, rounded to the cent per order.
+- Each ambassador gets one block per currency: eligible orders, commission that became eligible in the period, lifetime commission, total paid, balance, and whether the balance meets the minimum (US$25, C$35). Pending orders (code used, window still open or not shipped) are listed apart and are not in the balance. US ambassadors are paid by PayPal, Canadian ones by Interac e-Transfer, to `payout_to`.
+- Pay each ambassador whose `meets_threshold` is true the `payout_due` amount, then record it with `POST /admin/ambassadors/:id/payouts`. Balances under the minimum are left alone and roll over. Payouts recorded for a later period do not change an earlier report.
 
 ## Klaviyo setup
 

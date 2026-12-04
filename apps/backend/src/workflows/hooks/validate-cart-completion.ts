@@ -7,6 +7,7 @@ import {
 import { usShippingAddressProblem } from "../../modules/us-sales-tax/cart-validation"
 import { isUsSalesTaxEnabled } from "../../modules/us-sales-tax/constants"
 import { assertRunCartMayComplete } from "./assert-run-cart"
+import { assertPromotionAttributeBudgets } from "./assert-promotion-attribute-budgets"
 import { assertSampleLimits } from "./assert-sample-limits"
 import { assertWholesaleCartAccess } from "./assert-wholesale-access"
 import { getCartApprovalStatus } from "../../utils/get-cart-approval-status"
@@ -70,6 +71,12 @@ completeCartWorkflow.hooks.validate(async ({ cart }, { container }) => {
           : [],
       ),
     )
+  }
+
+  // Medusa checks per-email/customer promotion budgets only when a code is
+  // applied, so a cart whose email changed afterwards is re-checked here.
+  if (!cart?.completed_at) {
+    await assertPromotionAttributeBudgets(container, cart.id)
   }
 
   // Check if spending limit will be exceeded

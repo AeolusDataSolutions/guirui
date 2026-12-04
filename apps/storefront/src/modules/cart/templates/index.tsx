@@ -9,9 +9,11 @@ import { HttpTypes } from "@medusajs/types"
 const CartTemplate = ({
   cart,
   customer,
+  pendingReferralCode,
 }: {
   cart: HttpTypes.StoreCart | null
   customer: HttpTypes.StoreCustomer | null
+  pendingReferralCode?: string | null
 }) => {
   return (
     <div className="bg-paper py-16 small:py-24">
@@ -28,7 +30,7 @@ const CartTemplate = ({
                 <div className="flex flex-col gap-y-8 small:sticky small:top-24">
                   {cart && cart.region && (
                     <div className="bg-paper-deep p-6 small:p-8">
-                      <Summary cart={cart} />
+                      <Summary cart={cart} pendingReferralCode={pendingReferralCode} />
                     </div>
                   )}
                 </div>

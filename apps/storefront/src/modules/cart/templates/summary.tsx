@@ -12,6 +12,7 @@ import {
 
 type SummaryProps = {
   cart: HttpTypes.StoreCart
+  pendingReferralCode?: string | null
 }
 
 function getCheckoutStep(cart: HttpTypes.StoreCart) {
@@ -24,7 +25,7 @@ function getCheckoutStep(cart: HttpTypes.StoreCart) {
   }
 }
 
-const Summary = ({ cart }: SummaryProps) => {
+const Summary = ({ cart, pendingReferralCode }: SummaryProps) => {
   const step = getCheckoutStep(cart)
   // An invalid subscription cart (mixed items, quantity above one) cannot be
   // checked out; the note beside the items says why.
@@ -36,7 +37,7 @@ const Summary = ({ cart }: SummaryProps) => {
         <Eyebrow>Order Overview</Eyebrow>
         <h2 className="editorial-heading text-storefront-mobile-heading small:text-storefront-section">Summary</h2>
       </div>
-      <DiscountCode cart={cart} />
+      <DiscountCode cart={cart} pendingReferralCode={pendingReferralCode} />
       <div className="h-px w-full bg-mist" />
       <CartTotals totals={cart} discountLabel={getCartDiscountLabel(cart)} />
       {blocked ? (

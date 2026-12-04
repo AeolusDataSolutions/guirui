@@ -1,0 +1,176 @@
+import { beforeEach, expect, it, vi } from "vitest"
+
+const clearReferralIfMatches = vi.fn()
+const retrieve = vi.fn()
+const update = vi.fn()
+const complete = vi.fn()
+const setReferralCode = vi.fn()
+
+vi.mock("@lib/config", () => ({
+  sdk: {
+    client: { fetch: (...a: unknown[]) => retrieve(...a) },
+    store: {
+      cart: {
+        update: (...a: unknown[]) => update(...a),
+        complete: (...a: unknown[]) => complete(...a),
+      },
+    },
+  },
+}))
+vi.mock("./cookies", () => ({
+  getAuthHeaders: async () => ({}),
+  getCacheOptions: async () => ({}),
+  getCacheTag: async (t: string) => t,
+  getCartId: async () => "cart_1",
+  removeCartId: vi.fn(),
+  setCartId: vi.fn(),
+  setCountryChoice: vi.fn(),
+  setReferralCode: (...a: unknown[]) => setReferralCode(...a),
+}))
+vi.mock("./referral", () => ({
+  applyReferralCode: vi.fn(),
+  clearReferralIfMatches: (...a: unknown[]) => clearReferralIfMatches(...a),
+}))
+vi.mock("./regions", () => ({ getRegion: vi.fn() }))
+vi.mock("./locale-actions", () => ({ getLocale: vi.fn() }))
+vi.mock("./subscriptions", () => ({ syncSubscriptionPricing: vi.fn() }))
+vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }))
+vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
+
+import { applyPromoCode, placeOrder, removePromoCode, setAddresses } from "./cart"
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  retrieve.mockResolvedValue({
+    cart: { promotions: [{ code: "MEIQI15", is_automatic: false }] },
+  })
+  update.mockResolvedValue({ cart: { id: "cart_1" } })
+})
+
+it("removePromoCode hands the removed code to the referral cleanup", async () => {
+  const res = await removePromoCode("MEIQI15")
+  expect(res.success).toBe(true)
+  expect(update).toHaveBeenCalledWith("cart_1", { promo_codes: [] }, {}, {})
+  expect(clearReferralIfMatches).toHaveBeenCalledWith("MEIQI15")
+})
+
+it("removePromoCode leaves the referral alone when the update fails", async () => {
+  update.mockRejectedValue(new Error("boom"))
+  const res = await removePromoCode("MEIQI15")
+  expect(res.success).toBe(false)
+  expect(clearReferralIfMatches).not.toHaveBeenCalled()
+})
+
+const MISSING_EMAIL =
+  'Attribute value for "customer_email" is required by promotion campaing budget'
+
+it("applyPromoCode applies a code that lands on the cart", async () => {
+  retrieve.mockResolvedValue({ cart: { promotions: [] } })
+  update.mockResolvedValue({ cart: { promotions: [{ code: "WELCOME10" }] } })
+  const res = await applyPromoCode("welcome10")
+  expect(res).toEqual({ success: true })
+  expect(setReferralCode).not.toHaveBeenCalled()
+})
+
+it("applyPromoCode explains when the code replaced the automatic bundle discount", async () => {
+  retrieve.mockResolvedValue({
+    cart: { promotions: [{ id: "promo_trio", code: "TRIO", is_automatic: true }] },
+  })
+  update.mockResolvedValue({
+    cart: { promotions: [{ id: "promo_amb", code: "MEIQI15", is_automatic: false }] },
+  })
+  const res = await applyPromoCode("meiqi15")
+  expect(update).toHaveBeenCalledWith(
+    "cart_1",
+    { promo_codes: ["MEIQI15"] },
+    { fields: "*promotions" },
+    {}
+  )
+  expect(res).toEqual({
+    success: true,
+    message:
+      "Your code replaces the bundle discount, since the two can't be combined. Remove the code to get the bundle discount back.",
+  })
+})
+
+it("applyPromoCode says nothing extra when the bundle discount stays", async () => {
+  retrieve.mockResolvedValue({
+    cart: { promotions: [{ id: "promo_trio", code: "TRIO", is_automatic: true }] },
+  })
+  update.mockResolvedValue({
+    cart: {
+      promotions: [
+        { id: "promo_trio", code: "TRIO", is_automatic: true },
+        { id: "promo_w", code: "WELCOME10", is_automatic: false },
+      ],
+    },
+  })
+  const res = await applyPromoCode("welcome10")
+  expect(res).toEqual({ success: true })
+})
+
+it("applyPromoCode stores an ambassador code as pending when the cart has no email", async () => {
+  retrieve.mockResolvedValue({ cart: { promotions: [] } })
+  update.mockRejectedValue(new Error(MISSING_EMAIL))
+  const res = await applyPromoCode("meiqi15")
+  expect(setReferralCode).toHaveBeenCalledWith("MEIQI15")
+  expect(res).toEqual({
+    success: true,
+    pending: true,
+    message: "MEIQI15 will be applied at checkout, once we have your email.",
+  })
+})
+
+it("applyPromoCode explains a code Medusa left off the cart (email already used)", async () => {
+  retrieve.mockResolvedValue({ cart: { promotions: [] } })
+  update.mockResolvedValue({ cart: { promotions: [] } })
+  const res = await applyPromoCode("MEIQI15")
+  expect(res.success).toBe(false)
+  expect(res.error).toMatch(/once per email address/)
+  expect(setReferralCode).not.toHaveBeenCalled()
+})
+
+it("applyPromoCode still surfaces other Medusa errors untouched", async () => {
+  retrieve.mockResolvedValue({ cart: { promotions: [] } })
+  update.mockRejectedValue(new Error("The promotion code NOPE is invalid"))
+  const res = await applyPromoCode("NOPE")
+  expect(res).toEqual({ success: false, error: "The promotion code NOPE is invalid" })
+  expect(setReferralCode).not.toHaveBeenCalled()
+})
+
+const completeRefusal = (message: string) => ({
+  response: { data: { message }, status: 400, headers: {} },
+  config: { url: "/store/carts/cart_1/complete", baseURL: "http://localhost" },
+})
+
+it("placeOrder shows the used-code message as is and forgets that code", async () => {
+  complete.mockRejectedValue(
+    completeRefusal(
+      "The code MEIQI15 has already been used with this email address. Remove it to place your order"
+    )
+  )
+  await expect(placeOrder("cart_1")).rejects.toThrow(
+    "The code MEIQI15 has already been used with this email address. Remove it to place your order."
+  )
+  expect(clearReferralIfMatches).toHaveBeenCalledWith("MEIQI15")
+})
+
+it("placeOrder leaves the referral alone for other completion errors", async () => {
+  complete.mockRejectedValue(completeRefusal("Cart is pending approval"))
+  await expect(placeOrder("cart_1")).rejects.toThrow("Cart is pending approval.")
+  expect(clearReferralIfMatches).not.toHaveBeenCalled()
+})
+
+it("setAddresses saves the checkout email lowercased and trimmed", async () => {
+  const form = new FormData()
+  form.set("email", "  Friend@Example.COM ")
+  form.set("shipping_address.country_code", "us")
+  form.set("same_as_billing", "on")
+  await setAddresses(null, form)
+  expect(update).toHaveBeenCalledWith(
+    "cart_1",
+    expect.objectContaining({ email: "friend@example.com" }),
+    {},
+    {}
+  )
+})
