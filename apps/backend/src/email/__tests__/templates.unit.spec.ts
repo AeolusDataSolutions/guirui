@@ -34,3 +34,35 @@ it.each(["Standing Order Reminder", "Standing Order Payment Failed"])("shows onl
   expect(render(metric, { CardBrand: "visa", CardLast4: "4242424242424242" })).not.toContain("Payment card:")
   expect(render(metric, { CardBrand: "", CardLast4: "" })).not.toContain("Payment card:")
 })
+
+it("renders the partnership staff notice with fields, message and admin link", () => {
+  const rendered = renderServiceEmail({
+    metricName: "Partnership Inquiry",
+    profile: { email: "hello@guiruimatcha.com" },
+    properties: {
+      Organization: "Corner Run Club", Name: "Mei Lin", Email: "mei@example.com", Types: "sampling, creator",
+      Country: "CA", City: "Vancouver", WebsiteOrSocial: "@cornerrun", AudienceReach: "1k-10k",
+      Timeline: "Spring", Message: "Hello there", AdminURL: "https://api.example.com/app/partnerships",
+    },
+  })!
+  expect(rendered.subject).toBe("New Guirui partnership inquiry")
+  expect(rendered.text).toContain("Organization: Corner Run Club\nName: Mei Lin\nEmail: mei@example.com\nTypes: sampling, creator")
+  expect(rendered.text).toContain("Hello there")
+  expect(rendered.text).toContain("Review in Medusa Admin: https://api.example.com/app/partnerships")
+  expect(render("Partnership Inquiry", { Organization: "Run" })).not.toMatch(/undefined|City:|Review in Medusa Admin/)
+})
+
+it("renders the ambassador staff notice with fields, message and admin link", () => {
+  const rendered = renderServiceEmail({
+    metricName: "Ambassador Application",
+    profile: { email: "hello@guiruimatcha.com" },
+    properties: {
+      Name: "Mei Qi", Email: "meiqi@example.com", Country: "US", WhereYouShare: "@meiqi on Instagram",
+      Message: "I pour it weekly", AdminURL: "https://api.example.com/app/ambassadors",
+    },
+  })!
+  expect(rendered.subject).toBe("New Guirui ambassador application")
+  expect(rendered.text).toContain("Name: Mei Qi\nEmail: meiqi@example.com\nCountry: US\nWhere they share: @meiqi on Instagram")
+  expect(rendered.text).toContain("I pour it weekly")
+  expect(rendered.text).toContain("Review in Medusa Admin: https://api.example.com/app/ambassadors")
+})

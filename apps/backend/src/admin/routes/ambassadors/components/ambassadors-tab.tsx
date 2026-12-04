@@ -4,7 +4,7 @@ import { useAmbassadors, type Ambassador, type AmbassadorStatus } from "../../..
 import { formatDate } from "../../../lib/ambassador-format"
 import { AmbassadorDrawer } from "./ambassador-drawer"
 import { AmbassadorFormModalHost } from "./ambassador-form-modal"
-import { StatusFilter } from "./status-filter"
+import { StatusFilter } from "../../../components/common/status-filter"
 
 const STATUSES = ["active", "ended"] as const satisfies readonly AmbassadorStatus[]
 

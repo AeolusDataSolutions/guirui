@@ -14,9 +14,9 @@ export const POST = async (
     return
   }
 
-  // The team reads applications in the admin (GET /admin/ambassador-applications)
-  // and replies personally. Nothing is sent to an email or marketing service:
-  // the form has no consent checkbox, so the applicant is not put on any list.
+  // The team reads applications in the admin and gets a staff notice email from
+  // a worker subscriber. The form has no consent checkbox, so the applicant is
+  // not put on any list.
   await createAmbassadorApplicationWorkflow(req.scope).run({
     input: {
       name: body.name,

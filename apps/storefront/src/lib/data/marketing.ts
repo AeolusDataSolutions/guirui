@@ -7,6 +7,8 @@ export type FormState = {
   status: "idle" | "success" | "error"
   message?: string
   email?: string
+  /** True when a newsletter confirmation email was sent along with the form. */
+  newsletterAccepted?: boolean
 }
 
 const errorMessage = (error: unknown) =>
@@ -39,6 +41,50 @@ export async function submitCafeInquiry(
     return { status: "success", email: get("email") }
   } catch (error) {
     return { status: "error", message: errorMessage(error) }
+  }
+}
+
+/**
+ * Partnership inquiry from /partners, stored in Medusa for the team to read in
+ * Admin -> Partnerships. The optional newsletter checkbox only starts the
+ * double opt-in email; consent is not stored with the inquiry.
+ */
+export async function submitPartnershipInquiry(
+  _prev: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const get = (key: string) => String(formData.get(key) ?? "").trim()
+
+  try {
+    const response = await sdk.client.fetch<{ newsletter_accepted?: boolean }>("/store/partnership-inquiry", {
+      method: "POST",
+      body: {
+        name: get("name"),
+        email: get("email"),
+        organization: get("organization"),
+        partnership_types: formData.getAll("partnership_types").map(String),
+        country: get("country") || "US",
+        city: get("city") || undefined,
+        website_or_social: get("website_or_social") || undefined,
+        audience_reach: get("audience_reach") || "not-sure",
+        timeline: get("timeline") || undefined,
+        message: get("message") || undefined,
+        marketing_consent: formData.get("marketing_consent") === "on",
+        company_website: get("company_website") || undefined,
+      },
+    })
+    return {
+      status: "success",
+      email: get("email"),
+      newsletterAccepted: response?.newsletter_accepted === true,
+    }
+  } catch {
+    // The form checks the fields first, so a failure here is the server's
+    // fault. Its raw text ("Not Found", a schema message) would only confuse.
+    return {
+      status: "error",
+      message: `We could not send your note just now. Please try again, or write to ${brand.email}.`,
+    }
   }
 }
 

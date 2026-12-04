@@ -13,6 +13,7 @@ import type {
 } from '@medusajs/framework/http'
 import { StoreAmbassadorApplication } from './store/ambassador-application/validators'
 import { StoreCafeInquiry } from './store/cafe-inquiry/validators'
+import { StorePartnershipInquiry } from './store/partnership-inquiry/validators'
 import { StoreNewsletterSignup } from './store/newsletter/validators'
 import { StoreCreateReview } from './store/reviews/validators'
 import { StoreListReviewsQuery } from './store/products/[id]/reviews/validators'
@@ -23,6 +24,7 @@ import { AdminListOrderHelpQuery } from './admin/order-help/validators'
 import { adminAmbassadorsMiddlewares } from './admin/ambassadors/middlewares'
 import { adminApprovalsMiddlewares } from './admin/approvals/middlewares'
 import { adminCompaniesMiddlewares } from './admin/companies/middlewares'
+import { adminPartnershipInquiriesMiddlewares } from './admin/partnership-inquiries/middlewares'
 import { adminOrdersMiddlewares } from './admin/orders/middlewares'
 import { adminStandingOrdersMiddlewares } from './admin/standing-orders/middlewares'
 import { adminQuotesMiddlewares } from './admin/quotes/middlewares'
@@ -100,6 +102,16 @@ const getAuthRateLimitTier = (pathname: string): AuthRateLimitTier | null => {
   }
 
   if (normalized === '/store/cafe-inquiry' || normalized === '/store/cafe-inquiry/') return 'auth'
+
+  // Each partnership inquiry is stored for the team to triage in the admin, so
+  // the form shares the auth limit (20 per 15 minutes per client) to keep it
+  // from being flooded.
+  if (
+    normalized === '/store/partnership-inquiry' ||
+    normalized.startsWith('/store/partnership-inquiry/')
+  ) {
+    return 'auth'
+  }
 
   // Each ambassador application notifies the team inbox, so the form shares
   // the auth limit (20 per 15 minutes per client) to keep it from being flooded.
@@ -298,6 +310,11 @@ export default defineMiddlewares({
     },
     {
       method: ['POST'],
+      matcher: '/store/partnership-inquiry',
+      middlewares: [validateAndTransformBody(StorePartnershipInquiry)],
+    },
+    {
+      method: ['POST'],
       matcher: '/store/ambassador-application',
       middlewares: [validateAndTransformBody(StoreAmbassadorApplication)],
     },
@@ -362,6 +379,7 @@ export default defineMiddlewares({
     ...adminAmbassadorsMiddlewares,
     ...adminCompaniesMiddlewares,
     ...adminOrdersMiddlewares,
+    ...adminPartnershipInquiriesMiddlewares,
     ...adminQuotesMiddlewares,
     ...adminStandingOrdersMiddlewares,
     ...adminApprovalsMiddlewares,

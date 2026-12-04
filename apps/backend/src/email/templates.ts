@@ -109,6 +109,10 @@ export function renderServiceEmail(payload: EmailEventPayload) {
       return message(payload.metricName, "There is an update to a Guirui standing order.", line("Reason", p.Reason), line("Buyer", p.BuyerEmail), signIn)
     case "Wholesale Inquiry":
       return message("New Guirui café inquiry", [line("Business", p.BusinessName), line("Name", p.Name), line("Email", p.Email), line("City", p.City), line("Country", p.Country), line("Expected volume", p.MonthlyVolume), line("Grades", p.Grades)].filter(Boolean).join("\n"), text(p.Message))
+    case "Partnership Inquiry":
+      return message("New Guirui partnership inquiry", [line("Organization", p.Organization), line("Name", p.Name), line("Email", p.Email), line("Types", p.Types), line("Country", p.Country), line("City", p.City), line("Website or social", p.WebsiteOrSocial), line("Audience reach", p.AudienceReach), line("Timeline", p.Timeline)].filter(Boolean).join("\n"), text(p.Message), line("Review in Medusa Admin", p.AdminURL))
+    case "Ambassador Application":
+      return message("New Guirui ambassador application", [line("Name", p.Name), line("Email", p.Email), line("Country", p.Country), line("Where they share", p.WhereYouShare)].filter(Boolean).join("\n"), text(p.Message), line("Review in Medusa Admin", p.AdminURL))
     default:
       return undefined
   }
