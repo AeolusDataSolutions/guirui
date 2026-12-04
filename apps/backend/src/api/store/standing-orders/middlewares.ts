@@ -145,6 +145,11 @@ export const storeStandingOrdersMiddlewares: MiddlewareRoute[] = [
     matcher: `/store/standing-orders/:id/${action}`,
     middlewares: [approvedOnly, ownOrderOnly],
   })),
+  {
+    method: ["POST"],
+    matcher: "/store/standing-orders/:id/setup-intent",
+    middlewares: [approvedOnly, ownOrderOnly],
+  },
   // Canceling stays open to a business that is no longer approved.
   {
     method: ["POST"],

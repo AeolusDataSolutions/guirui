@@ -1,3 +1,5 @@
+import { isStripeLike } from "@/lib/constants"
+import { listCartPaymentMethods } from "@/lib/data/payment"
 import { retrieveCart } from "@/lib/data/cart"
 import { retrieveCustomer } from "@/lib/data/customer"
 import { companyAccess } from "@/lib/util/company-status"
@@ -32,12 +34,25 @@ export default async function Checkout(props: {
     return notFound()
   }
 
+  const providers = await listCartPaymentMethods(cart.region_id ?? "")
+  const paymentMethods = providers?.filter(({ id }) => isStripeLike(id)) ?? []
+  const collection = cart.payment_collection
+  const sessions = collection?.payment_sessions?.filter(
+    (session) => paymentMethods.some(({ id }) => id === session.provider_id),
+  )
+  if (searchParams.step === "review" && collection?.payment_sessions?.length && !sessions?.length) {
+    redirect(`/${countryCode}/checkout?cartId=${encodeURIComponent(cart.id)}&step=payment`)
+  }
+  const checkoutCart = collection
+    ? { ...cart, payment_collection: { ...collection, payment_sessions: sessions } }
+    : cart
+
   return (
-    <Wrapper cart={cart}>
+    <Wrapper cart={checkoutCart}>
       <div className="grid grid-cols-1 small:grid-cols-[1fr_416px] content-container items-start gap-x-12 gap-y-12 py-16 small:py-24 h-full medium:gap-x-20">
-        <CheckoutForm cart={cart} customer={customer} />
+        <CheckoutForm cart={checkoutCart} customer={customer} paymentMethods={paymentMethods} />
         <div className="relative">
-          <CheckoutSummary cart={cart} />
+          <CheckoutSummary cart={checkoutCart} />
         </div>
       </div>
     </Wrapper>

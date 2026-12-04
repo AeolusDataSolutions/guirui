@@ -66,3 +66,13 @@ describe("savedCardFrom", () => {
     expect(savedCardFrom(payments, { allowManual: false })?.payment_method_id).toBe("pm_9")
   })
 })
+
+
+it("keeps the Canadian Stripe provider with the saved card", () => {
+  expect(
+    savedCardFrom(
+      [stripe({ setup_future_usage: "off_session", payment_method: "pm_ca" }, "pp_stripe_stripe-ca")],
+      { allowManual: false },
+    ),
+  ).toMatchObject({ provider_id: "pp_stripe_stripe-ca", payment_method_id: "pm_ca" })
+})

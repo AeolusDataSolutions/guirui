@@ -451,3 +451,28 @@ where id = '<run_id>';
 - [ ] Set `STANDING_ORDERS_ENABLED` back to unset (or `false`) when finished, unless
   testing continues, and confirm no run is `processing`, `held` or
   `needs_attention` (the query in `docs/operations.md`).
+
+### Canadian Stripe checkout
+
+The Canadian provider uses the Canadian Stripe sandbox in staging. Set
+`STRIPE_CA_API_KEY`, `STRIPE_CA_WEBHOOK_SECRET`, and the matching
+`NEXT_PUBLIC_STRIPE_CA_KEY` in the staging Coolify resource. Point a sandbox
+event destination at
+`https://staging-api.guiruimatcha.com/hooks/payment/stripe_stripe-ca`.
+Use the payment intent events listed in the
+[Medusa Stripe provider guide](https://docs.medusajs.com/resources/commerce-modules/payment/payment-provider/stripe).
+Deploy the backend and rebuild both checkout apps with these settings.
+
+Once all three services have rolled out, run this from the backend app in
+the staging stack:
+
+```sh
+pnpm exec medusa exec ./src/scripts/enable-canada-stripe.ts
+```
+
+Check that the Canada region offers `pp_stripe_stripe-ca` and the US region
+offers `pp_stripe_stripe`. Place one CAD sandbox order in retail and one in
+wholesale. Confirm both Stripe events arrive and refund one test payment.
+Where standing orders are enabled, verify saving and replacing a Canadian
+card and charging one scheduled test shipment. Keep the test and live
+credentials and webhook destinations separate for production.

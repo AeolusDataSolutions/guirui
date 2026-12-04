@@ -1,6 +1,4 @@
 import { listCartShippingMethods } from "@lib/data/fulfillment"
-import { paymentInfoMap } from "@lib/constants"
-import { listCartPaymentMethods } from "@lib/data/payment"
 import { HttpTypes } from "@medusajs/types"
 import type { SubscriptionOffer } from "@lib/util/subscription-types"
 import Addresses from "@modules/checkout/components/addresses"
@@ -11,10 +9,12 @@ import Shipping from "@modules/checkout/components/shipping"
 export default async function CheckoutForm({
   cart,
   customer,
+  paymentMethods,
   subscriptionOffer = null,
 }: {
   cart: HttpTypes.StoreCart | null
   customer: HttpTypes.StoreCustomer | null
+  paymentMethods: HttpTypes.StorePaymentProvider[]
   subscriptionOffer?: SubscriptionOffer | null
 }) {
   if (!cart) {
@@ -22,13 +22,7 @@ export default async function CheckoutForm({
   }
 
   const shippingMethods = await listCartShippingMethods(cart.id)
-  // Only offer providers the storefront knows how to label and render, so a
-  // provider enabled by mistake in the admin never shows up as a raw id.
-  const paymentMethods = (
-    await listCartPaymentMethods(cart.region?.id ?? "")
-  )?.filter((method) => method.id in paymentInfoMap)
-
-  if (!shippingMethods || !paymentMethods) {
+  if (!shippingMethods) {
     return null
   }
 

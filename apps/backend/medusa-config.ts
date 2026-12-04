@@ -98,28 +98,50 @@ if (process.env.S3_BUCKET && process.env.S3_ACCESS_KEY_ID && process.env.S3_SECR
   })
 }
 
-if (process.env.STRIPE_API_KEY) {
+const stripeProviders = [
+  {
+    id: "stripe",
+    apiKey: process.env.STRIPE_API_KEY,
+    webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+  },
+  {
+    id: "stripe-ca",
+    apiKey: process.env.STRIPE_CA_API_KEY,
+    webhookSecret: process.env.STRIPE_CA_WEBHOOK_SECRET,
+  },
+].filter(({ apiKey }) => apiKey)
+
+if (stripeProviders.length) {
+  const canadaStripeKey = process.env.STRIPE_CA_API_KEY
+  const canadaStripeMode = process.env.STRIPE_CA_MODE
+  if (canadaStripeKey && !process.env.STRIPE_CA_WEBHOOK_SECRET) {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "STRIPE_CA_WEBHOOK_SECRET is required when STRIPE_CA_API_KEY is configured."
+    )
+  }
+  if (canadaStripeKey && canadaStripeMode && !["sk", "rk"].some(
+    (prefix) => canadaStripeKey.startsWith(`${prefix}_${canadaStripeMode}_`),
+  )) {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "The Canadian Stripe API key must match the deployment's Stripe mode."
+    )
+  }
   modules.push({
     resolve: "@medusajs/medusa/payment",
     key: Modules.PAYMENT,
     options: {
-      providers: [
-        {
-          resolve: "@medusajs/payment-stripe",
-          id: "stripe",
-          options: {
-            apiKey: process.env.STRIPE_API_KEY,
-            webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
-            // Cards plus the wallets enabled in the Stripe Dashboard (Apple Pay,
-            // Google Pay, Link) in one Payment Element.
-            automaticPaymentMethods: true,
-            // Charge when the order is placed. Without this, payments are only
-            // authorized and must be captured in Medusa Admin before the
-            // authorization expires (7 days for cards).
-            capture: true,
-          },
+      providers: stripeProviders.map(({ id, apiKey, webhookSecret }) => ({
+        resolve: "@medusajs/payment-stripe",
+        id,
+        options: {
+          apiKey,
+          webhookSecret,
+          automaticPaymentMethods: true,
+          capture: true,
         },
-      ],
+      })),
     },
   })
 }

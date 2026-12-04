@@ -177,9 +177,10 @@ export async function runStandingOrderAction(
 }
 
 /** Starts saving a new card: answers the client secret of a Stripe SetupIntent. */
-export async function startCardSetup(): Promise<ActionResult<string>> {
+export async function startCardSetup(id: string): Promise<ActionResult<string>> {
+  if (!ID.test(id)) return invalid
   return attempt(async () => {
-    const { client_secret } = await post<{ client_secret: string }>("/setup-intent")
+    const { client_secret } = await post<{ client_secret: string }>(`/${id}/setup-intent`)
     return client_secret
   })
 }

@@ -5,7 +5,7 @@ import { COMPANY_MODULE } from "../../modules/company"
 import { STANDING_ORDER_MODULE } from "../../modules/standing-order"
 import type StandingOrderModuleService from "../../modules/standing-order/service"
 import { usShippingAddressProblem } from "../../modules/us-sales-tax/cart-validation"
-import { MANUAL_PROVIDER, STRIPE_CARD_PROVIDER } from "../../scripts/payment-providers"
+import { MANUAL_PROVIDER, isStripeCardProvider } from "../../scripts/payment-providers"
 import {
   chargeOn,
   rescheduledShipOn,
@@ -120,7 +120,7 @@ const isAboveShown = (total: number, shown: number | undefined): boolean =>
 
 /** A saved card a run can charge. The manual provider stands in for one in tests. */
 export const hasCard = (order: { provider_id: string; payment_method_id: string | null }): boolean =>
-  order.provider_id === STRIPE_CARD_PROVIDER
+  isStripeCardProvider(order.provider_id)
     ? Boolean(order.payment_method_id)
     : order.provider_id === MANUAL_PROVIDER && process.env.NODE_ENV === "test"
 

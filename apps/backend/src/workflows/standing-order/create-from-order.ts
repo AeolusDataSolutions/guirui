@@ -24,6 +24,7 @@ import {
 } from "../../utils/standing-order/plan-from-order"
 import { isEnabled } from "../../utils/standing-order/pricing"
 import type { StripeDeps } from "../../utils/standing-order/stripe-intents"
+import { CANADA_STRIPE_CARD_PROVIDER } from "../../scripts/payment-providers"
 import { verifyCard } from "../../utils/standing-order/verify-card"
 import { priceBreaksFor } from "../../utils/wholesale-price-breaks-query"
 
@@ -99,7 +100,7 @@ async function standingOrderIdFor(
 async function planFor(
   container: MedusaContainer,
   orderId: string,
-  stripe: StripeDeps,
+  stripe?: StripeDeps,
 ): Promise<PlanResult> {
   const order = await loadOrder(container, orderId)
   if (!order) {
@@ -117,7 +118,13 @@ async function planFor(
     return planned
   }
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
-  const plan = await verifyCard(planned.plan, stripe, (message) =>
+  const account = stripe ?? {
+    fetch,
+    apiKey: planned.plan.provider_id === CANADA_STRIPE_CARD_PROVIDER
+      ? process.env.STRIPE_CA_API_KEY
+      : process.env.STRIPE_API_KEY,
+  }
+  const plan = await verifyCard(planned.plan, account, (message) =>
     logger.warn(`[Standing order] Order ${orderId}: ${message}`),
   )
   return plan ? { plan, reason: null } : { plan: null, reason: NOT_STARTED_REASONS.notCard }
@@ -169,7 +176,7 @@ async function reportNotStarted(
 export async function createStandingOrderFromOrder(
   container: MedusaContainer,
   orderId: string,
-  stripe: StripeDeps = { fetch, apiKey: process.env.STRIPE_API_KEY },
+  stripe?: StripeDeps,
 ): Promise<string | null> {
   if (!isEnabled(process.env)) {
     if ((await hasRepeatChoice(container, orderId)) && !(await standingOrderIdFor(container, orderId))) {

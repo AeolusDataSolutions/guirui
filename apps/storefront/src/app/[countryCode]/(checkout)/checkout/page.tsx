@@ -1,3 +1,5 @@
+import { paymentInfoMap } from "@lib/constants"
+import { listCartPaymentMethods } from "@lib/data/payment"
 import { retrieveCart } from "@lib/data/cart"
 import { getPendingReferralCode } from "@lib/data/referral"
 import { retrieveCustomer } from "@lib/data/customer"
@@ -15,20 +17,40 @@ import SubscriptionGate from "@modules/checkout/components/subscription-gate"
 import CheckoutForm from "@modules/checkout/templates/checkout-form"
 import CheckoutSummary from "@modules/checkout/templates/checkout-summary"
 import { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 
 export const metadata: Metadata = {
   title: "Checkout",
 }
 
-export default async function Checkout() {
-  const cart = await retrieveCart()
+export default async function Checkout({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ countryCode: string }>
+  searchParams: Promise<{ step?: string }>
+}) {
+  const [{ countryCode }, { step }, cart] = await Promise.all([params, searchParams, retrieveCart()])
 
   if (!cart) {
     return notFound()
   }
 
-  const customer = await retrieveCustomer()
+  const [customer, providers] = await Promise.all([
+    retrieveCustomer(),
+    listCartPaymentMethods(cart.region_id ?? ""),
+  ])
+  const paymentMethods = providers?.filter(({ id }) => id in paymentInfoMap) ?? []
+  const collection = cart.payment_collection
+  const sessions = collection?.payment_sessions?.filter(
+    (session) => paymentMethods.some(({ id }) => id === session.provider_id),
+  )
+  if (step === "review" && collection?.payment_sessions?.length && !sessions?.length) {
+    redirect(`/${countryCode}/checkout?step=payment`)
+  }
+  const checkoutCart = collection
+    ? { ...cart, payment_collection: { ...collection, payment_sessions: sessions } }
+    : cart
   const pendingReferralCode = await getPendingReferralCode(cart)
 
   // A subscription cart is checked out on its own, by a signed in customer,
@@ -66,10 +88,11 @@ export default async function Checkout() {
       ) : needsSignIn ? (
         <SubscriptionGate />
       ) : (
-        <PaymentWrapper cart={cart}>
+        <PaymentWrapper cart={checkoutCart}>
           <CheckoutForm
-            cart={cart}
+            cart={checkoutCart}
             customer={customer}
+            paymentMethods={paymentMethods}
             subscriptionOffer={subscriptionOffer}
           />
         </PaymentWrapper>

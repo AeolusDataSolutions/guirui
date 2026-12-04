@@ -1,12 +1,14 @@
 import { CreditCard } from "@medusajs/icons"
 
 export const stripeProviderId = "pp_stripe_stripe"
+export const canadaStripeProviderId = "pp_stripe_stripe-ca"
 export const paymentInfoMap = {
   [stripeProviderId]: { title: "creditCard", icon: <CreditCard /> },
+  [canadaStripeProviderId]: { title: "creditCard", icon: <CreditCard /> },
 } as const
 
-export const isStripeLike = (providerId?: string): providerId is typeof stripeProviderId =>
-  providerId === stripeProviderId
+export const isStripeLike = (providerId?: string): providerId is keyof typeof paymentInfoMap =>
+  providerId === stripeProviderId || providerId === canadaStripeProviderId
 
 export const getPaymentInfo = (providerId?: string) =>
   isStripeLike(providerId) ? paymentInfoMap[providerId] : undefined

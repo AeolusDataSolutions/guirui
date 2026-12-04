@@ -54,6 +54,7 @@ export type StandingOrder = {
   next_charge_on: string | null
   region_id: string
   currency_code: string
+  uses_canadian_stripe?: boolean
   shipping_address: StandingOrderAddress
   card: { brand: string | null; last4: string } | null
   items: StandingOrderItem[]

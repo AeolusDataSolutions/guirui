@@ -77,6 +77,7 @@ medusaIntegrationTestRunner({
           t.post(`/${orderId}/estimate`, { items: [{ variant_id: t.s.w.wholesale.variantId, quantity: 1 }] }, t.other.headers),
           ...["skip", "pause", "resume", "cancel"].map((action) => t.post(`/${orderId}/${action}`, {}, t.other.headers)),
           t.post(`/${orderId}/payment-method`, { payment_method_id: "pm_good" }, t.other.headers),
+          t.post(`/${orderId}/setup-intent`, {}, t.other.headers),
         ])
         expect(answers.map(({ status }) => status)).toEqual(Array(answers.length).fill(404))
         expect(await t.s.order(orderId)).toMatchObject({ status: "active", cadence_weeks: 4, ship_day: 2 })
@@ -276,6 +277,14 @@ medusaIntegrationTestRunner({
         process.env.STANDING_ORDERS_ENABLED = "false"
         expect((await t.post("/setup-intent")).status).toBe(409)
         expect(t.stripe.setups).toHaveLength(1)
+      })
+
+      it("starts a replacement setup for the owner's standing order", async () => {
+        const { orderId } = await t.createUpcoming({ provider_id: STRIPE_PROVIDER })
+        const { status, data } = await t.post(`/${orderId}/setup-intent`)
+        expect(status).toBe(200)
+        expect(data).toEqual({ client_secret: "seti_1_secret_fake" })
+        expect(t.stripe.setups).toEqual([{ customer: "cus_1", usage: "off_session", payment_method_types: ["card"] }])
       })
 
       it("takes only a card of the buyer's own", async () => {

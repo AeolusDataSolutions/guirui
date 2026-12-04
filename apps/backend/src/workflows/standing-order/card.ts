@@ -2,7 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 import { STANDING_ORDER_MODULE } from "../../modules/standing-order"
 import type StandingOrderModuleService from "../../modules/standing-order/service"
-import { STRIPE_CARD_PROVIDER } from "../../scripts/payment-providers"
+import { STRIPE_CARD_PROVIDER, isStripeCardProvider } from "../../scripts/payment-providers"
 import { isEnabled } from "../../utils/standing-order/pricing"
 import { ChangeRefused, REFUSALS } from "./change"
 
@@ -16,7 +16,7 @@ const text = (value: unknown): string | null =>
   typeof value === "string" && value !== "" ? value : null
 
 /** The buyer's customer at Stripe, as Medusa keeps it, or null. */
-async function accountHolderOf(container: MedusaContainer, customerId: string): Promise<AccountHolder | null> {
+async function accountHolderOf(container: MedusaContainer, customerId: string, providerId: string): Promise<AccountHolder | null> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const {
     data: [customer],
@@ -26,11 +26,11 @@ async function accountHolderOf(container: MedusaContainer, customerId: string): 
     filters: { id: customerId },
   })
   const holders = (customer?.account_holders ?? []) as unknown as AccountHolder[]
-  return holders.find((holder) => holder?.provider_id === STRIPE_CARD_PROVIDER) ?? null
+  return holders.find((holder) => holder?.provider_id === providerId) ?? null
 }
 
 /** Makes the buyer a customer at Stripe, linked as checkout links one. */
-async function createAccountHolder(container: MedusaContainer, customerId: string): Promise<AccountHolder> {
+async function createAccountHolder(container: MedusaContainer, customerId: string, providerId: string): Promise<AccountHolder> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const {
     data: [customer],
@@ -40,7 +40,7 @@ async function createAccountHolder(container: MedusaContainer, customerId: strin
     filters: { id: customerId },
   })
   const holder = (await container.resolve(Modules.PAYMENT).createAccountHolder({
-    provider_id: STRIPE_CARD_PROVIDER,
+    provider_id: providerId,
     context: { customer } as never,
   })) as unknown as AccountHolder
   await container.resolve(ContainerRegistrationKeys.LINK).create({
@@ -51,11 +51,17 @@ async function createAccountHolder(container: MedusaContainer, customerId: strin
 }
 
 /** Whether Medusa can talk to Stripe here. In tests, only through a fake. */
-async function hasCardProvider(container: MedusaContainer): Promise<boolean> {
+async function hasCardProvider(container: MedusaContainer, providerId: string): Promise<boolean> {
   const providers = await container
     .resolve(Modules.PAYMENT)
-    .listPaymentProviders({ id: [STRIPE_CARD_PROVIDER], is_enabled: true })
+    .listPaymentProviders({ id: [providerId], is_enabled: true })
   return providers.length > 0
+}
+
+async function cardProviderOf(container: MedusaContainer, orderId: string): Promise<string> {
+  const service: StandingOrderModuleService = container.resolve(STANDING_ORDER_MODULE)
+  const { provider_id } = await service.retrieveStandingOrder(orderId)
+  return isStripeCardProvider(provider_id) ? provider_id : STRIPE_CARD_PROVIDER
 }
 
 /**
@@ -63,16 +69,21 @@ async function hasCardProvider(container: MedusaContainer): Promise<boolean> {
  * customer, for cards only, to be charged later without the buyer present.
  * Returns only its client secret, for the card form.
  */
-export async function startCardSetup(container: MedusaContainer, customerId: string): Promise<string> {
+export async function startCardSetup(
+  container: MedusaContainer,
+  customerId: string,
+  orderId?: string,
+): Promise<string> {
   if (!isEnabled(process.env)) {
     throw new ChangeRefused(409, REFUSALS.off)
   }
-  if (!(await hasCardProvider(container))) {
+  const providerId = orderId ? await cardProviderOf(container, orderId) : STRIPE_CARD_PROVIDER
+  if (!(await hasCardProvider(container, providerId))) {
     throw new ChangeRefused(409, REFUSALS.noCards)
   }
-  const holder = (await accountHolderOf(container, customerId)) ?? (await createAccountHolder(container, customerId))
+  const holder = (await accountHolderOf(container, customerId, providerId)) ?? (await createAccountHolder(container, customerId, providerId))
   const method = await container.resolve(Modules.PAYMENT).createPaymentMethods({
-    provider_id: STRIPE_CARD_PROVIDER,
+    provider_id: providerId,
     context: { account_holder: holder } as never,
     data: { usage: "off_session", payment_method_types: ["card"] },
   })
@@ -92,10 +103,11 @@ export async function changeCard(
   container: MedusaContainer,
   input: { orderId: string; customerId: string; paymentMethodId: string },
 ): Promise<void> {
-  const holder = await accountHolderOf(container, input.customerId)
+  const providerId = await cardProviderOf(container, input.orderId)
+  const holder = await accountHolderOf(container, input.customerId, providerId)
   const methods = holder
     ? await container.resolve(Modules.PAYMENT).listPaymentMethods({
-        provider_id: STRIPE_CARD_PROVIDER,
+        provider_id: providerId,
         context: { account_holder: holder },
       } as never)
     : []
@@ -108,7 +120,7 @@ export async function changeCard(
   const saved = await service.changeStandingOrder({
     id: input.orderId,
     order: {
-      provider_id: STRIPE_CARD_PROVIDER,
+      provider_id: providerId,
       payment_method_id: input.paymentMethodId,
       card_brand: text(card.brand),
       card_last4: text(card.last4),

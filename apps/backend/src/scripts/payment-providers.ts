@@ -8,6 +8,11 @@
  * the fallback where Stripe is not configured (local development and CI).
  */
 export const STRIPE_CARD_PROVIDER = "pp_stripe_stripe"
+export const CANADA_STRIPE_CARD_PROVIDER = "pp_stripe_stripe-ca"
+
+export function isStripeCardProvider(id?: string | null): id is typeof STRIPE_CARD_PROVIDER | typeof CANADA_STRIPE_CARD_PROVIDER {
+  return id === STRIPE_CARD_PROVIDER || id === CANADA_STRIPE_CARD_PROVIDER
+}
 export const MANUAL_PROVIDER = "pp_system_default"
 
 export function storePaymentProviders(available: string[]): string[] {
