@@ -14,15 +14,13 @@ import {
   useElements,
   useStripe,
 } from "@stripe/react-stripe-js"
-import { loadStripe } from "@stripe/stripe-js"
+import { canadaStripeProviderId } from "@/lib/constants"
+import { stripeForProvider } from "@/lib/stripe"
 import { useTranslations } from "next-intl"
 import { useEffect, useRef, useState } from "react"
 import type { Controls } from "../shared/controls"
 import Section from "../shared/section"
 import StatusMessage from "../shared/status-message"
-
-const stripeKey = process.env.NEXT_PUBLIC_STRIPE_KEY
-const stripePromise = stripeKey ? loadStripe(stripeKey) : null
 
 const capitalized = (brand: string): string =>
   brand ? brand.charAt(0).toUpperCase() + brand.slice(1) : brand
@@ -38,6 +36,9 @@ export default function CardForm({
   controls: Controls
 }) {
   const t = useTranslations("StandingOrder.account")
+  const { promise: stripePromise } = stripeForProvider(
+    order.uses_canadian_stripe ? canadaStripeProviderId : undefined
+  )
   const [secret, setSecret] = useState<string | null>(null)
   const [starting, setStarting] = useState(false)
   const [failed, setFailed] = useState<string | null>(null)
@@ -81,7 +82,7 @@ export default function CardForm({
     setStarting(true)
     setFailed(null)
     try {
-      const result = await startCardSetup()
+      const result = await startCardSetup(order.id)
       if (result.ok) setSecret(result.data)
       else setFailed(result.message ?? t("error"))
     } catch {

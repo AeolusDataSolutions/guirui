@@ -1,4 +1,4 @@
-import { MANUAL_PROVIDER, STRIPE_CARD_PROVIDER } from "../../scripts/payment-providers"
+import { CANADA_STRIPE_CARD_PROVIDER, MANUAL_PROVIDER, isStripeCardProvider } from "../../scripts/payment-providers"
 import {
   cancelIntent,
   confirmIntent,
@@ -75,8 +75,12 @@ export function gatewayFor(
     refunded: boolean
   },
 ): RunGateway | null {
-  if (providerId === STRIPE_CARD_PROVIDER) {
-    return stripeGateway(stripe)
+  if (isStripeCardProvider(providerId)) {
+    return stripeGateway(
+      providerId === CANADA_STRIPE_CARD_PROVIDER
+        ? { ...stripe, apiKey: env.STRIPE_CA_API_KEY }
+        : stripe,
+    )
   }
   return providerId === MANUAL_PROVIDER && env.NODE_ENV === "test" ? manualGateway(refunded) : null
 }

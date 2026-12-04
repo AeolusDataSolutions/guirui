@@ -1,4 +1,4 @@
-import { STRIPE_CARD_PROVIDER } from "../../scripts/payment-providers"
+import { isStripeCardProvider } from "../../scripts/payment-providers"
 import type { SavedCard } from "./saved-card"
 import { retrievePaymentMethod, type PaymentMethod, type StripeDeps } from "./stripe-intents"
 
@@ -14,7 +14,7 @@ export async function verifyCard<T extends SavedCard>(
   warn: (message: string) => void,
 ): Promise<T | null> {
   const { provider_id, payment_method_id, card_last4 } = plan
-  if (provider_id !== STRIPE_CARD_PROVIDER || !payment_method_id || card_last4) {
+  if (!isStripeCardProvider(provider_id) || !payment_method_id || card_last4) {
     return plan
   }
   if (!stripe.apiKey) {

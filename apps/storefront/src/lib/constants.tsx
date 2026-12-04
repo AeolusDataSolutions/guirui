@@ -2,12 +2,18 @@ import { CreditCard } from "@medusajs/icons"
 import PayPal from "@modules/common/icons/paypal"
 import React from "react"
 
+export const canadaStripeProviderId = "pp_stripe_stripe-ca"
+
 /* Payment providers the storefront offers, keyed by provider_id. Checkout hides any provider not listed here. */
 export const paymentInfoMap: Record<
   string,
   { title: string; icon: React.JSX.Element }
 > = {
   pp_stripe_stripe: {
+    title: "Card or wallet",
+    icon: <CreditCard />,
+  },
+  [canadaStripeProviderId]: {
     title: "Card or wallet",
     icon: <CreditCard />,
   },

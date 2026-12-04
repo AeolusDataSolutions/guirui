@@ -1,7 +1,6 @@
-import { isStripeLike } from "@/lib/constants"
+import type { HttpTypes } from "@medusajs/types"
 import { features } from "@/lib/features"
 import { listCartShippingMethods } from "@/lib/data/fulfillment"
-import { listCartPaymentMethods } from "@/lib/data/payment"
 import ApprovalStatusBanner from "@/modules/cart/components/approval-status-banner"
 import SignInPrompt from "@/modules/cart/components/sign-in-prompt"
 import BillingAddress from "@/modules/checkout/components/billing-address"
@@ -19,17 +18,18 @@ import { getTranslations } from "next-intl/server"
 export default async function CheckoutForm({
   cart,
   customer,
+  paymentMethods,
 }: {
   cart: B2BCart | null
   customer: B2BCustomer | null
+  paymentMethods: HttpTypes.StorePaymentProvider[]
 }) {
   if (!cart) {
     return null
   }
 
-  const [shippingMethods, paymentMethods, t] = await Promise.all([
+  const [shippingMethods, t] = await Promise.all([
     listCartShippingMethods(cart.id),
-    listCartPaymentMethods(cart.region?.id ?? ""),
     getTranslations("Layout"),
   ])
   const requiresApproval =
@@ -37,7 +37,7 @@ export default async function CheckoutForm({
     (cart.company?.approval_settings?.requires_admin_approval ||
       cart.company?.approval_settings?.requires_sales_manager_approval)
 
-  if (!shippingMethods || !paymentMethods) {
+  if (!shippingMethods) {
     return null
   }
 
@@ -77,9 +77,7 @@ export default async function CheckoutForm({
         !requiresApproval ? (
           <Payment
             cart={cart}
-            availablePaymentMethods={paymentMethods.filter((provider) =>
-              isStripeLike(provider.id)
-            )}
+            availablePaymentMethods={paymentMethods}
           />
         ) : null}
       </div>
