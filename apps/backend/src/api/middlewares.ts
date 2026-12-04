@@ -11,6 +11,7 @@ import type {
   MedusaRequest,
   MedusaResponse,
 } from '@medusajs/framework/http'
+import { StoreAmbassadorApplication } from './store/ambassador-application/validators'
 import { StoreCafeInquiry } from './store/cafe-inquiry/validators'
 import { StorePartnershipInquiry } from './store/partnership-inquiry/validators'
 import { StoreNewsletterSignup } from './store/newsletter/validators'
@@ -20,6 +21,7 @@ import { AdminListReviewsQuery, AdminReviewAction } from './admin/reviews/valida
 import { StoreOrderHelp } from './store/order-help/validators'
 import { StoreOrderLinkReturn } from './store/order-links/[token]/returns/validators'
 import { AdminListOrderHelpQuery } from './admin/order-help/validators'
+import { adminAmbassadorsMiddlewares } from './admin/ambassadors/middlewares'
 import { adminApprovalsMiddlewares } from './admin/approvals/middlewares'
 import { adminCompaniesMiddlewares } from './admin/companies/middlewares'
 import { adminOrdersMiddlewares } from './admin/orders/middlewares'
@@ -101,6 +103,15 @@ const getAuthRateLimitTier = (pathname: string): AuthRateLimitTier | null => {
   if (
     normalized === '/store/partnership-inquiry' ||
     normalized.startsWith('/store/partnership-inquiry/')
+  ) {
+    return 'auth'
+  }
+
+  // Each ambassador application notifies the team inbox, so the form shares
+  // the auth limit (20 per 15 minutes per client) to keep it from being flooded.
+  if (
+    normalized === '/store/ambassador-application' ||
+    normalized.startsWith('/store/ambassador-application/')
   ) {
     return 'auth'
   }
@@ -277,6 +288,11 @@ export default defineMiddlewares({
       middlewares: [validateAndTransformBody(StorePartnershipInquiry)],
     },
     {
+      method: ['POST'],
+      matcher: '/store/ambassador-application',
+      middlewares: [validateAndTransformBody(StoreAmbassadorApplication)],
+    },
+    {
       method: ['GET'],
       matcher: '/store/products/:id/reviews',
       middlewares: [validateAndTransformQuery(StoreListReviewsQuery, {})],
@@ -334,6 +350,7 @@ export default defineMiddlewares({
       middlewares: [validateAndTransformBody(AdminReviewAction)],
     },
     // B2B modules ported from medusajs/b2b-starter (company, quote, approval).
+    ...adminAmbassadorsMiddlewares,
     ...adminCompaniesMiddlewares,
     ...adminOrdersMiddlewares,
     ...adminQuotesMiddlewares,

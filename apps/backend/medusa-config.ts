@@ -6,6 +6,7 @@ loadEnv(process.env.NODE_ENV || 'development', process.cwd())
 
 const modules: any[] = [
   { resolve: "./src/modules/product-review" },
+  { resolve: "./src/modules/ambassador" },
   { resolve: "./src/modules/company" },
   { resolve: "./src/modules/quote" },
   { resolve: "./src/modules/approval" },
@@ -170,7 +171,11 @@ module.exports = defineConfig({
   },
   admin: {
     disable: process.env.DISABLE_MEDUSA_ADMIN === "true",
-    backendUrl: process.env.MEDUSA_BACKEND_URL || "http://localhost:9000",
+    // The admin is compiled when the Docker image is built, before the
+    // container's runtime env (MEDUSA_BACKEND_URL) exists. Leaving it unset
+    // makes the dashboard call the origin it is served from, which is right
+    // locally (localhost:9000/app) and on staging/production (<api>/app).
+    backendUrl: process.env.MEDUSA_BACKEND_URL || undefined,
   },
   modules,
 })

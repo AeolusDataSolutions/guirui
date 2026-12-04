@@ -38,6 +38,7 @@ import {
   sku,
 } from "./guirui-catalog"
 import { storePaymentProviders } from "./payment-providers"
+import { NO_AMBASSADOR_CODE_RULE } from "../utils/ambassador"
 
 /** Standard shipping is free once the cart item total reaches the threshold. */
 export const standardShippingPrices = [
@@ -719,6 +720,8 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
             type: "buyget",
             status: "active",
             is_automatic: true,
+            // Not stackable with ambassador codes (see set-promotion-context).
+            rules: [NO_AMBASSADOR_CODE_RULE],
             application_method: {
               type: "percentage",
               target_type: "items",

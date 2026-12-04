@@ -1,4 +1,5 @@
 import { retrieveCart } from "@lib/data/cart"
+import { getPendingReferralCode } from "@lib/data/referral"
 import { retrieveCustomer } from "@lib/data/customer"
 import CartTemplate from "@modules/cart/templates"
 import { Metadata } from "next"
@@ -17,5 +18,13 @@ export default async function Cart() {
 
   const customer = await retrieveCustomer()
 
-  return <CartTemplate cart={cart} customer={customer} />
+  const pendingReferralCode = await getPendingReferralCode(cart)
+
+  return (
+    <CartTemplate
+      cart={cart}
+      customer={customer}
+      pendingReferralCode={pendingReferralCode}
+    />
+  )
 }
