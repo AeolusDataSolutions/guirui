@@ -70,7 +70,7 @@ export default function PartnersPage() {
       <ContentRow label="Creators" title="Writers, makers and tea people">
         <p>
           Our small, hand-picked ambassador pilot is open to people who already
-          love our matcha. Read the terms and{" "}
+          love our matcha. See how it works and{" "}
           <LocalizedClientLink href="/ambassadors" className="underline underline-offset-4">
             ask to join
           </LocalizedClientLink>
