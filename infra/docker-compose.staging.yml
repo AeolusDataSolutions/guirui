@@ -136,6 +136,7 @@ services:
       SMTP_REPLY_TO: ${SMTP_REPLY_TO:-}
       # Keep staging fail-closed even when an empty value is supplied.
       SMTP_ALLOWED_RECIPIENTS: ${SMTP_ALLOWED_RECIPIENTS:-blocked@example.invalid}
+      SMTP_ALLOWED_RECIPIENT_DOMAINS: ${SMTP_ALLOWED_RECIPIENT_DOMAINS:-}
       STOREFRONT_URL: ${NEXT_PUBLIC_BASE_URL:-https://staging.guiruimatcha.com}
       WHOLESALE_URL: ${WHOLESALE_URL:-https://staging-wholesale.guiruimatcha.com}
       WHOLESALE_NOTIFY_EMAIL: ${WHOLESALE_NOTIFY_EMAIL:-cafes@guiruimatcha.com}
@@ -221,6 +222,7 @@ services:
       SMTP_REPLY_TO: ${SMTP_REPLY_TO:-}
       # Keep staging fail-closed even when an empty value is supplied.
       SMTP_ALLOWED_RECIPIENTS: ${SMTP_ALLOWED_RECIPIENTS:-blocked@example.invalid}
+      SMTP_ALLOWED_RECIPIENT_DOMAINS: ${SMTP_ALLOWED_RECIPIENT_DOMAINS:-}
       STOREFRONT_URL: ${NEXT_PUBLIC_BASE_URL:-https://staging.guiruimatcha.com}
       WHOLESALE_URL: ${WHOLESALE_URL:-https://staging-wholesale.guiruimatcha.com}
       WHOLESALE_NOTIFY_EMAIL: ${WHOLESALE_NOTIFY_EMAIL:-cafes@guiruimatcha.com}

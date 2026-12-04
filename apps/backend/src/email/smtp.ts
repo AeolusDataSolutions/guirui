@@ -11,6 +11,7 @@ export type SmtpConfig = {
   from: string
   replyTo?: string
   allowedRecipients?: ReadonlySet<string>
+  allowedRecipientDomains?: ReadonlySet<string>
 }
 
 export type SmtpMessage = {
@@ -118,7 +119,19 @@ export function readSmtpConfig(env: NodeJS.ProcessEnv = process.env): SmtpConfig
     allowedRecipients = new Set(recipients.map((recipient) => recipient.toLowerCase()))
   }
 
-  return { host, port, user, password, from, replyTo, allowedRecipients }
+  let allowedRecipientDomains: ReadonlySet<string> | undefined
+  if (env.SMTP_ALLOWED_RECIPIENT_DOMAINS) {
+    const value = env.SMTP_ALLOWED_RECIPIENT_DOMAINS
+    const domains = value.split(",").map((domain) => domain.trim().toLowerCase())
+    if (/[\r\n]/.test(value) || domains.some((domain) =>
+      domain.length > 253 || !domain.includes(".") || !hostname.test(domain) || isIP(domain)
+    )) {
+      throw new SmtpConfigError("SMTP_ALLOWED_RECIPIENT_DOMAINS", "must contain comma-separated DNS domains")
+    }
+    allowedRecipientDomains = new Set(domains)
+  }
+
+  return { host, port, user, password, from, replyTo, allowedRecipients, allowedRecipientDomains }
 }
 
 export function createSmtpMessageId(reference: string, from: string): string {
@@ -207,8 +220,12 @@ export function createSmtpSender(config: SmtpConfig): (message: SmtpMessage) => 
       throw new SmtpDeliveryError("invalid_message")
     }
 
-    const allowlist = config.allowedRecipients
-    if (allowlist && recipients.some((recipient) => !allowlist.has(recipient.toLowerCase()))) {
+    const { allowedRecipients, allowedRecipientDomains } = config
+    if ((allowedRecipients || allowedRecipientDomains) && recipients.some((recipient) => {
+      const address = recipient.toLowerCase()
+      const domain = address.slice(address.lastIndexOf("@") + 1)
+      return !allowedRecipients?.has(address) && !allowedRecipientDomains?.has(domain)
+    })) {
       throw new SmtpDeliveryError("recipient_not_allowed")
     }
 
