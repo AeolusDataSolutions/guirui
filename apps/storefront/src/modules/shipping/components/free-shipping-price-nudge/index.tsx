@@ -17,10 +17,10 @@ import { StoreFreeShippingPrice } from "types/global"
 
 const computeTarget = (
   cart: HttpTypes.StoreCart,
-  price: HttpTypes.StorePrice,
+  price: HttpTypes.StorePrice
 ) => {
   const priceRule = (price.price_rules || []).find(
-    (pr) => pr.attribute === "item_total",
+    (pr) => pr.attribute === "item_total"
   )!
 
   const currentAmount = cart.item_total
@@ -74,15 +74,20 @@ const computeTarget = (
   }
 }
 
+interface ShippingPriceNudgeProps {
+  variant?: "popup" | "inline"
+  cart: StoreCart
+  shippingOptions: StoreCartShippingOption[]
+  /** Only applied to the inline variant. */
+  className?: string
+}
+
 export default function ShippingPriceNudge({
   variant = "inline",
   cart,
   shippingOptions,
-}: {
-  variant?: "popup" | "inline"
-  cart: StoreCart
-  shippingOptions: StoreCartShippingOption[]
-}) {
+  className,
+}: ShippingPriceNudgeProps) {
   if (!cart || !shippingOptions?.length) {
     return
   }
@@ -103,8 +108,8 @@ export default function ShippingPriceNudge({
         (price) =>
           price.currency_code === cart.currency_code &&
           (price.price_rules || []).some(
-            (priceRule) => priceRule.attribute === "item_total",
-          ),
+            (priceRule) => priceRule.attribute === "item_total"
+          )
       )
 
       return validCurrencyPrices.map((price) => {
@@ -128,58 +133,72 @@ export default function ShippingPriceNudge({
   if (variant === "popup") {
     return <FreeShippingPopup cart={cart} price={freeShippingPrice} />
   } else {
-    return <FreeShippingInline cart={cart} price={freeShippingPrice} />
+    return (
+      <FreeShippingInline
+        cart={cart}
+        price={freeShippingPrice}
+        className={className}
+      />
+    )
   }
 }
 
-function FreeShippingInline({
-  cart,
-  price,
-}: {
+interface FreeShippingInlineProps {
   cart: StoreCart
   price: StorePrice & {
     target_reached: boolean
     target_remaining: number
     remaining_percentage: number
   }
-}) {
-  return (
-    <div className="bg-paper-deep p-4">
-      <div className="space-y-2">
-        <div className="label-eyebrow flex justify-between gap-3">
-          <div>
-            {price.target_reached ? (
-              <div className="flex items-center gap-1.5">
-                {" "}
-                <CheckCircleSolid className="inline-block text-ink" />{" "}
-                Free shipping unlocked
-              </div>
-            ) : (
-              "Free standard shipping"
-            )}
-          </div>
+  className?: string
+}
 
-          <div
-            className={clx("visible", {
-              "opacity-0 invisible": price.target_reached,
-            })}
-          >
-            Only{" "}
-            <span className="tabular-nums text-ink">
-              {convertToLocale({
-                amount: price.target_remaining,
-                currency_code: cart.currency_code,
-              })}
-            </span>{" "}
-            away
-          </div>
-        </div>
-        <div className="flex h-1.5 bg-mist">
-          <div
-            className="h-full max-w-full bg-ink motion-safe:transition-[width] motion-safe:duration-300"
-            style={{ width: `${price.remaining_percentage}%` }}
-          ></div>
-        </div>
+function FreeShippingInline({
+  cart,
+  price,
+  className,
+}: FreeShippingInlineProps) {
+  const progress = price.target_reached
+    ? 100
+    : Math.min(100, Math.max(0, price.remaining_percentage))
+  const amount = convertToLocale({
+    amount: price.target_remaining,
+    currency_code: cart.currency_code,
+  })
+
+  return (
+    <div
+      className={clx("flex flex-col gap-2", className)}
+      data-testid="free-shipping-inline"
+    >
+      <p className="text-[13px] leading-snug text-ink" aria-live="polite">
+        {price.target_reached ? (
+          <span className="flex items-center gap-1.5">
+            <CheckCircleSolid
+              className="shrink-0 text-ink"
+              aria-hidden="true"
+            />
+            Your order qualifies for free standard shipping
+          </span>
+        ) : (
+          <>
+            <span className="font-medium tabular-nums">{amount}</span> away from
+            free standard shipping
+          </>
+        )}
+      </p>
+      <div
+        role="progressbar"
+        aria-label="Progress toward free shipping"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(progress)}
+        className="h-[2px] w-full bg-mist"
+      >
+        <div
+          className="h-full bg-ink motion-safe:transition-[width] motion-safe:duration-300"
+          style={{ width: `${progress}%` }}
+        />
       </div>
     </div>
   )
@@ -226,14 +245,20 @@ function FreeShippingPopup({
   }
 
   const isCartPage = Boolean(pathname?.includes("/cart"))
-  const isPopupVisible = !isCartPage && !price.target_reached && !isClosed
+  const isOpen = !isCartPage && !price.target_reached && !isClosed
 
   useEffect(() => {
-    setShippingNudgeVisible(isPopupVisible)
+    setShippingNudgeVisible(isOpen)
     return () => setShippingNudgeVisible(false)
-  }, [isPopupVisible])
+  }, [isOpen])
 
-  // The cart page shows its own totals; a floating card there only covers
+  // Pad the page while the strip is open so it never covers the page's end.
+  useEffect(() => {
+    document.body.classList.toggle("has-shipping-strip", isOpen)
+    return () => document.body.classList.remove("has-shipping-strip")
+  }, [isOpen])
+
+  // The cart page shows its own totals; a strip there only covers
   // the line items.
   if (isCartPage) {
     return null
@@ -241,80 +266,71 @@ function FreeShippingPopup({
 
   const onProductPage = pathname?.includes("/products/")
 
+  const progress = Math.min(100, Math.max(0, price.remaining_percentage))
+  const reached = price.target_reached
+  const amount = convertToLocale({
+    amount: price.target_remaining,
+    currency_code: cart.currency_code,
+  })
+
   return (
     <div
       className={clx(
-        "fixed inset-x-4 small:inset-x-auto small:right-5 small:bottom-5 flex flex-col items-end gap-2 motion-safe:transition-opacity motion-safe:duration-300 z-40",
+        "fixed inset-x-0 bottom-0 z-40 bg-paper/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-16px_rgba(52,53,42,0.3)] backdrop-blur-md motion-safe:transition-[opacity,transform] motion-safe:duration-300",
         {
-          // Product pages have a sticky add-to-cart bar on mobile: sit above it.
-          "bottom-32": onProductPage,
-          "bottom-4": !onProductPage,
-          "opacity-0 invisible delay-1000": price.target_reached,
-          "opacity-0 invisible": isClosed,
-          "opacity-100 visible": !price.target_reached && !isClosed,
-        },
+          // Product pages own the bottom edge on phones with their sticky add-to-cart bar.
+          "hidden small:block": onProductPage,
+          "opacity-0 invisible translate-y-full": !isOpen,
+          "delay-1000": price.target_reached,
+          "opacity-100 visible translate-y-0": isOpen,
+        }
       )}
     >
-      <button
-        type="button"
-        aria-label="Close free shipping notice"
-        className="nav-icon bg-paper-deep hover:bg-mist"
-        onClick={close}
+      {/* the progress bar IS the strip's top edge */}
+      <div
+        role="progressbar"
+        aria-label="Progress toward free shipping"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(progress)}
+        className="h-[2px] w-full bg-mist"
       >
-        <XMark />
-      </button>
-
-      <div className="w-full border border-mist bg-paper-deep p-4 small:w-[400px] small:p-5">
-        <div className="pb-4 space-y-3">
-          <div className="label-eyebrow flex justify-between gap-4">
-            <div>
-              {price.target_reached ? (
-                <div className="flex items-center gap-1.5">
-                  <CheckCircleSolid className="inline-block text-ink" />{" "}
-                  Free shipping unlocked
-                </div>
-              ) : (
-                "Free standard shipping"
-              )}
-            </div>
-
-            <div
-              className={clx("visible text-right", {
-                "opacity-0 invisible": price.target_reached,
-              })}
-            >
-              <span className="tabular-nums text-ink">
-                {convertToLocale({
-                  amount: price.target_remaining,
-                  currency_code: cart.currency_code,
-                })}
-              </span>{" "}
-              away
-            </div>
-          </div>
-          <div className="flex h-1.5 bg-mist">
-            <div
-              className="h-full max-w-full bg-ink motion-safe:transition-[width] motion-safe:duration-300"
-              style={{ width: `${price.remaining_percentage}%` }}
-            ></div>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <LocalizedClientLink
-            className="btn-ink flex-1 whitespace-nowrap px-3"
-            href="/cart"
-          >
-            View cart
-          </LocalizedClientLink>
-
-          <LocalizedClientLink
-            className="btn-secondary flex-1 whitespace-nowrap bg-paper px-3"
-            href="/#lineup"
-          >
-            Keep shopping
-          </LocalizedClientLink>
-        </div>
+        <div
+          className="h-full bg-ink motion-safe:transition-[width] motion-safe:duration-300"
+          style={{ width: `${progress}%` }}
+        />
+      </div>
+      <div className="content-container flex min-h-12 items-center gap-3 small:gap-6">
+        <p className="min-w-0 flex-1 text-[13px] leading-snug text-ink">
+          {reached ? (
+            <span className="flex items-center gap-1.5">
+              <CheckCircleSolid className="inline-block text-ink" />
+              Free shipping unlocked
+            </span>
+          ) : (
+            <>
+              <span className="font-medium tabular-nums">{amount}</span>{" "}
+              {/* Shorter on phones so the line never wraps. */}
+              <span className="xsmall:hidden">to</span>
+              <span className="hidden xsmall:inline">away from</span> free
+              shipping
+            </>
+          )}
+        </p>
+        <LocalizedClientLink
+          href="/cart"
+          className="inline-flex min-h-10 shrink-0 items-center text-xs font-medium uppercase tracking-label text-ink underline decoration-mist underline-offset-4 hover:decoration-ink"
+        >
+          View cart
+        </LocalizedClientLink>
+        <button
+          type="button"
+          aria-label="Close free shipping notice"
+          onClick={close}
+          className="-mr-2 inline-flex h-10 w-10 shrink-0 items-center justify-center text-ink-muted hover:text-ink motion-safe:transition-colors"
+        >
+          <XMark />
+        </button>
       </div>
     </div>
   )

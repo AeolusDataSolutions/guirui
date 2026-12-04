@@ -4,7 +4,7 @@ import {
   getShippingNudgeVisible,
   subscribeShippingNudge,
 } from "@lib/util/shipping-nudge"
-import { Button, clx } from "@modules/common/components/ui"
+import { clx } from "@modules/common/components/ui"
 import { usePathname } from "next/navigation"
 import { useEffect, useState, useSyncExternalStore } from "react"
 
@@ -107,30 +107,34 @@ export default function CookieNotice() {
     <section
       aria-label="Cookie notice"
       className={clx(
-        "fixed inset-x-4 z-40 flex items-center gap-3 rounded-none border border-mist bg-paper p-4 text-ink small:inset-x-auto small:right-5 small:w-96 motion-safe:transition-opacity motion-safe:duration-300",
+        "fixed inset-x-3 z-40 items-center justify-between gap-4 rounded-none border border-mist bg-paper py-2.5 pl-4 pr-2 text-ink shadow-[0_12px_32px_-16px_rgba(52,53,42,0.35)] small:inset-x-auto small:left-6 small:max-w-sm motion-safe:transition-[opacity,transform] motion-safe:duration-300",
         {
           "bottom-32": onProductPage,
-          "bottom-4": !onProductPage,
-          "small:bottom-60": nudgeVisible,
-          "small:bottom-5": !nudgeVisible,
-          "opacity-0": !entered,
-          "opacity-100": entered,
+          "bottom-3": !onProductPage,
+          // Lift above the full-width shipping strip on desktop.
+          "small:bottom-20": nudgeVisible,
+          "small:bottom-6": !nudgeVisible,
+          // On phones the cart card owns the corner; show this once it is gone.
+          "hidden small:flex": nudgeVisible,
+          flex: !nudgeVisible,
+          "opacity-0 translate-y-2": !entered,
+          "opacity-100 translate-y-0": entered,
         }
       )}
     >
       {/* True only while NEXT_PUBLIC_KLAVIYO_COMPANY_ID is unset, so the Klaviyo script in app/layout.tsx stays off.
           Enabling it makes this line false; reword the copy before turning it on. */}
-      <p className="text-storefront-small">
+      <p className="text-[13px] leading-snug text-ink-muted">
         No tracking cookies here, only matcha and wholesomeness.
       </p>
 
-      <Button
+      <button
         type="button"
-        className="shrink-0 min-h-9 px-4 text-xs tracking-[0.1em] small:min-h-control small:px-6 small:text-[13px] small:tracking-label"
+        className="inline-flex min-h-10 shrink-0 items-center px-2 text-xs font-medium uppercase tracking-label text-ink underline decoration-mist underline-offset-4 hover:decoration-ink"
         onClick={acknowledge}
       >
-        Acknowledge
-      </Button>
+        Got it
+      </button>
     </section>
   )
 }
