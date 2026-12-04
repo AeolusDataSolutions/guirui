@@ -25,7 +25,6 @@ it("renders every field with an accessible name", () => {
     "Audience or customers you reach",
     "Timeline",
     "Tell us about your idea",
-    /Send me letters from the mountain/,
   ]) {
     expect(screen.getByLabelText(name)).toBeInTheDocument()
   }
@@ -42,7 +41,9 @@ it("renders every field with an accessible name", () => {
   ]) {
     expect(group).toHaveTextContent(label)
   }
-  expect(screen.getAllByRole("checkbox")).toHaveLength(8)
+  // Seven partnership types and nothing else: no newsletter checkbox.
+  expect(screen.getAllByRole("checkbox")).toHaveLength(7)
+  expect(screen.queryByLabelText(/letters from the mountain/)).not.toBeInTheDocument()
 })
 
 it("hides the honeypot from assistive tech and keyboard users", () => {

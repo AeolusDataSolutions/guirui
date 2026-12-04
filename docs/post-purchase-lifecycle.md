@@ -126,7 +126,8 @@ Line item shapes:
 | Requested Password Reset | `auth.password_reset` | `password-reset-<first 16 hex of sha256(token)>` | `ResetURL` (string, `.../us/reset-password?token=...`); `CountryCode` (string); `ExpiresInMinutes` (number, `15`). Customer resets only. Profile email only. |
 | Created Account | `customer.created` | `<customer id>` | `CustomerId` (string, `cus_01JD...`). Profile carries name and phone. |
 | Submitted Cafe Inquiry | route `POST /store/cafe-inquiry` (not an event bus event) | none | `business_name`, `city`, `country` (`US`, `CA` or `Other`), `monthly_volume`, `grades_of_interest` (array of strings), `message` (string or absent), `Source` (string, `Cafe inquiry`). Not order-scoped. |
-| Submitted Partnership Inquiry | route `POST /store/partnership-inquiry` (not an event bus event) | none | `organization`, `partnership_types` (array of strings: `cafe-feature`, `tasting-popup`, `sampling`, `collaboration`, `corporate-gifting`, `creator`, `other`), `country` (`US`, `CA` or `Other`), `city` (string or absent), `website_or_social` (string or absent), `audience_reach` (`under-1k`, `1k-10k`, `10k-50k`, `over-50k` or `not-sure`), `timeline` (string or absent), `message` (string or absent). Honeypot submissions send nothing. Create a Klaviyo flow on this metric to notify the team inbox. Not order-scoped. |
+
+Partnership inquiries (`POST /store/partnership-inquiry`) are not Klaviyo events. They are stored in Medusa and appear in Admin → Partnerships; a staff email notice comes with the self-hosted email work (LEON-475).
 
 Profile properties set on the Klaviyo profile at checkout and account creation
 (`medusa_customer_id`, quiz answers) are not events and are not listed here.

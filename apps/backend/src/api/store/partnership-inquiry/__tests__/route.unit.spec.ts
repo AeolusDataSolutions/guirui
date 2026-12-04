@@ -1,15 +1,15 @@
 import { POST } from "../route"
-import { klaviyoSignupWorkflow } from "../../../../workflows/klaviyo-signup"
+import { createPartnershipInquiryWorkflow } from "../../../../workflows/partnership/create-partnership-inquiry"
 
-jest.mock("../../../../workflows/klaviyo-signup", () => ({
-  klaviyoSignupWorkflow: jest.fn(),
+jest.mock("../../../../workflows/partnership/create-partnership-inquiry", () => ({
+  createPartnershipInquiryWorkflow: jest.fn(),
 }))
 
-const workflowMock = klaviyoSignupWorkflow as unknown as jest.Mock
+const workflowMock = createPartnershipInquiryWorkflow as unknown as jest.Mock
 
 const body = {
   name: "Mei Lin Zhang",
-  email: "mei@example.com",
+  email: "Mei@Example.com",
   organization: "Corner Run Club",
   partnership_types: ["sampling", "creator"],
   country: "CA",
@@ -18,7 +18,6 @@ const body = {
   audience_reach: "1k-10k",
   timeline: "Spring",
   message: "Hello",
-  marketing_consent: true,
 }
 
 async function post(validatedBody: Record<string, unknown>) {
@@ -50,36 +49,35 @@ describe("POST /store/partnership-inquiry", () => {
     expect(json).toHaveBeenCalledWith({ received: true })
   })
 
-  it("runs the Klaviyo workflow and records the event otherwise", async () => {
+  it("stores the inquiry through the workflow", async () => {
     const { run, json, res } = await post({ ...body, company_website: "" })
 
     expect(run).toHaveBeenCalledTimes(1)
-    const { input } = run.mock.calls[0][0]
-    expect(input).toMatchObject({
-      email: "mei@example.com",
-      source: "Partnership inquiry",
-      list: "newsletter",
-      subscribe: true,
-      first_name: "Mei",
-      last_name: "Lin Zhang",
-      properties: {
-        partner_type: "partner",
+    expect(run).toHaveBeenCalledWith({
+      input: {
+        name: "Mei Lin Zhang",
+        email: "mei@example.com",
         organization: "Corner Run Club",
+        partnership_types: ["sampling", "creator"],
         country: "CA",
         city: "Vancouver",
-      },
-      event: {
-        name: "Submitted Partnership Inquiry",
-        properties: {
-          partnership_types: ["sampling", "creator"],
-          audience_reach: "1k-10k",
-          message: "Hello",
-        },
+        website_or_social: "@cornerrun",
+        audience_reach: "1k-10k",
+        timeline: "Spring",
+        message: "Hello",
       },
     })
-    expect(input.event.properties).not.toHaveProperty("company_website")
-    expect(input.event.properties).not.toHaveProperty("marketing_consent")
     expect(res.status).toHaveBeenCalledWith(201)
     expect(json).toHaveBeenCalledWith({ received: true })
+  })
+
+  it("leaves optional fields undefined when they are empty", async () => {
+    const { run } = await post({ ...body, city: "", website_or_social: "", timeline: "", message: "" })
+
+    const { input } = run.mock.calls[0][0]
+    expect(input.city).toBeUndefined()
+    expect(input.website_or_social).toBeUndefined()
+    expect(input.timeline).toBeUndefined()
+    expect(input.message).toBeUndefined()
   })
 })

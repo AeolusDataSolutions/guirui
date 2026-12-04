@@ -255,18 +255,6 @@ export default function PartnershipForm() {
         />
       </div>
 
-      <label className="flex items-start gap-3 font-sans text-sm text-ink">
-        <input
-          type="checkbox"
-          name="marketing_consent"
-          className="mt-1 accent-ink"
-        />
-        <span>
-          Send me letters from the mountain: harvest news, brewing notes and
-          first access to small lots. Unsubscribe anytime.
-        </span>
-      </label>
-
       {/* Honeypot: hidden from people and screen readers; bots fill it in. */}
       <div aria-hidden="true" className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
         <label htmlFor="partnership-company-website">Company website</label>

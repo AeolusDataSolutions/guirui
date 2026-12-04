@@ -24,6 +24,7 @@ import { AdminListOrderHelpQuery } from './admin/order-help/validators'
 import { adminAmbassadorsMiddlewares } from './admin/ambassadors/middlewares'
 import { adminApprovalsMiddlewares } from './admin/approvals/middlewares'
 import { adminCompaniesMiddlewares } from './admin/companies/middlewares'
+import { adminPartnershipInquiriesMiddlewares } from './admin/partnership-inquiries/middlewares'
 import { adminOrdersMiddlewares } from './admin/orders/middlewares'
 import { adminStandingOrdersMiddlewares } from './admin/standing-orders/middlewares'
 import { adminQuotesMiddlewares } from './admin/quotes/middlewares'
@@ -98,8 +99,9 @@ const getAuthRateLimitTier = (pathname: string): AuthRateLimitTier | null => {
     return 'auth'
   }
 
-  // Each partnership inquiry notifies the team inbox, so the form shares the
-  // auth limit (20 per 15 minutes per client) to keep it from being flooded.
+  // Each partnership inquiry is stored for the team to triage in the admin, so
+  // the form shares the auth limit (20 per 15 minutes per client) to keep it
+  // from being flooded.
   if (
     normalized === '/store/partnership-inquiry' ||
     normalized.startsWith('/store/partnership-inquiry/')
@@ -353,6 +355,7 @@ export default defineMiddlewares({
     ...adminAmbassadorsMiddlewares,
     ...adminCompaniesMiddlewares,
     ...adminOrdersMiddlewares,
+    ...adminPartnershipInquiriesMiddlewares,
     ...adminQuotesMiddlewares,
     ...adminStandingOrdersMiddlewares,
     ...adminApprovalsMiddlewares,

@@ -15,7 +15,7 @@ describe("StorePartnershipInquiry", () => {
     if (result.success) {
       expect(result.data.country).toBe("US")
       expect(result.data.audience_reach).toBe("not-sure")
-      expect(result.data.marketing_consent).toBe(false)
+      expect(result.data).not.toHaveProperty("marketing_consent")
       expect(result.data.company_website).toBeUndefined()
     }
   })
@@ -57,6 +57,20 @@ describe("StorePartnershipInquiry", () => {
     expect(
       StorePartnershipInquiry.safeParse({ ...valid, email: "nope" }).success
     ).toBe(false)
+  })
+
+  it("lowercases the email and drops unknown keys such as marketing_consent", () => {
+    const result = StorePartnershipInquiry.safeParse({
+      ...valid,
+      email: "Mei@Example.COM",
+      marketing_consent: true,
+    })
+
+    expect(result.success).toBe(true)
+    if (result.success) {
+      expect(result.data.email).toBe("mei@example.com")
+      expect(result.data).not.toHaveProperty("marketing_consent")
+    }
   })
 
   it("rejects an unknown audience_reach", () => {

@@ -76,7 +76,11 @@ export async function submitCafeInquiry(
   }
 }
 
-/** Partnership inquiry from /partners, delivered to Klaviyo for the team inbox. */
+/**
+ * Partnership inquiry from /partners, stored in Medusa for the team to read in
+ * Admin -> Partnerships. There is no marketing consent here, so the sender is
+ * never added to a list.
+ */
 export async function submitPartnershipInquiry(
   _prev: FormState,
   formData: FormData
@@ -97,7 +101,6 @@ export async function submitPartnershipInquiry(
         audience_reach: get("audience_reach") || "not-sure",
         timeline: get("timeline") || undefined,
         message: get("message") || undefined,
-        marketing_consent: formData.get("marketing_consent") === "on",
         company_website: get("company_website") || undefined,
       },
     })

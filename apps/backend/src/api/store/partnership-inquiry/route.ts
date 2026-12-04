@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { klaviyoSignupWorkflow } from "../../../workflows/klaviyo-signup"
+import { createPartnershipInquiryWorkflow } from "../../../workflows/partnership/create-partnership-inquiry"
 import type { StorePartnershipInquiryType } from "./validators"
 
 export const POST = async (
@@ -14,38 +14,22 @@ export const POST = async (
     return
   }
 
-  const [first_name, ...rest] = body.name.trim().split(/\s+/)
-
-  const details = {
-    organization: body.organization,
-    partnership_types: body.partnership_types,
-    country: body.country,
-    city: body.city,
-    website_or_social: body.website_or_social,
-    audience_reach: body.audience_reach,
-    timeline: body.timeline,
-  }
-
-  // The "Submitted Partnership Inquiry" metric is what a Klaviyo flow listens
-  // to in order to notify the team inbox.
-  await klaviyoSignupWorkflow(req.scope).run({
+  // The team reads inquiries in Admin -> Partnerships (GET
+  // /admin/partnership-inquiries) and replies personally. Nothing is sent to
+  // an email or marketing service: the form has no consent checkbox, so the
+  // sender is not put on any list.
+  await createPartnershipInquiryWorkflow(req.scope).run({
     input: {
-      email: body.email,
-      source: "Partnership inquiry",
-      list: "newsletter",
-      subscribe: body.marketing_consent,
-      first_name,
-      last_name: rest.join(" ") || undefined,
-      properties: {
-        partner_type: "partner",
-        organization: body.organization,
-        country: body.country,
-        city: body.city,
-      },
-      event: {
-        name: "Submitted Partnership Inquiry",
-        properties: { ...details, message: body.message },
-      },
+      name: body.name,
+      email: body.email.toLowerCase(),
+      organization: body.organization,
+      partnership_types: body.partnership_types,
+      country: body.country,
+      city: body.city || undefined,
+      website_or_social: body.website_or_social || undefined,
+      audience_reach: body.audience_reach,
+      timeline: body.timeline || undefined,
+      message: body.message || undefined,
     },
   })
 
