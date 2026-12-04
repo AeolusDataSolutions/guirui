@@ -171,6 +171,7 @@ services:
     environment:
       NODE_ENV: production
       MEDUSA_WORKER_MODE: worker
+      MEDUSA_BACKEND_URL: ${MEDUSA_BACKEND_URL:-https://backend.guiruimatcha.com}
       DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@dtc-postgres:5432/${POSTGRES_DB:-dtc_store_prod}?sslmode=disable
       REDIS_URL: redis://dtc-redis:6379
       JWT_SECRET: ${JWT_SECRET}
