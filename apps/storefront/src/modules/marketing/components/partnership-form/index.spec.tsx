@@ -41,9 +41,9 @@ it("renders every field with an accessible name", () => {
   ]) {
     expect(group).toHaveTextContent(label)
   }
-  // Seven partnership types and nothing else: no newsletter checkbox.
-  expect(screen.getAllByRole("checkbox")).toHaveLength(7)
-  expect(screen.queryByLabelText(/letters from the mountain/)).not.toBeInTheDocument()
+  // Seven partnership types plus the optional, unchecked newsletter checkbox.
+  expect(screen.getAllByRole("checkbox")).toHaveLength(8)
+  expect(screen.getByLabelText(/letters from the mountain/)).not.toBeChecked()
 })
 
 it("hides the honeypot from assistive tech and keyboard users", () => {
@@ -108,4 +108,45 @@ it("shows the server error and keeps the form", async () => {
 
   expect(await screen.findByText("Something went wrong. Please try again.")).toBeInTheDocument()
   expect(screen.getByLabelText(/Your name/)).toHaveValue("Mei Lin")
+})
+
+it("sends marketing_consent and shows the confirmation hint when the newsletter was accepted", async () => {
+  vi.mocked(submitPartnershipInquiry).mockResolvedValue({
+    status: "success",
+    email: "mei@example.com",
+    newsletterAccepted: true,
+  })
+  const user = userEvent.setup()
+  render(<PartnershipForm />)
+
+  await user.type(screen.getByLabelText(/Your name/), "Mei Lin")
+  await user.type(screen.getByLabelText(/Email/), "mei@example.com")
+  await user.type(screen.getByLabelText(/Business or organization/), "Run club")
+  await user.click(screen.getByLabelText("Sampling"))
+  await user.click(screen.getByLabelText(/letters from the mountain/))
+  await user.click(screen.getByRole("button", { name: "Send" }))
+
+  expect(await screen.findByTestId("partnership-success")).toHaveTextContent(
+    "Check your inbox to confirm your newsletter signup."
+  )
+  const formData = vi.mocked(submitPartnershipInquiry).mock.calls[0][1]
+  expect(formData.get("marketing_consent")).toBe("on")
+})
+
+it("omits the newsletter hint when the box was left unchecked", async () => {
+  vi.mocked(submitPartnershipInquiry).mockResolvedValue({
+    status: "success",
+    email: "mei@example.com",
+  })
+  const user = userEvent.setup()
+  render(<PartnershipForm />)
+
+  await user.type(screen.getByLabelText(/Your name/), "Mei Lin")
+  await user.type(screen.getByLabelText(/Email/), "mei@example.com")
+  await user.type(screen.getByLabelText(/Business or organization/), "Run club")
+  await user.click(screen.getByLabelText("Sampling"))
+  await user.click(screen.getByRole("button", { name: "Send" }))
+
+  expect(await screen.findByTestId("partnership-success")).not.toHaveTextContent("newsletter")
+  expect(vi.mocked(submitPartnershipInquiry).mock.calls[0][1].get("marketing_consent")).toBeNull()
 })

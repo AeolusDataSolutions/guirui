@@ -2,8 +2,11 @@ import {
   createStep,
   createWorkflow,
   StepResponse,
+  transform,
   WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk"
+import { emitEventStep } from "@medusajs/medusa/core-flows"
+import { PARTNERSHIP_INQUIRY_SUBMITTED } from "../../utils/staff-notices"
 import { PARTNERSHIP_MODULE } from "../../modules/partnership"
 import type PartnershipModuleService from "../../modules/partnership/service"
 import type {
@@ -57,6 +60,13 @@ export const createPartnershipInquiryStep = createStep(
 export const createPartnershipInquiryWorkflow = createWorkflow(
   "create-partnership-inquiry",
   function (input: CreatePartnershipInquiryInput) {
-    return new WorkflowResponse(createPartnershipInquiryStep(input))
+    const inquiry = createPartnershipInquiryStep(input)
+    // The staff notice is sent by a subscriber in the worker (with retries),
+    // so a mail failure can never undo the stored inquiry.
+    emitEventStep({
+      eventName: PARTNERSHIP_INQUIRY_SUBMITTED,
+      data: transform({ inquiry }, ({ inquiry }) => ({ id: inquiry.id })),
+    })
+    return new WorkflowResponse(inquiry)
   }
 )

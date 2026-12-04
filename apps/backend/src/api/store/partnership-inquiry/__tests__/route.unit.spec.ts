@@ -1,10 +1,16 @@
 import { POST } from "../route"
 import { createPartnershipInquiryWorkflow } from "../../../../workflows/partnership/create-partnership-inquiry"
+import { subscribeToNewsletterWorkflow } from "../../../../workflows/subscribe-to-newsletter"
 
 jest.mock("../../../../workflows/partnership/create-partnership-inquiry", () => ({
   createPartnershipInquiryWorkflow: jest.fn(),
 }))
 
+jest.mock("../../../../workflows/subscribe-to-newsletter", () => ({
+  subscribeToNewsletterWorkflow: jest.fn(),
+}))
+
+const newsletterMock = subscribeToNewsletterWorkflow as unknown as jest.Mock
 const workflowMock = createPartnershipInquiryWorkflow as unknown as jest.Mock
 
 const body = {
@@ -38,6 +44,7 @@ async function post(validatedBody: Record<string, unknown>) {
 describe("POST /store/partnership-inquiry", () => {
   beforeEach(() => {
     workflowMock.mockReset()
+    newsletterMock.mockReset()
   })
 
   it("skips the workflow when the honeypot is filled", async () => {
@@ -79,5 +86,36 @@ describe("POST /store/partnership-inquiry", () => {
     expect(input.website_or_social).toBeUndefined()
     expect(input.timeline).toBeUndefined()
     expect(input.message).toBeUndefined()
+  })
+
+  it("subscribes to the newsletter when consent is given and reports acceptance", async () => {
+    const newsletterRun = jest.fn().mockResolvedValue({ result: { accepted: true } })
+    newsletterMock.mockReturnValue({ run: newsletterRun })
+
+    const { run, json, res } = await post({ ...body, marketing_consent: true })
+
+    expect(run.mock.calls[0][0].input).not.toHaveProperty("marketing_consent")
+    expect(newsletterRun).toHaveBeenCalledWith({
+      input: { email: "mei@example.com" },
+      throwOnError: false,
+    })
+    expect(res.status).toHaveBeenCalledWith(201)
+    expect(json).toHaveBeenCalledWith({ received: true, newsletter_accepted: true })
+  })
+
+  it("still answers 201 when the newsletter signup is not accepted", async () => {
+    newsletterMock.mockReturnValue({ run: jest.fn().mockResolvedValue({ result: undefined }) })
+
+    const { json, res } = await post({ ...body, marketing_consent: true })
+
+    expect(res.status).toHaveBeenCalledWith(201)
+    expect(json).toHaveBeenCalledWith({ received: true, newsletter_accepted: false })
+  })
+
+  it("does not touch the newsletter without consent", async () => {
+    const { json } = await post({ ...body, marketing_consent: false })
+
+    expect(newsletterMock).not.toHaveBeenCalled()
+    expect(json).toHaveBeenCalledWith({ received: true })
   })
 })

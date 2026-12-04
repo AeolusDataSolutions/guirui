@@ -1,5 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { createPartnershipInquiryWorkflow } from "../../../workflows/partnership/create-partnership-inquiry"
+import { subscribeToNewsletterWorkflow } from "../../../workflows/subscribe-to-newsletter"
 import type { StorePartnershipInquiryType } from "./validators"
 
 export const POST = async (
@@ -14,10 +15,9 @@ export const POST = async (
     return
   }
 
-  // The team reads inquiries in Admin -> Partnerships (GET
-  // /admin/partnership-inquiries) and replies personally. Nothing is sent to
-  // an email or marketing service: the form has no consent checkbox, so the
-  // sender is not put on any list.
+  // The team reads inquiries in Admin -> Partnerships and gets a staff notice
+  // email from a worker subscriber. Newsletter consent is not stored with the
+  // inquiry: it only starts the double opt-in below.
   await createPartnershipInquiryWorkflow(req.scope).run({
     input: {
       name: body.name,
@@ -32,6 +32,15 @@ export const POST = async (
       message: body.message || undefined,
     },
   })
+
+  if (body.marketing_consent) {
+    const subscription = await subscribeToNewsletterWorkflow(req.scope).run({
+      input: { email: body.email.toLowerCase() },
+      throwOnError: false,
+    })
+    res.status(201).json({ received: true, newsletter_accepted: !!subscription.result?.accepted })
+    return
+  }
 
   res.status(201).json({ received: true })
 }

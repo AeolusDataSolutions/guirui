@@ -7,6 +7,8 @@ export type FormState = {
   status: "idle" | "success" | "error"
   message?: string
   email?: string
+  /** True when a newsletter confirmation email was sent along with the form. */
+  newsletterAccepted?: boolean
 }
 
 const errorMessage = (error: unknown) =>
@@ -44,8 +46,8 @@ export async function submitCafeInquiry(
 
 /**
  * Partnership inquiry from /partners, stored in Medusa for the team to read in
- * Admin -> Partnerships. There is no marketing consent here, so the sender is
- * never added to a list.
+ * Admin -> Partnerships. The optional newsletter checkbox only starts the
+ * double opt-in email; consent is not stored with the inquiry.
  */
 export async function submitPartnershipInquiry(
   _prev: FormState,
@@ -54,7 +56,7 @@ export async function submitPartnershipInquiry(
   const get = (key: string) => String(formData.get(key) ?? "").trim()
 
   try {
-    await sdk.client.fetch("/store/partnership-inquiry", {
+    const response = await sdk.client.fetch<{ newsletter_accepted?: boolean }>("/store/partnership-inquiry", {
       method: "POST",
       body: {
         name: get("name"),
@@ -67,10 +69,15 @@ export async function submitPartnershipInquiry(
         audience_reach: get("audience_reach") || "not-sure",
         timeline: get("timeline") || undefined,
         message: get("message") || undefined,
+        marketing_consent: formData.get("marketing_consent") === "on",
         company_website: get("company_website") || undefined,
       },
     })
-    return { status: "success", email: get("email") }
+    return {
+      status: "success",
+      email: get("email"),
+      newsletterAccepted: response?.newsletter_accepted === true,
+    }
   } catch {
     // The form checks the fields first, so a failure here is the server's
     // fault. Its raw text ("Not Found", a schema message) would only confuse.

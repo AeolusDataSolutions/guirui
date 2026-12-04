@@ -74,6 +74,12 @@ export default function PartnershipForm() {
       <p role="status" data-testid="partnership-success" className="text-ink">
         Thank you. We have your note and will write to {state.email}.{" "}
         {supportPromise.responseTime}
+        {state.newsletterAccepted && (
+          <>
+            {" "}
+            Check your inbox to confirm your newsletter signup.
+          </>
+        )}
       </p>
     )
   }
@@ -254,6 +260,18 @@ export default function PartnershipForm() {
           className={fieldClass}
         />
       </div>
+
+      <label className="flex items-start gap-3 font-sans text-sm text-ink">
+        <input
+          type="checkbox"
+          name="marketing_consent"
+          className="mt-1 accent-ink"
+        />
+        <span>
+          Send me letters from the mountain: harvest news, brewing notes and
+          first access to small lots. Unsubscribe anytime.
+        </span>
+      </label>
 
       {/* Honeypot: hidden from people and screen readers; bots fill it in. */}
       <div aria-hidden="true" className="absolute left-[-9999px] h-0 w-0 overflow-hidden">

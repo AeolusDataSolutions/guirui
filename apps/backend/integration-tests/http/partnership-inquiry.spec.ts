@@ -5,7 +5,8 @@ import { generatePublishableKey, generateStoreHeaders } from "../utils/store"
 jest.setTimeout(120 * 1000)
 
 // The /partners form stores an inquiry in Medusa; the team triages it in the
-// admin (Admin -> Partnerships). Nothing leaves the system.
+// admin (Admin -> Partnerships); a worker subscriber emails the staff notice
+// (asserted in service-email.spec.ts).
 medusaIntegrationTestRunner({
   testSuite: ({ api, getContainer }) => {
     let storeHeaders: { headers: Record<string, string> }

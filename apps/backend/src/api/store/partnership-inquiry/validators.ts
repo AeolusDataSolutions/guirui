@@ -18,6 +18,8 @@ export const StorePartnershipInquiry = z.object({
   audience_reach: z.enum(PARTNERSHIP_AUDIENCE_REACHES).default("not-sure"),
   timeline: z.string().max(160).optional(),
   message: z.string().max(2000).optional(),
+  // Optional newsletter opt-in. It is never stored with the inquiry.
+  marketing_consent: z.boolean().default(false),
   // Honeypot: real visitors never see this field, so any value means a bot.
   company_website: z.string().max(200).optional(),
 })
