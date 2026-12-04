@@ -11,6 +11,7 @@ import {
   SERVICE_TOKEN_NAME,
   STAGING_DESTINATIONS,
   buildAppBody,
+  buildOrgUpdate,
   diffApp,
   diffPolicy,
   parseEmails,
@@ -431,6 +432,53 @@ test('--org-session-duration PUTs the organization preserving other fields', asy
   assert.equal(put.body.auth_domain, 'guirui.cloudflareaccess.com')
   assert.equal(put.body.name, 'guirui')
   assert.deepEqual(put.body.login_design, {})
+})
+
+test('buildOrgUpdate keeps writable settings and drops read-only and null fields', () => {
+  const org = {
+    auth_domain: 'team.cloudflareaccess.com',
+    name: 'team',
+    created_at: '2025-11-23T21:32:24Z',
+    updated_at: '2026-11-28T09:09:04Z',
+    login_design: {},
+    is_ui_read_only: false,
+    has_migrated_private_apps: true,
+    allow_authenticate_via_warp: false,
+    strict_service_token_auth: true,
+    service_token_inactivity: { enabled: false, inactivity_threshold_days: null, action: null },
+    trusted_accounts: [],
+    deny_unmatched_requests: false,
+    deny_unmatched_requests_exempted_zone_names: [],
+    ui_read_only_toggle_reason: null,
+  }
+  assert.deepEqual(buildOrgUpdate(org, '720h'), {
+    name: 'team',
+    auth_domain: 'team.cloudflareaccess.com',
+    login_design: {},
+    is_ui_read_only: false,
+    allow_authenticate_via_warp: false,
+    deny_unmatched_requests: false,
+    deny_unmatched_requests_exempted_zone_names: [],
+    session_duration: '720h',
+  })
+})
+
+test('a rejected org update still creates everything else and exits 2', async () => {
+  const cf = makeFakeCf()
+  const realFetch = cf.fetch
+  cf.fetch = async (url, init = {}) => {
+    if ((init.method ?? 'GET') === 'PUT' && String(url).endsWith('/organizations')) {
+      return new Response(JSON.stringify({ success: false, errors: [{ code: 12062, message: 'access.api.error.invalid_org_config' }], result: null }), { status: 400, headers: { 'content-type': 'application/json' } })
+    }
+    return realFetch(url, init)
+  }
+  const r = await runCli(['--apply', '--org-session-duration', '720h'], { cf, env: { STAGING_ACCESS_EMAILS: EMAILS } })
+  assert.equal(r.code, 2, r.stderr)
+  assert.match(r.stderr, /org session duration not changed/)
+  assert.match(r.stderr, /Global session timeout/)
+  assert.ok(cf.db.apps.some((a) => a.name === APP_NAME))
+  assert.ok(fs.existsSync(r.paths.tokenFile))
+  assert.match(fs.readFileSync(r.paths.envFile, 'utf8'), /CF_ACCESS_AUD=aud-tag-/)
 })
 
 test('org session duration is not touched without the flag', async () => {

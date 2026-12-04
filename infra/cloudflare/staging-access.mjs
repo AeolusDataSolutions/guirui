@@ -292,6 +292,31 @@ export function diffApp(current, desired) {
 
 // -------------------------------------------------------------- rendering
 
+// The organization GET returns read-only and null-valued fields (for example
+// has_migrated_private_apps, service_token_inactivity) that the PUT rejects with
+// 12062 invalid_org_config. Send back only settings the PUT accepts.
+const WRITABLE_ORG_FIELDS = [
+  'name',
+  'auth_domain',
+  'login_design',
+  'is_ui_read_only',
+  'ui_read_only_toggle_reason',
+  'user_seat_expiration_inactive_time',
+  'auto_redirect_to_identity',
+  'allow_authenticate_via_warp',
+  'warp_auth_session_duration',
+  'custom_pages',
+  'deny_unmatched_requests',
+  'deny_unmatched_requests_exempted_zone_names',
+]
+
+export function buildOrgUpdate(org, sessionDuration) {
+  const kept = Object.fromEntries(
+    WRITABLE_ORG_FIELDS.filter((key) => org?.[key] !== undefined && org[key] !== null).map((key) => [key, org[key]]),
+  )
+  return { ...kept, session_duration: sessionDuration }
+}
+
 export function renderEnvFile({ authDomain = '', aud = '' } = {}) {
   const audValue = Array.isArray(aud) ? aud.join(',') : aud
   return [
@@ -707,13 +732,6 @@ export async function run({
     const base = `/accounts/${accountId}/access`
     const result = { oldTokenId: null, newToken: false }
 
-    // Organization (opt-in).
-    if (opts.orgSessionDuration && !sameDuration(state.org.session_duration, opts.orgSessionDuration)) {
-      const { created_at: _c, updated_at: _u, ...preserved } = state.org
-      wrote = true
-      await api.request('PUT', `${base}/organizations`, { ...preserved, session_duration: opts.orgSessionDuration })
-      out(`updated   org session duration -> ${opts.orgSessionDuration}`)
-    }
 
     // Identity provider.
     let otpId = state.otp?.id
@@ -777,6 +795,21 @@ export async function run({
     } else {
       out(`unchanged app ${APP_NAME}`)
     }
+
+    // Organization (opt-in). Last and non-fatal: the staging app works without it,
+    // and the account-wide session can also be set in the dashboard.
+    let orgWarning = null
+    if (opts.orgSessionDuration && !sameDuration(state.org.session_duration, opts.orgSessionDuration)) {
+      try {
+        wrote = true
+        await api.request('PUT', `${base}/organizations`, buildOrgUpdate(state.org, opts.orgSessionDuration))
+        out(`updated   org session duration -> ${opts.orgSessionDuration}`)
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 403) throw e
+        orgWarning = `org session duration not changed (${e.message}). Set it in Zero Trust > Settings > Authentication > Global session timeout.`
+        err(`WARNING: ${orgWarning}`)
+      }
+    }
     out()
 
     if (result.oldTokenId) {
@@ -808,8 +841,9 @@ export async function run({
     const ciCheck = verified.ci ? diffPolicy(verified.ci, ciDesired) : { changed: true, reasons: ['missing'] }
     const appCheck = verified.app ? diffApp(verified.app, buildAppBody({ otpIdpId: verified.otp?.id, peoplePolicyId: verified.people?.id, ciPolicyId: verified.ci?.id })) : { changed: true, reasons: ['missing'] }
     checks.push(['people policy matches', !peopleCheck.changed], ['CI policy matches', !ciCheck.changed], ['application matches', !appCheck.changed])
-    if (opts.orgSessionDuration) {
-      checks.push([`org session duration ${opts.orgSessionDuration}`, sameDuration(verified.org.session_duration, opts.orgSessionDuration)])
+    if (opts.orgSessionDuration && !orgWarning && !sameDuration(verified.org.session_duration, opts.orgSessionDuration)) {
+      orgWarning = `org session duration reads back as ${verified.org.session_duration ?? 'unset'}, not ${opts.orgSessionDuration}.`
+      err(`WARNING: ${orgWarning}`)
     }
     let failures = 0
     for (const [label, ok] of checks) {
@@ -833,8 +867,12 @@ export async function run({
     fs.writeFileSync(outPaths.envFile, renderEnvFile({ authDomain, aud }))
     out(`Wrote ${outPaths.envFile} (non-secret; commit it).`)
     out()
-    out('Cloudflare Access for staging applied and verified.')
     out(`Backup of previous state: ${backupFile}`)
+    if (orgWarning) {
+      err(`Cloudflare Access for staging applied and verified, except: ${orgWarning}`)
+      return 2
+    }
+    out('Cloudflare Access for staging applied and verified.')
     return 0
   } catch (e) {
     if (e instanceof OrgMissingError) {
