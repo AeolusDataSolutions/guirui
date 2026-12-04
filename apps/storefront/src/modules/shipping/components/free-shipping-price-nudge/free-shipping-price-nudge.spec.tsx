@@ -30,21 +30,27 @@ vi.mock("@modules/common/components/localized-client-link", () => ({
   ),
 }))
 
-const cart = { item_total: 38, currency_code: "usd" } as unknown as StoreCart
+const makeCart = (item_total: number, item_tax_total = 0) =>
+  ({
+    item_total,
+    item_tax_total,
+    currency_code: "usd",
+  }) as unknown as StoreCart
+
+const cart = makeCart(38)
 
 const shippingOptions = [
   {
-    id: "so_1",
+    id: "so_std",
     calculated_price: {},
-    prices: [
-      {
-        amount: 0,
-        currency_code: "usd",
-        price_rules: [
-          { attribute: "item_total", operator: "gte", value: "60" },
-        ],
-      },
-    ],
+    prices: [{ amount: 8, currency_code: "usd", price_rules: [] }],
+    rules: [{ attribute: "free_shipping", operator: "nin", value: ["true"] }],
+  },
+  {
+    id: "so_free",
+    calculated_price: {},
+    prices: [{ amount: 0, currency_code: "usd", price_rules: [] }],
+    rules: [{ attribute: "free_shipping", operator: "eq", value: "true" }],
   },
 ] as unknown as StoreCartShippingOption[]
 
@@ -153,7 +159,7 @@ describe("FreeShippingInline", () => {
 
   it("shows the qualified message at full progress", () => {
     renderInline({
-      cart: { item_total: 75, currency_code: "usd" } as unknown as StoreCart,
+      cart: makeCart(75),
     })
 
     expect(
@@ -165,15 +171,40 @@ describe("FreeShippingInline", () => {
     )
   })
 
-  it("renders nothing without an item_total rule price", () => {
+  it("excludes tax from the amount counted toward free shipping", () => {
+    renderInline({ cart: makeCart(62, 4) })
+
+    expect(screen.getByText("$2.00")).toBeInTheDocument()
+  })
+
+  it("renders nothing when no option has a free_shipping rule", () => {
     const { container } = renderInline({
       options: [
         {
           id: "so_2",
           calculated_price: {},
           prices: [{ amount: 5, currency_code: "usd", price_rules: [] }],
+          rules: [],
         },
       ] as unknown as StoreCartShippingOption[],
+    })
+
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it("renders when only the free option carries the rule", () => {
+    renderInline({ options: [shippingOptions[1]] })
+
+    expect(screen.getByText("$22.00")).toBeInTheDocument()
+  })
+
+  it("renders nothing for a currency without a threshold", () => {
+    const { container } = renderInline({
+      cart: {
+        item_total: 10,
+        item_tax_total: 0,
+        currency_code: "eur",
+      } as unknown as StoreCart,
     })
 
     expect(container).toBeEmptyDOMElement()

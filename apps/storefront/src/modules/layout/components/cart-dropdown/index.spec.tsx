@@ -65,18 +65,14 @@ it("shows the items-only subtotal and the free-shipping nudge", async () => {
     item_subtotal: 44,
     subtotal: 59,
     item_total: 38,
+    item_tax_total: 0,
   } as HttpTypes.StoreCart
   const shippingOptions = [
     {
       id: "so_1",
       calculated_price: {},
-      prices: [
-        {
-          amount: 0,
-          currency_code: "usd",
-          price_rules: [{ attribute: "item_total", operator: "gte", value: "60" }],
-        },
-      ],
+      prices: [{ amount: 8, currency_code: "usd", price_rules: [] }],
+      rules: [{ attribute: "free_shipping", operator: "nin", value: ["true"] }],
     },
   ] as unknown as HttpTypes.StoreCartShippingOption[]
 

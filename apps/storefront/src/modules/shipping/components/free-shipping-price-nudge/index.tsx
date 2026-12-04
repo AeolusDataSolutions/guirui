@@ -1,78 +1,32 @@
 "use client"
 
+import {
+  freeShippingProgress,
+  type FreeShippingProgress,
+} from "@lib/util/free-shipping"
 import { setShippingNudgeVisible } from "@lib/util/shipping-nudge"
 import { convertToLocale } from "@lib/util/money"
 import { CheckCircleSolid, XMark } from "@medusajs/icons"
-import {
-  HttpTypes,
-  StoreCart,
-  StoreCartShippingOption,
-  StorePrice,
-} from "@medusajs/types"
+import { StoreCart, StoreCartShippingOption } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { clx } from "@modules/common/components/ui"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
-import { StoreFreeShippingPrice } from "types/global"
 
-const computeTarget = (
-  cart: HttpTypes.StoreCart,
-  price: HttpTypes.StorePrice
-) => {
-  const priceRule = (price.price_rules || []).find(
-    (pr) => pr.attribute === "item_total"
-  )!
+type ShippingOptionRule = { attribute?: string }
 
-  const currentAmount = cart.item_total
-  const targetAmount = parseFloat(priceRule.value)
-
-  if (priceRule.operator === "gt") {
-    return {
-      current_amount: currentAmount,
-      target_amount: targetAmount,
-      target_reached: currentAmount > targetAmount,
-      target_remaining:
-        currentAmount > targetAmount ? 0 : targetAmount + 1 - currentAmount,
-      remaining_percentage: (currentAmount / targetAmount) * 100,
-    }
-  } else if (priceRule.operator === "gte") {
-    return {
-      current_amount: currentAmount,
-      target_amount: targetAmount,
-      target_reached: currentAmount > targetAmount,
-      target_remaining:
-        currentAmount > targetAmount ? 0 : targetAmount - currentAmount,
-      remaining_percentage: (currentAmount / targetAmount) * 100,
-    }
-  } else if (priceRule.operator === "lt") {
-    return {
-      current_amount: currentAmount,
-      target_amount: targetAmount,
-      target_reached: targetAmount > currentAmount,
-      target_remaining:
-        targetAmount > currentAmount ? 0 : currentAmount + 1 - targetAmount,
-      remaining_percentage: (currentAmount / targetAmount) * 100,
-    }
-  } else if (priceRule.operator === "lte") {
-    return {
-      current_amount: currentAmount,
-      target_amount: targetAmount,
-      target_reached: targetAmount > currentAmount,
-      target_remaining:
-        targetAmount > currentAmount ? 0 : currentAmount - targetAmount,
-      remaining_percentage: (currentAmount / targetAmount) * 100,
-    }
-  } else {
-    return {
-      current_amount: currentAmount,
-      target_amount: targetAmount,
-      target_reached: currentAmount === targetAmount,
-      target_remaining:
-        targetAmount > currentAmount ? 0 : targetAmount - currentAmount,
-      remaining_percentage: (currentAmount / targetAmount) * 100,
-    }
-  }
-}
+/**
+ * The backend marks free-shipping eligibility with a `free_shipping` rule on
+ * the standard option (nin) and the free option (eq). Without one, this
+ * environment has not migrated and must not promise free shipping.
+ */
+const hasFreeShippingPolicy = (shippingOptions: StoreCartShippingOption[]) =>
+  shippingOptions.some((option) =>
+    (
+      ((option as { rules?: ShippingOptionRule[] }).rules ??
+        []) as ShippingOptionRule[]
+    ).some((rule) => rule.attribute === "free_shipping")
+  )
 
 interface ShippingPriceNudgeProps {
   variant?: "popup" | "inline"
@@ -92,51 +46,23 @@ export default function ShippingPriceNudge({
     return
   }
 
-  // Check if any shipping options have a conditional price based on item_total
-  const freeShippingPrice = shippingOptions
-    .map((shippingOption) => {
-      const calculatedPrice = shippingOption.calculated_price
+  if (!hasFreeShippingPolicy(shippingOptions)) {
+    return
+  }
 
-      if (!calculatedPrice) {
-        return
-      }
+  const progress = freeShippingProgress(cart)
 
-      // Get all prices that are:
-      // 1. Currency code is same as the cart's
-      // 2. Have a rule that is set on item_total
-      const validCurrencyPrices = shippingOption.prices.filter(
-        (price) =>
-          price.currency_code === cart.currency_code &&
-          (price.price_rules || []).some(
-            (priceRule) => priceRule.attribute === "item_total"
-          )
-      )
-
-      return validCurrencyPrices.map((price) => {
-        return {
-          ...price,
-          shipping_option_id: shippingOption.id,
-          ...computeTarget(cart, price),
-        }
-      })
-    })
-    .flat(1)
-    .filter(Boolean)
-    // We focus here entirely on free shipping, but this can be edited to handle multiple layers
-    // of reduced shipping prices.
-    .find((price) => price?.amount === 0)
-
-  if (!freeShippingPrice) {
+  if (!progress) {
     return
   }
 
   if (variant === "popup") {
-    return <FreeShippingPopup cart={cart} price={freeShippingPrice} />
+    return <FreeShippingPopup cart={cart} progress={progress} />
   } else {
     return (
       <FreeShippingInline
         cart={cart}
-        price={freeShippingPrice}
+        progress={progress}
         className={className}
       />
     )
@@ -145,24 +71,18 @@ export default function ShippingPriceNudge({
 
 interface FreeShippingInlineProps {
   cart: StoreCart
-  price: StorePrice & {
-    target_reached: boolean
-    target_remaining: number
-    remaining_percentage: number
-  }
+  progress: FreeShippingProgress
   className?: string
 }
 
 function FreeShippingInline({
   cart,
-  price,
+  progress: { reached, remaining, percentage },
   className,
 }: FreeShippingInlineProps) {
-  const progress = price.target_reached
-    ? 100
-    : Math.min(100, Math.max(0, price.remaining_percentage))
+  const progress = reached ? 100 : Math.min(100, Math.max(0, percentage))
   const amount = convertToLocale({
-    amount: price.target_remaining,
+    amount: remaining,
     currency_code: cart.currency_code,
   })
 
@@ -172,7 +92,7 @@ function FreeShippingInline({
       data-testid="free-shipping-inline"
     >
       <p className="text-[13px] leading-snug text-ink" aria-live="polite">
-        {price.target_reached ? (
+        {reached ? (
           <span className="flex items-center gap-1.5">
             <CheckCircleSolid
               className="shrink-0 text-ink"
@@ -226,10 +146,10 @@ function writeDismissed(): void {
 
 function FreeShippingPopup({
   cart,
-  price,
+  progress: { reached, remaining, percentage },
 }: {
   cart: StoreCart
-  price: StoreFreeShippingPrice
+  progress: FreeShippingProgress
 }) {
   // Start hidden so a dismissed card never flashes in before the session check.
   const [isClosed, setIsClosed] = useState(true)
@@ -245,7 +165,7 @@ function FreeShippingPopup({
   }
 
   const isCartPage = Boolean(pathname?.includes("/cart"))
-  const isOpen = !isCartPage && !price.target_reached && !isClosed
+  const isOpen = !isCartPage && !reached && !isClosed
 
   useEffect(() => {
     setShippingNudgeVisible(isOpen)
@@ -266,10 +186,9 @@ function FreeShippingPopup({
 
   const onProductPage = pathname?.includes("/products/")
 
-  const progress = Math.min(100, Math.max(0, price.remaining_percentage))
-  const reached = price.target_reached
+  const progress = Math.min(100, Math.max(0, percentage))
   const amount = convertToLocale({
-    amount: price.target_remaining,
+    amount: remaining,
     currency_code: cart.currency_code,
   })
 
@@ -281,7 +200,7 @@ function FreeShippingPopup({
           // Product pages own the bottom edge on phones with their sticky add-to-cart bar.
           "hidden small:block": onProductPage,
           "opacity-0 invisible translate-y-full": !isOpen,
-          "delay-1000": price.target_reached,
+          "delay-1000": reached,
           "opacity-100 visible translate-y-0": isOpen,
         }
       )}
