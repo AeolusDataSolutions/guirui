@@ -2,6 +2,7 @@ import { paymentInfoMap } from "@lib/constants"
 import { listCartPaymentMethods } from "@lib/data/payment"
 import { retrieveCart } from "@lib/data/cart"
 import { getPendingReferralCode } from "@lib/data/referral"
+import { listCartShippingMethods } from "@lib/data/fulfillment"
 import { retrieveCustomer } from "@lib/data/customer"
 import { getSubscriptionOffer } from "@lib/data/subscriptions"
 import {
@@ -51,6 +52,7 @@ export default async function Checkout({
   const checkoutCart = collection
     ? { ...cart, payment_collection: { ...collection, payment_sessions: sessions } }
     : cart
+  const shippingOptions = (await listCartShippingMethods(cart.id)) ?? []
   const pendingReferralCode = await getPendingReferralCode(cart)
 
   // A subscription cart is checked out on its own, by a signed in customer,
@@ -97,7 +99,11 @@ export default async function Checkout({
           />
         </PaymentWrapper>
       )}
-      <CheckoutSummary cart={cart} pendingReferralCode={pendingReferralCode} />
+      <CheckoutSummary
+        cart={cart}
+        pendingReferralCode={pendingReferralCode}
+        shippingOptions={shippingOptions}
+      />
     </div>
   )
 }

@@ -112,6 +112,11 @@ body {
 }
 
 @layer components {
+  /* Keeps the end of the page clear of the fixed free-shipping strip. */
+  body.has-shipping-strip {
+    padding-bottom: calc(3.125rem + env(safe-area-inset-bottom));
+  }
+
   /* Thin neutral rule cell used across specs, forms, and cards. */
   .label-box {
     @apply border border-mist-strong;

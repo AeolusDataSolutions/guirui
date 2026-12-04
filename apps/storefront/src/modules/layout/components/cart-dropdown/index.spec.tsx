@@ -47,3 +47,42 @@ it("names the dropdown controls, reports a failed removal, and announces a succe
   expect(screen.getByRole("status")).toBe(status)
   expect(status).toHaveTextContent("Removed Ceremonial Matcha, 30g Refillable Tin from your cart.")
 })
+
+it("shows the items-only subtotal and the free-shipping nudge", async () => {
+  const user = userEvent.setup()
+  const item = {
+    id: "line_1",
+    title: "Tin",
+    product_title: "Matcha",
+    product_handle: "matcha",
+    quantity: 1,
+    variant: { title: "Tin" },
+  } as HttpTypes.StoreCartLineItem
+  const cart = {
+    id: "cart_1",
+    items: [item],
+    currency_code: "usd",
+    item_subtotal: 44,
+    subtotal: 59,
+    item_total: 38,
+    item_tax_total: 0,
+  } as HttpTypes.StoreCart
+  const shippingOptions = [
+    {
+      id: "so_1",
+      calculated_price: {},
+      prices: [{ amount: 8, currency_code: "usd", price_rules: [] }],
+      rules: [{ attribute: "free_shipping", operator: "nin", value: ["true"] }],
+    },
+  ] as unknown as HttpTypes.StoreCartShippingOption[]
+
+  render(<CartDropdown cart={cart} shippingOptions={shippingOptions} />)
+  await user.hover(screen.getByTestId("nav-cart-link"))
+
+  const subtotal = screen.getByTestId("cart-subtotal")
+  expect(subtotal).toHaveTextContent("$44.00")
+  expect(subtotal).toHaveAttribute("data-value", "44")
+  const dropdown = screen.getByTestId("nav-cart-dropdown")
+  expect(dropdown).toHaveTextContent("away from free standard shipping")
+  expect(dropdown).toHaveTextContent("$22.00")
+})
