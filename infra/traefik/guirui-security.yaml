@@ -93,6 +93,22 @@ http:
       basicAuth:
         usersFile: /traefik/dynamic/guirui-admin-users
 
+    # Staging gate. Cloudflare Access sits in front of the staging hosts at the
+    # edge; this checks the Access JWT again at the origin. Without it, anyone
+    # could point their own Cloudflare zone at this origin (their edges are in
+    # the IP allowlist above) and skip Access entirely. The verifier fails
+    # closed: no valid Cf-Access-Jwt-Assertion header, or an unreachable
+    # verifier, means the request is not forwarded.
+    # Only the JWT header is sent to the verifier, so cookies and other
+    # request headers never leave Traefik. trustForwardHeader stays false so
+    # client-supplied X-Forwarded-* values are not trusted.
+    guirui-staging-access:
+      forwardAuth:
+        address: http://guirui-access-verifier:8080/verify
+        trustForwardHeader: false
+        authRequestHeaders:
+          - Cf-Access-Jwt-Assertion
+
     guirui-https-redirect:
       redirectScheme:
         scheme: https
@@ -140,11 +156,13 @@ http:
       tls:
         certResolver: letsencrypt
 
-    # Stripe/Faire webhooks call backend.guiruimatcha.com/hooks directly,
-    # not through Cloudflare. This router MUST NOT use the IP allowlist or
-    # basic auth; provider signatures authenticate these requests.
-    # Priority 1400 wins over the API router (900) and stays below the
-    # deploy router (2000). Do not add guirui-admin-auth here.
+    # Stripe/Faire webhooks call backend.guiruimatcha.com/hooks. All eight
+    # hosts are proxied by Cloudflare (orange cloud), so these requests arrive
+    # from Cloudflare edge IPs. This router still MUST NOT use the IP
+    # allowlist or basic auth: provider signatures authenticate these
+    # requests, and an allowlist with a stale range list could silently drop
+    # payments. Priority 1400 wins over the API router (900) and stays below
+    # the deploy router (2000). Do not add guirui-admin-auth here.
     guirui-backend-webhooks:
       entryPoints:
         - https
@@ -201,7 +219,8 @@ http:
       tls:
         certResolver: letsencrypt
 
-    # Staging storefront: basic auth keeps previews private.
+    # Staging storefront: Cloudflare Access (checked at the origin by
+    # guirui-staging-access) keeps previews private.
     guirui-staging-storefront:
       entryPoints:
         - https
@@ -210,12 +229,13 @@ http:
       middlewares:
         - guirui-cloudflare-ipallow
         - guirui-common-headers
-        - guirui-admin-auth
+        - guirui-staging-access
       priority: 1000
       tls:
         certResolver: letsencrypt
 
-    # Staging wholesale portal: basic auth keeps previews private.
+    # Staging wholesale portal: Cloudflare Access (checked at the origin by
+    # guirui-staging-access) keeps previews private.
     guirui-staging-wholesale:
       entryPoints:
         - https
@@ -224,7 +244,7 @@ http:
       middlewares:
         - guirui-cloudflare-ipallow
         - guirui-common-headers
-        - guirui-admin-auth
+        - guirui-staging-access
       priority: 1000
       tls:
         certResolver: letsencrypt
@@ -242,8 +262,9 @@ http:
       tls:
         certResolver: letsencrypt
 
-    # Stripe test webhooks call staging-api directly. Same exception as
-    # production: headers only, never IP allowlist or basic auth.
+    # Stripe test webhooks call staging-api through Cloudflare. Same exception
+    # as production: headers only, never IP allowlist, basic auth or Access.
+    # Provider signatures authenticate these requests.
     guirui-staging-api-webhooks:
       entryPoints:
         - https
@@ -255,6 +276,7 @@ http:
       tls:
         certResolver: letsencrypt
 
+    # Staging admin dashboard: Cloudflare Access instead of basic auth.
     guirui-staging-api-admin:
       entryPoints:
         - https
@@ -263,12 +285,14 @@ http:
       middlewares:
         - guirui-cloudflare-ipallow
         - guirui-common-headers
-        - guirui-admin-auth
+        - guirui-staging-access
         - guirui-admin-csp
       priority: 1100
       tls:
         certResolver: letsencrypt
 
+    # Staging admin login endpoints: Cloudflare Access plus the stricter rate
+    # limit.
     guirui-staging-api-admin-auth:
       entryPoints:
         - https
@@ -277,7 +301,7 @@ http:
       middlewares:
         - guirui-cloudflare-ipallow
         - guirui-common-headers
-        - guirui-admin-auth
+        - guirui-staging-access
         - guirui-admin-ratelimit
       priority: 1300
       tls:

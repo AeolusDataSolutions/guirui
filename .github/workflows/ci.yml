@@ -84,6 +84,12 @@ jobs:
       - name: Smoke test script tests
         run: node --test scripts/tests/smoke-test.test.mjs
 
+      - name: Staging access verifier tests
+        run: node --test scripts/tests/access-verifier.test.mjs
+
+      - name: Staging access script tests
+        run: node --test scripts/tests/staging-access.test.mjs
+
       - name: Cloudflare rate limit script tests
         run: bash scripts/tests/cloudflare-rate-limit.test.sh
 
@@ -464,8 +470,8 @@ jobs:
           WHOLESALE_URL: ${{ vars.STAGING_WHOLESALE_URL || 'https://staging-wholesale.guiruimatcha.com' }}
           PUBLISHABLE_KEY: ${{ vars.STAGING_PUBLISHABLE_KEY }}
           WHOLESALE_PUBLISHABLE_KEY: ${{ vars.STAGING_WHOLESALE_PUBLISHABLE_KEY }}
-          BASIC_AUTH_USER: ${{ secrets.STAGING_BASIC_AUTH_USER }}
-          BASIC_AUTH_PASSWORD: ${{ secrets.STAGING_BASIC_AUTH_PASSWORD }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.STAGING_CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.STAGING_CF_ACCESS_CLIENT_SECRET }}
           SMOKE_MODE: full
         run: node scripts/smoke-test.mjs
 

@@ -47,11 +47,17 @@ const storefront = (warmupRequests) => {
   })
 }
 
-const wholesale = ({ expectedAuth, retailBuild = false } = {}) =>
+const ACCESS_ID = "test-id.access"
+const ACCESS_SECRET = "test-secret-value"
+const hasAccessHeaders = (req) =>
+  req.headers["cf-access-client-id"] === ACCESS_ID &&
+  req.headers["cf-access-client-secret"] === ACCESS_SECRET
+
+const wholesale = ({ requireAccess = false, retailBuild = false } = {}) =>
   listen((req, res) => {
-    if (expectedAuth && req.headers.authorization !== expectedAuth) {
-      res.writeHead(401, { "www-authenticate": 'Basic realm="staging"' })
-      return res.end("unauthorized")
+    if (requireAccess && !hasAccessHeaders(req)) {
+      res.writeHead(403)
+      return res.end("forbidden")
     }
     res.writeHead(200, { "content-type": "text/html" })
     if (req.url === "/us/apply") {
@@ -121,10 +127,15 @@ test("fails when the storefront never recovers", async () => {
 test("passes the wholesale checks when the API refuses anonymous visitors", async () => {
   const seenKeys = []
   let sawBackendAuth = false
-  const expectedAuth = `Basic ${Buffer.from("user:pass").toString("base64")}`
   const b = await backend((req, res) => {
     seenKeys.push(req.headers["x-publishable-api-key"])
-    if (req.headers.authorization) sawBackendAuth = true
+    if (
+      req.headers.authorization ||
+      req.headers["cf-access-client-id"] ||
+      req.headers["cf-access-client-secret"]
+    ) {
+      sawBackendAuth = true
+    }
     if (req.headers["x-publishable-api-key"] === "pk_wholesale") {
       res.writeHead(401)
       return res.end("{}")
@@ -132,13 +143,13 @@ test("passes the wholesale checks when the API refuses anonymous visitors", asyn
     return json(res, { products: [{ handle: "x", variants: [] }] })
   })
   const s = await storefront(0)
-  const w = await wholesale({ expectedAuth })
+  const w = await wholesale({ requireAccess: true })
   try {
     const { code, output } = await runSmoke(b, s, {
       WHOLESALE_URL: `http://127.0.0.1:${w.address().port}`,
       WHOLESALE_PUBLISHABLE_KEY: "pk_wholesale",
-      BASIC_AUTH_USER: "user",
-      BASIC_AUTH_PASSWORD: "pass",
+      CF_ACCESS_CLIENT_ID: ACCESS_ID,
+      CF_ACCESS_CLIENT_SECRET: ACCESS_SECRET,
     })
     assert.equal(code, 0, output)
     assert.equal(sawBackendAuth, false)
@@ -147,6 +158,43 @@ test("passes the wholesale checks when the API refuses anonymous visitors", asyn
     assert.match(output, /ok .*\/store\/standing-orders refuses anonymous/)
     assert.match(output, /\/us renders \(200\)/)
     assert.match(output, /\/us\/apply renders \(200\)/)
+    assert.doesNotMatch(output, new RegExp(ACCESS_SECRET))
+  } finally {
+    b.close()
+    s.close()
+    w.close()
+  }
+})
+
+test("exits 2 when only one Cloudflare Access variable is set", async () => {
+  const b = await backend()
+  try {
+    for (const env of [
+      { CF_ACCESS_CLIENT_ID: ACCESS_ID },
+      { CF_ACCESS_CLIENT_SECRET: ACCESS_SECRET },
+    ]) {
+      const { code, output } = await runSmoke(b, null, env)
+      assert.equal(code, 2, output)
+      assert.match(output, /CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET/)
+      assert.doesNotMatch(output, new RegExp(ACCESS_SECRET))
+    }
+  } finally {
+    b.close()
+  }
+})
+
+test("fails fast with a clear message when Cloudflare Access refuses the request", async () => {
+  const [b, s, w] = [await backend(), await storefront(0), await wholesale({ requireAccess: true })]
+  try {
+    const started = Date.now()
+    const { code, output } = await runSmoke(b, s, {
+      WHOLESALE_URL: `http://127.0.0.1:${w.address().port}`,
+      WHOLESALE_PUBLISHABLE_KEY: "pk_wholesale",
+      WAIT_SECONDS: "60",
+    })
+    assert.equal(code, 1, output)
+    assert.ok(Date.now() - started < 15000, "should not retry for the full wait")
+    assert.match(output, /FAIL .*\/us renders \(.*Cloudflare Access refused the request.*CF_ACCESS_CLIENT_ID\/SECRET/)
   } finally {
     b.close()
     s.close()
