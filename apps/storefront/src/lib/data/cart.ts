@@ -2,6 +2,13 @@
 
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
+import { normalizeEmail } from "@lib/util/normalize-email"
+import {
+  AUTOMATIC_DISCOUNT_REPLACED_MESSAGE,
+  CODE_NOT_APPLIED_MESSAGE,
+  isMissingEmailError,
+  pendingCodeMessage,
+} from "@lib/util/referral"
 import { HttpTypes } from "@medusajs/types"
 import { revalidateTag } from "next/cache"
 import { redirect } from "next/navigation"
@@ -13,9 +20,11 @@ import {
   removeCartId,
   setCartId,
   setCountryChoice,
+  setReferralCode,
 } from "./cookies"
 import { getRegion } from "./regions"
 import { getLocale } from "./locale-actions"
+import { applyReferralCode, clearReferralIfMatches } from "./referral"
 import { syncSubscriptionPricing } from "./subscriptions"
 import type {
   CartConflictReason,
@@ -221,6 +230,9 @@ export async function addToCart({
       .update(cart.id, { metadata: { purchase_mode: "subscription" } }, {}, headers)
       .catch(() => undefined)
     await syncSubscriptionPricing(cart.id)
+  } else {
+    // Never fails the add: a bad or unknown code is dropped inside.
+    await applyReferralCode(cart.id)
   }
 
   // Hand the fresh cart back to the caller. revalidateTag() makes Next.js send
@@ -361,7 +373,13 @@ export async function applyPromotions(codes: string[]) {
  */
 export async function applyPromoCode(
   code: string
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{
+  success: boolean
+  error?: string
+  /** The code is saved and will be applied once the cart has an email. */
+  pending?: boolean
+  message?: string
+}> {
   try {
     const cartId = await getCartId()
     if (!cartId) {
@@ -390,9 +408,18 @@ export async function applyPromoCode(
     const updated = await sdk.store.cart.update(
       cartId,
       { promo_codes: nextCodes },
-      {},
+      { fields: "*promotions" },
       headers
     )
+
+    // Medusa answers 200 and drops a code that doesn't count for this cart,
+    // for example an ambassador code the cart's email already used.
+    if (
+      Array.isArray(updated.cart?.promotions) &&
+      !updated.cart.promotions.some((p) => p.code?.toUpperCase() === trimmed)
+    ) {
+      return { success: false, error: CODE_NOT_APPLIED_MESSAGE }
+    }
 
     // If a payment session was already initialized (e.g. Stripe), re-initialize
     // it so the Stripe PaymentIntent amount reflects the newly discounted total.
@@ -418,6 +445,14 @@ export async function applyPromoCode(
     const fulfillmentCacheTag = await getCacheTag("fulfillment")
     revalidateTag(fulfillmentCacheTag)
 
+    // An ambassador code takes the automatic bundle discount off the cart;
+    // say so rather than let the discount vanish silently.
+    const automaticBefore = (cart?.promotions ?? []).filter((p) => p.is_automatic)
+    const remaining = new Set((updated.cart?.promotions ?? []).map((p) => p.id))
+    if (automaticBefore.some((p) => !remaining.has(p.id))) {
+      return { success: true, message: AUTOMATIC_DISCOUNT_REPLACED_MESSAGE }
+    }
+
     return { success: true }
   } catch (error: any) {
     const errorData = error?.response?.data
@@ -425,6 +460,23 @@ export async function applyPromoCode(
       typeof errorData === "object" && errorData !== null
         ? errorData.message || error.message
         : error?.message || "Invalid coupon code"
+
+    // Ambassador codes need the cart's email. Keep the code and apply it at
+    // checkout, the same way a `?ref=` link does.
+    if (isMissingEmailError(message)) {
+      const pendingCode = (code || "").trim().toUpperCase()
+      try {
+        await setReferralCode(pendingCode)
+        revalidateTag(await getCacheTag("carts"))
+        return {
+          success: true,
+          pending: true,
+          message: pendingCodeMessage(pendingCode),
+        }
+      } catch {
+        // Fall through to the plain error.
+      }
+    }
     return {
       success: false,
       error: message.charAt(0).toUpperCase() + message.slice(1),
@@ -476,6 +528,9 @@ export async function removePromoCode(
         // Ignored
       }
     }
+
+    // Otherwise the next add-to-cart would put the code straight back.
+    await clearReferralIfMatches(code)
 
     const cartCacheTag = await getCacheTag("carts")
     revalidateTag(cartCacheTag)
@@ -557,7 +612,7 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
     if (!formData) {
       throw new Error("No form data found when setting addresses")
     }
-    const cartId = getCartId()
+    const cartId = await getCartId()
     if (!cartId) {
       throw new Error("No existing cart found when setting addresses")
     }
@@ -575,7 +630,7 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
         province: formData.get("shipping_address.province"),
         phone: formData.get("shipping_address.phone"),
       },
-      email: formData.get("email"),
+      email: normalizeEmail(formData.get("email")),
     } as any
 
     const sameAsBilling = formData.get("same_as_billing")
@@ -595,6 +650,9 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
         phone: formData.get("billing_address.phone"),
       }
     await updateCart(data)
+    // The cart has its email now, so an ambassador code held in the cookie can
+    // go on. Never fails the step.
+    await applyReferralCode(cartId)
   } catch (e: any) {
     return e.message
   }
@@ -609,6 +667,13 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
  * @param cartId - optional - The ID of the cart to place an order for.
  * @returns The cart object if the order was successful, or null if not.
  */
+function usedCodeFromError(error: unknown): string | null {
+  const data = (error as { response?: { data?: { message?: unknown } } })
+    ?.response?.data
+  const message = typeof data?.message === "string" ? data.message : ""
+  return message.match(/^The code (\S+) has already been used with /)?.[1] ?? null
+}
+
 export async function placeOrder(cartId?: string) {
   const id = cartId || (await getCartId())
 
@@ -627,7 +692,15 @@ export async function placeOrder(cartId?: string) {
       revalidateTag(cartCacheTag)
       return cartRes
     })
-    .catch(medusaError)
+    .catch(async (error) => {
+      // The backend refuses a code its email already used. The shopper sees
+      // the message as is; the cookie must not put the code back afterwards.
+      const used = usedCodeFromError(error)
+      if (used) {
+        await clearReferralIfMatches(used)
+      }
+      return medusaError(error)
+    })
 
   if (cartRes?.type === "order") {
     const countryCode =

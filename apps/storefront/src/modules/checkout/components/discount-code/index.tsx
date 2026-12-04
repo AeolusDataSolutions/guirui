@@ -8,12 +8,18 @@ import Trash from "@modules/common/icons/trash"
 
 type DiscountCodeProps = {
   cart: HttpTypes.StoreCart
+  /** A referral code the shopper holds that is not on the cart yet. */
+  pendingReferralCode?: string | null
 }
 
-const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
+const DiscountCode: React.FC<DiscountCodeProps> = ({
+  cart,
+  pendingReferralCode,
+}) => {
   const [code, setCode] = useState("")
   const [errorMessage, setErrorMessage] = useState("")
   const [status, setStatus] = useState("")
+  const [note, setNote] = useState("")
   const [isPending, startTransition] = useTransition()
 
   const { promotions = [] } = cart
@@ -25,6 +31,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
 
     setErrorMessage("")
     setStatus("")
+    setNote("")
 
     startTransition(async () => {
       try {
@@ -35,6 +42,17 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
         }
 
         setCode("")
+        if (res.pending) {
+          const message = res.message || `${trimmed} will be applied at checkout.`
+          setNote(message)
+          setStatus(message)
+          return
+        }
+        if (res.message) {
+          setNote(res.message)
+          setStatus(`Coupon ${trimmed} applied. ${res.message}`)
+          return
+        }
         setStatus(`Coupon ${trimmed} applied.`)
       } catch {
         setErrorMessage("Couldn’t apply the coupon code. Please try again.")
@@ -45,6 +63,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
   const handleRemove = async (promoCode: string) => {
     setErrorMessage("")
     setStatus("")
+    setNote("")
     startTransition(async () => {
       try {
         const res = await removePromoCode(promoCode)
@@ -104,6 +123,24 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
           >
             {errorMessage}
           </p>
+        )}
+
+        {note ? (
+          <p
+            className="text-xs text-ink-muted font-sans mt-1.5 leading-snug"
+            data-testid="discount-pending-message"
+          >
+            {note}
+          </p>
+        ) : (
+          pendingReferralCode && (
+            <p
+              className="text-xs text-ink-muted font-sans mt-1.5 leading-snug"
+              data-testid="discount-pending-referral"
+            >
+              Your code {pendingReferralCode} will be applied at checkout.
+            </p>
+          )
         )}
       </form>
 

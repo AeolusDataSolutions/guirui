@@ -1,4 +1,5 @@
 import { retrieveCart } from "@lib/data/cart"
+import { getPendingReferralCode } from "@lib/data/referral"
 import { retrieveCustomer } from "@lib/data/customer"
 import { getSubscriptionOffer } from "@lib/data/subscriptions"
 import {
@@ -33,6 +34,7 @@ export default async function Checkout(props: {
   }
 
   const customer = await retrieveCustomer()
+  const pendingReferralCode = await getPendingReferralCode(cart)
 
   // A subscription cart is checked out on its own, by a signed in customer,
   // under the offer it was bought with. Anything else gets a clear stop here
@@ -81,7 +83,7 @@ export default async function Checkout(props: {
           />
         </PaymentWrapper>
       )}
-      <CheckoutSummary cart={cart} />
+      <CheckoutSummary cart={cart} pendingReferralCode={pendingReferralCode} />
     </div>
   )
 }
