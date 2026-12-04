@@ -92,7 +92,7 @@ export async function loadNoticeInput(
       : null,
     items,
     reason: data.reason,
-    reasonCode: reasonCodeOf(event, data.reason),
+    reasonCode: data.reason_code ?? reasonCodeOf(event, data.reason),
     at: data.at,
     buyer: customers[0] ?? {},
     companyName: companies[0]?.name,

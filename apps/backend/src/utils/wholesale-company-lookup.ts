@@ -3,8 +3,15 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { ApplicantInput, CompanyInput } from "./wholesale-events"
 
 export type CompanyWithApplicant = {
-  company: CompanyInput
+  company: CompanyInput & { approved_at?: Date | string | null; rejected_at?: Date | string | null }
   applicant: ApplicantInput
+}
+
+/** Normalize persisted timestamps without allowing invalid or missing dates. */
+export function decisionTimestamp(value: unknown): string | undefined {
+  if (!(value instanceof Date) && (typeof value !== "string" || !value.trim())) return undefined
+  const date = new Date(value)
+  return Number.isFinite(date.getTime()) ? date.toISOString() : undefined
 }
 
 /**
@@ -14,6 +21,7 @@ export type CompanyWithApplicant = {
 export async function loadCompanyWithApplicant(
   container: MedusaContainer,
   companyId: string,
+  includeNotes = false,
 ): Promise<CompanyWithApplicant | null> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const {
@@ -22,6 +30,10 @@ export async function loadCompanyWithApplicant(
     entity: "company",
     fields: [
       "id",
+      "status",
+      "approved_at",
+      "rejected_at",
+      ...(includeNotes ? ["notes"] : []),
       "name",
       "business_type",
       "country",

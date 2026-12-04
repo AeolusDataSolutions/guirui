@@ -1,5 +1,7 @@
 # Post-purchase lifecycle
 
+> For the launch email configuration and delivery checks, see the [Medusa, Stalwart, and listmonk runbook](runbooks/email-delivery.md). The Klaviyo recipes below document the earlier design.
+
 Everything a customer receives after checkout: the timeline, every event the
 backend sends to Klaviyo, and each Klaviyo flow with its filters and copy.
 Written from the code in `apps/backend` and `apps/storefront`. Where an

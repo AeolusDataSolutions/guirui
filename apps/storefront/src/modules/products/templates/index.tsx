@@ -3,7 +3,6 @@ import { notFound } from "next/navigation"
 
 import { listProductReviews } from "@lib/data/reviews"
 import { getSubscriptionOffer } from "@lib/data/subscriptions"
-import { getBaseURL } from "@lib/util/env"
 import { initialVariant, isTea, teaForRefill } from "@lib/retail-catalog"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -12,7 +11,6 @@ import ImageGallery from "@modules/products/components/image-gallery"
 import ProductActions from "@modules/products/components/product-actions"
 import ProductStory from "@modules/products/components/product-story"
 import ProductTabs from "@modules/products/components/product-tabs"
-import TrackViewedProduct from "@modules/products/components/track-viewed-product"
 import { SelectedVariantProvider } from "@modules/products/context/selected-variant"
 import ProductInfo from "@modules/products/templates/product-info"
 import ProductReviews from "@modules/reviews/components/product-reviews"
@@ -43,7 +41,6 @@ const ProductTemplate = async ({
     return notFound()
   }
 
-  const url = `${getBaseURL()}/${countryCode}/products/${product.handle}`
   const tea = isTea(product)
   const tinHandle = teaForRefill(product.handle)
   const relatedFormat = tinHandle
@@ -65,7 +62,6 @@ const ProductTemplate = async ({
         summary={reviews.summary}
         reviews={reviews.reviews}
       />
-      <TrackViewedProduct product={product} url={url} />
       <SelectedVariantProvider initialVariantId={resolvedInitialVariantId}>
         <div
           className={clx(

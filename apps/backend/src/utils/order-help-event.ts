@@ -1,8 +1,8 @@
-import type { KlaviyoEventPayload } from "./klaviyo"
+import type { EmailEventPayload } from "../email/payload"
 import { orderCommon, profileOf, type OrderInput } from "./lifecycle-payloads"
 
 /**
- * Pure builder for the "Requested Order Help" Klaviyo metric. The common
+ * Pure builder for the "Requested Order Help" email event. The common
  * order properties (including HelpURL) come from orderCommon, so every
  * order-scoped event carries the same keys.
  */
@@ -14,7 +14,7 @@ export function buildOrderHelpRequestedEvent(input: {
   order: OrderInput
   itemNames: string[]
   photoCount: number
-}): KlaviyoEventPayload {
+}): EmailEventPayload {
   const { request, order } = input
   return {
     metricName: "Requested Order Help",

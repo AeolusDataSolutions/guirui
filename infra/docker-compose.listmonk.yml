@@ -1,0 +1,109 @@
+name: ${LISTMONK_PROJECT_NAME:?Set a different project name for each environment}
+
+services:
+  listmonk:
+    image: listmonk/listmonk:v6.2.0@sha256:f535d59e14991337a9f2d570273685378ae86b0d7698c3e00da444e3bc205286
+    restart: unless-stopped
+    command:
+      - sh
+      - -ec
+      - |
+        ./listmonk --install --idempotent --yes --config ''
+        ./listmonk --upgrade --yes --config ''
+        exec ./listmonk --config ''
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: Etc/UTC
+      LISTMONK_app__address: 0.0.0.0:9000
+      LISTMONK_db__host: listmonk-db
+      LISTMONK_db__port: 5432
+      LISTMONK_db__user: listmonk
+      LISTMONK_db__database: listmonk
+      LISTMONK_db__password: ${LISTMONK_DB_PASSWORD:?Set the listmonk database password}
+      LISTMONK_db__ssl_mode: disable
+      LISTMONK_ADMIN_USER: ${LISTMONK_ADMIN_USER:-}
+      LISTMONK_ADMIN_PASSWORD: ${LISTMONK_ADMIN_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${LISTMONK_ADMIN_PORT:?Set a different localhost port for each environment}:9000"
+    depends_on:
+      listmonk-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+    volumes:
+      - uploads:/listmonk/uploads
+    networks:
+      private:
+      guirui:
+        aliases:
+          - guirui-listmonk
+      proxy:
+    labels:
+      - "coolify.managed=true"
+      - "traefik.enable=true"
+      - "traefik.docker.network=${LISTMONK_PROXY_NETWORK:-coolify}"
+      # The stock opt-in and preferences pages use GET/POST. RFC 8058 uses
+      # POST on the same two-UUID path as manual unsubscribe.
+      - >-
+        traefik.http.routers.${LISTMONK_PROJECT_NAME}-public.rule=Host(`${LISTMONK_PUBLIC_HOST:?Set the public subscriber hostname}`) &&
+        (((Method(`GET`) || Method(`POST`)) &&
+        (PathRegexp(`^/subscription/optin/[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\z`) ||
+        PathRegexp(`^/subscription/[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}/[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\z`))) ||
+        (Method(`GET`) &&
+        (Path(`/public/static/style.css`) || Path(`/public/static/favicon.png`) || Path(`/public/static/logo.svg`) ||
+        Path(`/public/static/logo.png`) || Path(`/public/custom.css`) || Path(`/public/custom.js`))))
+      - "traefik.http.routers.${LISTMONK_PROJECT_NAME}-public.entrypoints=https"
+      - "traefik.http.routers.${LISTMONK_PROJECT_NAME}-public.tls=true"
+      - "traefik.http.routers.${LISTMONK_PROJECT_NAME}-public.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.${LISTMONK_PROJECT_NAME}-public.observability.accesslogs=false"
+      - "traefik.http.routers.${LISTMONK_PROJECT_NAME}-public.middlewares=${LISTMONK_PROJECT_NAME}-privacy"
+      - "traefik.http.routers.${LISTMONK_PROJECT_NAME}-public.service=${LISTMONK_PROJECT_NAME}-http"
+      # Unmatched requests can still contain subscriber tokens, for example
+      # when a scanner sends HEAD. Reject them in Traefik without access logs.
+      - "traefik.http.routers.${LISTMONK_PROJECT_NAME}-deny.rule=Host(`${LISTMONK_PUBLIC_HOST}`)"
+      - "traefik.http.routers.${LISTMONK_PROJECT_NAME}-deny.priority=1"
+      - "traefik.http.routers.${LISTMONK_PROJECT_NAME}-deny.entrypoints=https"
+      - "traefik.http.routers.${LISTMONK_PROJECT_NAME}-deny.tls=true"
+      - "traefik.http.routers.${LISTMONK_PROJECT_NAME}-deny.observability.accesslogs=false"
+      - "traefik.http.routers.${LISTMONK_PROJECT_NAME}-deny.middlewares=${LISTMONK_PROJECT_NAME}-privacy"
+      - "traefik.http.routers.${LISTMONK_PROJECT_NAME}-deny.service=noop@internal"
+      - "traefik.http.services.${LISTMONK_PROJECT_NAME}-http.loadbalancer.server.port=9000"
+      - "traefik.http.middlewares.${LISTMONK_PROJECT_NAME}-privacy.headers.referrerpolicy=no-referrer"
+      - "traefik.http.middlewares.${LISTMONK_PROJECT_NAME}-privacy.headers.customresponseheaders.Cache-Control=no-store, private"
+      - "traefik.http.middlewares.${LISTMONK_PROJECT_NAME}-privacy.headers.customresponseheaders.X-Robots-Tag=noindex, nofollow"
+
+  listmonk-db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: listmonk
+      POSTGRES_USER: listmonk
+      POSTGRES_PASSWORD: ${LISTMONK_DB_PASSWORD:?Set the listmonk database password}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "listmonk", "-d", "listmonk"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    networks:
+      - private
+
+networks:
+  private:
+    internal: true
+  guirui:
+    external: true
+    name: ${LISTMONK_GUIRUI_NETWORK:?Set the environment's Guirui application network}
+  proxy:
+    external: true
+    name: ${LISTMONK_PROXY_NETWORK:-coolify}
+
+volumes:
+  postgres:
+  uploads:
