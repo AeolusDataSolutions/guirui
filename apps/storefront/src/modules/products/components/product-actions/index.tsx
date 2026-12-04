@@ -3,7 +3,6 @@
 import { publishCart } from "@lib/cart-store"
 import { addToCart } from "@lib/data/cart"
 import { useIntersection } from "@lib/hooks/use-in-view"
-import { track } from "@lib/klaviyo"
 import { initialVariant } from "@lib/retail-catalog"
 import { convertToLocale } from "@lib/util/money"
 import type {
@@ -203,16 +202,6 @@ export default function ProductActions({
     } finally {
       setIsAdding(false)
     }
-
-    track("Added to Cart", {
-      ProductName: product.title,
-      ProductID: product.id,
-      VariantName: selectedVariant.title,
-      SKU: selectedVariant.sku,
-      Price: selectedVariant.calculated_price?.calculated_amount,
-      Currency: selectedVariant.calculated_price?.currency_code,
-      ImageURL: product.thumbnail,
-    })
   }
 
   const mobileFeedback = feedback?.source === "mobile" && !inView

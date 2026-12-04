@@ -124,11 +124,11 @@ In accordance with strict operating rules:
   - `payment_intent.payment_failed`
 - **Webhook ID**: `we_1USxsQIU14oOnggejCT8TZUV`
 
-### 5.4 Klaviyo Marketing & CRM
-- **Subscribers**:
-  - `order.placed` (`apps/backend/src/subscribers/klaviyo-order-placed.ts`): Automatically tracks placed orders and line items.
-  - `customer.created` (`apps/backend/src/subscribers/klaviyo-customer-created.ts`): Syncs customer profiles and tracks account creation.
-- **Configuration**: Activated automatically when `KLAVIYO_API_KEY` is provided; safely no-ops with zero runtime overhead when unset.
+### 5.4 Service emails and newsletters
+
+- Medusa renders service emails in the worker and submits them to Stalwart over authenticated TLS SMTP.
+- listmonk runs separately and manages confirmed newsletter subscribers, unsubscribe, and campaigns. The storefront newsletter form still submits to Medusa.
+- Staff access, staging capture, sender settings, and delivery troubleshooting are in the [email delivery runbook](runbooks/email-delivery.md).
 
 ### 5.5 Business Mail (`guiruimatcha.com`, self-hosted Stalwart)
 - **Server**: the shared `stalwart` container on `zhenghe-prod-vps` (compose project in `/opt/stalwart`). `guiruimatcha.com` is a Stalwart domain alongside `easterlies.consulting`, `aeolusdata.solutions`, `zhenghe.space` and `triharder.fit`; it follows the `triharder.fit` pattern (manual DNS, automatic DKIM).
@@ -140,7 +140,7 @@ In accordance with strict operating rules:
 - **Cloudflare DNS (unproxied, TTL 300)**: `MX guiruimatcha.com -> mail.easterlies.consulting` (10), `TXT v=spf1 mx -all`, `TXT _dmarc` (`p=reject`, `rua=mailto:postmaster@guiruimatcha.com`), and two DKIM records `v1-ed25519-20261121._domainkey` and `v1-rsa-20261121._domainkey`. Proxied web records (`A`/`CNAME`) are untouched.
 - **Client settings**: IMAPS `mail.easterlies.consulting:993`, SMTP submission `:465` (TLS) or `:587`; username is the full address.
 - **Agent access**: the `mailbox` MCP on `mbp-2021` has accounts `leon_guirui` and `support_guirui` (JMAP over the tailnet, own credentials). When sending through it, always pass `from` explicitly: without it the provider creates a draft but never submits it.
-- **Caveat for future transactional mail**: SPF is `mx -all` and DMARC is `reject`, so any third-party sender (Medusa notification provider, Klaviyo flows, Stripe receipts from this domain) must be added to SPF and DKIM first or its mail will be rejected.
+- **Sender authentication**: SPF is `mx -all` and DMARC is `reject`, so verify SPF and DKIM alignment before using any external relay to send as this domain.
 
 ### 5.6 Search & SEO (storefront)
 - **Canonical host**: the apex `https://guiruimatcha.com` (from `NEXT_PUBLIC_BASE_URL`). `www.` and `store.` are CNAMEs and 301-redirect to it via `redirects()` in `apps/storefront/next.config.js` (skipped on staging and non-https base URLs).

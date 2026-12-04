@@ -47,8 +47,7 @@ portal rollout.
      wholesale app).
    The staging compose file gives every service, container, network, volume
    and router its own staging name, so nothing collides with production on
-   the shared server. Klaviyo and S3 are switched off in that file, so staging
-   never writes to the production bucket or emails real lists.
+   the shared server. S3 is disabled in that file. Email is off by default and staging uses its own recipient restriction and newsletter instance when enabled. See the [email delivery runbook](runbooks/email-delivery.md).
 3. Copy the resource's UUID (from its URL or settings page).
 
 You do not need to create an admin user or a publishable key: the first
@@ -79,7 +78,7 @@ and smoke-tests it.
 
 - The storefront is built with `DEPLOY_ENV=staging`: it shows a "Staging · test
   payments only" banner and tells search engines not to index it.
-- Payments use Stripe test mode; Klaviyo and S3 are off.
+- Payments use Stripe test mode. S3 is off and email sending is opt-in on staging.
 - The smoke test after each staging deploy creates a test cart (never an
   order) to check the catalog, the third-tin promotion and free shipping.
   Production only gets read-only checks.
@@ -212,7 +211,7 @@ or deployed without the owner's go-ahead.
   set), and make sure the wholesale region has a shipping option.
 - [ ] Apply on `https://staging-wholesale.guiruimatcha.com` as a new applicant,
   confirm the "application received" state, and check the backend log for the
-  would-send Klaviyo events (Klaviyo is off on staging).
+  email events and captured messages when the staging sender is enabled.
 - [ ] Confirm the approval and checkout flow: the pending account sees
   "Application under review" and cannot add to cart. Approve in the staging
   admin, confirm the buyer sees only the wholesale price and can check
@@ -256,7 +255,7 @@ reviewer gate on the GitHub `production` environment).
   approved" group, an empty "Wholesale prices" list, and that the Companies page
   lists applications.
 - [ ] Submit one real application with the owner's email, approve it, confirm the
-  approved email event (when Klaviyo templates exist), then suspend and
+  approval message in the staging inbox, then suspend and
   reinstate it (or delete it if it was a test).
 - [ ] Verify no product is orderable yet (catalog is phase 2) and the store page
   says "Catalog coming soon".
@@ -265,9 +264,7 @@ reviewer gate on the GitHub `production` environment).
 
 Non-blocking items after phase 1b is live:
 
-- [ ] Build the Klaviyo flows for the five new metrics (`Wholesale Application
-  Received`, `Wholesale Application Internal Notice`, `Wholesale Application
-  Approved`, `Wholesale Application Rejected`, `Wholesale Order Placed`).
+- [ ] Verify the wholesale receipt, staff notice, decision, and order emails with the configured staging sender.
 - [ ] Phase 2 seed pricing and terms: 1 kg bag prices in USD are decided
   (01 Mist $115, 02 Dew $149, 03 Grove $195, 04 Ridge $239, 05 Summit $299,
   07 Ember $115; 06 out of stock), with no minimum order and free shipping on
@@ -305,8 +302,7 @@ every 15 minutes in the worker container.
   owner types it.
 - [ ] Confirm the order is placed, the standing order appears under
   Account, Standing orders, and the admin Standing orders page lists it with a
-  scheduled run. The backend log shows the Klaviyo `Standing Order Started` event
-  (Klaviyo is off on staging, so it is logged as would-send).
+  scheduled run. Verify the `Standing Order Started` message in the capture inbox when staging email is enabled.
 
 ### Bring one run forward
 

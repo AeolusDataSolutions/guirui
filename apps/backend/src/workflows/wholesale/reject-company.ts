@@ -6,7 +6,7 @@ import {
 import type { ModuleCompany } from "../../types"
 import { updateCompaniesWorkflow } from "../company/workflows/update-companies"
 import { WholesaleEvents } from "../../utils/wholesale"
-import { emitCompanyEvent } from "./company-transition"
+import { emitCompanyDecision } from "./company-transition"
 import { assertCompanyTransitionStep } from "./steps/set-company-status"
 import { syncCompanyGroupMembership } from "./sync-company-group"
 
@@ -31,6 +31,7 @@ export const rejectCompanyWorkflow = createWorkflow(
     const update = transform({ input }, ({ input }) => ({
       id: input.company_id,
       status: "rejected" as const,
+      rejected_at: new Date(),
       ...(input.reason !== undefined && { notes: input.reason }),
     }))
     const company = updateCompaniesWorkflow.runAsStep({ input: update })
@@ -39,9 +40,10 @@ export const rejectCompanyWorkflow = createWorkflow(
       transform({ input }, ({ input }) => input.company_id),
       "remove",
     )
-    emitCompanyEvent(
+    emitCompanyDecision(
       WholesaleEvents.Rejected,
-      transform({ input }, ({ input }) => input.company_id),
+      company,
+      "rejected",
       input.reason,
     )
 

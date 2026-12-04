@@ -29,6 +29,7 @@ export const Company = model.define("company", {
   resale_certificate_file_id: model.text().nullable(),
   tax_exempt: model.boolean().default(false),
   approved_at: model.dateTime().nullable(),
+  rejected_at: model.dateTime().nullable(),
   approved_by: model.text().nullable(),
   notes: model.text().nullable(),
   employees: model.hasMany(() => Employee),

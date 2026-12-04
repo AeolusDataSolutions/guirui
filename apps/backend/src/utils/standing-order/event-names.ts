@@ -1,3 +1,5 @@
+import type { ReasonCode } from "./notice-reasons"
+
 export const StandingOrderEvents = {
   Started: "standing_order.started",
   Reminder: "standing_order.reminder",
@@ -14,6 +16,7 @@ export type StandingOrderEventData = {
   id: string
   run_id?: string
   reason?: string
+  reason_code?: ReasonCode | null
   /** ISO time the event happened. */
   at?: string
 }

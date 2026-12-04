@@ -1,5 +1,6 @@
 import { loadEnv, defineConfig, MedusaError, Modules } from '@medusajs/framework/utils'
 import path from 'path'
+import { readSmtpConfig } from "./src/email/smtp"
 import { lockingNamespace } from './src/utils/locking-namespace'
 
 loadEnv(process.env.NODE_ENV || 'development', process.cwd())
@@ -145,6 +146,27 @@ if (process.env.STRIPE_TAX_ENABLED === "true") {
           options: {
             apiKey: process.env.STRIPE_API_KEY,
           },
+        },
+      ],
+    },
+  })
+}
+
+if (readSmtpConfig()) {
+  modules.push({
+    resolve: "@medusajs/medusa/notification",
+    key: Modules.NOTIFICATION,
+    options: {
+      providers: [
+        {
+          resolve: "@medusajs/medusa/notification-local",
+          id: "local",
+          options: { name: "Local Notification Provider", channels: ["feed"] },
+        },
+        {
+          resolve: "./src/modules/notification-smtp",
+          id: "smtp",
+          options: { channels: ["email"] },
         },
       ],
     },

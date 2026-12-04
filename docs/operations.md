@@ -341,16 +341,14 @@ When that email arrives, or the 6.3 query shows a `needs_attention` run:
 A refunded payment never completes a cart afterwards, so a late webhook cannot
 create an order for money already returned.
 
-### 6.6 Klaviyo events the owner builds flows from
+### 6.6 Standing order service emails
 
-Events are sent through the backend's Klaviyo client; with Klaviyo off (staging)
-they are only logged. Every event is a metric the owner builds a flow on. Where an
-event is also copied to the owner, the **same metric name** is sent twice, once
-to the buyer and once to `WHOLESALE_NOTIFY_EMAIL`. Filter the owner's flow on
-the property `Audience` equals `internal`, and the buyer's flow on `Audience`
-not set.
+Medusa sends these messages through the configured SMTP transport. When an
+event needs a staff copy, it uses its own delivery key and the
+`WHOLESALE_NOTIFY_EMAIL` recipient. See the [email delivery runbook](runbooks/email-delivery.md)
+for staging capture and delivery troubleshooting.
 
-| Metric | Sent to | When |
+| Message | Sent to | When |
 | :--- | :--- | :--- |
 | `Standing Order Started` | buyer | the first order of a standing order is placed |
 | `Standing Order Reminder` | buyer | 3 days before the charge day: the items, the total, the card |
@@ -388,7 +386,7 @@ Also:
 `nothing_repeatable`) and `Audience` = `internal`. The worker log has the same
 as a warning, with ids only.
 
-`uniqueId` is what stops Klaviyo creating a duplicate when Medusa redelivers an
+The message key prevents duplicate sends when Medusa redelivers an
 event. The key is the Medusa event name and the run id (the standing order id for
 Started and Canceled), with these additions:
 
@@ -426,8 +424,8 @@ Production stays off until every item is done.
   The second command must return status `succeeded`.
 - [ ] Real stock counts are in for every wholesale variant. A run holds when a
   variant is out of stock, so wrong counts hold real orders.
-- [ ] The Klaviyo flows in 6.6 are built and tested, including the owner's
-  `Audience = internal` flows (above all `Standing Order Needs Attention`).
+- [ ] The staging service emails in 6.6 are tested, including the owner's
+  copies, especially `Standing Order Needs Attention`.
 - [ ] The lawyer has checked the terms shown next to the "Repeat this order"
   box, including whether California's renewal law applies to business buyers.
 - [ ] Faire's answer is in if `STANDING_ORDERS_PERCENT_OFF` is above 0.
