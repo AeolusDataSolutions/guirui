@@ -5,8 +5,19 @@ type ImageLoaderProps = {
 }
 
 /**
+ * Staging sits behind Cloudflare Access and an origin JWT check. Image
+ * Transformations fetches the source image with its own subrequest, which carries no
+ * Access cookie or token, so the origin refuses it and every image breaks. Staging
+ * therefore serves images directly.
+ */
+function isStagingHost(hostname: string): boolean {
+  return hostname.startsWith("staging.") || hostname.startsWith("staging-")
+}
+
+/**
  * Serve raster images through Cloudflare Image Transformations (`format=auto` -> AVIF/WebP)
- * on deployed HTTPS origins, while passing through directly on localhost and CI smoke tests.
+ * on public deployed HTTPS origins, while passing through directly on localhost, staging
+ * and CI smoke tests.
  */
 export default function cloudflareImageLoader({
   src,
@@ -29,7 +40,9 @@ export default function cloudflareImageLoader({
     isCloudflareOrigin =
       parsed.protocol === "https:" &&
       parsed.hostname !== "localhost" &&
-      parsed.hostname !== "127.0.0.1"
+      parsed.hostname !== "127.0.0.1" &&
+      !isStagingHost(parsed.hostname) &&
+      process.env.NEXT_PUBLIC_DEPLOY_ENV !== "staging"
   } catch {
     isCloudflareOrigin = false
   }

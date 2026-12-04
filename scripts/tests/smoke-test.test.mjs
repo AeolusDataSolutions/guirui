@@ -47,6 +47,73 @@ const storefront = (warmupRequests) => {
   })
 }
 
+// Storefront whose home page shows one image; `imageHandler` answers that image URL.
+const storefrontWithImage = (imageSrc, imageHandler) =>
+  listen((req, res) => {
+    if (req.url === imageSrc) return imageHandler(req, res)
+    res.writeHead(200, { "content-type": "text/html" })
+    res.end(
+      `<html>Guirui Matcha /images/brand/guirui-wordmark.svg <img alt="tin" src="${imageSrc}"/></html>`
+    )
+  })
+
+test("passes when the images on the home page load", async () => {
+  const imageSrc = "/images/products/tin.webp"
+  const [b, s] = [
+    await backend(),
+    await storefrontWithImage(imageSrc, (req, res) => {
+      res.writeHead(200, { "content-type": "image/webp" })
+      res.end("webp")
+    }),
+  ]
+  try {
+    const { code, output } = await runSmoke(b, s)
+    assert.equal(code, 0, output)
+    assert.match(output, /ok .*\/images\/products\/tin\.webp loads/)
+  } finally {
+    b.close()
+    s.close()
+  }
+})
+
+test("fails when an image on the home page is refused", async () => {
+  const imageSrc = "/cdn-cgi/image/width=640,quality=75,format=auto/images/products/tin.webp"
+  const [b, s] = [
+    await backend(),
+    await storefrontWithImage(imageSrc, (req, res) => {
+      res.writeHead(403)
+      res.end("forbidden")
+    }),
+  ]
+  try {
+    const { code, output } = await runSmoke(b, s)
+    assert.equal(code, 1, output)
+    assert.match(output, /FAIL .*tin\.webp loads/)
+  } finally {
+    b.close()
+    s.close()
+  }
+})
+
+test("fails when an image URL answers with a page instead of an image", async () => {
+  const imageSrc = "/images/products/tin.webp"
+  const [b, s] = [
+    await backend(),
+    await storefrontWithImage(imageSrc, (req, res) => {
+      res.writeHead(200, { "content-type": "text/html" })
+      res.end("<html>Sign in</html>")
+    }),
+  ]
+  try {
+    const { code, output } = await runSmoke(b, s)
+    assert.equal(code, 1, output)
+    assert.match(output, /FAIL .*tin\.webp loads .*not an image/)
+  } finally {
+    b.close()
+    s.close()
+  }
+})
+
 const ACCESS_ID = "test-id.access"
 const ACCESS_SECRET = "test-secret-value"
 const hasAccessHeaders = (req) =>
