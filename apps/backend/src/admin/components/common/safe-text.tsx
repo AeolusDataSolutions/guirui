@@ -1,5 +1,5 @@
 import { Text } from "@medusajs/ui"
-import { splitLinks } from "../../../lib/ambassador-format"
+import { splitLinks } from "../../lib/ambassador-format"
 
 /** Plain text, with http(s) URLs turned into safe links. Never renders HTML. */
 export const SafeText = ({ text }: { text: string | null | undefined }) => {

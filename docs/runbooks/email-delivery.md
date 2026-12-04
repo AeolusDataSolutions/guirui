@@ -88,6 +88,10 @@ mailbox. Port 465 uses implicit TLS. Other ports require STARTTLS, such as
 and worker. Set `SMTP_ENABLED=true` after configuring the sender.
 
 For staging, set `WHOLESALE_NOTIFY_EMAIL` to a controlled staff test inbox.
+Partnership inquiries and ambassador applications are stored in Medusa (Admin →
+Partnerships and Admin → Ambassadors) and also send a staff notice to
+`PARTNERSHIP_NOTIFY_EMAIL` and `AMBASSADOR_NOTIFY_EMAIL`, both defaulting to
+`hello@guiruimatcha.com`; set them to the same test inbox on staging.
 Set `SMTP_ALLOWED_RECIPIENTS` to comma-separated complete test addresses,
 including the staff inbox and buyer test accounts. Staging defaults to
 `blocked@example.invalid` when the setting is empty or missing. Use separate
@@ -144,6 +148,7 @@ excluded from subsequent sends. [Listmonk bounce handling](https://listmonk.app/
    [Mailpit SMTP configuration](https://mailpit.axllent.org/docs/configuration/smtp/)
 2. **Exercise the storefront and admin.** Use controlled fixtures for new
    wholesale applications, their staff notices and approval or rejection,
+   partnership inquiries and ambassador applications with their staff notices,
    retail order and fulfillment or refund notices, and retail and wholesale
    password resets. Verify recipients and links in the sink, then repeat a
    delivery event and check for duplicates. Confirm a temporary SMTP failure
