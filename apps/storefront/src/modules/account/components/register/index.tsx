@@ -3,7 +3,7 @@
 import { useActionState } from "react"
 import Input from "@modules/common/components/input"
 import { Eyebrow } from "@modules/common/components/label"
-import { LOGIN_VIEW } from "@modules/account/templates/login-template"
+import { LOGIN_VIEW } from "@modules/account/login-view"
 import ErrorMessage from "@modules/checkout/components/error-message"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"

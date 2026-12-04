@@ -4,18 +4,14 @@ import { useState } from "react"
 
 import Register from "@modules/account/components/register"
 import Login from "@modules/account/components/login"
+import { LOGIN_VIEW } from "@modules/account/login-view"
 
-export enum LOGIN_VIEW {
-  SIGN_IN = "sign-in",
-  REGISTER = "register",
-}
-
-const LoginTemplate = () => {
-  const [currentView, setCurrentView] = useState("sign-in")
+const LoginTemplate = ({ initialView = LOGIN_VIEW.SIGN_IN }: { initialView?: LOGIN_VIEW }) => {
+  const [currentView, setCurrentView] = useState(initialView)
 
   return (
     <div className="w-full flex justify-center py-4 small:py-8">
-      {currentView === "sign-in" ? (
+      {currentView === LOGIN_VIEW.SIGN_IN ? (
         <Login setCurrentView={setCurrentView} />
       ) : (
         <Register setCurrentView={setCurrentView} />
