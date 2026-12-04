@@ -106,7 +106,7 @@ describe("assertPromotionAttributeBudgets", () => {
     )
   })
 
-  it("looks up the email as entered and lowercased", async () => {
+  it("looks up the email case-insensitively", async () => {
     const { container, graph } = setup(
       { email: "Friend@Example.com", promotions: [promotion(emailBudget)] },
       [{ attribute_value: "friend@example.com", used: 1 }],
@@ -116,8 +116,29 @@ describe("assertPromotionAttributeBudgets", () => {
     ).rejects.toMatchObject({ type: MedusaError.Types.NOT_ALLOWED })
     expect(usageQueries(graph)[0][0].filters).toEqual({
       budget_id: "probudg_1",
-      attribute_value: ["Friend@Example.com", "friend@example.com"],
+      attribute_value: { $ilike: "Friend@Example.com" },
     })
+  })
+
+  it("escapes LIKE wildcards and backslashes in the email", async () => {
+    const { container, graph } = setup(
+      { email: "a_b%c\\d@x.com", promotions: [promotion(emailBudget)] },
+      [],
+    )
+    await assertPromotionAttributeBudgets(container, "cart_1")
+    expect(usageQueries(graph)[0][0].filters.attribute_value).toEqual({
+      $ilike: "a\\_b\\%c\\\\d@x.com",
+    })
+  })
+
+  it("ignores a usage row whose value only matches as a pattern", async () => {
+    const { container } = setup(
+      { email: "a_b@x.com", promotions: [promotion(emailBudget)] },
+      [{ attribute_value: "axb@x.com", used: 1 }],
+    )
+    await expect(
+      assertPromotionAttributeBudgets(container, "cart_1"),
+    ).resolves.toBeUndefined()
   })
 
   it("checks customer_id budgets against the cart customer", async () => {

@@ -18,22 +18,39 @@ type CartPromotion = {
   campaign?: { budget?: Budget | null } | null
 }
 
+type UsageCheck = {
+  /** Filter on promotion_campaign_budget_usage.attribute_value. */
+  filter: string[] | { $ilike: string }
+  /** Whether a stored usage value belongs to the cart's attribute value. */
+  matches: (storedValue: string) => boolean
+}
+
+/** Escape LIKE wildcards so an email is matched literally by ILIKE. */
+const escapeLike = (value: string) => value.replace(/[\\%_]/g, "\\$&")
+
 /**
- * The attribute value a budget counts uses against, taken from the cart as it
- * is now. Medusa stores usage under the exact value the cart had when the
- * order completed, so an email is also tried lowercased.
+ * How to find uses of a budget attribute for this cart. Medusa stores usage
+ * under the exact value the cart had when the order completed, and compares it
+ * case-sensitively when a code is applied. Emails are matched
+ * case-insensitively here, so Friend@Example.com and friend@example.com count
+ * as one person whichever way the earlier order was stored.
  */
-function attributeValues(
+function usageCheck(
   attribute: string,
   cart: { email?: string | null; customer_id?: string | null },
-): string[] {
+): UsageCheck | null {
   if (attribute === "customer_email" && cart.email) {
-    return [...new Set([cart.email, cart.email.toLowerCase()])]
+    const email = cart.email.toLowerCase()
+    return {
+      filter: { $ilike: escapeLike(cart.email) },
+      matches: (value) => value.toLowerCase() === email,
+    }
   }
   if (attribute === "customer_id" && cart.customer_id) {
-    return [cart.customer_id]
+    const id = cart.customer_id
+    return { filter: [id], matches: (value) => value === id }
   }
-  return []
+  return null
 }
 
 /**
@@ -77,18 +94,23 @@ export async function assertPromotionAttributeBudgets(
       continue
     }
 
-    const values = attributeValues(budget.attribute, cart)
-    if (!values.length) {
+    const check = usageCheck(budget.attribute, cart)
+    if (!check) {
       continue
     }
 
     const { data: usages } = await query.graph({
       entity: "campaign_budget_usage",
       fields: ["attribute_value", "used"],
-      filters: { budget_id: budget.id, attribute_value: values },
+      filters: { budget_id: budget.id, attribute_value: check.filter },
     })
 
-    const used = Math.max(0, ...usages.map((usage) => Number(usage.used)))
+    const used = Math.max(
+      0,
+      ...usages
+        .filter((usage) => check.matches(String(usage.attribute_value)))
+        .map((usage) => Number(usage.used)),
+    )
     if (used >= Number(budget.limit)) {
       const who =
         budget.attribute === "customer_email"
