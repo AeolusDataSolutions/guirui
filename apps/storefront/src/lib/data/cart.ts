@@ -2,6 +2,7 @@
 
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
+import { normalizeEmail } from "@lib/util/normalize-email"
 import {
   AUTOMATIC_DISCOUNT_REPLACED_MESSAGE,
   CODE_NOT_APPLIED_MESSAGE,
@@ -629,7 +630,7 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
         province: formData.get("shipping_address.province"),
         phone: formData.get("shipping_address.phone"),
       },
-      email: formData.get("email"),
+      email: normalizeEmail(formData.get("email")),
     } as any
 
     const sameAsBilling = formData.get("same_as_billing")

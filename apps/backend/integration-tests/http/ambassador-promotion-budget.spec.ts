@@ -258,6 +258,33 @@ medusaIntegrationTestRunner({
         ).rejects.toMatchObject({ type: "not_allowed" })
       })
 
+      // Usage is stored under the email exactly as the first cart had it, so
+      // a mixed-case first order must still block the lowercased email.
+      it("refuses a lowercased email when the earlier order was mixed case", async () => {
+        await useCodeOnce("Friend-M@Example.com")
+        const cartId = await newCart("friend-c@example.com")
+        expect((await applyCode(cartId, CODE)).status).toBe(200)
+
+        const container = await forceEmail(cartId, "friend-m@example.com")
+        await expect(
+          assertPromotionAttributeBudgets(container, cartId),
+        ).rejects.toMatchObject({
+          type: "not_allowed",
+          message: `The code ${CODE} has already been used with this email address. Remove it to place your order`,
+        })
+      })
+
+      it("matches an email containing LIKE wildcards literally", async () => {
+        await useCodeOnce("friendyx@example.com")
+        const cartId = await newCart("friend-c@example.com")
+        expect((await applyCode(cartId, CODE)).status).toBe(200)
+
+        const container = await forceEmail(cartId, "friend_x@example.com")
+        await expect(
+          assertPromotionAttributeBudgets(container, cartId),
+        ).resolves.toBeUndefined()
+      })
+
       it("allows an email that has not used the code", async () => {
         await useCodeOnce("friend-a@example.com")
         const cartId = await newCart("friend-c@example.com")

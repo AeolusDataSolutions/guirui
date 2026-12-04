@@ -2,6 +2,7 @@
 
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
+import { normalizeEmail } from "@lib/util/normalize-email"
 import { HttpTypes } from "@medusajs/types"
 import { FetchError } from "@medusajs/js-sdk"
 import { revalidateTag } from "next/cache"
@@ -272,7 +273,14 @@ export async function transferCart() {
 
   const headers = await getAuthHeaders()
 
-  await sdk.store.cart.transferCart(cartId, {}, headers)
+  const { cart } = await sdk.store.cart.transferCart(cartId, {}, headers)
+
+  // Medusa puts the customer's email on the cart as it was registered. Save it
+  // in the same lowercase form as the checkout email.
+  const email = normalizeEmail(cart?.email)
+  if (email && email !== cart?.email) {
+    await sdk.store.cart.update(cartId, { email }, {}, headers)
+  }
 
   const cartCacheTag = await getCacheTag("carts")
   revalidateTag(cartCacheTag)

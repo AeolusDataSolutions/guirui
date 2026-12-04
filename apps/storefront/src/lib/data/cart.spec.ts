@@ -35,8 +35,9 @@ vi.mock("./regions", () => ({ getRegion: vi.fn() }))
 vi.mock("./locale-actions", () => ({ getLocale: vi.fn() }))
 vi.mock("./subscriptions", () => ({ syncSubscriptionPricing: vi.fn() }))
 vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }))
+vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
 
-import { applyPromoCode, placeOrder, removePromoCode } from "./cart"
+import { applyPromoCode, placeOrder, removePromoCode, setAddresses } from "./cart"
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -158,4 +159,18 @@ it("placeOrder leaves the referral alone for other completion errors", async () 
   complete.mockRejectedValue(completeRefusal("Cart is pending approval"))
   await expect(placeOrder("cart_1")).rejects.toThrow("Cart is pending approval.")
   expect(clearReferralIfMatches).not.toHaveBeenCalled()
+})
+
+it("setAddresses saves the checkout email lowercased and trimmed", async () => {
+  const form = new FormData()
+  form.set("email", "  Friend@Example.COM ")
+  form.set("shipping_address.country_code", "us")
+  form.set("same_as_billing", "on")
+  await setAddresses(null, form)
+  expect(update).toHaveBeenCalledWith(
+    "cart_1",
+    expect.objectContaining({ email: "friend@example.com" }),
+    {},
+    {}
+  )
 })
