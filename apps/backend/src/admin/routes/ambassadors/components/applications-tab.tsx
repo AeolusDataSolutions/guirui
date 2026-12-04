@@ -10,8 +10,8 @@ import {
 } from "../../../hooks/api/ambassadors"
 import { formatDate } from "../../../lib/ambassador-format"
 import { AmbassadorFormModalHost } from "./ambassador-form-modal"
-import { SafeText } from "./safe-text"
-import { StatusFilter } from "./status-filter"
+import { SafeText } from "../../../components/common/safe-text"
+import { StatusFilter } from "../../../components/common/status-filter"
 
 const STATUSES = ["new", "invited", "declined"] as const satisfies readonly ApplicationStatus[]
 const COLORS = { new: "orange", invited: "green", declined: "grey" } as const

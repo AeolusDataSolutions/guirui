@@ -39,34 +39,62 @@ import {
 } from "./guirui-catalog"
 import { storePaymentProviders } from "./payment-providers"
 import { NO_AMBASSADOR_CODE_RULE } from "../utils/ambassador"
+import {
+  FREE_SHIPPING_ATTRIBUTE,
+  FREE_SHIPPING_ELIGIBLE,
+  FREE_STANDARD_OPTION,
+} from "../utils/retail-free-shipping"
 
-/** Standard shipping is free once the cart item total reaches the threshold. */
+/**
+ * Standard shipping. Free shipping is a second option (see
+ * freeStandardShippingOption), not a price here: a price rule on `item_total`
+ * would count tax.
+ */
 export const standardShippingPrices = [
   { currency_code: "usd", amount: 5 },
   { currency_code: "cad", amount: 7 },
+]
+
+/** What every storefront shipping option has. */
+export const storeShippingRules = [
+  { attribute: "enabled_in_store", value: "true", operator: "eq" as const },
+  { attribute: "is_return", value: "false", operator: "eq" as const },
+]
+
+/** Standard shipping is hidden from the carts that ship free. */
+export const standardShippingRules = [
+  ...storeShippingRules,
   {
-    currency_code: "usd",
-    amount: 0,
-    rules: [
-      {
-        attribute: "item_total",
-        operator: "gte" as const,
-        value: FREE_SHIPPING_THRESHOLD.usd,
-      },
-    ],
-  },
-  {
-    currency_code: "cad",
-    amount: 0,
-    rules: [
-      {
-        attribute: "item_total",
-        operator: "gte" as const,
-        value: FREE_SHIPPING_THRESHOLD.cad,
-      },
-    ],
+    attribute: FREE_SHIPPING_ATTRIBUTE,
+    value: [FREE_SHIPPING_ELIGIBLE],
+    operator: "nin" as const,
   },
 ]
+
+/** Shown in place of standard shipping to carts that ship free. */
+export const freeStandardShippingOption = (
+  serviceZoneId: string,
+  shippingProfileId: string,
+) => ({
+  name: FREE_STANDARD_OPTION.name,
+  price_type: "flat" as const,
+  provider_id: "manual_manual",
+  service_zone_id: serviceZoneId,
+  shipping_profile_id: shippingProfileId,
+  type: { ...FREE_STANDARD_OPTION.type },
+  prices: [
+    { currency_code: "usd", amount: 0 },
+    { currency_code: "cad", amount: 0 },
+  ],
+  rules: [
+    ...storeShippingRules,
+    {
+      attribute: FREE_SHIPPING_ATTRIBUTE,
+      value: FREE_SHIPPING_ELIGIBLE,
+      operator: "eq" as const,
+    },
+  ],
+})
 
 /** Handles from earlier catalog versions, unpublished on every run. */
 const LEGACY_HANDLES = [
@@ -224,15 +252,6 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
         ],
       })
 
-      const storeRules = [
-        {
-          attribute: "enabled_in_store",
-          value: "true",
-          operator: "eq" as const,
-        },
-        { attribute: "is_return", value: "false", operator: "eq" as const },
-      ]
-
       await createShippingOptionsWorkflow(container).run({
         input: [
           {
@@ -243,12 +262,13 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
             shipping_profile_id: shippingProfile.id,
             type: {
               label: "Standard",
-              description: `3-5 business days. Free over $${FREE_SHIPPING_THRESHOLD.usd} USD / $${FREE_SHIPPING_THRESHOLD.cad} CAD.`,
+              description: `3-5 business days. Free over $${FREE_SHIPPING_THRESHOLD.usd} USD / $${FREE_SHIPPING_THRESHOLD.cad} CAD, before tax.`,
               code: "standard",
             },
             prices: standardShippingPrices,
-            rules: storeRules,
+            rules: standardShippingRules,
           },
+          freeStandardShippingOption(zone.id, shippingProfile.id),
           {
             name: "Express Shipping",
             price_type: "flat",
@@ -264,7 +284,7 @@ export default async function seedGuiruiMatcha({ container }: ExecArgs) {
               { currency_code: "usd", amount: 15 },
               { currency_code: "cad", amount: 20 },
             ],
-            rules: storeRules,
+            rules: storeShippingRules,
           },
         ],
       })

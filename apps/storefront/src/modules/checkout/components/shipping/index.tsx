@@ -12,6 +12,7 @@ import {
   EditorialStepHeader,
 } from "@modules/checkout/components/editorial-controls"
 import ErrorMessage from "@modules/checkout/components/error-message"
+import ShippingPriceNudge from "@modules/shipping/components/free-shipping-price-nudge"
 import { clx } from "@modules/common/components/ui"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
@@ -172,6 +173,12 @@ const Shipping: React.FC<ShippingProps> = ({
       />
       {isOpen ? (
         <>
+          <ShippingPriceNudge
+            variant="inline"
+            cart={cart}
+            shippingOptions={availableShippingMethods ?? []}
+            className="mb-6 small:hidden"
+          />
           <div className="grid">
             <div className="flex flex-col gap-1 mb-4">
               <span className="font-sans text-sm font-medium text-ink">

@@ -1,4 +1,5 @@
 import type { EmailEventPayload } from "../email/payload"
+import { adminBaseUrl } from "./admin-url"
 import { normalizeCountry, wholesalePageUrl } from "./lifecycle-payloads"
 
 /**
@@ -89,9 +90,7 @@ export function buildApplicationInternalNotice(
   customer: ApplicantInput,
   notifyEmail: string,
 ): EmailEventPayload {
-  const adminBase = (
-    process.env.MEDUSA_BACKEND_URL || "http://localhost:9000"
-  ).replace(/\/+$/, "")
+  const adminBase = adminBaseUrl()
   return {
     metricName: "Wholesale Application Internal Notice",
     profile: { email: notifyEmail },

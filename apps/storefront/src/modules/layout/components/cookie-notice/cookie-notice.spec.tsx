@@ -37,7 +37,7 @@ describe("CookieNotice", () => {
     expect(region()).toBeInTheDocument()
     expect(screen.getByText(LINE)).toBeInTheDocument()
     expect(
-      screen.getByRole("button", { name: "Acknowledge" })
+      screen.getByRole("button", { name: "Got it" })
     ).toBeInTheDocument()
   })
 
@@ -61,7 +61,7 @@ describe("CookieNotice", () => {
     const user = userEvent.setup()
     render(<CookieNotice />)
 
-    await user.click(screen.getByRole("button", { name: "Acknowledge" }))
+    await user.click(screen.getByRole("button", { name: "Got it" }))
 
     expect(screen.queryByText(LINE)).toBeNull()
     expect(localStorage.getItem(STORAGE_KEY)).toBe("1")
@@ -93,7 +93,7 @@ describe("CookieNotice", () => {
     const user = userEvent.setup()
     render(<CookieNotice />)
 
-    await user.click(screen.getByRole("button", { name: "Acknowledge" }))
+    await user.click(screen.getByRole("button", { name: "Got it" }))
 
     expect(document.cookie).toBe("")
   })
@@ -118,7 +118,7 @@ describe("CookieNotice", () => {
     })
     render(<CookieNotice />)
 
-    await user.click(screen.getByRole("button", { name: "Acknowledge" }))
+    await user.click(screen.getByRole("button", { name: "Got it" }))
 
     expect(screen.queryByText(LINE)).toBeNull()
   })
@@ -131,31 +131,34 @@ describe("CookieNotice", () => {
     expect(region()).toHaveClass("bottom-32")
   })
 
-  it("sits at bottom-5 on desktop by default and shifts to bottom-60 only while the shipping nudge is open", () => {
+  it("hides on mobile only while the shipping nudge is open", () => {
     render(<CookieNotice />)
 
-    expect(region()).toHaveClass("small:bottom-5")
-    expect(region()).not.toHaveClass("small:bottom-60")
+    expect(region()).toHaveClass("flex")
+    expect(region()).not.toHaveClass("hidden")
+    expect(region()).toHaveClass("small:bottom-6")
 
     act(() => {
       setShippingNudgeVisible(true)
     })
 
-    expect(region()).toHaveClass("small:bottom-60")
-    expect(region()).not.toHaveClass("small:bottom-5")
+    expect(region()).toHaveClass("hidden")
+    expect(region()).toHaveClass("small:flex")
+    expect(region()).toHaveClass("small:bottom-20")
+    expect(region()).not.toHaveClass("small:bottom-6")
 
     act(() => {
       setShippingNudgeVisible(false)
     })
 
-    expect(region()).toHaveClass("small:bottom-5")
-    expect(region()).not.toHaveClass("small:bottom-60")
+    expect(region()).toHaveClass("flex")
+    expect(region()).not.toHaveClass("hidden")
   })
 
   it("fades only under motion-safe", () => {
     render(<CookieNotice />)
 
-    expect(region()).toHaveClass("motion-safe:transition-opacity")
+    expect(region()).toHaveClass("motion-safe:transition-[opacity,transform]")
     expect(region()).toHaveClass("motion-safe:duration-300")
   })
 })

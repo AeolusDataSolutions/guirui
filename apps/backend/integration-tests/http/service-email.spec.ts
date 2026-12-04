@@ -6,7 +6,7 @@ import { adminHeaders, createAdminUser } from "../utils/admin"
 import { createApplicant, seedCompanyMember } from "../utils/wholesale-approval"
 import { buildWholesaleWorld, registerBuyer, type WholesaleWorld } from "../utils/wholesale-world"
 
-const sendMail = jest.fn(async (msg: { to: string[]; messageId: string; subject: string; text: string }) => ({
+const sendMail = jest.fn(async (msg: { to: string[]; messageId: string; subject: string; text: string; replyTo?: string }) => ({
   accepted: msg.to,
   rejected: [],
   messageId: msg.messageId,
@@ -24,8 +24,10 @@ const environment = {
   SMTP_USER: "smtp-test",
   SMTP_PASSWORD: "fixture",
   SMTP_FROM: "orders@example.test",
-  SMTP_ALLOWED_RECIPIENTS: "wholesale-buyer@example.test,cafes@example.test,retail-reset@example.test,wholesale-reset@example.test",
+  SMTP_ALLOWED_RECIPIENTS: "wholesale-buyer@example.test,cafes@example.test,partners@example.test,ambassadors@example.test,retail-reset@example.test,wholesale-reset@example.test",
   WHOLESALE_NOTIFY_EMAIL: "cafes@example.test",
+  PARTNERSHIP_NOTIFY_EMAIL: "partners@example.test",
+  AMBASSADOR_NOTIFY_EMAIL: "ambassadors@example.test",
   STOREFRONT_URL: "https://store.example.test",
   WHOLESALE_URL: "https://wholesale.example.test",
 }
@@ -82,6 +84,27 @@ medusaIntegrationTestRunner({
       await api.post(`/admin/companies/${buyer.companyId}/reject`, { reason: "Outside our service area" }, adminHeaders)
       const rejection = await received("An update on your wholesale application")
       expect(rejection.text).toContain("Outside our service area")
+    })
+
+    it("sends staff notices for partnership inquiries and ambassador applications", async () => {
+      const partnership = await api.post("/store/partnership-inquiry", {
+        name: "Mei Lin", email: "mei-partner@example.test", organization: "Corner Run Club",
+        partnership_types: ["sampling"], country: "CA", message: "Hello partners",
+      }, world.retail.headers)
+      expect(partnership.status).toBe(201)
+      const partnerNotice = await received("New Guirui partnership inquiry", "partners@example.test")
+      expect(partnerNotice.text).toContain("Organization: Corner Run Club")
+      expect(partnerNotice.text).toContain("/app/partnerships")
+      expect(partnerNotice.replyTo).toBe("mei-partner@example.test")
+
+      const ambassador = await api.post("/store/ambassador-application", {
+        name: "Mei Qi", email: "mei-amb@example.test", country: "US", where_you_share: "@meiqi",
+      }, world.retail.headers)
+      expect(ambassador.status).toBe(201)
+      const ambassadorNotice = await received("New Guirui ambassador application", "ambassadors@example.test")
+      expect(ambassadorNotice.text).toContain("Where they share: @meiqi")
+      expect(ambassadorNotice.text).toContain("/app/ambassadors")
+      expect(ambassadorNotice.replyTo).toBe("mei-amb@example.test")
     })
 
     it("sends password resets to the correct storefront and keeps them out of notifications", async () => {

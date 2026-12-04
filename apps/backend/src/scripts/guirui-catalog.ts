@@ -17,8 +17,8 @@ const image = (file: string) => `${STOREFRONT_URL}/images/products/${file}`
 export const FORMAT_TIN = "30g Tin"
 export const FORMAT_POUCH = "100g Pouch"
 
-/** Free standard shipping thresholds, in major units. */
-export const FREE_SHIPPING_THRESHOLD = { usd: 60, cad: 80 }
+// Lives with the shipping logic now; re-exported so catalog imports keep working.
+export { FREE_SHIPPING_THRESHOLD } from "../utils/retail-free-shipping"
 
 /** Grams per serving used to compute servings and price per serving. */
 export const GRAMS_PER_SERVING = 2

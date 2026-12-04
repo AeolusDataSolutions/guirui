@@ -13,10 +13,11 @@ const groups = [
   { title: "Help", links: [...helpNav, { label: brand.email, href: `mailto:${brand.email}` }] },
   { title: "About", links: learnNav },
   {
-    title: "Wholesale",
+    title: "Work with us",
     links: [
       { label: "Wholesale portal", href: wholesaleUrl("/") },
       { label: "Apply for wholesale", href: wholesaleUrl("/apply") },
+      { label: "Partner with us", href: "/partners" },
     ],
   },
 ]

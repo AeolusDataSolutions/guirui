@@ -1,3 +1,4 @@
+import { FREE_SHIPPING_ATTRIBUTE } from "../utils/retail-free-shipping"
 import {
   SHIPPING_KIND_ATTRIBUTE,
   SHIPPING_KINDS,
@@ -7,6 +8,7 @@ import {
 
 const CHANNEL_RULE = "sales_channel_id"
 const THRESHOLD_RULE = "item_total"
+const STANDARD_CODE = "standard"
 const OLD_SAMPLE_PROMISE = "One free box per business, with free shipping."
 export const SAMPLE_SHIPPING_NOTE = "One free box per business; you pay shipping."
 
@@ -120,9 +122,10 @@ const desiredSignature = ({ currency_code, amount, rules }: NewPrice) =>
  * The wholesale prices of the standard option in one currency. They name the
  * wholesale channel and cover the item total without overlap: nothing (the
  * sample box), under the free threshold, and the threshold and above. Each has
- * at least two rules, more than the retail "free over" price (one rule), so it
- * wins over that price; Medusa ranks matching prices by their number of rules,
- * then by the lowest amount.
+ * at least two rules, more than the option's base prices (none), so it wins
+ * over them; Medusa ranks matching prices by their number of rules, then by the
+ * lowest amount. (Before release 2026-12-10 retail had a one-rule "free over"
+ * price too, which these also outranked.)
  */
 export function wholesalePrices(currency: ShippingCurrency, channelId: string): NewPrice[] {
   const threshold = WHOLESALE_SHIPPING.freeOver[currency]
@@ -167,8 +170,9 @@ const isPolicyPrice = (price: Price, channelId: string) =>
   Boolean(price.price_rules?.some((rule) => rule?.attribute === CHANNEL_RULE && rule.value === channelId))
 
 /**
- * Plans the wholesale shipping policy. Standard shipping is the option that is
- * already free over an order total (retail's); express and return options are
+ * Plans the wholesale shipping policy. Standard shipping is retail's option:
+ * the one with a retail free-over price, or once release 2026-12-10 has taken
+ * that price away, the one with code "standard"; express and return options are
  * left alone. The standard option gets the tiered wholesale prices and a rule
  * that hides it from the cases that ship free; a second option, free, is shown
  * in their place. Removes the channel-wide free price from release 2026-12-05
@@ -180,9 +184,18 @@ export function planWholesaleShipping(
   options: readonly ShippingOptionFacts[],
   channelId: string,
 ): WholesaleShippingPlan | null {
-  const standard = options.find(({ price_set }) =>
-    price_set?.prices?.some((p) => p && Number(p.amount) === 0 && hasRule(p, THRESHOLD_RULE) && !isPolicyPrice(p, channelId)),
-  )
+  // Several zones can each have a standard option; the one retail prices (and
+  // so wholesale carts use) is the one with a retail free-over price, or once
+  // that is gone, the one this policy already priced, or else the first coded
+  // "standard".
+  const hasRetailFree = ({ price_set }: ShippingOptionFacts) =>
+    price_set?.prices?.some((p) => p && Number(p.amount) === 0 && hasRule(p, THRESHOLD_RULE) && !isPolicyPrice(p, channelId))
+  const hasPolicyPrice = ({ price_set }: ShippingOptionFacts) =>
+    price_set?.prices?.some((p) => p && isPolicyPrice(p, channelId))
+  const standard =
+    options.find(hasRetailFree) ??
+    options.find(hasPolicyPrice) ??
+    options.find(({ type }) => type?.code === STANDARD_CODE)
   if (!standard?.price_set) {
     return null
   }
@@ -233,7 +246,8 @@ export function planWholesaleShipping(
           type: { ...FREE_OPTION.type },
           prices: currencies.map((currency_code) => ({ currency_code, amount: 0 })),
           rules: [
-            ...rules,
+            // Not retail's free shipping rule: it would need the attribute wholesale carts lack.
+            ...rules.filter(({ attribute }) => attribute !== FREE_SHIPPING_ATTRIBUTE),
             { attribute: SHIPPING_KIND_ATTRIBUTE, operator: "in" as const, value: [...FREE_KINDS] },
           ],
         }

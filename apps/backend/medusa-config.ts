@@ -8,6 +8,7 @@ loadEnv(process.env.NODE_ENV || 'development', process.cwd())
 const modules: any[] = [
   { resolve: "./src/modules/product-review" },
   { resolve: "./src/modules/ambassador" },
+  { resolve: "./src/modules/partnership" },
   { resolve: "./src/modules/company" },
   { resolve: "./src/modules/quote" },
   { resolve: "./src/modules/approval" },

@@ -172,6 +172,31 @@ describe("planWholesaleShipping", () => {
     expect(plan.createFree!.prices).toEqual([{ currency_code: "usd", amount: 0 }])
   })
 
+  it("finds the standard option by its code once retail's free-over prices are gone", () => {
+    const afterRetail = [price("usd", 5), price("cad", 7)]
+    const rules = [...storeRules, { attribute: "free_shipping", operator: "nin", value: ["true"] }]
+    const plan = planWholesaleShipping([express, standard(afterRetail, rules)], CHANNEL)!
+    expect(plan.standardOptionId).toBe("so_standard")
+    expect(plan.add).toHaveLength(6)
+    // The free option is the wholesale one: it must not inherit retail's rule.
+    expect(plan.createFree!.rules).toEqual([
+      ...storeRules,
+      { attribute: "wholesale_shipping_kind", operator: "in", value: ["first_order", "standing_order"] },
+    ])
+  })
+
+  it("keeps choosing the same option among several standard ones", () => {
+    const other = { ...standard([price("usd", 5)], storeRules), id: "so_other", service_zone_id: "sz_2" }
+    const pricedRetail = standard(retail())
+    // Before release 2026-12-10: the option with the retail free-over price.
+    expect(planWholesaleShipping([other, pricedRetail], CHANNEL)!.standardOptionId).toBe("so_standard")
+    // After it: the one the policy already priced, wherever it sits in the list.
+    const policied = standard(applied(retail().slice(0, 2), planWholesaleShipping([standard(retail())], CHANNEL)), withKindRule)
+    expect(planWholesaleShipping([other, policied], CHANNEL)!.standardOptionId).toBe("so_standard")
+    // With neither, the first coded "standard".
+    expect(planWholesaleShipping([other, standard([price("usd", 5)])], CHANNEL)!.standardOptionId).toBe("so_other")
+  })
+
   it("does nothing without a standard option", () => {
     const returns: ShippingOptionFacts = { id: "so_return", price_set: { id: "ps2", prices: [price("usd", 0)] } }
     expect(planWholesaleShipping([express, returns, { id: "so", price_set: null }], CHANNEL)).toBeNull()
