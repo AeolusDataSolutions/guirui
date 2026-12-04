@@ -240,9 +240,18 @@ async function storefrontChecks() {
       )
     }
   }
+  let homeHtml = ""
   for (const [path, ...texts] of MODE === "readonly" ? pages.slice(0, 1) : pages) {
-    const { ok, detail } = await waitForPage(path, texts)
+    const { ok, detail, html } = await waitForPage(path, texts)
     check(ok, `${path} renders (${detail})`)
+    if (ok && path === "/us" && !homeHtml) homeHtml = html
+  }
+
+  // Loading the files directly is not enough: the page can point its images at a
+  // URL that is refused (for example /cdn-cgi/image behind Cloudflare Access).
+  for (const src of extractImageSources(homeHtml).slice(0, MAX_RENDERED_IMAGES)) {
+    const { ok, detail } = await checkRenderedImage(src)
+    check(ok, `${src} loads (${detail})`)
   }
 }
 
@@ -268,6 +277,43 @@ async function wholesaleChecks() {
   ]) {
     const { ok, detail } = await waitForPage(path, texts, WHOLESALE_URL)
     check(ok, `${path} renders (${detail})`)
+  }
+}
+
+const MAX_RENDERED_IMAGES = 6
+
+/** The distinct `<img src>` values in a page, without inline data or blob images. */
+function extractImageSources(html) {
+  const sources = new Set()
+  for (const match of String(html ?? "").matchAll(/<img\b[^>]*?\bsrc="([^"]+)"/g)) {
+    const src = match[1].replace(/&amp;/g, "&")
+    if (!src.startsWith("data:") && !src.startsWith("blob:")) sources.add(src)
+  }
+  return [...sources]
+}
+
+/**
+ * Fetch an image URL the way the browser would. Access headers go only to the
+ * storefront's own origin, never to a third-party image host.
+ */
+async function checkRenderedImage(src, baseUrl = STOREFRONT_URL) {
+  try {
+    const resolved = new URL(src, baseUrl)
+    const sameOrigin = resolved.origin === new URL(baseUrl).origin
+    const res = await fetch(resolved, {
+      redirect: "follow",
+      headers: sameOrigin ? ACCESS_HEADERS : undefined,
+    })
+    const type = (res.headers.get("content-type") || "").toLowerCase()
+    await res.arrayBuffer()
+    if (sameOrigin && isAccessRefusal(res)) {
+      return { ok: false, detail: `${res.status}, Cloudflare Access refused the image request` }
+    }
+    if (!res.ok) return { ok: false, detail: String(res.status) }
+    if (!type.startsWith("image/")) return { ok: false, detail: `${res.status}, not an image (${type || "no type"})` }
+    return { ok: true, detail: `${res.status} ${type}` }
+  } catch (error) {
+    return { ok: false, detail: `unreachable: ${error.message}` }
   }
 }
 
@@ -305,7 +351,7 @@ async function waitForPage(path, texts, baseUrl = STOREFRONT_URL) {
       }
       const missing = texts.find((text) => !html.includes(text))
       detail = String(res.status)
-      if (res.ok && !missing) return { ok: true, detail }
+      if (res.ok && !missing) return { ok: true, detail, html }
       if (res.ok) detail = `${res.status}, missing "${missing}"`
     } catch (error) {
       detail = `unreachable: ${error.message}`
