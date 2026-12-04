@@ -4,7 +4,13 @@
 #
 # Checks:
 #   - Storefront, wholesale and backend security headers
-#   - Basic auth on the backend admin, staging storefront and staging wholesale
+#   - Basic auth on the backend admin (production)
+#   - Cloudflare Access on staging: unauthenticated requests to the staging
+#     storefront, wholesale portal and staging-api /app and /auth/user are
+#     redirected to cloudflareaccess.com; /health, /hooks and /store/regions on
+#     staging-api bypass Access; a service token reaches the storefront
+#   - Origin check for Access: a direct request to the origin over Tailscale
+#     with no JWT, or a bogus Cf-Access-Jwt-Assertion, gets 403 from the verifier
 #   - Authenticated /app headers (CSP, frame, HSTS, no X-Powered-By)
 #   - security.txt
 #   - HTTP -> HTTPS redirect (storefront, wholesale and staging wholesale)
@@ -21,7 +27,10 @@
 #
 # Basic-auth credentials are read from GUIRUI_ADMIN_USER/GUIRUI_ADMIN_PASSWORD
 # when set, otherwise from $HOME/.guirui-security-credentials (mode 600).
-# The password is never printed.
+# The Access service token is read from CF_ACCESS_CLIENT_ID/CF_ACCESS_CLIENT_SECRET
+# when set, otherwise from $HOME/.guirui-staging-access-token (mode 600). Without
+# it the authenticated staging check is reported as BLOCKED.
+# Passwords and the token secret are never printed.
 #
 # Exit codes: 0 = all checks pass, 1 = at least one failure,
 #             2 = no failures but known blockers remain.
@@ -38,11 +47,16 @@ WHOLESALE_BASE="${WHOLESALE_BASE:-https://wholesale.guiruimatcha.com}"
 BACKEND_BASE="${BACKEND_BASE:-https://backend.guiruimatcha.com}"
 STAGING_BASE="${STAGING_BASE:-https://staging.guiruimatcha.com}"
 STAGING_WHOLESALE_BASE="${STAGING_WHOLESALE_BASE:-https://staging-wholesale.guiruimatcha.com}"
+STAGING_API_BASE="${STAGING_API_BASE:-https://staging-api.guiruimatcha.com}"
 ORIGIN_IP="${ORIGIN_IP:-51.81.203.43}"
+# Tailscale address of the origin. The IP allowlist admits Tailscale, so only
+# requests from here reach the Access verifier instead of the allowlist 403.
+TAILSCALE_ORIGIN_IP="${TAILSCALE_ORIGIN_IP:-100.108.164.107}"
 OTHER_SERVICE="${OTHER_SERVICE:-https://coolify.easterlies.consulting}"
 
 RUN_RATE_LIMIT=false
 CREDENTIALS_FILE="${HOME}/.guirui-security-credentials"
+ACCESS_TOKEN_FILE="${HOME}/.guirui-staging-access-token"
 
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/guirui-verify.XXXXXX")"
 trap 'rm -rf "$WORK_DIR"' EXIT
@@ -52,7 +66,7 @@ FAIL_COUNT=0
 BLOCK_COUNT=0
 
 usage() {
-  sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,42p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 pass() {
@@ -241,39 +255,130 @@ check_admin_app_authenticated() {
   fi
 }
 
-check_staging() {
-  local headers="$WORK_DIR/staging.hdr" body="$WORK_DIR/staging.body" code www
-  code="$(fetch "$STAGING_BASE/" "$headers" "$body")"
-  www="$(header_value "$headers" "WWW-Authenticate")"
-  if [ "$code" = "401" ]; then
-    case "$www" in
-      [Bb][Aa][Ss][Ii][Cc]*)
-        pass "staging / returned 401 with Basic auth"
-        ;;
-      *)
-        fail_check "staging / returned 401 but WWW-Authenticate was '$www'"
-        ;;
-    esac
+# Unauthenticated requests to a Cloudflare Access protected URL must be
+# redirected to the team's cloudflareaccess.com login, not served and not
+# answered with basic auth. Usage: require_access_redirect <label> <url> [POST]
+require_access_redirect() {
+  local label="$1" url="$2" method="${3:-GET}"
+  local headers="$WORK_DIR/access.hdr" body="$WORK_DIR/access.body" code location
+  if [ "$method" = "POST" ]; then
+    code="$(fetch_post "$url" "$headers" "$body" '{}')"
   else
-    fail_check "staging / returned $code (expected 401; Traefik basic auth not active)"
+    code="$(fetch "$url" "$headers" "$body")"
   fi
+  location="$(header_value "$headers" "Location")"
+  case "$code:$location" in
+    30[1278]:*cloudflareaccess.com*)
+      pass "$label redirects to Cloudflare Access ($code)"
+      ;;
+    *)
+      fail_check "$label returned $code (expected a redirect to cloudflareaccess.com; Access not active for this path)"
+      ;;
+  esac
 }
 
-check_staging_wholesale() {
-  local headers="$WORK_DIR/staging-wholesale.hdr" body="$WORK_DIR/staging-wholesale.body" code www
-  code="$(fetch "$STAGING_WHOLESALE_BASE/" "$headers" "$body")"
-  www="$(header_value "$headers" "WWW-Authenticate")"
-  if [ "$code" = "401" ]; then
-    case "$www" in
-      [Bb][Aa][Ss][Ii][Cc]*)
-        pass "staging wholesale / returned 401 with Basic auth"
-        ;;
-      *)
-        fail_check "staging wholesale / returned 401 but WWW-Authenticate was '$www'"
-        ;;
-    esac
+check_staging_access() {
+  require_access_redirect "staging /" "$STAGING_BASE/"
+  require_access_redirect "staging wholesale /" "$STAGING_WHOLESALE_BASE/"
+  require_access_redirect "staging-api /app" "$STAGING_API_BASE/app"
+  require_access_redirect "staging-api /auth/user/emailpass" "$STAGING_API_BASE/auth/user/emailpass" POST
+}
+
+# Paths that must NOT be behind Access: uptime checks, provider webhooks and
+# the storefront's API calls. They must reach Medusa.
+check_staging_access_bypass() {
+  local headers="$WORK_DIR/bypass.hdr" body="$WORK_DIR/bypass.body" code location
+
+  code="$(fetch "$STAGING_API_BASE/health" "$headers" "$body")"
+  if [ "$code" = "200" ]; then
+    pass "staging-api /health returned 200 (bypasses Access)"
   else
-    fail_check "staging wholesale / returned $code (expected 401; Traefik basic auth not active)"
+    fail_check "staging-api /health returned $code (expected 200)"
+  fi
+
+  code="$(fetch_post "$STAGING_API_BASE/hooks/payment/stripe_stripe" "$headers" "$body" '{}')"
+  location="$(header_value "$headers" "Location")"
+  case "$location" in
+    *cloudflareaccess.com*)
+      fail_check "staging-api Stripe webhook is behind Cloudflare Access (HTTP $code); payments would fail"
+      ;;
+    *)
+      case "$code" in
+        000|403|404)
+          fail_check "staging-api Stripe webhook returned $code (expected a Medusa response such as 400/401)"
+          ;;
+        *)
+          pass "staging-api Stripe webhook bypasses Access (HTTP $code; signature error expected)"
+          ;;
+      esac
+      ;;
+  esac
+
+  code="$(fetch "$STAGING_API_BASE/store/regions" "$headers" "$body")"
+  location="$(header_value "$headers" "Location")"
+  case "$location" in
+    *cloudflareaccess.com*)
+      fail_check "staging-api /store/regions is behind Cloudflare Access (HTTP $code); the storefront would break"
+      ;;
+    *)
+      case "$code" in
+        400|401)
+          pass "staging-api /store/regions bypasses Access (HTTP $code from Medusa without a publishable key)"
+          ;;
+        *)
+          fail_check "staging-api /store/regions returned $code (expected 400 or 401 from Medusa)"
+          ;;
+      esac
+      ;;
+  esac
+}
+
+# Load the Access service token from the environment or the local file.
+load_access_token() {
+  if [ -n "${CF_ACCESS_CLIENT_ID:-}" ] && [ -n "${CF_ACCESS_CLIENT_SECRET:-}" ]; then
+    return 0
+  fi
+  [ -f "$ACCESS_TOKEN_FILE" ] || return 1
+
+  local mode
+  if stat -f '%Lp' "$ACCESS_TOKEN_FILE" >/dev/null 2>&1; then
+    mode="$(stat -f '%Lp' "$ACCESS_TOKEN_FILE")"
+  else
+    mode="$(stat -c '%a' "$ACCESS_TOKEN_FILE")"
+  fi
+  if [ "$mode" != "600" ]; then
+    printf 'WARN    %s has mode %s (expected 600); fix with: chmod 600 %s\n' \
+      "$ACCESS_TOKEN_FILE" "$mode" "$ACCESS_TOKEN_FILE"
+  fi
+
+  # shellcheck disable=SC1090
+  . "$ACCESS_TOKEN_FILE"
+  [ -n "${CF_ACCESS_CLIENT_ID:-}" ] && [ -n "${CF_ACCESS_CLIENT_SECRET:-}" ]
+}
+
+# With the CI service token, staging is reachable and carries the security
+# headers. The token goes to curl on stdin (-K -) so it is not in the process
+# list, and is never printed.
+check_staging_authenticated() {
+  local headers="$WORK_DIR/staging-auth.hdr" body="$WORK_DIR/staging-auth.body" code
+
+  if ! load_access_token; then
+    known_blocker "authenticated staging /us: no CF_ACCESS_CLIENT_ID/CF_ACCESS_CLIENT_SECRET in environment or $ACCESS_TOKEN_FILE"
+    return 0
+  fi
+
+  code="$(printf 'header = "CF-Access-Client-Id: %s"\nheader = "CF-Access-Client-Secret: %s"\n' \
+    "$CF_ACCESS_CLIENT_ID" "$CF_ACCESS_CLIENT_SECRET" \
+    | curl -sS --max-time 30 -K - -D "$headers" -o "$body" -w '%{http_code}' \
+      "$STAGING_BASE/us" 2>"$WORK_DIR/curl.err" || true)"
+  if [ -z "$code" ]; then
+    code="000"
+  fi
+  if [ "$code" = "200" ]; then
+    pass "staging /us with the Access service token returned 200"
+    require_security_headers "$headers" "staging /us"
+  else
+    fail_check "staging /us with the Access service token returned $code (expected 200)"
   fi
 }
 
@@ -334,6 +439,39 @@ check_direct_origin() {
   else
     fail_check "direct origin returned $code (expected 403 or a blocked connection)"
   fi
+}
+
+# Origin-bypass defence: someone who points their own Cloudflare zone at this
+# origin has no valid Access JWT, so the Traefik forwardAuth verifier must
+# refuse them. Run over Tailscale so the request passes the IP allowlist and is
+# actually judged by the verifier. Off Tailscale the connection fails and the
+# check is reported as BLOCKED. -k: the assertion is about the verifier, not
+# about certificate trust.
+check_staging_origin_jwt() {
+  local host="${STAGING_BASE#https://}" label code
+  local -a extra
+  for label in "no JWT" "bogus JWT"; do
+    extra=()
+    if [ "$label" = "bogus JWT" ]; then
+      extra=(-H 'Cf-Access-Jwt-Assertion: x.y.z')
+    fi
+    code="$(curl -k -sS --connect-timeout 8 --max-time 20 \
+      --resolve "${host}:443:${TAILSCALE_ORIGIN_IP}" \
+      ${extra[@]+"${extra[@]}"} \
+      -o "$WORK_DIR/origin-jwt.body" -w '%{http_code}' \
+      "$STAGING_BASE/us" 2>"$WORK_DIR/origin-jwt.err" || true)"
+    case "$code" in
+      ''|000)
+        known_blocker "staging origin with $label: $TAILSCALE_ORIGIN_IP unreachable (is Tailscale up?)"
+        ;;
+      403)
+        pass "staging origin with $label returned 403"
+        ;;
+      *)
+        fail_check "staging origin with $label returned $code (expected 403 from the Access verifier)"
+        ;;
+    esac
+  done
 }
 
 check_webhook_exception_public() {
@@ -607,7 +745,8 @@ main() {
   printf 'Wholesale:         %s\n' "$WHOLESALE_BASE"
   printf 'Backend:           %s\n' "$BACKEND_BASE"
   printf 'Staging:           %s\n' "$STAGING_BASE"
-  printf 'Staging wholesale: %s\n\n' "$STAGING_WHOLESALE_BASE"
+  printf 'Staging wholesale: %s\n' "$STAGING_WHOLESALE_BASE"
+  printf 'Staging API:       %s\n\n' "$STAGING_API_BASE"
 
   check_storefront
   printf '\n'
@@ -619,15 +758,19 @@ main() {
   printf '\n'
   check_admin_app_authenticated
   printf '\n'
-  check_staging
+  check_staging_access
   printf '\n'
-  check_staging_wholesale
+  check_staging_access_bypass
+  printf '\n'
+  check_staging_authenticated
   printf '\n'
   check_security_txt
   printf '\n'
   check_http_redirect
   printf '\n'
   check_direct_origin
+  printf '\n'
+  check_staging_origin_jwt
   printf '\n'
   check_webhook_exception_public
   printf '\n'

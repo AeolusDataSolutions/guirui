@@ -66,6 +66,8 @@ In the repository's **Settings → Secrets and variables → Actions**:
 | Secret | `STAGING_COOLIFY_APP_UUID` | UUID from step 2.3 |
 | Variable | `STAGING_PUBLISHABLE_KEY` | the same `pk_...` as `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` |
 | Variable | `STAGING_WHOLESALE_PUBLISHABLE_KEY` | the same `pk_...` as `WHOLESALE_PUBLISHABLE_KEY` |
+| Secret | `STAGING_CF_ACCESS_CLIENT_ID` | Cloudflare Access service token ID (see [Access control](#access-control)) |
+| Secret | `STAGING_CF_ACCESS_CLIENT_SECRET` | Cloudflare Access service token secret |
 
 `COOLIFY_URL` and `COOLIFY_TOKEN` are shared with production. If staging uses
 other domains, also set the variables `STAGING_BACKEND_URL`,
@@ -82,6 +84,58 @@ and smoke-tests it.
 - The smoke test after each staging deploy creates a test cart (never an
   order) to check the catalog, the third-tin promotion and free shipping.
   Production only gets read-only checks.
+
+## Access control
+
+Staging is private behind Cloudflare Access. The storefront
+(`staging.guiruimatcha.com`), the wholesale portal
+(`staging-wholesale.guiruimatcha.com`) and the staging admin
+(`staging-api.guiruimatcha.com/app`, `/admin` and `/auth/user`) are one Access
+application, so one sign-in covers all of them.
+
+To sign in, open any of those URLs. Cloudflare shows a login page: enter your
+email and it sends a one-time PIN. Only emails on the allow list get one. The
+session lasts 30 days, then you sign in again.
+
+The rest of `staging-api` stays open, as it is today: `/hooks` (Stripe
+webhooks), `/health`, `/store`, `/auth/customer` and the other non-admin API
+paths. Stripe cannot sign in, and the storefront and wholesale sites call the
+store API from the browser, so putting Access in front of it would break both.
+The backend still protects these paths with publishable keys, customer auth and
+webhook signatures. The admin UI and admin API are the part that needs the
+sign-in.
+
+Because Cloudflare is only a proxy, someone who found the server's IP could skip
+it. Traefik therefore checks the Access token itself on every protected
+router. See [infra/traefik/README.md](../infra/traefik/README.md) for the
+Traefik middleware and the verifier container.
+
+### CI smoke test
+
+The staging smoke test cannot type a PIN, so it uses an Access service token.
+The token ID and secret are in the GitHub secrets
+`STAGING_CF_ACCESS_CLIENT_ID` and `STAGING_CF_ACCESS_CLIENT_SECRET`. The smoke
+test sends them as `CF-Access-Client-Id` and `CF-Access-Client-Secret` on the
+storefront and wholesale page requests only, never to the backend API. The
+token's secret is written to `~/.guirui-staging-access-token` when the Access
+setup runs. The repository owner adds the secrets from that file:
+
+```bash
+set -a; . ~/.guirui-staging-access-token; set +a
+gh secret set STAGING_CF_ACCESS_CLIENT_ID --repo AeolusDataSolutions/guirui --body "$CF_ACCESS_CLIENT_ID"
+gh secret set STAGING_CF_ACCESS_CLIENT_SECRET --repo AeolusDataSolutions/guirui --body "$CF_ACCESS_CLIENT_SECRET"
+```
+
+The old `STAGING_BASIC_AUTH_USER` and `STAGING_BASIC_AUTH_PASSWORD` secrets are
+no longer used and can be deleted once the new ones are set.
+
+### Add or remove a person
+
+Re-run `infra/cloudflare/staging-access.mjs --apply` with the full list of
+allowed emails in `STAGING_ACCESS_EMAILS`, for example
+`STAGING_ACCESS_EMAILS=a@example.com,b@example.com`. The list replaces the old
+one, so someone left out loses access, though an existing session lasts until it
+expires or is revoked in the Cloudflare Zero Trust dashboard.
 
 ## Stripe Tax in staging
 
@@ -204,10 +258,11 @@ or deployed without the owner's go-ahead.
 ### Staging checks
 
 - [ ] Confirm unauthenticated requests to `https://staging-wholesale.guiruimatcha.com/`
-  return `401` with a Basic auth challenge, and HTTP requests redirect to HTTPS.
-  Confirm an authenticated request to `/us` returns `200` with the security
-  headers and CSP. Run the full `infra/verify-security.sh` check after the
-  production wholesale host is live because the script checks both environments.
+  redirect to the Cloudflare Access login, and HTTP requests redirect to HTTPS.
+  Confirm a request with the Access service token headers to `/us` returns
+  `200` with the security headers and CSP. Run the full
+  `infra/verify-security.sh` check after the production wholesale host is live
+  because the script checks both environments.
 - [ ] Create a hand-made test product in the Wholesale channel in the staging
   admin (MSRP 100, a price on the "Wholesale prices" list, shipping profile
   set), and make sure the wholesale region has a shipping option.
