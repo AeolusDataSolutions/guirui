@@ -3,7 +3,7 @@ import { brand } from "@lib/brand"
 /**
  * Single source for customer-facing policy copy: the policy pages, the product
  * "Shipping & returns" tab, the checkout review line, the order pages and the
- * Klaviyo email drafts in docs/post-purchase-lifecycle.md all quote this file.
+ * Email drafts in docs/post-purchase-lifecycle.md all quote this file.
  * Every line must pass docs/brand-claims.md.
  */
 

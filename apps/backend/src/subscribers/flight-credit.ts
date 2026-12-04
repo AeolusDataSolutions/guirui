@@ -9,7 +9,6 @@ import {
   flightCreditCode,
   flightItems,
 } from "../utils/flight-credit"
-import { dispatchKlaviyoEvent } from "../utils/klaviyo"
 import { isWholesaleOrder } from "../utils/wholesale"
 
 /** Actor recorded on the order change created by this subscriber. */
@@ -98,18 +97,6 @@ export default async function flightCreditHandler({
       },
     })
   }
-
-  await dispatchKlaviyoEvent({
-    metricName: "Earned Flight Credit",
-    profile: { email: order.email },
-    properties: {
-      Code: code,
-      Amount: amount,
-      Currency: order.currency_code,
-      OrderId: order.id,
-    },
-    uniqueId: `flight-credit-${order.id}`,
-  }, logger)
 }
 
 export const config: SubscriberConfig = {

@@ -103,8 +103,11 @@ jobs:
           NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: pk_test_key
           WHOLESALE_PUBLISHABLE_KEY: pk_test_key
         run: |
-          docker compose -f infra/docker-compose.prod.yml config --quiet
-          docker compose -f infra/docker-compose.staging.yml config --quiet
+          docker compose -f infra/docker-compose.prod.yml config --format json |
+            jq -e '.services["worker"].environment.MEDUSA_BACKEND_URL == .services["backend"].environment.MEDUSA_BACKEND_URL and (.services["worker"].environment.MEDUSA_BACKEND_URL | length > 0)'
+          docker compose -f infra/docker-compose.staging.yml config --format json |
+            jq -e '.services["staging-worker"].environment.MEDUSA_BACKEND_URL == .services["staging-backend"].environment.MEDUSA_BACKEND_URL and (.services["staging-worker"].environment.MEDUSA_BACKEND_URL | length > 0)'
+          LISTMONK_DB_PASSWORD=test_password docker compose --env-file infra/listmonk.env.template -f infra/docker-compose.listmonk.yml config --quiet
 
   validate-backend:
     name: Backend Unit Tests & Build

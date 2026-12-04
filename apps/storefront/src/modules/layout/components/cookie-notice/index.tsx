@@ -122,8 +122,6 @@ export default function CookieNotice() {
         }
       )}
     >
-      {/* True only while NEXT_PUBLIC_KLAVIYO_COMPANY_ID is unset, so the Klaviyo script in app/layout.tsx stays off.
-          Enabling it makes this line false; reword the copy before turning it on. */}
       <p className="text-[13px] leading-snug text-ink-muted">
         No tracking cookies here, only matcha and wholesomeness.
       </p>

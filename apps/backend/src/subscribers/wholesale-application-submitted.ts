@@ -1,6 +1,6 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { dispatchKlaviyoEvent } from "../utils/klaviyo"
+import { dispatchServiceEmails, isEmailDelivery } from "../email/dispatch"
 import { WholesaleEvents } from "../utils/wholesale"
 import { loadCompanyWithApplicant } from "../utils/wholesale-company-lookup"
 import {
@@ -11,33 +11,31 @@ import {
 
 /** Confirms receipt to the applicant and notifies the wholesale inbox. */
 export default async function wholesaleApplicationSubmittedHandler({
-  event: { data },
+  event,
   container,
+  pluginOptions,
 }: SubscriberArgs<{ id: string }>) {
+  const { data } = event
+  if (!(await isEmailDelivery({ event, container, pluginOptions }, DELIVERY_EVENT, { id: data.id }))) return
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
 
-  try {
-    const found = await loadCompanyWithApplicant(container, data.id)
-    if (!found) {
-      logger.warn(`[Wholesale] Company ${data.id} or its applicant not found; skipping application emails`)
-      return
-    }
-
-    const notifyEmail =
-      process.env.WHOLESALE_NOTIFY_EMAIL || DEFAULT_WHOLESALE_NOTIFY_EMAIL
-    await dispatchKlaviyoEvent(
-      buildApplicationReceived(found.company, found.applicant),
-      logger
-    )
-    await dispatchKlaviyoEvent(
-      buildApplicationInternalNotice(found.company, found.applicant, notifyEmail),
-      logger
-    )
-  } catch (error) {
-    logger.error(`[Wholesale] Error processing application for company ${data.id}:`, error as any)
+  const found = await loadCompanyWithApplicant(container, data.id)
+  if (!found) {
+    logger.warn(`[Wholesale] Company ${data.id} or its applicant not found; skipping application emails`)
+    return
   }
+
+  const notifyEmail =
+    process.env.WHOLESALE_NOTIFY_EMAIL || DEFAULT_WHOLESALE_NOTIFY_EMAIL
+  await dispatchServiceEmails([
+    buildApplicationReceived(found.company, found.applicant),
+    buildApplicationInternalNotice(found.company, found.applicant, notifyEmail),
+  ], container)
 }
 
+const DELIVERY_EVENT = "guirui.email.wholesale-application"
+
 export const config: SubscriberConfig = {
-  event: WholesaleEvents.ApplicationSubmitted,
+  event: [WholesaleEvents.ApplicationSubmitted, DELIVERY_EVENT],
+  context: { subscriberId: DELIVERY_EVENT },
 }

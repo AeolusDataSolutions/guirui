@@ -11,13 +11,18 @@ jest.mock("@medusajs/medusa/core-flows", () => ({
   createPromotionsWorkflow: jest.fn(() => ({ run: mockRun })),
   updateOrderWorkflow: jest.fn(() => ({ run: mockRun })),
 }))
-jest.mock("../../utils/klaviyo", () => ({
-  dispatchKlaviyoEvent: (...args: unknown[]) => mockDispatch(...args),
+jest.mock("../../email/dispatch", () => ({
+  isEmailDelivery: jest.fn().mockResolvedValue(true),
+  dispatchServiceEmail: (...args: unknown[]) => mockDispatch(...args),
+  dispatchServiceEmails: (...args: unknown[]) => {
+    const [payloads, container] = args as [unknown[], unknown]
+    return Promise.all(payloads.map((payload) => mockDispatch(payload, container)))
+  },
 }))
 
 import flightCreditHandler from "../flight-credit"
-import klaviyoOrderPlacedHandler from "../klaviyo-order-placed"
-import klaviyoWholesaleOrderPlacedHandler from "../klaviyo-wholesale-order-placed"
+import emailOrderPlacedHandler from "../email-order-placed"
+import emailWholesaleOrderPlacedHandler from "../email-wholesale-order-placed"
 import wholesaleApplicationSubmittedHandler from "../wholesale-application-submitted"
 import wholesaleCompanyApprovedHandler from "../wholesale-company-approved"
 import wholesaleCompanyRejectedHandler from "../wholesale-company-rejected"
@@ -33,7 +38,7 @@ const TAX_SUBSCRIBERS = new Set([
 ])
 
 const isNewWholesaleSubscriber = (file: string) =>
-  file.startsWith("wholesale-") || file.startsWith("klaviyo-wholesale-")
+  file.startsWith("wholesale-") || file.startsWith("email-wholesale-")
 
 const subscriberFiles = () =>
   readdirSync(SUBSCRIBERS_DIR).filter((file) => file.endsWith(".ts"))
@@ -105,14 +110,8 @@ describe("subscriber channel guards (static)", () => {
     }
   })
 
-  it("skips wholesale customers in klaviyo-customer-created", () => {
-    const source = readFileSync(join(SUBSCRIBERS_DIR, "klaviyo-customer-created.ts"), "utf8")
-    expect(source).toContain("signup_channel")
-    expect(source).toContain("wholesale")
-  })
-
   it("sends password resets to the wholesale host for company members", () => {
-    const source = readFileSync(join(SUBSCRIBERS_DIR, "klaviyo-password-reset.ts"), "utf8")
+    const source = readFileSync(join(SUBSCRIBERS_DIR, "email-password-reset.ts"), "utf8")
     expect(source).toContain('audience')
     expect(source).toContain("wholesale")
   })
@@ -140,15 +139,14 @@ describe("flight-credit subscriber", () => {
     await run("default")
     // promotion creation and the order metadata update
     expect(mockRun).toHaveBeenCalledTimes(2)
-    expect(mockDispatch).toHaveBeenCalledTimes(1)
   })
 })
 
-describe("klaviyo-order-placed subscriber", () => {
+describe("email-order-placed subscriber", () => {
   const run = (handle: string) => {
     const order = { ...flightOrder(handle), items: [] }
     const c = containerFor({ order: () => [order] })
-    return klaviyoOrderPlacedHandler({
+    return emailOrderPlacedHandler({
       event: { data: { id: "order_flight_1" }, name: "order.placed" },
       container: c,
     } as never)
@@ -185,6 +183,8 @@ describe("first-order detection", () => {
 
 describe("wholesale application subscribers", () => {
   const applicant = { email: "applicant@example.com" }
+  const firstDecision = "2026-12-03T19:08:00.000Z"
+  const laterDecision = "2026-12-03T20:08:00.000Z"
   const company = { id: "comp_1", employees: [{ customer: applicant }] }
   const subscribers = [
     [WholesaleEvents.ApplicationSubmitted, wholesaleApplicationSubmittedHandler],
@@ -199,7 +199,7 @@ describe("wholesale application subscribers", () => {
     ])("skips dispatch when the %s is missing", async (_missing, companies) => {
       const c = containerFor({ company: () => companies })
       await expect(handler({
-        event: { name, data: { id: company.id } },
+        event: { name, data: { id: company.id, decisionAt: firstDecision } },
         container: c as unknown as MedusaContainer,
         pluginOptions: {},
       })).resolves.toBeUndefined()
@@ -208,12 +208,17 @@ describe("wholesale application subscribers", () => {
     })
   })
 
-  it("omits Reason when the rejection event only has an id and the company has internal approval notes", async () => {
+  it("keeps internal approval notes out of a rejection without a reason", async () => {
     const c = containerFor({
-      company: () => [{ ...company, notes: "Internal approval notes for staff only" }],
+      company: () => [{
+        ...company,
+        status: "rejected",
+        rejected_at: new Date(firstDecision),
+        notes: "Internal approval notes for staff only",
+      }],
     })
     await wholesaleCompanyRejectedHandler({
-      event: { name: WholesaleEvents.Rejected, data: { id: company.id } },
+      event: { name: WholesaleEvents.Rejected, data: { id: company.id, decisionAt: firstDecision } },
       container: c as unknown as MedusaContainer,
       pluginOptions: {},
     })
@@ -222,20 +227,34 @@ describe("wholesale application subscribers", () => {
     expect(mockDispatch.mock.calls[0][0].properties).not.toHaveProperty("Reason")
   })
 
-  it("sends the reason from the rejection event to the applicant", async () => {
-    const reason = "Out of area"
-    const c = containerFor({ company: () => [company] })
-    await wholesaleCompanyRejectedHandler({
-      event: { name: WholesaleEvents.Rejected, data: { id: company.id, reason } },
+  it.each([
+    ["approved", "approved_at", "rejected", "guirui.email.wholesale-approved", wholesaleCompanyApprovedHandler],
+    ["rejected", "rejected_at", "approved", "guirui.email.wholesale-rejected", wholesaleCompanyRejectedHandler],
+  ] as const)("sends only the current %s decision with a stable delivery key", async (status, field, otherStatus, name, handler) => {
+    let record: typeof company & { status: string; updated_at?: Date; [key: string]: unknown } = {
+      ...company, status: otherStatus, [field]: new Date(firstDecision),
+    }
+    const c = containerFor({ company: () => [record] })
+    const retry = (decisionAt?: string) => handler({
+      event: { name, data: { id: company.id, decisionAt } },
       container: c as unknown as MedusaContainer,
       pluginOptions: {},
     })
 
-    expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
-      metricName: "Wholesale Application Rejected",
-      profile: { email: applicant.email },
-      properties: expect.objectContaining({ Reason: reason }),
-    }), c.logger)
+    await retry(firstDecision)
+    record = { ...record, status, [field]: new Date(laterDecision) }
+    await retry()
+    await retry("invalid")
+    await retry(firstDecision)
+    expect(mockDispatch).not.toHaveBeenCalled()
+
+    await retry(laterDecision)
+    record = { ...record, updated_at: new Date() }
+    await retry(laterDecision)
+    expect(mockDispatch).toHaveBeenCalledTimes(2)
+    for (const [payload] of mockDispatch.mock.calls) {
+      expect(payload.uniqueId).toBe(`wholesale-application-${status}-comp_1-${laterDecision}`)
+    }
   })
 
   it.each([
@@ -259,14 +278,14 @@ describe("wholesale application subscribers", () => {
       expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
         metricName: "Wholesale Application Internal Notice",
         profile: { email: expected },
-      }), c.logger)
+      }), c)
     } finally {
       env.restore()
     }
   })
 })
 
-describe("klaviyo-wholesale-order-placed subscriber", () => {
+describe("email-wholesale-order-placed subscriber", () => {
   const order = {
     ...flightOrder("wholesale"),
     customer: { employee: { company: { name: "Test Cafe" } } },
@@ -280,7 +299,7 @@ describe("klaviyo-wholesale-order-placed subscriber", () => {
     ["a retail order", [{ ...order, sales_channel: channelFor("default") }]],
   ])("skips dispatch for %s", async (_scenario, orders) => {
     const c = containerFor({ order: () => orders })
-    await expect(klaviyoWholesaleOrderPlacedHandler({
+    await expect(emailWholesaleOrderPlacedHandler({
       event: { name: "order.placed", data: { id: order.id } },
       container: c as unknown as MedusaContainer,
       pluginOptions: {},

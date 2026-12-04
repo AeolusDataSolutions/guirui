@@ -2,7 +2,7 @@
 # with every name that must be unique on the shared server fixed to a staging
 # value: service names (so "backend" on the shared coolify network is always
 # production's), containers, network, volumes, Traefik routers and domains.
-# Klaviyo and S3 are hard-wired off. Keep in step with the production file;
+# Outbound SMTP defaults off and S3 is hard-wired off. Keep in step with production.
 # CI checks that both render. See docs/staging.md.
 services:
   staging-postgres:
@@ -116,18 +116,32 @@ services:
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       # US sales tax from Stripe Tax. Empty means off. See apps/backend/src/modules/us-sales-tax/README.md.
       STRIPE_TAX_ENABLED: ${STRIPE_TAX_ENABLED:-}
-      # Klaviyo Marketing / Email
-      KLAVIYO_API_KEY: ""
-      KLAVIYO_NEWSLETTER_LIST_ID: ""
-      KLAVIYO_CAFE_LIST_ID: ""
+      # Newsletter signup uses the environment-specific Listmonk Docker network.
+      LISTMONK_URL: ${LISTMONK_URL:-http://guirui-listmonk:9000}
+      LISTMONK_NEWSLETTER_LIST_UUID: ${LISTMONK_NEWSLETTER_LIST_UUID:-}
+      # Service mail. The server and worker use the same sender.
+      SMTP_ENABLED: ${SMTP_ENABLED:-false}
+      NODE_EXTRA_CA_CERTS: ${STAGING_SMTP_CA_TARGET:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_REPLY_TO: ${SMTP_REPLY_TO:-}
+      # Keep staging fail-closed even when an empty value is supplied.
+      SMTP_ALLOWED_RECIPIENTS: ${SMTP_ALLOWED_RECIPIENTS:-blocked@example.invalid}
       STOREFRONT_URL: ${NEXT_PUBLIC_BASE_URL:-https://staging.guiruimatcha.com}
       WHOLESALE_URL: ${WHOLESALE_URL:-https://staging-wholesale.guiruimatcha.com}
       WHOLESALE_NOTIFY_EMAIL: ${WHOLESALE_NOTIFY_EMAIL:-cafes@guiruimatcha.com}
+      PARTNERSHIP_NOTIFY_EMAIL: ${PARTNERSHIP_NOTIFY_EMAIL:-}
+      AMBASSADOR_NOTIFY_EMAIL: ${AMBASSADOR_NOTIFY_EMAIL:-}
       STANDING_ORDERS_ENABLED: ${STANDING_ORDERS_ENABLED:-false}
       STANDING_ORDERS_PERCENT_OFF: ${STANDING_ORDERS_PERCENT_OFF:-0}
       FAIRE_DIRECT_URL: ${FAIRE_DIRECT_URL:-}
       ORDER_LINK_SECRET: ${ORDER_LINK_SECRET:-}
       SHIPPING_CARRIER: ${SHIPPING_CARRIER:-}
+    volumes:
+      - ${STAGING_SMTP_CA_FILE:-/dev/null}:/run/guirui/smtp-ca.pem:ro
     depends_on:
       staging-postgres:
         condition: service_healthy
@@ -169,6 +183,7 @@ services:
     environment:
       NODE_ENV: production
       MEDUSA_WORKER_MODE: worker
+      MEDUSA_BACKEND_URL: ${MEDUSA_BACKEND_URL:-https://staging-api.guiruimatcha.com}
       DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@dtc-staging-postgres:5432/${POSTGRES_DB:-dtc_store_staging}?sslmode=disable
       REDIS_URL: redis://dtc-staging-redis:6379
       JWT_SECRET: ${JWT_SECRET}
@@ -186,17 +201,29 @@ services:
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       # US sales tax from Stripe Tax. Empty means off. See apps/backend/src/modules/us-sales-tax/README.md.
       STRIPE_TAX_ENABLED: ${STRIPE_TAX_ENABLED:-}
-      KLAVIYO_API_KEY: ""
-      KLAVIYO_NEWSLETTER_LIST_ID: ""
-      KLAVIYO_CAFE_LIST_ID: ""
+      # Service mail. The server and worker use the same sender.
+      SMTP_ENABLED: ${SMTP_ENABLED:-false}
+      NODE_EXTRA_CA_CERTS: ${STAGING_SMTP_CA_TARGET:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_REPLY_TO: ${SMTP_REPLY_TO:-}
+      # Keep staging fail-closed even when an empty value is supplied.
+      SMTP_ALLOWED_RECIPIENTS: ${SMTP_ALLOWED_RECIPIENTS:-blocked@example.invalid}
       STOREFRONT_URL: ${NEXT_PUBLIC_BASE_URL:-https://staging.guiruimatcha.com}
       WHOLESALE_URL: ${WHOLESALE_URL:-https://staging-wholesale.guiruimatcha.com}
       WHOLESALE_NOTIFY_EMAIL: ${WHOLESALE_NOTIFY_EMAIL:-cafes@guiruimatcha.com}
+      PARTNERSHIP_NOTIFY_EMAIL: ${PARTNERSHIP_NOTIFY_EMAIL:-}
+      AMBASSADOR_NOTIFY_EMAIL: ${AMBASSADOR_NOTIFY_EMAIL:-}
       STANDING_ORDERS_ENABLED: ${STANDING_ORDERS_ENABLED:-false}
       STANDING_ORDERS_PERCENT_OFF: ${STANDING_ORDERS_PERCENT_OFF:-0}
       FAIRE_DIRECT_URL: ${FAIRE_DIRECT_URL:-}
       ORDER_LINK_SECRET: ${ORDER_LINK_SECRET:-}
       SHIPPING_CARRIER: ${SHIPPING_CARRIER:-}
+    volumes:
+      - ${STAGING_SMTP_CA_FILE:-/dev/null}:/run/guirui/smtp-ca.pem:ro
     depends_on:
       staging-postgres:
         condition: service_healthy
@@ -222,7 +249,6 @@ services:
         NEXT_PUBLIC_DEFAULT_REGION: ${NEXT_PUBLIC_DEFAULT_REGION:-us}
         NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY:?NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY must be set (any new pk_ value)}
         NEXT_PUBLIC_STRIPE_KEY: ${NEXT_PUBLIC_STRIPE_KEY:-}
-        NEXT_PUBLIC_KLAVIYO_COMPANY_ID: ""
         NEXT_PUBLIC_ORGANIC_CERTIFIED: ${NEXT_PUBLIC_ORGANIC_CERTIFIED:-false}
         NEXT_PUBLIC_ORGANIC_CERTIFIER: ${NEXT_PUBLIC_ORGANIC_CERTIFIER:-}
         NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID: ${NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID:-}
@@ -239,7 +265,6 @@ services:
       NEXT_PUBLIC_DEFAULT_REGION: ${NEXT_PUBLIC_DEFAULT_REGION:-us}
       NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY:?NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY must be set (any new pk_ value)}
       NEXT_PUBLIC_STRIPE_KEY: ${NEXT_PUBLIC_STRIPE_KEY:-}
-      NEXT_PUBLIC_KLAVIYO_COMPANY_ID: ""
       NEXT_PUBLIC_ORGANIC_CERTIFIED: ${NEXT_PUBLIC_ORGANIC_CERTIFIED:-false}
       NEXT_PUBLIC_ORGANIC_CERTIFIER: ${NEXT_PUBLIC_ORGANIC_CERTIFIER:-}
       NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID: ${NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID:-}

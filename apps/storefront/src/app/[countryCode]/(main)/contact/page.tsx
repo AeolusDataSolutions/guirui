@@ -68,6 +68,16 @@ export default function ContactPage() {
         </p>
       </ContentRow>
 
+      <ContentRow label="Partners" title="Pop-ups, sampling and collaborations">
+        <p>
+          Want to host a tasting, share samples or make something together?{" "}
+          <LocalizedClientLink href="/partners" className="underline underline-offset-4">
+            Tell us about your idea
+          </LocalizedClientLink>
+          .
+        </p>
+      </ContentRow>
+
       <ContentRow label="Before you write" title="Answers you may already have">
         <p>
           Our{" "}

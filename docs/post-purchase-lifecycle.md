@@ -1,5 +1,7 @@
 # Post-purchase lifecycle
 
+> For the launch email configuration and delivery checks, see the [Medusa, Stalwart, and listmonk runbook](runbooks/email-delivery.md). The Klaviyo recipes below document the earlier design.
+
 Everything a customer receives after checkout: the timeline, every event the
 backend sends to Klaviyo, and each Klaviyo flow with its filters and copy.
 Written from the code in `apps/backend` and `apps/storefront`. Where an
@@ -126,6 +128,8 @@ Line item shapes:
 | Requested Password Reset | `auth.password_reset` | `password-reset-<first 16 hex of sha256(token)>` | `ResetURL` (string, `.../us/reset-password?token=...`); `CountryCode` (string); `ExpiresInMinutes` (number, `15`). Customer resets only. Profile email only. |
 | Created Account | `customer.created` | `<customer id>` | `CustomerId` (string, `cus_01JD...`). Profile carries name and phone. |
 | Submitted Cafe Inquiry | route `POST /store/cafe-inquiry` (not an event bus event) | none | `business_name`, `city`, `country` (`US`, `CA` or `Other`), `monthly_volume`, `grades_of_interest` (array of strings), `message` (string or absent), `Source` (string, `Cafe inquiry`). Not order-scoped. |
+
+Partnership inquiries (`POST /store/partnership-inquiry`) are not Klaviyo events. They are stored in Medusa and appear in Admin → Partnerships. A worker subscriber then emails a staff notice to `PARTNERSHIP_NOTIFY_EMAIL` (default `hello@guiruimatcha.com`) with reply-to set to the inquirer; a mail failure is retried and never loses the stored inquiry. The optional newsletter checkbox only starts the listmonk double opt-in and is not stored with the inquiry.
 
 Profile properties set on the Klaviyo profile at checkout and account creation
 (`medusa_customer_id`, quiz answers) are not events and are not listed here.
