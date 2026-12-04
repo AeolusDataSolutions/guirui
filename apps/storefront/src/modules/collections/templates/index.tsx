@@ -3,7 +3,6 @@ import { Suspense } from "react"
 import { teawareHandles } from "@lib/retail-catalog"
 import { OptionValueIds } from "@lib/util/product-option-filters"
 import { HttpTypes } from "@medusajs/types"
-import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import SkeletonProductGrid from "@modules/skeletons/templates/skeleton-product-grid"
 import RefinementList from "@modules/store/components/refinement-list"
@@ -12,10 +11,9 @@ import PaginatedProducts from "@modules/store/templates/paginated-products"
 
 const COLLECTION_META: Record<
   string,
-  { eyebrow: string; subtitle: string; description: string }
+  { subtitle: string; description: string }
 > = {
   sets: {
-    eyebrow: "Collection",
     subtitle: "Tools for whisking tea",
     description:
       "The five-piece Ritual Preparation Set and a standalone Bamboo Whisk.",
@@ -44,7 +42,6 @@ export default function CollectionTemplate({
       <div className="content-container py-12 small:py-16">
         <header className="mb-10 pb-8 border-b border-mist flex flex-col small:flex-row small:items-end justify-between gap-6">
           <div className="flex flex-col gap-3 max-w-2xl">
-            <Eyebrow>{meta?.eyebrow ?? "Collection"}</Eyebrow>
             <h1 className="editorial-heading text-4xl xsmall:text-5xl small:text-6xl">
               {collection.handle === "sets" ? "Teaware" : collection.title}
             </h1>

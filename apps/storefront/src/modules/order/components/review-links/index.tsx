@@ -1,4 +1,3 @@
-import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 export type ReviewLinkItem = {
@@ -27,7 +26,6 @@ const ReviewLinks = ({
 
   return (
     <section className="flex flex-col gap-y-3" data-testid="review-links">
-      <Eyebrow>Reviews</Eyebrow>
       <h2 className="editorial-heading text-storefront-mobile-heading">How did it taste?</h2>
       <p className="font-sans text-sm text-ink-soft leading-relaxed">
         Tell other tea drinkers what you think. We check each review before it

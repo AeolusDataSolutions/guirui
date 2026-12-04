@@ -15,7 +15,6 @@ import MethodFilter from "@modules/brew/components/method-filter"
 import MethodSection from "@modules/brew/components/method-section"
 import PrepSteps from "@modules/brew/components/prep-steps"
 import PrepToolsRow from "@modules/brew/components/prep-tools-row"
-import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PreparationClip from "@modules/content/components/preparation-clip"
 
@@ -47,7 +46,6 @@ export default function BrewPage() {
       <section id="first-bowl" aria-labelledby="first-bowl-heading" className={`${SECTION} scroll-mt-24 small:scroll-mt-32`}>
         <div className={INNER}>
           <div className="flex max-w-2xl flex-col gap-2">
-            <Eyebrow>Start here</Eyebrow>
             <h2 id="first-bowl-heading" className="editorial-heading">
               Your first bowl
             </h2>
@@ -70,7 +68,6 @@ export default function BrewPage() {
       <section aria-labelledby="ways-heading" className={SECTION}>
         <div className={INNER}>
           <div className="flex flex-col gap-2">
-            <Eyebrow>Methods</Eyebrow>
             <h2 id="ways-heading" className="editorial-heading">
               Ways to prepare
             </h2>
@@ -96,7 +93,6 @@ export default function BrewPage() {
           </div>
           <div className="flex flex-col gap-5">
             <div className="flex flex-col gap-2">
-              <Eyebrow>Tools</Eyebrow>
               <h2 id="tools-heading" className="editorial-heading">
                 The tools
               </h2>
@@ -110,7 +106,7 @@ export default function BrewPage() {
               ))}
             </ul>
             <div className="flex flex-col gap-2">
-              <Eyebrow>Care</Eyebrow>
+              <h3 className="font-serif text-storefront-card text-ink">Whisk care</h3>
               <p className="text-sm leading-relaxed text-ink-soft">
                 Rinse the whisk in warm water only, no soap. Dry it upright, or
                 on a whisk rest, so the prongs keep their shape.
@@ -130,7 +126,6 @@ export default function BrewPage() {
       <section aria-labelledby="trouble-heading" className={SECTION}>
         <div className="content-container grid gap-8 py-12 small:grid-cols-[1fr_2fr] small:py-16">
           <div className="flex flex-col gap-2">
-            <Eyebrow>Troubleshooting</Eyebrow>
             <h2 id="trouble-heading" className="editorial-heading">
               If it goes wrong
             </h2>

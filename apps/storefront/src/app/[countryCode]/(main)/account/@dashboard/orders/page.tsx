@@ -3,7 +3,6 @@ import { Metadata } from "next"
 import OrderOverview from "@modules/account/components/order-overview"
 import { notFound } from "next/navigation"
 import { listOrders } from "@lib/data/orders"
-import { Eyebrow } from "@modules/common/components/label"
 import TransferRequestForm from "@modules/account/components/transfer-request-form"
 
 export const metadata: Metadata = {
@@ -21,7 +20,6 @@ export default async function Orders() {
   return (
     <div className="w-full" data-testid="orders-page-wrapper">
       <div className="mb-8 pb-6 border-b border-mist flex flex-col gap-y-2">
-        <Eyebrow>Account</Eyebrow>
         <h1 className="display text-storefront-section small:text-storefront-display">Orders</h1>
         <p className="font-sans text-sm leading-relaxed text-ink-soft max-w-2xl mt-1">
           View your previous orders and their status. Open an order to track it,

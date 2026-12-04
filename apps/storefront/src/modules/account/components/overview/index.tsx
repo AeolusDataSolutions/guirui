@@ -1,5 +1,4 @@
 import ChevronDown from "@modules/common/icons/chevron-down"
-import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
@@ -15,7 +14,6 @@ const Overview = ({ customer, orders }: OverviewProps) => {
       <div className="hidden small:block">
         <div className="flex flex-wrap justify-between items-end gap-4 pb-6 border-b border-mist">
           <div>
-            <Eyebrow>Overview</Eyebrow>
             <h1
               className="display mt-1"
               data-testid="welcome-message"

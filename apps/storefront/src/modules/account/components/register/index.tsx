@@ -2,7 +2,6 @@
 
 import { useActionState } from "react"
 import Input from "@modules/common/components/input"
-import { Eyebrow } from "@modules/common/components/label"
 import { LOGIN_VIEW } from "@modules/account/login-view"
 import ErrorMessage from "@modules/checkout/components/error-message"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
@@ -22,7 +21,6 @@ const Register = ({ setCurrentView }: Props) => {
       className="max-w-md w-full flex flex-col"
       data-testid="register-page"
     >
-      <Eyebrow>Tea Circle</Eyebrow>
       <h1 className="display mt-2 mb-2 text-storefront-section small:text-storefront-display">
         Join the Guirui Tea Circle
       </h1>

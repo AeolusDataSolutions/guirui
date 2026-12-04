@@ -1,7 +1,5 @@
 import { methodPath, type PrepMethod } from "@lib/preparation"
-import { TEMPERATURE_LABELS } from "@modules/brew/components/method-card/labels"
 import PrepSteps from "@modules/brew/components/prep-steps"
-import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Image from "next/image"
 
@@ -24,7 +22,6 @@ export default function MethodSection({ method }: { method: PrepMethod }) {
         </div>
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
-            <Eyebrow>{TEMPERATURE_LABELS[method.temperature]}</Eyebrow>
             <h2 className="editorial-heading">{`${method.name} · ${method.gloss}`}</h2>
           </div>
           <p className="leading-relaxed text-ink-soft">{method.summary}</p>

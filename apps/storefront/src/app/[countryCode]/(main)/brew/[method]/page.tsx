@@ -12,12 +12,10 @@ import { ingredientsFor, recipeJsonLd } from "@lib/preparation/structured-data"
 import { canonicalUrl, getCanonicalBase, serializeJsonLd } from "@lib/util/seo"
 import TeasForMethod from "@modules/brew/components/teas-for-method"
 import MethodCard from "@modules/brew/components/method-card"
-import { TEMPERATURE_LABELS } from "@modules/brew/components/method-card/labels"
 import AiImageCaption from "@modules/common/components/ai-image-caption"
 import PrepSteps from "@modules/brew/components/prep-steps"
 import PrepToolsRow from "@modules/brew/components/prep-tools-row"
 import QaList from "@modules/brew/components/qa-list"
-import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 type Props = { params: Promise<{ countryCode: string; method: string }> }
@@ -86,7 +84,6 @@ export default async function BrewMethodPage({ params }: Props) {
               How to brew
             </LocalizedClientLink>
             <div className="flex flex-col gap-2">
-              <Eyebrow>{TEMPERATURE_LABELS[method.temperature]}</Eyebrow>
               <h1 className="display text-storefront-section small:text-storefront-display">{method.name}</h1>
               <p className="label-eyebrow">
                 {method.gloss}
@@ -95,7 +92,7 @@ export default async function BrewMethodPage({ params }: Props) {
             <p className="leading-relaxed text-ink-soft">{method.summary}</p>
             <p className="leading-relaxed text-ink-soft">{method.whenToDrink}</p>
             <div className="flex flex-col gap-2 border-t border-mist pt-4">
-              <Eyebrow>You will need</Eyebrow>
+              <h2 className="font-serif text-storefront-card text-ink">You will need</h2>
               <ul className="flex flex-wrap gap-x-4 gap-y-1 text-ink text-storefront-small">
                 {ingredientsFor(method).map((item) => (
                   <li key={item}>{item}</li>
@@ -138,7 +135,6 @@ export default async function BrewMethodPage({ params }: Props) {
       <section aria-labelledby="trouble-heading" className={SECTION}>
         <div className="content-container grid gap-8 py-12 small:grid-cols-[1fr_2fr] small:py-16">
           <div className="flex flex-col gap-2">
-            <Eyebrow>Troubleshooting</Eyebrow>
             <h2 id="trouble-heading" className="editorial-heading">
               If it goes wrong
             </h2>
@@ -170,7 +166,6 @@ export default async function BrewMethodPage({ params }: Props) {
         <section aria-labelledby="faq-heading" className={SECTION}>
           <div className="content-container grid gap-8 py-12 small:grid-cols-[1fr_2fr] small:py-16">
             <div className="flex flex-col gap-2">
-              <Eyebrow>FAQ</Eyebrow>
               <h2 id="faq-heading" className="editorial-heading">
                 Questions
               </h2>

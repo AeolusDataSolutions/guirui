@@ -14,7 +14,6 @@ export default function ReturnsPolicyPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Help"
         title={returnsPolicy.name}
         intro={<p>{returnsPolicy.summary}</p>}
       />
@@ -38,12 +37,12 @@ export default function ReturnsPolicyPage() {
         </dl>
       </section>
 
-      <ContentRow label="Refunds" title="Timing and Canada">
+      <ContentRow title="Refund timing and Canada">
         <p>{returnsPolicy.refundTiming}</p>
         <p>{returnsPolicy.canada}</p>
       </ContentRow>
 
-      <ContentRow label="Get started" title="Start a return">
+      <ContentRow title="Start a return">
         <p>
           Sign in and open your order. If you checked out as a guest, use the link
           in your order or shipping email. Stuck?{" "}

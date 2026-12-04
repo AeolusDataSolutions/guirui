@@ -3,7 +3,6 @@ import { LOGIN_VIEW } from "@modules/account/login-view"
 import ErrorMessage from "@modules/checkout/components/error-message"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
 import Input from "@modules/common/components/input"
-import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { useActionState } from "react"
 
@@ -19,7 +18,6 @@ const Login = ({ setCurrentView }: Props) => {
       className="max-w-md w-full flex flex-col"
       data-testid="login-page"
     >
-      <Eyebrow>Member Access</Eyebrow>
       <h1 className="display mt-2 mb-2 text-storefront-section small:text-storefront-display">
         Welcome back
       </h1>

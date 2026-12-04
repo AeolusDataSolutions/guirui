@@ -7,7 +7,6 @@ import {
   supportPromise,
 } from "@lib/policies"
 import Divider from "@modules/common/components/divider"
-import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { formatOrderDate } from "@modules/order/components/fulfillment-tracking"
 
@@ -22,7 +21,6 @@ export default async function ReturnsPage() {
   return (
     <div className="w-full flex flex-col gap-y-12 small:gap-y-16" data-testid="returns-page">
       <div className="pb-6 border-b border-mist flex flex-col gap-y-3">
-        <Eyebrow>Returns & help</Eyebrow>
         <h1 className="display text-storefront-section small:text-storefront-display">
           {returnsPolicy.name}
         </h1>

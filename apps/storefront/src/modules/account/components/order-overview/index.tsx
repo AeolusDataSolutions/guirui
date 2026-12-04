@@ -1,6 +1,5 @@
 "use client"
 
-import { Eyebrow } from "@modules/common/components/label"
 import OrderCard from "../order-card"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { HttpTypes } from "@medusajs/types"
@@ -23,7 +22,6 @@ const OrderOverview = ({ orders }: { orders: HttpTypes.StoreOrder[] }) => {
       className="w-full flex flex-col items-start gap-y-3"
       data-testid="no-orders-container"
     >
-      <Eyebrow>Orders</Eyebrow>
       <h2 className="editorial-heading text-storefront-mobile-heading">Nothing to see here</h2>
       <p className="font-sans text-sm text-ink-soft leading-relaxed">
         You don&apos;t have any orders yet, let us change that {":)"}

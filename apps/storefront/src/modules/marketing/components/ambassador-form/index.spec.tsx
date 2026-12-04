@@ -40,7 +40,7 @@ it("renders every field with an accessible name", () => {
   expect(country).not.toHaveTextContent("Other")
   expect(screen.getByLabelText(/Where you share/)).toBeRequired()
   expect(screen.getByLabelText(/How you drink/)).not.toBeRequired()
-  expect(screen.getByRole("button", { name: "Ask to join" })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "Join us today" })).toBeInTheDocument()
 })
 
 it("hides the honeypot from assistive tech and keyboard users", () => {
@@ -69,7 +69,7 @@ it("shows the thank-you message naming the email after a successful send", async
 
   await fillRequired(user)
   await user.type(screen.getByLabelText(/How you drink/), "Usually iced, with oat milk.")
-  await user.click(screen.getByRole("button", { name: "Ask to join" }))
+  await user.click(screen.getByRole("button", { name: "Join us today" }))
 
   const thanks = await screen.findByTestId("ambassador-success")
   expect(thanks).toHaveTextContent("meiqi@example.com")
@@ -94,7 +94,7 @@ it("shows the server error and keeps what was typed", async () => {
   render(<AmbassadorForm />)
 
   await fillRequired(user)
-  await user.click(screen.getByRole("button", { name: "Ask to join" }))
+  await user.click(screen.getByRole("button", { name: "Join us today" }))
 
   expect(await screen.findByRole("alert")).toHaveTextContent("hello@guiruimatcha.com")
   expect(screen.getByLabelText(/Your name/)).toHaveValue("Mei Qi")

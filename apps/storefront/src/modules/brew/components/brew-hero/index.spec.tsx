@@ -12,11 +12,10 @@ describe("BrewHero", () => {
     ).toBeInTheDocument()
   })
 
-  it("has a real h1 and the eyebrow", () => {
+  it("has a real h1", () => {
     render(<BrewHero />)
     expect(
       screen.getByRole("heading", { level: 1, name: "Sift. Pour. Whisk." })
     ).toBeInTheDocument()
-    expect(screen.getByText("Brew")).toBeInTheDocument()
   })
 })

@@ -9,7 +9,6 @@ import {
 import ErrorMessage from "@modules/checkout/components/error-message"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
 import Input from "@modules/common/components/input"
-import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { emailFromResetToken } from "./validation"
 
@@ -34,7 +33,6 @@ const RequestResetForm = ({ countryCode }: { countryCode: string }) => {
       className="max-w-md w-full flex flex-col"
       data-testid="reset-password-request"
     >
-      <Eyebrow>Account Recovery</Eyebrow>
       <h1 className="display mt-2 mb-3 text-storefront-section small:text-storefront-display">
         Reset your password
       </h1>
@@ -101,7 +99,6 @@ const NewPasswordForm = ({ token }: { token: string }) => {
         className="max-w-md w-full flex flex-col gap-4"
         data-testid="reset-password-done"
       >
-        <Eyebrow>Account Recovery</Eyebrow>
         <h1 className="display text-storefront-section small:text-storefront-display">Password updated</h1>
         <p
           className="font-sans text-sm leading-relaxed text-ink bg-paper-deep p-4"
@@ -121,7 +118,6 @@ const NewPasswordForm = ({ token }: { token: string }) => {
       className="max-w-md w-full flex flex-col"
       data-testid="reset-password-new"
     >
-      <Eyebrow>Account Recovery</Eyebrow>
       <h1 className="display mt-2 mb-3 text-storefront-section small:text-storefront-display">
         Choose a new password
       </h1>

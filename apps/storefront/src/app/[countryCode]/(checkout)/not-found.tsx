@@ -1,5 +1,4 @@
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { Eyebrow } from "@modules/common/components/label"
 import { Metadata } from "next"
 
 export const metadata: Metadata = {
@@ -10,7 +9,6 @@ export const metadata: Metadata = {
 export default async function NotFound() {
   return (
     <div className="content-container flex flex-col gap-5 items-start justify-center min-h-[calc(100vh-64px)] max-w-xl py-16">
-      <Eyebrow>404</Eyebrow>
       <h1 className="display text-ink text-storefront-section small:text-storefront-display">
         Page not found
       </h1>
