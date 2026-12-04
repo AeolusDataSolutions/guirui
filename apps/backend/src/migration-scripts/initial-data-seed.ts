@@ -17,7 +17,12 @@ import {
   linkSalesChannelsToStockLocationWorkflow,
 } from "@medusajs/medusa/core-flows";
 import { storePaymentProviders } from "../scripts/payment-providers";
-import { standardShippingPrices } from "../scripts/seed-guirui-matcha";
+import {
+  freeStandardShippingOption,
+  standardShippingPrices,
+  standardShippingRules,
+  storeShippingRules,
+} from "../scripts/seed-guirui-matcha";
 
 export default async function initial_data_seed({
   container,
@@ -221,23 +226,16 @@ export default async function initial_data_seed({
         shipping_profile_id: shippingProfile.id,
         type: {
           label: "Standard",
-          description: "3-5 business days. Free over $60 USD / $80 CAD.",
+          description: "3-5 business days. Free over $60 USD / $80 CAD, before tax.",
           code: "standard",
         },
         prices: standardShippingPrices,
-        rules: [
-          {
-            attribute: "enabled_in_store",
-            value: "true",
-            operator: "eq",
-          },
-          {
-            attribute: "is_return",
-            value: "false",
-            operator: "eq",
-          },
-        ],
+        rules: standardShippingRules,
       },
+      freeStandardShippingOption(
+        fulfillmentSet.service_zones[0].id,
+        shippingProfile.id,
+      ),
       {
         name: "Express Priority Air",
         price_type: "flat",
@@ -259,18 +257,7 @@ export default async function initial_data_seed({
             amount: 20,
           },
         ],
-        rules: [
-          {
-            attribute: "enabled_in_store",
-            value: "true",
-            operator: "eq",
-          },
-          {
-            attribute: "is_return",
-            value: "false",
-            operator: "eq",
-          },
-        ],
+        rules: storeShippingRules,
       },
     ],
   });

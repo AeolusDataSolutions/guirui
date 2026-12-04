@@ -12,6 +12,7 @@ import DeleteButton from "@modules/common/components/delete-button"
 import LineItemOptions from "@modules/common/components/line-item-options"
 import LineItemPrice from "@modules/common/components/line-item-price"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import ShippingPriceNudge from "@modules/shipping/components/free-shipping-price-nudge"
 import Thumbnail from "@modules/products/components/thumbnail"
 import { SHOW_HEADER_EVENT } from "@modules/layout/components/auto-hide-header"
 import { usePathname } from "next/navigation"
@@ -31,19 +32,23 @@ export function CartLink({ count }: { count: number }) {
   )
 }
 
-function CartDropdown({ cart }: { cart?: HttpTypes.StoreCart | null }) {
+interface CartDropdownProps {
+  cart?: HttpTypes.StoreCart | null
+  shippingOptions?: HttpTypes.StoreCartShippingOption[]
+}
+
+function CartDropdown({ cart, shippingOptions = [] }: CartDropdownProps) {
   return (
     <CartStatus>
-      <CartDropdownContent cart={cart} />
+      <CartDropdownContent cart={cart} shippingOptions={shippingOptions} />
     </CartStatus>
   )
 }
 
 const CartDropdownContent = ({
   cart: serverCart,
-}: {
-  cart?: HttpTypes.StoreCart | null
-}) => {
+  shippingOptions = [],
+}: CartDropdownProps) => {
   const cartState = useLatestCart(serverCart)
   const [cartDropdownOpen, setCartDropdownOpen] = useState(false)
   const timer = useRef<number | undefined>(undefined)
@@ -53,7 +58,7 @@ const CartDropdownContent = ({
       return acc + item.quantity
     }, 0) || 0
 
-  const subtotal = cartState?.subtotal ?? 0
+  const subtotal = cartState?.item_subtotal ?? 0
   const itemRef = useRef(totalItems)
   const dropdownRef = useRef<HTMLDivElement>(null)
   const pathname = usePathname()
@@ -207,6 +212,11 @@ const CartDropdownContent = ({
                   ))}
               </div>
               <div className="mt-5 flex flex-col gap-y-4 border-t border-mist p-5 text-storefront-small">
+                <ShippingPriceNudge
+                  variant="inline"
+                  cart={cartState}
+                  shippingOptions={shippingOptions}
+                />
                 <div className="flex items-center justify-between">
                   <span className="text-ink font-medium">
                     Subtotal{" "}

@@ -210,7 +210,7 @@ const retailCatalog = {
   "ritual-preparation-set": { "GR-SET-RP": [79, 109] },
 }
 
-function retailBackend(lineItems, { wrongCadPrice = false, missingHandle, publishedWhisk = false } = {}) {
+function retailBackend(lineItems, { wrongCadPrice = false, missingHandle, publishedWhisk = false, oldFreeShipping = false } = {}) {
   let couponApplied = false
   return backend(async (req, res) => {
     const { pathname, searchParams } = new URL(req.url, "http://smoke.test")
@@ -252,7 +252,11 @@ function retailBackend(lineItems, { wrongCadPrice = false, missingHandle, publis
         return json(res, { cart: { id: "cart_1", item_total: 86, discount_total: 11, promotions } })
       }
       case "/store/shipping-options":
-        return json(res, { shipping_options: [{ type: { code: "standard" }, amount: 0 }] })
+        return json(res, {
+          shipping_options: oldFreeShipping
+            ? [{ type: { code: "standard" }, amount: 0 }]
+            : [{ type: { code: "express" }, amount: 15 }, { type: { code: "free-standard" }, amount: 0 }],
+        })
       default:
         return json(res, { cart: { id: "cart_1" } })
     }
@@ -270,6 +274,17 @@ test("checks all new retail SKUs in USD and CAD and adds three eligible tins for
       { variant_id: "GR-CM-T30", quantity: 2 },
       { variant_id: "GR-HJ-T30", quantity: 1 },
     ])
+  } finally {
+    b.close()
+  }
+})
+
+test("fails when standard itself is free instead of the free standard option", async () => {
+  const b = await retailBackend([], { oldFreeShipping: true })
+  try {
+    const { code, output } = await runSmoke(b, null, { SMOKE_MODE: "full" })
+    assert.equal(code, 1, output)
+    assert.match(output, /FAIL .*standard shipping free over the threshold/)
   } finally {
     b.close()
   }

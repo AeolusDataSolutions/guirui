@@ -188,9 +188,12 @@ async function backendChecks() {
   const { shipping_options } = await store(
     `/store/shipping-options?cart_id=${cart.id}`
   )
-  const standard = shipping_options.find((o) => o.type?.code === "standard")
+  // Over the threshold, paid standard hides and Free Standard Shipping shows
+  // (release 2026-12-10, retail-free-shipping.ts).
+  const free = shipping_options.find((o) => o.type?.code === "free-standard")
+  const paidStandard = shipping_options.find((o) => o.type?.code === "standard")
   check(
-    standard && Number(standard.amount) === 0,
+    free && Number(free.amount) === 0 && !paidStandard,
     `standard shipping free over the threshold (item total ${cart.item_total})`
   )
 }
