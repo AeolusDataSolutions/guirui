@@ -18,6 +18,7 @@ const groups = [
       { label: "Wholesale portal", href: wholesaleUrl("/") },
       { label: "Apply for wholesale", href: wholesaleUrl("/apply") },
       { label: "Partner with us", href: "/partners" },
+      { label: "Ambassadors", href: "/ambassadors" },
     ],
   },
 ]

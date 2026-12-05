@@ -2,6 +2,7 @@ import { Metadata } from "next"
 
 import { brand } from "@lib/brand"
 import { wholesaleUrl } from "@lib/wholesale-url"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
 import PartnershipForm from "@modules/marketing/components/partnership-form"
 
@@ -68,8 +69,12 @@ export default function PartnersPage() {
 
       <ContentRow label="Creators" title="Writers, makers and tea people">
         <p>
-          An ambassador programme is coming. Use the form below to get on the
-          list and we will write to you first.
+          Our small, hand-picked ambassador pilot is open to people who already
+          love our matcha. Read the terms and{" "}
+          <LocalizedClientLink href="/ambassadors" className="underline underline-offset-4">
+            ask to join
+          </LocalizedClientLink>
+          .
         </p>
       </ContentRow>
 
