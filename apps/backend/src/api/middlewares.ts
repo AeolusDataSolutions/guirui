@@ -12,6 +12,8 @@ import type {
   MedusaResponse,
 } from '@medusajs/framework/http'
 import { StoreAmbassadorApplication } from './store/ambassador-application/validators'
+import { StoreCompleteAmbassadorInvite } from './store/ambassador-invites/[token]/validators'
+import { StoreRequestAmbassadorStatus } from './store/ambassador-status/request/validators'
 import { StoreCafeInquiry } from './store/cafe-inquiry/validators'
 import { StorePartnershipInquiry } from './store/partnership-inquiry/validators'
 import { StoreNewsletterSignup } from './store/newsletter/validators'
@@ -118,7 +120,11 @@ const getAuthRateLimitTier = (pathname: string): AuthRateLimitTier | null => {
   // the auth limit (20 per 15 minutes per client) to keep it from being flooded.
   if (
     normalized === '/store/ambassador-application' ||
-    normalized.startsWith('/store/ambassador-application/')
+    normalized.startsWith('/store/ambassador-application/') ||
+    normalized === '/store/ambassador-invites' ||
+    normalized.startsWith('/store/ambassador-invites/') ||
+    normalized === '/store/ambassador-status' ||
+    normalized.startsWith('/store/ambassador-status/')
   ) {
     return 'auth'
   }
@@ -318,6 +324,16 @@ export default defineMiddlewares({
       method: ['POST'],
       matcher: '/store/ambassador-application',
       middlewares: [validateAndTransformBody(StoreAmbassadorApplication)],
+    },
+    {
+      method: ['POST'],
+      matcher: '/store/ambassador-invites/:token',
+      middlewares: [validateAndTransformBody(StoreCompleteAmbassadorInvite)],
+    },
+    {
+      method: ['POST'],
+      matcher: '/store/ambassador-status/request',
+      middlewares: [validateAndTransformBody(StoreRequestAmbassadorStatus)],
     },
     {
       method: ['GET'],

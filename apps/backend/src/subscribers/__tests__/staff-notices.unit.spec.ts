@@ -52,6 +52,31 @@ describe("partnership inquiry notice", () => {
     expect(dispatchServiceEmail).not.toHaveBeenCalled()
   })
 
+  it("confirms receipt to the inquirer with no reply-to", async () => {
+    const { container } = setup({ [PARTNERSHIP_MODULE]: { listPartnershipInquiries: jest.fn().mockResolvedValue([inquiry]) } })
+    await run(partnershipNotice, container, "pinq_1")
+    expect(dispatchServiceEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        metricName: "Partnership Inquiry Received",
+        profile: expect.objectContaining({ email: "mei@example.com", first_name: "Mei" }),
+        uniqueId: "partnership-inquiry-received-pinq_1",
+      }),
+      container,
+    )
+  })
+
+  it("still sends the staff notice when the confirmation fails, and rethrows", async () => {
+    jest.mocked(dispatchServiceEmail).mockRejectedValueOnce(new Error("smtp down"))
+    const { container } = setup({ [PARTNERSHIP_MODULE]: { listPartnershipInquiries: jest.fn().mockResolvedValue([inquiry]) } })
+    await expect(run(partnershipNotice, container, "pinq_1")).rejects.toThrow("smtp down")
+    expect(dispatchServiceEmail).toHaveBeenCalledTimes(2)
+    expect(dispatchServiceEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ metricName: "Partnership Inquiry" }),
+      container,
+      "mei@example.com",
+    )
+  })
+
   it("dispatches to the default address with reply-to the inquirer", async () => {
     const { container } = setup({ [PARTNERSHIP_MODULE]: { listPartnershipInquiries: jest.fn().mockResolvedValue([inquiry]) } })
     await run(partnershipNotice, container, "pinq_1")
@@ -70,7 +95,10 @@ describe("partnership inquiry notice", () => {
     process.env.PARTNERSHIP_NOTIFY_EMAIL = "partners@example.com"
     const { container } = setup({ [PARTNERSHIP_MODULE]: { listPartnershipInquiries: jest.fn().mockResolvedValue([inquiry]) } })
     await run(partnershipNotice, container, "pinq_1")
-    expect(jest.mocked(dispatchServiceEmail).mock.calls[0][0].profile.email).toBe("partners@example.com")
+    const notice = jest.mocked(dispatchServiceEmail).mock.calls
+      .map(([payload]) => payload)
+      .find((payload) => payload.metricName === "Partnership Inquiry")
+    expect(notice?.profile.email).toBe("partners@example.com")
   })
 
   it("warns and sends nothing when the inquiry is gone", async () => {
@@ -101,6 +129,31 @@ describe("ambassador application notice", () => {
     await run(ambassadorNotice, container, "amba_1")
     expect(listAmbassadorApplications).not.toHaveBeenCalled()
     expect(dispatchServiceEmail).not.toHaveBeenCalled()
+  })
+
+  it("confirms receipt to the applicant with no reply-to", async () => {
+    const { container } = setup({ [AMBASSADOR_MODULE]: { listAmbassadorApplications: jest.fn().mockResolvedValue([application]) } })
+    await run(ambassadorNotice, container, "amba_1")
+    expect(dispatchServiceEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        metricName: "Ambassador Application Received",
+        profile: expect.objectContaining({ email: "meiqi@example.com", first_name: "Mei" }),
+        uniqueId: "ambassador-application-received-amba_1",
+      }),
+      container,
+    )
+  })
+
+  it("still sends the staff notice when the confirmation fails, and rethrows", async () => {
+    jest.mocked(dispatchServiceEmail).mockRejectedValueOnce(new Error("smtp down"))
+    const { container } = setup({ [AMBASSADOR_MODULE]: { listAmbassadorApplications: jest.fn().mockResolvedValue([application]) } })
+    await expect(run(ambassadorNotice, container, "amba_1")).rejects.toThrow("smtp down")
+    expect(dispatchServiceEmail).toHaveBeenCalledTimes(2)
+    expect(dispatchServiceEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ metricName: "Ambassador Application" }),
+      container,
+      "meiqi@example.com",
+    )
   })
 
   it("dispatches with the right uniqueId, recipient and reply-to", async () => {

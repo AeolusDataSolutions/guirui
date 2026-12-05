@@ -3,6 +3,7 @@ import { Metadata } from "next"
 import { brand } from "@lib/brand"
 import { buildAlternates } from "@lib/util/seo"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import AmbassadorForm from "@modules/marketing/components/ambassador-form"
 
 export async function generateMetadata({
@@ -37,10 +38,16 @@ export default function AmbassadorsPage() {
               We are building our founding group of ambassadors across the
               United States and Canada, and we would love to hear from you.
             </p>
-            <p className="mt-4">
+            <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
               <a href="#join" className="underline underline-offset-4">
                 Join us today
               </a>
+              <LocalizedClientLink
+                href="/ambassadors/status"
+                className="underline underline-offset-4 text-ink-soft hover:text-ink"
+              >
+                Already an ambassador? Check your referrals and payouts
+              </LocalizedClientLink>
             </p>
           </>
         }

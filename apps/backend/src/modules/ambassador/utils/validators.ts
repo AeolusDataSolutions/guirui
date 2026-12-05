@@ -70,6 +70,7 @@ export type AdminListAmbassadorApplicationsQueryType = z.infer<
 
 export const AdminUpdateAmbassadorApplication = z.object({
   status: z.enum(AMBASSADOR_APPLICATION_STATUSES),
+  notify: z.boolean().optional(),
 })
 export type AdminUpdateAmbassadorApplicationType = z.infer<
   typeof AdminUpdateAmbassadorApplication

@@ -37,7 +37,7 @@ export const ApplicationsTab = () => {
         <div className="flex flex-col gap-y-1">
           <Heading level="h2">Applications</Heading>
           <Text size="small" leading="compact" className="text-ui-fg-subtle">
-            Reply by email from your own mailbox. Templates: docs/marketing/ambassador-emails.md.
+            Marking an application invited or declined emails the applicant automatically. Creating an ambassador sends their welcome email with code and link.
           </Text>
         </div>
         <StatusFilter<ApplicationStatus> value={status} options={STATUSES} onChange={setStatus} label="Filter by status" />
@@ -123,7 +123,7 @@ export const ApplicationsTab = () => {
         }
         onCreated={() => {
           if (creating) {
-            update.mutate({ id: creating.id, status: "invited" })
+            update.mutate({ id: creating.id, status: "invited", notify: false })
           }
         }}
       />

@@ -173,3 +173,82 @@ export async function loadAmbassadorReport(
     window,
   })
 }
+
+const round2 = (value: number): number => Math.round(value * 100) / 100
+
+/**
+ * Loads aggregated referral counts, accrued balance, pending commissions, and
+ * payout history for a single ambassador. Contains zero buyer PII.
+ */
+export async function loadSingleAmbassadorStatus(
+  container: MedusaContainer,
+  ambassador: ReportAmbassador,
+  now: Date = new Date()
+) {
+  const service: AmbassadorModuleService = container.resolve(AMBASSADOR_MODULE)
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const asOf = now.toISOString().slice(0, 10)
+  const window = resolveWindow({ as_of: asOf }, now)
+
+  const payouts = await service.listAmbassadorPayouts(
+    { ambassador_id: ambassador.id },
+    { order: { paid_at: "DESC" } }
+  )
+
+  const orders: ReportOrder[] = []
+  for (let skip = 0; ; skip += PAGE_SIZE) {
+    const { data } = await query.graph({
+      entity: "order",
+      fields: REPORT_ORDER_FIELDS,
+      filters: { items: { adjustments: { code: [ambassador.code] } } },
+      pagination: { skip, take: PAGE_SIZE, order: { created_at: "ASC" } },
+    })
+    orders.push(...(data as unknown as RawOrder[]).map(toReportOrder))
+    if (data.length < PAGE_SIZE) {
+      break
+    }
+  }
+
+  const report = buildReport({
+    ambassadors: [ambassador],
+    orders,
+    payouts: payouts.map(
+      (payout): ReportPayout => ({
+        ambassador_id: payout.ambassador_id,
+        period: payout.period,
+        amount: toNumber(payout.amount as Num),
+        currency_code: payout.currency_code,
+      })
+    ),
+    window,
+  })
+
+  const entry = report.ambassadors[0]
+  return {
+    as_of: asOf,
+    payout_method: ambassador.country === "CA" ? "Interac e-Transfer" : "PayPal",
+    payout_to: ambassador.payout_email || ambassador.email,
+    currencies: (entry?.currencies ?? []).map((c) => ({
+      currency_code: c.currency_code,
+      eligible_order_count: c.eligible_orders.length,
+      pending_order_count: c.pending_orders.length,
+      pending_commission: round2(
+        c.pending_orders.reduce((sum, o) => sum + o.projected_commission, 0)
+      ),
+      lifetime_commission: c.lifetime_commission,
+      total_paid: c.total_paid,
+      balance: c.balance,
+      threshold: c.threshold,
+      meets_threshold: c.meets_threshold,
+      payout_due: c.payout_due,
+    })),
+    payouts: payouts.map((p) => ({
+      id: p.id,
+      period: p.period,
+      amount: round2(toNumber(p.amount as Num)),
+      currency_code: p.currency_code,
+      reference: p.reference ?? null,
+      paid_at: p.paid_at,
+    })),
+  }
+}
