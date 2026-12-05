@@ -34,6 +34,7 @@ type ChallengeRecord = {
 
 type SendRecord = {
   count: number
+  failedAttempts: number
   resetAt: number
 }
 
@@ -46,7 +47,7 @@ export type SubscriptionSignInVerification =
   | { verified: false }
 
 export type SubscriptionSignInChallengeDependencies = {
-  cache: Pick<ICacheService, "get" | "set" | "invalidate">
+  cache: Pick<ICacheService, "get" | "set">
   locking: Pick<ILockingModule, "execute">
   secret: string
   now?: () => number
@@ -115,7 +116,8 @@ export class SubscriptionSignInChallengeStore {
         // request does not replace the previous (still valid) challenge.
         if (
           activeSends &&
-          activeSends.count >= SUBSCRIPTION_SIGN_IN_SEND_LIMIT
+          (activeSends.count >= SUBSCRIPTION_SIGN_IN_SEND_LIMIT ||
+            activeSends.failedAttempts >= SUBSCRIPTION_SIGN_IN_MAX_ATTEMPTS)
         ) {
           return { issued: false as const }
         }
@@ -125,7 +127,7 @@ export class SubscriptionSignInChallengeStore {
           activeSends?.resetAt ?? now + SUBSCRIPTION_SIGN_IN_SEND_WINDOW_MS
         await this.cache.set(
           sendKey,
-          { count, resetAt } satisfies SendRecord,
+          { count, failedAttempts: activeSends?.failedAttempts ?? 0, resetAt } satisfies SendRecord,
           secondsUntil(resetAt, now),
         )
 
@@ -149,9 +151,8 @@ export class SubscriptionSignInChallengeStore {
   }
 
   /**
-   * Reads, compares and consumes the challenge under one lock. A correct code
-   * is deleted before this resolves, so a concurrent or replayed verify sees
-   * no challenge and fails.
+   * Reads, compares and consumes the challenge under one lock. A successful
+   * Redis write replaces the digest before any caller can receive a session.
    */
   async consume(
     email: string,
@@ -160,6 +161,7 @@ export class SubscriptionSignInChallengeStore {
     const normalized = normalizeEmail(email)
     const emailKey = subscriptionSignInEmailKey(this.secret, normalized)
     const challengeKey = `${CHALLENGE_KEY_PREFIX}:${emailKey}`
+    const sendKey = `${SEND_KEY_PREFIX}:${emailKey}`
 
     return runWithSubscriptionSignInLock(
       this.locking,
@@ -168,26 +170,33 @@ export class SubscriptionSignInChallengeStore {
         const now = this.now()
         const stored = await this.cache.get<unknown>(challengeKey)
 
-        if (!isChallengeRecord(stored)) {
-          if (stored != null) {
-            await this.cache.invalidate(challengeKey)
-          }
+        if (!isChallengeRecord(stored) || stored.expiresAt <= now) {
           return { verified: false as const }
         }
 
-        if (stored.expiresAt <= now) {
-          await this.cache.invalidate(challengeKey)
+        const storedSends = await this.cache.get<SendRecord>(sendKey)
+        const activeSends =
+          storedSends && storedSends.resetAt > now ? storedSends : undefined
+        const failedAttempts = activeSends?.failedAttempts ?? 0
+        if (failedAttempts >= SUBSCRIPTION_SIGN_IN_MAX_ATTEMPTS) {
           return { verified: false as const }
         }
 
         if (subscriptionSignInDigestMatches(digest, stored.digest)) {
-          await this.cache.invalidate(challengeKey)
+          await this.cache.set(challengeKey, null, 1)
           return { verified: true as const }
         }
 
+        const resetAt = activeSends?.resetAt ?? now + SUBSCRIPTION_SIGN_IN_SEND_WINDOW_MS
+        await this.cache.set(sendKey, {
+          count: activeSends?.count ?? 0,
+          failedAttempts: failedAttempts + 1,
+          resetAt,
+        } satisfies SendRecord, secondsUntil(resetAt, now))
+
         const attempts = stored.attempts + 1
         if (attempts >= SUBSCRIPTION_SIGN_IN_MAX_ATTEMPTS) {
-          await this.cache.invalidate(challengeKey)
+          await this.cache.set(challengeKey, null, 1)
         } else {
           await this.cache.set(
             challengeKey,

@@ -59,6 +59,14 @@ function setup(
       if (entity === "user") {
         return { data: overrides.users ?? [] }
       }
+      if (entity === "provider_identity") {
+        return {
+          data: authIdentity.provider_identities.map((provider) => ({
+            ...provider,
+            auth_identity: { id: identity.id },
+          })),
+        }
+      }
       if (entity === "customer") {
         return {
           data: overrides.employees ?? [{ id: "cus_1", employee: null }],

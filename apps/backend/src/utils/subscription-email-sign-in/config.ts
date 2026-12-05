@@ -38,6 +38,13 @@ export function assertSubscriptionEmailSignInConfig(
     )
   }
 
+  if (!env.JWT_SECRET?.trim()) {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "SUBSCRIPTION_EMAIL_SIGN_IN_ENABLED=true requires an explicit JWT_SECRET.",
+    )
+  }
+
   try {
     const smtp = readSmtpConfig(env)
     if (!smtp) {

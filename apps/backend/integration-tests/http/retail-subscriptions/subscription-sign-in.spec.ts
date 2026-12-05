@@ -15,6 +15,7 @@ jest.setTimeout(240_000)
 const environment: Record<string, string> = {
   SUBSCRIPTION_EMAIL_SIGN_IN_ENABLED: "true",
   REDIS_URL: process.env.REDIS_URL || "redis://127.0.0.1:6379",
+  JWT_SECRET: process.env.JWT_SECRET || "fixture-subscription-sign-in-secret",
   SMTP_ENABLED: "true",
   SMTP_HOST: "capture.example.test",
   SMTP_USER: "smtp-test",

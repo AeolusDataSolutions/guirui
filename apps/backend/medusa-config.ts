@@ -68,7 +68,7 @@ if (process.env.SUBSCRIPTION_EMAIL_SIGN_IN_ENABLED === "true") {
     key: Modules.CACHE,
     options: {
       redisUrl: process.env.REDIS_URL,
-      namespace: "guirui",
+      namespace: `${lockingNamespace(process.env)}subscription-cache`,
     },
   })
 }

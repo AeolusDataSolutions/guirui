@@ -14,6 +14,7 @@ import {
   updateCustomersWorkflow,
 } from "@medusajs/medusa/core-flows"
 import type { AuthIdentityDTO, ProviderIdentityDTO } from "@medusajs/framework/types"
+import { WHOLESALE_GROUP_NAME } from "../wholesale"
 import {
   resolveSubscriptionSignInSecret,
   subscriptionSignInEmailKey,
@@ -51,6 +52,7 @@ type UserRow = {
 type CustomerEmployeeRow = {
   id: string
   employee?: { id?: string | null } | null
+  groups?: Array<{ name?: string | null }> | null
 }
 
 type QueryGraph = {
@@ -110,12 +112,12 @@ async function assertNotEmployee(
 ): Promise<void> {
   const { data } = await query.graph({
     entity: "customer",
-    fields: ["id", "employee.id"],
+    fields: ["id", "employee.id", "groups.name"],
     filters: { id: customerId },
   })
   const customer = data[0] as CustomerEmployeeRow | undefined
 
-  if (customer?.employee?.id) {
+  if (customer?.employee?.id || customer?.groups?.some(({ name }) => name === WHOLESALE_GROUP_NAME)) {
     throw new SubscriptionSignInRejectedError()
   }
 }
@@ -452,10 +454,10 @@ export async function assertSubscriptionSignInActorEligible(
 
   await assertNoStaffUser(query, normalizedEmail)
 
-  const authIdentity = await authModule.retrieveAuthIdentity(
-    input.authIdentityId,
-    { relations: ["provider_identities"] },
-  )
+  const authIdentity = await findAuthIdentity(container, normalizedEmail)
+  if (authIdentity?.id !== input.authIdentityId) {
+    throw new SubscriptionSignInRejectedError()
+  }
 
   assertPasswordlessAppMetadata(authIdentity.app_metadata)
   if (authIdentity.app_metadata?.customer_id !== input.customerId) {
@@ -473,21 +475,8 @@ export async function assertSubscriptionSignInActorEligible(
     throw new SubscriptionSignInRejectedError()
   }
 
-  const customerService =
-    container.resolve<ICustomerModuleService>(Modules.CUSTOMER)
-  const customers = await customerService.listCustomers(
-    { id: input.customerId },
-    { select: ["id", "email", "has_account"] },
-  )
-  const customer = (customers as CustomerRow[]).find(
-    (row) => row.id === input.customerId,
-  )
-
-  if (
-    !customer ||
-    normalizeEmail(customer.email ?? "") !== normalizedEmail ||
-    customer.has_account !== true
-  ) {
+  const customer = await findCustomer(container, normalizedEmail, input.customerId)
+  if (customer?.has_account !== true) {
     throw new SubscriptionSignInRejectedError()
   }
 

@@ -13,7 +13,6 @@ class FakeCache {
   readonly entries = new Map<string, { value: unknown; ttl?: number }>()
   failGet = false
   failSet = false
-  failInvalidate = false
 
   async get<T>(key: string): Promise<T | null> {
     if (this.failGet) throw new Error("cache down")
@@ -26,10 +25,6 @@ class FakeCache {
     this.entries.set(key, { value: JSON.parse(JSON.stringify(value)), ttl })
   }
 
-  async invalidate(key: string): Promise<void> {
-    if (this.failInvalidate) throw new Error("cache down")
-    this.entries.delete(key)
-  }
 
   entryWith(fragment: string) {
     return [...this.entries.entries()].find(([key]) => key.includes(fragment))
@@ -235,10 +230,24 @@ describe("SubscriptionSignInChallengeStore", () => {
     const { store, consume } = setup({ cache, codes: ["123456"] })
     await store.issue("buyer@example.com")
 
-    cache.failInvalidate = true
+    cache.failSet = true
     await expect(
       consume("buyer@example.com", "123456"),
     ).rejects.toBeInstanceOf(SubscriptionSignInUnavailableError)
+  })
+
+  it("keeps failed guesses in the address budget when a code is reissued", async () => {
+    const { store, consume } = setup({ codes: ["111111", "222222"] })
+    await store.issue("buyer@example.com")
+
+    for (let attempt = 0; attempt < SUBSCRIPTION_SIGN_IN_MAX_ATTEMPTS - 1; attempt += 1) {
+      await consume("buyer@example.com", "999999")
+    }
+
+    await expect(store.issue("buyer@example.com")).resolves.toEqual({ issued: true, code: "222222" })
+    await expect(consume("buyer@example.com", "999999")).resolves.toEqual({ verified: false })
+    await expect(consume("buyer@example.com", "222222")).resolves.toEqual({ verified: false })
+    await expect(store.issue("buyer@example.com")).resolves.toEqual({ issued: false })
   })
 
   it("fails closed when the lock cannot be acquired", async () => {
