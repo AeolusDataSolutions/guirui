@@ -3,7 +3,7 @@ import { getImagesForVariant } from "@lib/util/variant-images"
 import type { HttpTypes } from "@medusajs/types"
 
 const sticksPackshot = "/images/products/guirui-sticks-cutout.webp"
-const sticksPackshotWithContours = `${sticksPackshot}?finish=fanjing-horizontal-v3`
+const sticksPackshotWithContours = `${sticksPackshot}?finish=fanjing-product-v4`
 
 /** The catalog seed stores absolute URLs for these bundled storefront assets. */
 export function resolveProductImage(image?: string | null) {

@@ -39,7 +39,8 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
   const activeImage = images[safeIndex]
   const packshotBackground = getPackshotBackground(product)
   const isCutout = isCutoutImage(activeImage?.url)
-  const isComposite = !!packshotBackground && isCutout
+  const isSticksPackshot = activeImage?.url.includes("guirui-sticks-cutout.webp")
+  const isComposite = !!packshotBackground && isCutout && !isSticksPackshot
 
   const handlePrev = useCallback(() => {
     if (count <= 1) return
@@ -177,7 +178,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
                 priority={safeIndex === 0}
                 className={clx(
                   "absolute inset-0 object-center motion-safe:transition-opacity motion-safe:duration-150",
-                  isCutout ? clx("object-contain", !isRitualSet && "p-[12%]") : "object-cover"
+                  isCutout ? clx("object-contain", !isRitualSet && !isSticksPackshot && "p-[12%]", isSticksPackshot && "p-[4%]") : "object-cover"
                 )}
                 alt={imageAlt}
                 fill
