@@ -18,7 +18,7 @@ const mutedInk = "#5B5C53"
 const mist = "#CCC4BF"
 const matcha = "#3F5A17"
 const footer = "#2E2C29"
-const sans = "'Montserrat Variable', Montserrat, Arial, sans-serif"
+const sans = "Montserrat, 'Montserrat Variable', Arial, sans-serif"
 const serif = "Baskervville, Georgia, Cambria, 'Times New Roman', serif"
 
 const paragraph: CSSProperties = {
@@ -88,6 +88,10 @@ function Summary({ title, lines }: { title: string; lines: string[] }) {
 }
 
 export function ServiceEmailLayout({ subject, blocks }: ServiceEmailLayoutProps) {
+  const storefront = process.env.STOREFRONT_URL?.trim().replace(/\/+$/, "")
+  const wordmarkUrl = storefront && /^https:\/\//i.test(storefront)
+    ? `${storefront}/images/brand/guirui-wordmark-email.png`
+    : undefined
   const preview = blocks.find((block) => typeof block === "string")?.slice(0, 120) || subject
   const firstAction = blocks.findIndex((block) => typeof block !== "string" && block.kind === "action" && block.primary)
 
@@ -100,6 +104,7 @@ export function ServiceEmailLayout({ subject, blocks }: ServiceEmailLayoutProps)
         <meta name="supported-color-schemes" content="light" />
         <title>{subject}</title>
         <style>{`
+          @import url('https://fonts.googleapis.com/css2?family=Baskervville:ital@0;1&family=Montserrat:wght@400;500;600&display=swap');
           @media only screen and (max-width: 480px) {
             .email-outer { padding: 0 !important; }
             .email-gutter { padding-left: 22px !important; padding-right: 22px !important; }
@@ -118,10 +123,13 @@ export function ServiceEmailLayout({ subject, blocks }: ServiceEmailLayoutProps)
                   <tbody>
                     <tr>
                       <td className="email-gutter"
-                        style={{ borderTop: `3px solid ${matcha}`, borderBottom: `1px solid ${mist}`, padding: "22px 40px" }}>
-                        <p style={{ margin: 0, color: ink, fontFamily: serif, fontSize: 23, lineHeight: "28px", letterSpacing: "0.025em" }}>
-                          Guirui Matcha
-                        </p>
+                        style={{ borderBottom: `1px solid ${mist}`, padding: "16px 40px" }}>
+                        {wordmarkUrl ? (
+                          <img src={wordmarkUrl} alt="Guirui" width="130" height="33"
+                            style={{ display: "block", width: 130, height: "auto", border: 0 }} />
+                        ) : (
+                          <span style={{ color: ink, fontFamily: serif, fontSize: 23 }}>Guirui</span>
+                        )}
                       </td>
                     </tr>
                     <tr>
