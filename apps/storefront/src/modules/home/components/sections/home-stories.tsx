@@ -1,7 +1,6 @@
 import Image from "next/image"
 
 import { photos } from "@lib/brand"
-import { wholesaleUrl } from "@lib/wholesale-url"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { clx } from "@modules/common/components/ui"
 
@@ -16,14 +15,15 @@ const stories = [
     action: "Read our origin story",
   },
   {
-    id: "home-cafes",
-    title: "For cafés",
-    description: "We pack our matcha and hojicha in 1 kg bags for cafés. Ask us for a sample.",
+    id: "home-brew",
+    title: "Make it at home",
+    description:
+      "Three steps and about a minute — whether you whisk it straight or pour it over cold milk.",
     image: photos.latteSwirl,
     imageClassName: "object-[50%_25%]",
     alt: "Whisked matcha swirling down through milk in a glass",
-    href: wholesaleUrl("/"),
-    action: "Explore wholesale",
+    href: "/brew",
+    action: "Learn how to brew",
   },
   {
     id: "home-journal",
