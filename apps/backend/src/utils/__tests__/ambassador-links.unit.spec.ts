@@ -43,7 +43,9 @@ describe("ambassador invite links", () => {
     expect(() => verifyAmbassadorInviteLink(reviewToken, { secret: SECRET, now })).toThrow(AmbassadorLinkError)
 
     // Tampered token fails signature check.
-    const flipped = `${token.slice(0, -1)}${token.endsWith("A") ? "B" : "A"}`
+    const ciphertext = Buffer.from(token, "base64url")
+    ciphertext[ciphertext.length - 1] ^= 1
+    const flipped = ciphertext.toString("base64url")
     expect(() => verifyAmbassadorInviteLink(flipped, { secret: SECRET, now })).toThrow(AmbassadorLinkError)
   })
 
