@@ -3,10 +3,29 @@ import { HttpTypes } from "@medusajs/types"
 import { EditorialCheckbox } from "@modules/checkout/components/editorial-controls"
 import Input from "@modules/common/components/input"
 import { mapKeys } from "lodash"
-import React, { useEffect, useMemo, useState } from "react"
+import React, { useEffect, useMemo, useRef, useState } from "react"
 import AddressSelect from "../address-select"
 import CountrySelect from "../country-select"
 import StripeAddressField from "../stripe-address-field"
+
+function serializeCartShipping(
+  address?: HttpTypes.StoreCartAddress | null,
+  email?: string | null
+): string {
+  return JSON.stringify([
+    address?.first_name || "",
+    address?.last_name || "",
+    address?.address_1 || "",
+    address?.address_2 || "",
+    address?.company || "",
+    address?.postal_code || "",
+    address?.city || "",
+    address?.country_code || "",
+    address?.province || "",
+    address?.phone || "",
+    email || "",
+  ])
+}
 
 const ShippingAddress = ({
   customer,
@@ -33,6 +52,9 @@ const ShippingAddress = ({
     email: cart?.email || "",
   })
   const [resetKey, setResetKey] = useState(0)
+  const lastSyncedCartKey = useRef(
+    serializeCartShipping(cart?.shipping_address, cart?.email)
+  )
 
   const countriesInRegion = useMemo(
     () => cart?.region?.countries?.map((c) => c.iso_2),
@@ -81,15 +103,21 @@ const ShippingAddress = ({
   }
 
   useEffect(() => {
-    // Ensure cart is not null and has a shipping_address before setting form data
-    if (cart && cart.shipping_address) {
-      setFormAddress(cart?.shipping_address, cart?.email)
+    const nextKey = serializeCartShipping(cart?.shipping_address, cart?.email)
+    // Only resync when the server-saved shipping address or email values
+    // actually change — never on unrelated cart refetches (e.g. applying a coupon).
+    if (cart?.shipping_address && nextKey !== lastSyncedCartKey.current) {
+      lastSyncedCartKey.current = nextKey
+      setFormAddress(cart.shipping_address, cart.email, true)
     }
 
     if (cart && !cart.email && customer?.email) {
-      setFormAddress(undefined, customer.email)
+      const fallbackEmail = customer.email
+      setFormData((prev) =>
+        prev.email ? prev : { ...prev, email: fallbackEmail }
+      )
     }
-  }, [cart]) // Add cart as a dependency
+  }, [cart, customer?.email])
 
   const handleChange = (
     e: React.ChangeEvent<

@@ -57,6 +57,8 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
 
 export default PaymentContainer
 
+const PAYMENT_ELEMENT_OPTIONS = { layout: "accordion" as const }
+
 export const StripePaymentContainer = ({
   paymentProviderId,
   selectedPaymentOptionId,
@@ -88,7 +90,7 @@ export const StripePaymentContainer = ({
             {/* Card is the only method in 1b because the Stripe Dashboard has
                 ACH and PAD disabled; do not filter methods in code. */}
             <PaymentElement
-              options={{ layout: "accordion" }}
+              options={PAYMENT_ELEMENT_OPTIONS}
               onChange={(e) => {
                 setError(null)
                 setPaymentComplete(e.complete)

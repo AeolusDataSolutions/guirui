@@ -13,7 +13,6 @@ import {
   resolveSubscriptionLine,
   validateSubscriptionCart,
 } from "@lib/util/subscriptions"
-import PaymentWrapper from "@modules/checkout/components/payment-wrapper"
 import SubscriptionBlocked from "@modules/checkout/components/subscription-blocked"
 import SubscriptionGate from "@modules/checkout/components/subscription-gate"
 import CheckoutForm from "@modules/checkout/templates/checkout-form"
@@ -94,14 +93,12 @@ export default async function Checkout({
       ) : needsSignIn ? (
         <SubscriptionGate />
       ) : (
-        <PaymentWrapper cart={checkoutCart}>
-          <CheckoutForm
-            cart={checkoutCart}
-            customer={customer}
-            paymentMethods={paymentMethods}
-            subscriptionOffer={subscriptionOffer}
-          />
-        </PaymentWrapper>
+        <CheckoutForm
+          cart={checkoutCart}
+          customer={customer}
+          paymentMethods={paymentMethods}
+          subscriptionOffer={subscriptionOffer}
+        />
       )}
       <CheckoutSummary
         cart={cart}

@@ -23,13 +23,18 @@ function getBillingFields(cart: B2BCart | null) {
 
 const BillingAddressForm = ({ cart }: { cart: B2BCart | null }) => {
   const [formData, setFormData] = useState(() => getBillingFields(cart))
-  const [previousAddress, setPreviousAddress] = useState(cart?.billing_address)
+  const billingKey = cart?.billing_address
+    ? JSON.stringify(getBillingFields(cart))
+    : ""
+  const [previousBillingKey, setPreviousBillingKey] = useState(billingKey)
   const [resetKey, setResetKey] = useState(0)
 
-  if (previousAddress !== cart?.billing_address) {
-    setPreviousAddress(cart?.billing_address)
-    setFormData(getBillingFields(cart))
-    setResetKey((k) => k + 1)
+  if (previousBillingKey !== billingKey) {
+    setPreviousBillingKey(billingKey)
+    if (cart?.billing_address) {
+      setFormData(getBillingFields(cart))
+      setResetKey((k) => k + 1)
+    }
   }
 
   const handleChange = (

@@ -25,6 +25,7 @@ import {
 
 const initialState: OnboardingFormState = { status: "idle" }
 const CODE_PATTERN = /^[A-Z0-9][A-Z0-9_-]{2,31}$/
+const ELEMENTS_OPTIONS = { appearance: STRIPE_APPEARANCE }
 
 const fieldClass = "storefront-field w-full px-3 py-2.5 text-base"
 const labelClass = "text-storefront-small font-medium text-ink"
@@ -172,10 +173,25 @@ export default function AmbassadorOnboardingForm({
     () => stripeForRegion(currencyCode, countryLower),
     [currencyCode, countryLower]
   )
-  const defaultAddressValues = useMemo(
-    () => toStripeAddressDefaults(address, [invite.application.country]),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  const allowedCountries = useMemo(
+    () => [invite.application.country],
     [invite.application.country]
+  )
+  const defaultAddressValues = useMemo(
+    () => toStripeAddressDefaults(address, allowedCountries),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allowedCountries]
+  )
+  const addressElementOptions = useMemo(
+    () => ({
+      mode: "shipping" as const,
+      allowedCountries,
+      autocomplete: { mode: "automatic" as const },
+      display: { name: "split" as const },
+      fields: { phone: "never" as const },
+      defaultValues: defaultAddressValues,
+    }),
+    [allowedCountries, defaultAddressValues]
   )
 
   if (invite.status === "completed") {
@@ -293,17 +309,10 @@ export default function AmbassadorOnboardingForm({
           <div data-testid="onboarding-stripe-address">
             <Elements
               stripe={stripePromise}
-              options={{ appearance: STRIPE_APPEARANCE }}
+              options={ELEMENTS_OPTIONS}
             >
               <AddressElement
-                options={{
-                  mode: "shipping",
-                  allowedCountries: [invite.application.country],
-                  autocomplete: { mode: "automatic" },
-                  display: { name: "split" },
-                  fields: { phone: "never" },
-                  defaultValues: defaultAddressValues,
-                }}
+                options={addressElementOptions}
                 onChange={(event) => {
                   setAddress(mapStripeAddressToMedusa(event.value))
                 }}

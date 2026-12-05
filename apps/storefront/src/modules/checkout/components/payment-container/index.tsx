@@ -65,6 +65,8 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
 
 export default PaymentContainer
 
+const PAYMENT_ELEMENT_OPTIONS = { layout: "accordion" as const }
+
 export const StripePaymentContainer = ({
   paymentProviderId,
   selectedPaymentOptionId,
@@ -92,7 +94,7 @@ export const StripePaymentContainer = ({
               Enter your payment details:
             </span>
             <PaymentElement
-              options={{ layout: "accordion" }}
+              options={PAYMENT_ELEMENT_OPTIONS}
               onChange={(e) => {
                 setError(null)
                 setPaymentComplete(e.complete)
