@@ -29,6 +29,8 @@ import {
 
 const sub = (quantity = 1, extra: Record<string, unknown> = {}) => ({
   id: "li_sub",
+  product_id: "prod_1",
+  variant_id: "variant_1",
   quantity,
   metadata: {
     is_subscription: true,
@@ -261,7 +263,7 @@ describe("auto-renewal disclosure", () => {
       text,
       /then \$45\.00 every 8 weeks, starting Jan 16, 2027, until you cancel/
     )
-    assert.match(text, /Cancel any time in your account; no minimum\./)
+    assert.match(text, /Cancel future renewals in your account\. No minimum\./)
   })
 
   it("describes a trial and a minimum term", () => {
@@ -271,7 +273,8 @@ describe("auto-renewal disclosure", () => {
       minimumCycles: 3,
     })
     assert.match(text, /on Jan 16, 2027 and every 8 weeks after that/)
-    assert.match(text, /minimum of 3 deliveries/)
+    assert.match(text, /Cancel future renewals in your account\. This plan has a minimum of 3 deliveries\./)
+    assert.doesNotMatch(text, /Cancel any time/)
     assert.doesNotMatch(text, /no minimum/)
   })
 
@@ -397,7 +400,7 @@ describe("account helpers", () => {
 describe("resolveSubscriptionLine", () => {
   const offer: SubscriptionOffer = {
     product_id: "prod_1",
-    variant_id: null,
+    variant_id: "variant_1",
     allowed_frequencies: [
       {
         frequency_interval: "week",
@@ -414,6 +417,12 @@ describe("resolveSubscriptionLine", () => {
     const resolved = resolveSubscriptionLine({ items: [sub()] }, offer)
     assert.equal(resolved?.item.id, "li_sub")
     assert.equal(resolved?.frequency.discount?.value, 10)
+  })
+
+  it("rejects mismatched product and variant identities", () => {
+    for (const item of [{ ...sub(), product_id: "other" }, { ...sub(), variant_id: "other" }, { ...sub(), variant_id: null }]) {
+      assert.equal(resolveSubscriptionLine({ items: [item] }, offer), null)
+    }
   })
 
   it("returns null without an offer, for a mixed cart or an unknown cadence", () => {

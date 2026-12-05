@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 
 import { listProductReviews } from "@lib/data/reviews"
 import { getSubscriptionOffer } from "@lib/data/subscriptions"
+import { isSubscriptionEnrollmentEnabled } from "@lib/data/subscription-enrollment"
 import { initialVariant, isTea, teaForRefill } from "@lib/retail-catalog"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -52,7 +53,8 @@ const ProductTemplate = async ({
 
   const [reviews, offer] = await Promise.all([
     listProductReviews(product.id),
-    tea && !tinHandle ? getSubscriptionOffer(product.id) : null,
+    tinHandle && resolvedInitialVariantId && isSubscriptionEnrollmentEnabled(countryCode)
+      ? getSubscriptionOffer(product.id, resolvedInitialVariantId) : null,
   ])
 
   return (
