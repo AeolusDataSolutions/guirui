@@ -67,5 +67,14 @@ describe("Lineup", () => {
     expect(screen.getByTestId("lineup-ritual-preparation-set")).toBeInTheDocument()
     expect(screen.queryByTestId("lineup-ceremonial-matcha-refill")).not.toBeInTheDocument()
     expect(screen.queryByTestId("lineup-roasted-hojicha-refill")).not.toBeInTheDocument()
+
+    const refills = screen.getByTestId("lineup-refills")
+    expect(refills).toHaveTextContent("Keep the tin, refill the tea")
+    expect(
+      screen.getByRole("link", { name: "Shop Ceremonial Matcha refill" })
+    ).toHaveAttribute("href", "/us/products/ceremonial-matcha-refill")
+    expect(
+      screen.getByRole("link", { name: "Shop Roasted Hojicha refill" })
+    ).toHaveAttribute("href", "/us/products/roasted-hojicha-refill")
   })
 })
