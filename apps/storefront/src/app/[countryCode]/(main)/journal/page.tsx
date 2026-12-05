@@ -2,17 +2,24 @@ import { Metadata } from "next"
 
 import { brand } from "@lib/brand"
 import { JOURNAL_ARTICLES, UPCOMING } from "@lib/journal/articles"
-import { canonicalUrl } from "@lib/util/seo"
+import { buildAlternates } from "@lib/util/seo"
 import AiImageCaption from "@modules/common/components/ai-image-caption"
 import { EditorialTitleHeader } from "@modules/editorial/editorial-header"
 import ArticleCard from "@modules/journal/components/article-card"
 import NewsletterForm from "@modules/marketing/components/newsletter-form"
 
-export const metadata: Metadata = {
-  title: `Journal | ${brand.name}`,
-  description:
-    "Notes from Fanjing Mountain: matcha, hojicha, brewing, Guizhou tea history and the harvest calendar.",
-  alternates: { canonical: canonicalUrl("/journal") },
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await params
+  return {
+    title: `Journal | ${brand.name}`,
+    description:
+      "Notes from Fanjing Mountain: matcha, hojicha, brewing, Guizhou tea history and the harvest calendar.",
+    alternates: buildAlternates("/journal", countryCode),
+  }
 }
 
 export default function JournalPage() {

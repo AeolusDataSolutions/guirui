@@ -9,7 +9,7 @@ import {
 } from "@lib/preparation"
 import { PREP_TOOLS } from "@lib/preparation/tools"
 import { TROUBLESHOOTING } from "@lib/preparation/troubleshooting"
-import { canonicalUrl } from "@lib/util/seo"
+import { buildAlternates } from "@lib/util/seo"
 import BrewHero from "@modules/brew/components/brew-hero"
 import MethodFilter from "@modules/brew/components/method-filter"
 import MethodSection from "@modules/brew/components/method-section"
@@ -18,19 +18,26 @@ import PrepToolsRow from "@modules/brew/components/prep-tools-row"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PreparationClip from "@modules/content/components/preparation-clip"
 
-export const metadata: Metadata = {
-  title: `How to brew matcha | ${brand.name}`,
-  description:
-    "How to whisk usucha and koicha, make a matcha latte and an evening hojicha latte, with the tea that suits each.",
-  alternates: { canonical: canonicalUrl("/brew") },
-  openGraph: {
-    images: [
-      {
-        url: PREP_ILLUSTRATIONS.hero.src,
-        alt: PREP_ILLUSTRATIONS.hero.alt,
-      },
-    ],
-  },
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await params
+  return {
+    title: `How to brew matcha | ${brand.name}`,
+    description:
+      "How to whisk usucha and koicha, make a matcha latte and an evening hojicha latte, with the tea that suits each.",
+    alternates: buildAlternates("/brew", countryCode),
+    openGraph: {
+      images: [
+        {
+          url: PREP_ILLUSTRATIONS.hero.src,
+          alt: PREP_ILLUSTRATIONS.hero.alt,
+        },
+      ],
+    },
+  }
 }
 
 const METHODS = PREP_METHOD_ORDER.map((id) => PREP_METHODS[id])

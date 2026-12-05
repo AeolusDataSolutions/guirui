@@ -1,14 +1,23 @@
 import { Metadata } from "next"
 
 import { brand } from "@lib/brand"
+import { buildAlternates } from "@lib/util/seo"
 import { wholesaleUrl } from "@lib/wholesale-url"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
 import PartnershipForm from "@modules/marketing/components/partnership-form"
 
-export const metadata: Metadata = {
-  title: `Partner with us | ${brand.name}`,
-  description: `Cafés, studios, makers and creators: tell ${brand.name} how you would like to work together, from tastings and sampling to collaborations and gifting.`,
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await params
+  return {
+    title: `Partner with us | ${brand.name}`,
+    description: `Cafés, studios, makers and creators: tell ${brand.name} how you would like to work together, from tastings and sampling to collaborations and gifting.`,
+    alternates: buildAlternates("/partners", countryCode),
+  }
 }
 
 export default function PartnersPage() {

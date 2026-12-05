@@ -1,14 +1,47 @@
 import { retrieveCustomer } from "@/lib/data/customer"
+import { listRegions } from "@/lib/data/regions"
 import { companyAccess } from "@/lib/util/company-status"
+import {
+  DEFAULT_COUNTRY_CODE,
+  getDefaultCountryCode,
+  getSiteOrigin,
+  listCountryCodes,
+} from "@/lib/util/site"
 import ApplicationForm from "@/modules/apply/components/application-form"
 import FaireDirectLink from "@/modules/common/components/faire-direct-link"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
 import { getTranslations } from "next-intl/server"
 import { redirect } from "next/navigation"
 
-export async function generateMetadata() {
-  const t = await getTranslations("Application")
-  return { title: t("title"), description: t("description") }
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}) {
+  const [{ countryCode }, origin, regions, t] = await Promise.all([
+    params,
+    getSiteOrigin(),
+    listRegions(),
+    getTranslations("Application"),
+  ])
+  const defaultCountry = getDefaultCountryCode(regions) || DEFAULT_COUNTRY_CODE
+
+  return {
+    title: t("title"),
+    description: t("description"),
+    alternates: {
+      canonical: `${origin}/${countryCode}/apply`,
+      languages: {
+        ...Object.fromEntries(
+          listCountryCodes(regions).map((code) => [
+            `en-${code.toUpperCase()}`,
+            `${origin}/${code}/apply`,
+          ])
+        ),
+        "x-default": `${origin}/${defaultCountry}/apply`,
+      },
+    },
+  }
 }
 
 export default async function ApplyPage({

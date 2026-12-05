@@ -2,11 +2,20 @@ import { Metadata } from "next"
 
 import { brand } from "@lib/brand"
 import { faq } from "@lib/policies"
+import { buildAlternates } from "@lib/util/seo"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
 
-export const metadata: Metadata = {
-  title: `FAQ | ${brand.name}`,
-  description: `Answers to common questions about shipping, returns, storing matcha and your account at ${brand.name}.`,
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await params
+  return {
+    title: `FAQ | ${brand.name}`,
+    description: `Answers to common questions about shipping, returns, storing matcha and your account at ${brand.name}.`,
+    alternates: buildAlternates("/faq", countryCode),
+  }
 }
 
 export default function FaqPage() {

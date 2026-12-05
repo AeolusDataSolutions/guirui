@@ -2,16 +2,23 @@ import { Metadata } from "next"
 import Image from "next/image"
 
 import { brand, fanjingshan, photos } from "@lib/brand"
-import { canonicalUrl } from "@lib/util/seo"
+import { buildAlternates } from "@lib/util/seo"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { EditorialFacts } from "@modules/editorial/editorial-facts"
 import { EditorialTitleHeader } from "@modules/editorial/editorial-header"
 import { EditorialSpread } from "@modules/editorial/editorial-spread"
 
-export const metadata: Metadata = {
-  title: `Our origin: Fanjing Mountain | ${brand.name}`,
-  description: `We are a Tujia and Miao family growing tea on Fanjing Mountain, a UNESCO World Heritage Site in Guizhou, China. Grown on our mountain, by our family.`,
-  alternates: { canonical: canonicalUrl("/origin") },
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await params
+  return {
+    title: `Our origin: Fanjing Mountain | ${brand.name}`,
+    description: `We are a Tujia and Miao family growing tea on Fanjing Mountain, a UNESCO World Heritage Site in Guizhou, China. Grown on our mountain, by our family.`,
+    alternates: buildAlternates("/origin", countryCode),
+  }
 }
 
 // Story copy comes from docs/brand/soul.md and must pass docs/brand-claims.md.

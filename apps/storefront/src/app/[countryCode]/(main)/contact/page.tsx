@@ -1,6 +1,7 @@
 import { Metadata } from "next"
 
 import { brand, fanjingshan } from "@lib/brand"
+import { buildAlternates } from "@lib/util/seo"
 import { wholesaleUrl } from "@lib/wholesale-url"
 import {
   policyPaths,
@@ -10,9 +11,17 @@ import {
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
 
-export const metadata: Metadata = {
-  title: `Contact | ${brand.name}`,
-  description: `Write to ${brand.name} about your order, brewing, or wholesale for your café.`,
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await params
+  return {
+    title: `Contact | ${brand.name}`,
+    description: `Write to ${brand.name} about your order, brewing, or wholesale for your café.`,
+    alternates: buildAlternates("/contact", countryCode),
+  }
 }
 
 export default function ContactPage() {
