@@ -108,6 +108,7 @@ services:
       AUTH_CORS: ${AUTH_CORS:-https://staging-api.guiruimatcha.com,https://staging.guiruimatcha.com,https://staging-wholesale.guiruimatcha.com}
       DISABLE_MEDUSA_ADMIN: ${DISABLE_MEDUSA_ADMIN:-false}
       SUBSCRIPTION_ENROLLMENT_ENABLED: ${SUBSCRIPTION_ENROLLMENT_ENABLED:-false}
+      SUBSCRIPTION_EMAIL_SIGN_IN_ENABLED: ${SUBSCRIPTION_EMAIL_SIGN_IN_ENABLED:-false}
       SUBSCRIPTION_ENROLLMENT_COUNTRIES: ${SUBSCRIPTION_ENROLLMENT_COUNTRIES:-}
       # S3 / Cloudflare R2 object storage
       S3_FILE_URL: ${S3_FILE_URL:-https://media.guiruimatcha.com}
@@ -289,6 +290,7 @@ services:
       NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID: ${NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID:-}
       NEXT_PUBLIC_WHOLESALE_URL: ${WHOLESALE_URL:-https://staging-wholesale.guiruimatcha.com}
       NEXT_PUBLIC_DEPLOY_ENV: staging
+      SUBSCRIPTION_EMAIL_SIGN_IN_ENABLED: ${SUBSCRIPTION_EMAIL_SIGN_IN_ENABLED:-false}
       SUBSCRIPTION_ENROLLMENT_COUNTRIES: ${SUBSCRIPTION_ENROLLMENT_COUNTRIES:-}
     depends_on:
       staging-backend:

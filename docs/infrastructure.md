@@ -157,6 +157,7 @@ In accordance with strict operating rules:
 | `NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED` | Retail storefront build | Enables subscription management in the customer account. |
 | `NEXT_PUBLIC_SUBSCRIPTION_ENROLLMENT_ENABLED` | Retail storefront build | Shows Subscribe & Save on eligible 30 g refill pages when management is enabled and Reorder has an offer. |
 | `SUBSCRIPTION_ENROLLMENT_ENABLED` | Backend runtime | Allows new enrollments through Medusa. |
+| `SUBSCRIPTION_EMAIL_SIGN_IN_ENABLED` | Backend and retail storefront runtime | Enables sign-in by email code at subscription checkout and in subscription management. Requires Redis and transactional SMTP on the backend. |
 | `SUBSCRIPTION_ENROLLMENT_COUNTRIES` | Backend and retail storefront runtime | Comma-separated shipping country codes for new enrollment. An empty list allows no countries. |
 | `RETAIL_SUBSCRIPTION_EMAIL_ENABLED` | Worker runtime | Enables retail subscription lifecycle email with an active SMTP configuration. |
 | `RETAIL_SUBSCRIPTION_EMAIL_START_AT` | Worker runtime | UTC timestamp for starting lifecycle notices, such as `2026-12-05T00:00:00Z`. Set it to the actual activation time to avoid sending historical notices. |
@@ -164,5 +165,7 @@ In accordance with strict operating rules:
 The switches require the exact value `true`. They default to off. In Medusa Admin, create variant-scoped offers for the approved refill SKUs and verify their cadence and discount. Subscribe & Save uses the actual refill variant on the cart, and Stripe saves the customer's card for off-session renewals.
 
 To pause new enrollment, turn off the backend enrollment switch and rebuild the storefront with its enrollment switch off. Keep subscription management enabled so existing customers can use their accounts. Existing renewal schedules are managed separately in Medusa.
+
+Set `SUBSCRIPTION_EMAIL_SIGN_IN_ENABLED=true` on both the backend and the retail storefront in the same rollout. On staging, use the transactional SMTP recipient allowlist for test addresses. Verify that the emailed code works at checkout and from a signed-out subscription link. Keep email sign-in available for subscribers who enrolled without a password when pausing new enrollment.
 
 Verify the staging build and rollout before enabling enrollment in production. In each approved shipping country, verify checkout, the off-session renewal in that country's Stripe sandbox, payment failure and recovery, and customer cancellation. See the [retail refill subscription plan](superpowers/plans/2026-12-04-retail-refill-subscriptions.md).
