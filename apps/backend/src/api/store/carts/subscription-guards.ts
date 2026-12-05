@@ -3,11 +3,10 @@ import type { AuthenticatedMedusaRequest, MedusaNextFunction, MedusaRequest, Med
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { assertEnrollment, assertInitializedSubscriptionProvider, assertSubscriptionProvider, enrollmentCart, hasSubscription } from "../../../workflows/retail-subscriptions/enrollment"
 
-async function guardCart(req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
+async function guardCart(req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction, isSubmit: boolean) {
   const cart = await enrollmentCart(req.scope, { id: req.params.id })
   if (!cart) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Cart not found")
   const customerId = (req as AuthenticatedMedusaRequest).auth_context?.actor_id
-  const isSubmit = req.originalUrl.split("?")[0].endsWith("/subscribe")
   if (isSubmit && cart.completed_at) {
     if (!customerId || cart.customer_id !== customerId) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Cart not found")
     const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
@@ -38,8 +37,8 @@ async function guardPayment(req: MedusaRequest, _res: MedusaResponse, next: Medu
 
 const customer = authenticate("customer", ["session", "bearer"])
 export const subscriptionGuardMiddlewares: MiddlewareRoute[] = [
-  { matcher: "/store/carts/:id/subscribe", method: "POST", middlewares: [customer, guardCart] },
-  { matcher: "/store/carts/:id/sync-subscription-pricing", method: "POST", middlewares: [customer, guardCart] },
+  { matcher: "/store/carts/:id/subscribe", method: "POST", middlewares: [customer, (req, res, next) => guardCart(req, res, next, true)] },
+  { matcher: "/store/carts/:id/sync-subscription-pricing", method: "POST", middlewares: [customer, (req, res, next) => guardCart(req, res, next, false)] },
   { matcher: "/store/payment-collections/:id/payment-sessions", method: "POST", middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }), guardPayment] },
   { matcher: "/store/customers/me/subscriptions/:id/cancel", method: "POST", middlewares: [customer] },
 ]
