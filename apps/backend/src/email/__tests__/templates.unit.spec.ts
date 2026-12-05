@@ -97,3 +97,30 @@ it("keeps unsafe URLs out of customer messages and requires a valid reset link",
     profile,
   })).toBeUndefined()
 })
+
+it("formats the Placed Order summary as a two-column table with line prices and variant", async () => {
+  const email = await renderServiceEmail({
+    metricName: "Placed Order",
+    profile: { email: "buyer@example.com", first_name: "Shichuan" },
+    properties: {
+      OrderNumber: 25,
+      Currency: "usd",
+      Items: [
+        { ItemName: "Roasted Hojicha", VariantName: "Refillable Tin + 30g Refill", Quantity: 1, ItemPrice: 22 },
+        { ItemName: "Ritual Preparation Set", VariantName: "Default", Quantity: 1, ItemPrice: 79 },
+      ],
+      Subtotal: 101,
+      ShippingTotal: 0,
+      TaxTotal: 0,
+      TotalValue: 101,
+    },
+  })
+
+  expect(email?.text).toContain("1 × Roasted Hojicha (Refillable Tin + 30g Refill) — USD 22.00")
+  expect(email?.text).toContain("1 × Ritual Preparation Set — USD 79.00")
+  expect(email?.html).toContain("Refillable Tin + 30g Refill")
+  expect(email?.html).not.toContain(">Default<")
+  expect(email?.html).toContain("USD 22.00")
+  expect(email?.html).toContain("USD 101.00")
+  expect(email?.html).toContain("font-weight:600")
+})

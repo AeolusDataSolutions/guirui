@@ -275,6 +275,16 @@ describe("buildPlacedOrder", () => {
     expect(event.properties.IsFirstOrder).toBe(false)
   })
 
+  it("prefers item_subtotal over subtotal so shipping is not counted in Subtotal", () => {
+    const event = buildPlacedOrder(
+      makeOrder({ item_subtotal: 22, subtotal: 37, shipping_total: 15, total: 37 }),
+      { isFirstOrder: false, flightCreditCode: null }
+    )
+    expect(event.properties.Subtotal).toBe(22)
+    expect(event.properties.ShippingTotal).toBe(15)
+    expect(event.properties.TotalValue).toBe(37)
+  })
+
   it("adds FlightCreditCode only when a code is given", () => {
     const withCode = buildPlacedOrder(makeOrder(), {
       isFirstOrder: true,

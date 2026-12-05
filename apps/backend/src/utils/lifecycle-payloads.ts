@@ -76,6 +76,7 @@ export type OrderInput = {
   currency_code?: string | null
   total?: number | string | null
   subtotal?: number | string | null
+  item_subtotal?: number | string | null
   shipping_total?: number | string | null
   tax_total?: number | string | null
   discount_total?: number | string | null
@@ -329,7 +330,7 @@ export function buildPlacedOrder(
       SKUs: items.map((item) => item.SKU),
       ItemCount: items.reduce<number>((sum, item) => sum + ((item.Quantity as number) || 1), 0),
       TotalValue: toMoney(order.total),
-      Subtotal: toMoney(order.subtotal),
+      Subtotal: toMoney(order.item_subtotal ?? order.subtotal),
       ShippingTotal: toMoney(order.shipping_total),
       TaxTotal: toMoney(order.tax_total),
       DiscountTotal: toMoney(order.discount_total),
@@ -732,6 +733,7 @@ export const orderQueryFields = [
   "currency_code",
   "total",
   "subtotal",
+  "item_subtotal",
   "shipping_total",
   "tax_total",
   "discount_total",

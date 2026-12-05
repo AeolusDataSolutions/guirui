@@ -3,6 +3,7 @@
 import { features } from "@/lib/features"
 import { setBillingAddress, updateCart } from "@/lib/data/cart"
 import compareAddresses from "@/lib/util/compare-addresses"
+import { isAddressFieldsComplete } from "@/lib/util/stripe-address"
 import BillingAddressForm from "@/modules/checkout/components/billing-address-form"
 import ErrorMessage from "@/modules/checkout/components/error-message"
 import { SubmitButton } from "@/modules/checkout/components/submit-button"
@@ -62,10 +63,32 @@ const BillingAddress = ({ cart }: { cart: B2BCart | null }) => {
   }
 
   const handleSubmit = async (formData: FormData) => {
-    await setBillingAddress(formData).catch((e) => {
-      setError(e.message)
+    const read = (key: string) => {
+      const value = formData.get(key)
+      return typeof value === "string" ? value : ""
+    }
+
+    if (
+      !isAddressFieldsComplete({
+        first_name: read("billing_address.first_name"),
+        last_name: read("billing_address.last_name"),
+        address_1: read("billing_address.address_1"),
+        city: read("billing_address.city"),
+        postal_code: read("billing_address.postal_code"),
+        country_code: read("billing_address.country_code"),
+      })
+    ) {
+      setError("Please complete your billing address before continuing.")
       return
-    })
+    }
+
+    setError(null)
+    try {
+      await setBillingAddress(formData)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save billing address.")
+      return
+    }
 
     router.push(pathname + "?step=delivery", { scroll: false })
   }

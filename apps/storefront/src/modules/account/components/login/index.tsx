@@ -1,10 +1,16 @@
+"use client"
+
 import { login } from "@lib/data/customer"
+import {
+  clearRegisterPrefill,
+  loadRegisterPrefill,
+} from "@lib/util/register-prefill"
 import { LOGIN_VIEW } from "@modules/account/login-view"
 import ErrorMessage from "@modules/checkout/components/error-message"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
 import Input from "@modules/common/components/input"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { useActionState } from "react"
+import { useActionState, useEffect, useState } from "react"
 
 type Props = {
   setCurrentView: (view: LOGIN_VIEW) => void
@@ -12,6 +18,20 @@ type Props = {
 
 const Login = ({ setCurrentView }: Props) => {
   const [message, formAction] = useActionState(login, null)
+  const [email, setEmail] = useState("")
+
+  useEffect(() => {
+    const prefill = loadRegisterPrefill()
+    if (prefill?.email) {
+      setEmail(prefill.email)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (message?.state === "success") {
+      clearRegisterPrefill()
+    }
+  }, [message?.state])
 
   return (
     <div
@@ -42,6 +62,8 @@ const Login = ({ setCurrentView }: Props) => {
             title="Enter a valid email address."
             autoComplete="email"
             required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             data-testid="email-input"
           />
           <Input

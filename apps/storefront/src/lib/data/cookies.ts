@@ -75,11 +75,25 @@ export const removeAuthToken = async () => {
   })
 }
 
+export type PendingCustomerAddress = {
+  first_name?: string
+  last_name?: string
+  company?: string
+  address_1: string
+  address_2?: string
+  city: string
+  postal_code?: string
+  province?: string
+  country_code: string
+  phone?: string
+}
+
 export type PendingCustomer = {
   email: string
   first_name?: string
   last_name?: string
   phone?: string
+  address?: PendingCustomerAddress
 }
 
 // During the email verification flow the customer record isn't created until

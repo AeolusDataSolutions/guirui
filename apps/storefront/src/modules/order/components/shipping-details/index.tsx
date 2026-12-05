@@ -1,6 +1,7 @@
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import { Text } from "@modules/common/components/ui"
+import ShippingAddressMap from "../shipping-address-map"
 
 type ShippingDetailsProps = {
   order: HttpTypes.StoreOrder
@@ -10,6 +11,7 @@ const ShippingDetails = ({ order }: ShippingDetailsProps) => {
   return (
     <div className="border-b border-mist pb-8">
       <h2 className="editorial-heading mb-5 text-storefront-mobile-heading">Delivery</h2>
+      <ShippingAddressMap address={order.shipping_address} />
       <div className="grid grid-cols-1 small:grid-cols-3 gap-6">
         <div className="flex flex-col gap-1" data-testid="shipping-address-summary">
           <Text className="label-eyebrow mb-1">Shipping Address</Text>
