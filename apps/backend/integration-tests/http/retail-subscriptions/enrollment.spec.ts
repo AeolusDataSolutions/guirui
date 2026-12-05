@@ -38,6 +38,11 @@ medusaIntegrationTestRunner({
       process.env.SUBSCRIPTION_ENROLLMENT_COUNTRIES = "ca"
       expect((await post(`/store/payment-collections/${collection.id}/payment-sessions`, { provider_id: "pp_system_default" }, owner.token)).status).toBe(400)
       process.env.SUBSCRIPTION_ENROLLMENT_COUNTRIES = "US"
+      const submit = await post(`/store/carts/${cart.id}/subscribe`, {}, owner.token)
+      const submitWithSlash = await post(`/store/carts/${cart.id}/subscribe/`, {}, owner.token)
+      expect(submit.status).toBe(400)
+      expect(submitWithSlash.status).toBe(submit.status)
+      expect(submitWithSlash.data.message).toBe(submit.data.message)
       expect((await post(`/store/payment-collections/${collection.id}/payment-sessions`, { provider_id: "pp_system_default" }, owner.token)).status).toBe(400)
     })
     it("cancels only an owned subscription immediately and permits replay", async () => {
