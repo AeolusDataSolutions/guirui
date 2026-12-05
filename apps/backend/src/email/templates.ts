@@ -266,6 +266,91 @@ function buildServiceEmail(payload: EmailEventPayload) {
         line("Business", p.BusinessName), line("Name", p.Name), line("Email", p.Email), line("City", p.City),
         line("Country", p.Country), line("Expected volume", p.MonthlyVolume), line("Grades", p.Grades),
       ]), text(p.Message))
+    case "Partnership Inquiry Received": {
+      const organization = text(p.Organization)
+      return message("We received your partnership inquiry", greeting,
+        organization
+          ? `Thanks for reaching out about partnering with Guirui on behalf of ${organization}.`
+          : "Thanks for reaching out about partnering with Guirui.",
+        "We have your note and a person on our team will reply within 1 business day.",
+        summary("Your inquiry", [line("Organization", p.Organization), line("Topics", p.Types), line("Country", p.Country)]),
+        "If you’d like to share more details, just reply to this email.")
+    }
+    case "Ambassador Application Received":
+      return message("We received your ambassador application", greeting,
+        "Thanks for applying to join the Guirui ambassador program. We have your note and a person on our team will review it and reply within 1 business day.",
+        summary("What you shared", [line("Country", p.Country), line("Where you share", p.WhereYouShare)]),
+        "If you’d like to add anything, just reply to this email.")
+    case "Ambassador Application Invited": {
+      const onboarding = action("Complete your ambassador setup", p.OnboardingURL)
+      if (onboarding) {
+        return message("You’re invited to the Guirui ambassador pilot", greeting,
+          "Thank you for asking to join our ambassador pilot. We’d love to have you in this first group.",
+          "Your friends get 15% off with your code and link, and you earn 15% of what they spend in cash, paid monthly.",
+          "Use the link below to pick your referral code, confirm your payout email, and enter your starter-tin shipping address. Your code activates as soon as you finish.",
+          onboarding,
+          action("Read the program overview", p.OverviewURL, false),
+          "If anything is unclear, just reply to this email.")
+      }
+      return message("You’re invited to the Guirui ambassador pilot", greeting,
+        "Thank you for asking to join our ambassador pilot. We’d love to have you in this first group.",
+        summary("To finish setting you up, reply with", [
+          "1. The referral code you’d like (3–32 letters or digits, e.g. your name + 15)",
+          text(p.PayoutMethod) ? `2. Your payout email (${text(p.PayoutMethod)})` : "2. Your payout email (PayPal in the US, Interac e-Transfer in Canada)",
+          "3. The shipping address for your starter tin",
+        ]),
+        "Your friends get 15% off with your code and link, and you earn 15% of what they spend in cash, paid monthly.",
+        action("Read the program overview", p.OverviewURL, false),
+        "Once you reply with those details, we’ll create your code and send your welcome note.")
+    }
+    case "Ambassador Onboarded":
+      return message("An ambassador completed self-service setup",
+        "An invited ambassador has finished setting up their code and starter-tin address.",
+        summary("Ambassador details", [
+          line("Name", p.Name),
+          line("Email", p.Email),
+          line("Country", p.Country),
+          line("Code", p.Code),
+          line("Payout email", p.PayoutEmail),
+        ]),
+        text(p.Notes),
+        action("View in Medusa Admin", p.AdminURL))
+    case "Ambassador Application Declined":
+      return message("An update on your Guirui ambassador application", greeting,
+        "Thank you for asking to join our ambassador pilot, and for liking our tea enough to share it.",
+        "This first group is very small, so we aren’t able to add everyone right now. We’ll reach out when we open the program more widely.",
+        "If you ever have a question about our matcha or how to make it, just reply to this email.")
+    case "Ambassador Welcome":
+      return message(firstName ? `Welcome to the village, ${firstName}` : "Welcome to the Guirui ambassador pilot", greeting,
+        "You’re in. Thank you for joining the Guirui ambassador pilot.",
+        summary("Your ambassador details", [
+          line("Your code", p.Code),
+          line("Your link", p.PrimaryLink),
+          p.SecondaryLink ? line(`For ${text(p.SecondaryCountryLabel) || "other"} friends`, p.SecondaryLink) : "",
+        ]),
+        action("Open your referral link", p.PrimaryLink),
+        action("Check your referrals and payouts", p.StatusURL, false),
+        "Your link applies your code automatically and remembers it for 30 days. Your friends get 15% off (once per email address), and you earn 15% of what they spend, after discounts and excluding shipping and tax.",
+        summary("Three things we ask", [
+          "1. Say you’re an ambassador every time — put #ad, #GuiruiAmbassador, or “I’m a Guirui ambassador” where people see it before they click.",
+          "2. Talk about taste, origin, and how you prepare it. Please don’t make health claims or call it organic, lab-tested, or stone-ground.",
+          "3. Keep your code off coupon sites, paid search ads on our name, and bulk messages.",
+        ]),
+        text(p.PayoutMethod) && text(p.PayoutThreshold)
+          ? `Getting paid: we count orders monthly after each order’s 30-day return window closes and pay by ${text(p.PayoutMethod)}${text(p.PayoutEmail) ? ` to ${text(p.PayoutEmail)}` : ""} once you’ve earned ${text(p.PayoutThreshold)}. Smaller balances roll over to the next month.`
+          : undefined,
+        text(p.Country) === "US"
+          ? "For US ambassadors: before your first payout, we’ll send you a secure link for your W-9 form (please don’t attach a tax ID over plain email)."
+          : undefined,
+        "If anything is unclear, just reply to this email. Welcome to the village.")
+    case "Ambassador Status Link": {
+      const statusAction = action("View your referrals and payouts", p.StatusURL)
+      if (!statusAction) return undefined
+      return message("Your Guirui ambassador status link", greeting,
+        "Use the link below to view your referral code, accrued balance, pending commissions, and payout history.",
+        statusAction,
+        "This link expires in 24 hours. If you didn’t request it, you can ignore this email.")
+    }
     case "Partnership Inquiry":
       return message("New Guirui partnership inquiry", "A potential partner has submitted an inquiry.",
         summary("Inquiry details", [

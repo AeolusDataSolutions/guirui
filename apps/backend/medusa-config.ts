@@ -196,6 +196,23 @@ if (readSmtpConfig()) {
   })
 }
 
+// Hostnames the admin dev server (Vite) accepts, taken from ADMIN_CORS so a
+// Tailscale or LAN address listed there can open the dashboard.
+const adminAllowedHosts = Array.from(
+  new Set(
+    (process.env.ADMIN_CORS || "")
+      .split(",")
+      .map((origin) => {
+        try {
+          return new URL(origin.trim()).hostname
+        } catch {
+          return ""
+        }
+      })
+      .filter(Boolean)
+  )
+)
+
 module.exports = defineConfig({
   // Subscriptions (recurring refills). Open source, see docs.reorderjs.com.
   plugins: [{ resolve: "@reorderjs/reorder", options: {} }],
@@ -217,10 +234,17 @@ module.exports = defineConfig({
   admin: {
     disable: process.env.DISABLE_MEDUSA_ADMIN === "true",
     // The admin is compiled when the Docker image is built, before the
-    // container's runtime env (MEDUSA_BACKEND_URL) exists. Leaving it unset
-    // makes the dashboard call the origin it is served from, which is right
-    // locally (localhost:9000/app) and on staging/production (<api>/app).
-    backendUrl: process.env.MEDUSA_BACKEND_URL || undefined,
+    // container's runtime env exists. Leaving backendUrl unset makes the
+    // dashboard call the origin it is served from, which is right on localhost,
+    // a Tailscale or LAN address, staging and production (<api>/app).
+    // MEDUSA_BACKEND_URL stays in use for server-side links such as emails.
+    backendUrl: process.env.MEDUSA_ADMIN_BACKEND_URL || undefined,
+    // mergeConfig() adds this to the bundler's own config, so return only the
+    // override.
+    vite: () =>
+      adminAllowedHosts.length
+        ? { server: { allowedHosts: adminAllowedHosts } }
+        : {},
   },
   modules,
 })

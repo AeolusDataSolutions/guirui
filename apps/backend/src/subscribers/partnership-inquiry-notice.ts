@@ -5,6 +5,7 @@ import { PARTNERSHIP_MODULE } from "../modules/partnership"
 import type PartnershipModuleService from "../modules/partnership/service"
 import {
   PARTNERSHIP_INQUIRY_SUBMITTED,
+  buildPartnershipInquiryConfirmation,
   buildPartnershipInquiryNotice,
   partnershipNotifyEmail,
 } from "../utils/staff-notices"
@@ -12,8 +13,9 @@ import {
 const DELIVERY_EVENT = "guirui.email.partnership-inquiry"
 
 /**
- * Emails the team a notice for a stored partnership inquiry. Runs in the
- * worker with retries, so a mail failure never loses or fails the inquiry.
+ * Confirms receipt to the inquirer and emails the team a notice for a stored
+ * partnership inquiry. Runs in the worker with retries, so a mail failure
+ * never loses or fails the inquiry.
  */
 export default async function partnershipInquiryNoticeHandler(
   args: SubscriberArgs<{ id: string }>,
@@ -29,11 +31,16 @@ export default async function partnershipInquiryNoticeHandler(
     return
   }
 
-  await dispatchServiceEmail(
-    buildPartnershipInquiryNotice(inquiry, partnershipNotifyEmail()),
-    container,
-    inquiry.email,
-  )
+  const results = await Promise.allSettled([
+    dispatchServiceEmail(buildPartnershipInquiryConfirmation(inquiry), container),
+    dispatchServiceEmail(
+      buildPartnershipInquiryNotice(inquiry, partnershipNotifyEmail()),
+      container,
+      inquiry.email,
+    ),
+  ])
+  const failure = results.find((result) => result.status === "rejected")
+  if (failure?.status === "rejected") throw failure.reason
 }
 
 export const config: SubscriberConfig = {

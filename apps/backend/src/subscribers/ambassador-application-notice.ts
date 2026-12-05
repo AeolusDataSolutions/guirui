@@ -6,14 +6,16 @@ import type AmbassadorModuleService from "../modules/ambassador/service"
 import {
   AMBASSADOR_APPLICATION_SUBMITTED,
   ambassadorNotifyEmail,
+  buildAmbassadorApplicationConfirmation,
   buildAmbassadorApplicationNotice,
 } from "../utils/staff-notices"
 
 const DELIVERY_EVENT = "guirui.email.ambassador-application"
 
 /**
- * Emails the team a notice for a stored ambassador application. Runs in the
- * worker with retries, so a mail failure never loses or fails the application.
+ * Confirms receipt to the applicant and emails the team a notice for a stored
+ * ambassador application. Runs in the worker with retries, so a mail failure
+ * never loses or fails the application.
  */
 export default async function ambassadorApplicationNoticeHandler(
   args: SubscriberArgs<{ id: string }>,
@@ -29,11 +31,16 @@ export default async function ambassadorApplicationNoticeHandler(
     return
   }
 
-  await dispatchServiceEmail(
-    buildAmbassadorApplicationNotice(application, ambassadorNotifyEmail()),
-    container,
-    application.email,
-  )
+  const results = await Promise.allSettled([
+    dispatchServiceEmail(buildAmbassadorApplicationConfirmation(application), container),
+    dispatchServiceEmail(
+      buildAmbassadorApplicationNotice(application, ambassadorNotifyEmail()),
+      container,
+      application.email,
+    ),
+  ])
+  const failure = results.find((result) => result.status === "rejected")
+  if (failure?.status === "rejected") throw failure.reason
 }
 
 export const config: SubscriberConfig = {

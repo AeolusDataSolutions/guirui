@@ -41,13 +41,19 @@ export type AmbassadorApplicationRecord = {
   message?: string | null
 }
 
+const firstNameOf = (name?: string | null): string | undefined =>
+  name?.trim().split(/\s+/)[0] || undefined
+
+const formatPartnershipTypes = (partnershipTypes?: unknown): string | undefined =>
+  Array.isArray(partnershipTypes)
+    ? partnershipTypes.filter((t): t is string => typeof t === "string").join(", ")
+    : undefined
+
 export function buildPartnershipInquiryNotice(
   inquiry: PartnershipInquiryRecord,
   notifyEmail: string,
 ): EmailEventPayload {
-  const types = Array.isArray(inquiry.partnership_types)
-    ? inquiry.partnership_types.filter((t): t is string => typeof t === "string").join(", ")
-    : undefined
+  const types = formatPartnershipTypes(inquiry.partnership_types)
   return {
     metricName: "Partnership Inquiry",
     profile: { email: notifyEmail },
@@ -65,6 +71,39 @@ export function buildPartnershipInquiryNotice(
       AdminURL: `${adminBaseUrl()}/app/partnerships`,
     }),
     uniqueId: `partnership-inquiry-${inquiry.id}`,
+  }
+}
+
+/** Confirms receipt to the person who sent the partnership inquiry. */
+export function buildPartnershipInquiryConfirmation(
+  inquiry: PartnershipInquiryRecord,
+): EmailEventPayload {
+  return {
+    metricName: "Partnership Inquiry Received",
+    profile: compact({ email: inquiry.email, first_name: firstNameOf(inquiry.name) }),
+    properties: compact({
+      Organization: inquiry.organization,
+      Name: inquiry.name,
+      Types: formatPartnershipTypes(inquiry.partnership_types),
+      Country: inquiry.country,
+    }),
+    uniqueId: `partnership-inquiry-received-${inquiry.id}`,
+  }
+}
+
+/** Confirms receipt to the person who applied to the ambassador program. */
+export function buildAmbassadorApplicationConfirmation(
+  application: AmbassadorApplicationRecord,
+): EmailEventPayload {
+  return {
+    metricName: "Ambassador Application Received",
+    profile: compact({ email: application.email, first_name: firstNameOf(application.name) }),
+    properties: compact({
+      Name: application.name,
+      Country: application.country,
+      WhereYouShare: application.where_you_share,
+    }),
+    uniqueId: `ambassador-application-received-${application.id}`,
   }
 }
 

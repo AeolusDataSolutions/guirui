@@ -7,7 +7,11 @@ export const POST = async (
   res: MedusaResponse
 ) => {
   const { result } = await updateAmbassadorApplicationWorkflow(req.scope).run({
-    input: { id: req.params.id, status: req.validatedBody.status },
+    input: {
+      id: req.params.id,
+      status: req.validatedBody.status,
+      ...(req.validatedBody.notify !== undefined ? { notify: req.validatedBody.notify } : {}),
+    },
   })
   res.json({ application: result })
 }

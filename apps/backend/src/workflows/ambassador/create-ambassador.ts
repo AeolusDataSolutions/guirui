@@ -6,11 +6,12 @@ import {
   transform,
   WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk"
-import { createPromotionsWorkflow } from "@medusajs/medusa/core-flows"
+import { createPromotionsWorkflow, emitEventStep } from "@medusajs/medusa/core-flows"
 import { AMBASSADOR_MODULE } from "../../modules/ambassador"
 import type AmbassadorModuleService from "../../modules/ambassador/service"
 import type { AmbassadorCountry } from "../../modules/ambassador/utils/constants"
 import { AMBASSADOR_CAMPAIGN_IDENTIFIER } from "../../utils/ambassador"
+import { AmbassadorEvents } from "../../utils/ambassador-events"
 import { AMBASSADOR_DISCOUNT_PERCENT, promotionMetadata } from "../../utils/ambassador-promotion"
 
 export type CreateAmbassadorInput = {
@@ -128,6 +129,11 @@ export const createAmbassadorWorkflow = createWorkflow(
       promotion_id: promotions[0].id,
     }))
     const ambassador = createAmbassadorRecordStep(recordInput)
+
+    emitEventStep({
+      eventName: AmbassadorEvents.Created,
+      data: transform({ ambassador }, ({ ambassador }) => ({ id: ambassador.id })),
+    })
 
     return new WorkflowResponse(ambassador)
   }
