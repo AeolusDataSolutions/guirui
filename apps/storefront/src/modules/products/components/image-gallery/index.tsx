@@ -39,8 +39,8 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
   const activeImage = images[safeIndex]
   const packshotBackground = getPackshotBackground(product)
   const isCutout = isCutoutImage(activeImage?.url)
-  const isSticksPackshot = activeImage?.url.includes("guirui-sticks-cutout.webp")
-  const isComposite = !!packshotBackground && isCutout && !isSticksPackshot
+  const isComposite = !!packshotBackground && isCutout
+  const isSticksPackshot = activeImage?.id === "sticks-contour-pack"
 
   const handlePrev = useCallback(() => {
     if (count <= 1) return
@@ -108,8 +108,10 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
   }
 
   const activeFile = activeImage.url.split("/").at(-1) ?? ""
-  const imageAlt = ritualPhotoLabels.get(activeFile)
-    ?? (count > 1 ? `${title}, frame ${safeIndex + 1} of ${count}` : title)
+  const imageAlt = isSticksPackshot
+    ? `${title} 12-stick carton beside two sachets with Fanjing Mountain contours`
+    : ritualPhotoLabels.get(activeFile)
+      ?? (count > 1 ? `${title}, frame ${safeIndex + 1} of ${count}` : title)
   const formattedIndex = `${safeIndex + 1} / ${count}`
   const arrowStyle = isRitualSet
     ? "absolute bottom-2 z-20 hidden size-9 items-center justify-center text-ink-soft hover:bg-paper-deep hover:text-ink focus-visible:outline focus-visible:outline-2 small:flex"
@@ -153,11 +155,13 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
                 fill
                 sizes="(max-width: 1024px) 100vw, 55vw"
               />
-              {/* Cut-outs share a 1200 x 1060 canvas with the contact shadow baked in at y = 1000,
-                  so about a third of the product hangs below the photo. */}
+              {/* The sachets sit lower on the fade so the pale print stays readable. */}
               <div
-                className="absolute left-1/2 h-[63%] -translate-x-1/2"
-                style={{ bottom: "-18%", aspectRatio: "1200 / 1060" }}
+                className={clx(
+                  "absolute left-1/2 -translate-x-1/2",
+                  isSticksPackshot ? "-bottom-[30%] h-[72%]" : "-bottom-[18%] h-[63%]"
+                )}
+                style={{ aspectRatio: "1200 / 1060" }}
               >
                 <Image
                   key={activeImage.id}
@@ -178,7 +182,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
                 priority={safeIndex === 0}
                 className={clx(
                   "absolute inset-0 object-center motion-safe:transition-opacity motion-safe:duration-150",
-                  isCutout ? clx("object-contain", !isRitualSet && !isSticksPackshot && "p-[12%]", isSticksPackshot && "p-[4%]") : "object-cover"
+                  isCutout ? clx("object-contain", !isRitualSet && "p-[12%]") : "object-cover"
                 )}
                 alt={imageAlt}
                 fill
