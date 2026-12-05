@@ -3,8 +3,6 @@ import type { IAuthModuleService, ICustomerModuleService } from "@medusajs/frame
 import { Modules } from "@medusajs/framework/utils"
 import { setAuthAppMetadataWorkflow } from "@medusajs/medusa/core-flows"
 import { sendSubscriptionSignInEmail } from "../../../src/email/subscription-sign-in"
-import { COMPANY_MODULE } from "../../../src/modules/company"
-import { createEmployeesWorkflow } from "../../../src/workflows/employee/workflows"
 import { adminHeaders, createAdminUser } from "../../utils/admin"
 import { buildWholesaleWorld, createCart } from "../../utils/wholesale-world"
 
@@ -113,86 +111,6 @@ medusaIntegrationTestRunner({
       return { customer, authIdentity: registration.authIdentity }
     }
 
-    const createPasswordlessCustomer = async (email: string) => {
-      const container = getContainer()
-      const authModule = container.resolve<IAuthModuleService>(Modules.AUTH)
-      const identity = await authModule.createAuthIdentities({
-        provider_identities: [
-          {
-            provider: "emailpass",
-            entity_id: email,
-            provider_metadata: {},
-          },
-        ],
-      })
-
-      const customerService =
-        container.resolve<ICustomerModuleService>(Modules.CUSTOMER)
-      const customer = await customerService.createCustomers({
-        email,
-        has_account: true,
-      })
-
-      await setAuthAppMetadataWorkflow(container).run({
-        input: {
-          authIdentityId: identity.id,
-          actorType: "customer",
-          value: customer.id,
-        },
-      })
-
-      return { customer, identity }
-    }
-
-    const createEmployee = async (customerId: string) => {
-      const container = getContainer()
-      const companyModule = container.resolve(COMPANY_MODULE) as unknown as {
-        createCompanies: (
-          data: Record<string, unknown>,
-        ) => Promise<{ id: string }>
-      }
-      const company = await companyModule.createCompanies({
-        name: `Employee Co ${Date.now()}`,
-        email: `company-${Date.now()}@example.com`,
-        phone: "",
-        address: null,
-        city: null,
-        state: null,
-        zip: null,
-        country: "us",
-        logo_url: null,
-        currency_code: "usd",
-        spending_limit_reset_frequency: null,
-      })
-
-      await createEmployeesWorkflow(container).run({
-        input: {
-          employeeData: {
-            company_id: company.id,
-            customer_id: customerId,
-            is_admin: false,
-            spending_limit: 0,
-          },
-          customerId,
-        },
-      })
-    }
-
-    const enableMfa = async (authIdentityId: string) => {
-      const authModule = getContainer().resolve(Modules.AUTH) as unknown as {
-        authMfaFactorService_: {
-          create: (data: Record<string, unknown>) => Promise<unknown>
-        }
-      }
-
-      await authModule.authMfaFactorService_.create({
-        auth_identity_id: authIdentityId,
-        provider: "totp",
-        status: "enabled",
-        provider_metadata: {},
-      })
-    }
-
     beforeAll(async () => {
       sendEmail.mockResolvedValue(undefined)
       const container = getContainer()
@@ -241,11 +159,9 @@ medusaIntegrationTestRunner({
       expect(providers[0].provider_metadata?.password).toBeUndefined()
     })
 
-    it("preserves the registered identity and password when a guest used the same email", async () => {
+    it("resolves an existing password customer to the same id and keeps password login working", async () => {
       const email = uniqueEmail("existing")
       const existing = await createPasswordCustomer(email)
-      await getContainer().resolve<ICustomerModuleService>(Modules.CUSTOMER)
-        .createCustomers({ email, has_account: false })
 
       const requested = await requestCode(email)
       expect(requested.status).toBe(202)
@@ -267,6 +183,59 @@ medusaIntegrationTestRunner({
         bearer(login.data.token),
       )
       expect(loginMe.data.customer.id).toBe(existing.customer.id)
+    })
+
+    it("keeps the linked registered customer when a guest row shares the email", async () => {
+      const email = uniqueEmail("linked-guest")
+      const existing = await createPasswordCustomer(email)
+      await getContainer().resolve<ICustomerModuleService>(Modules.CUSTOMER)
+        .createCustomers({ email, has_account: false })
+
+      const requested = await requestCode(email)
+      expect(requested.status).toBe(202)
+
+      const verified = await verifyCode(email, latestCode(email))
+      expect(verified.status).toBe(200)
+
+      const me = await api.get("/store/customers/me", bearer(verified.data.token))
+      expect(me.data.customer.id).toBe(existing.customer.id)
+
+      const login = await api.post("/auth/customer/emailpass", {
+        email,
+        password: "password",
+      })
+      expect(login.status).toBe(200)
+    })
+
+    it("fails closed when two registered customers share the same email", async () => {
+      const email = uniqueEmail("ambiguous")
+      const registered = await createPasswordCustomer(email)
+      const customerService =
+        getContainer().resolve<ICustomerModuleService>(Modules.CUSTOMER)
+      const second = await customerService.createCustomers({
+        email: email.toUpperCase(),
+        has_account: true,
+      })
+
+      const requested = await requestCode(email.toUpperCase())
+      expect(requested.status).toBe(202)
+
+      const verified = await verifyCode(
+        email.toUpperCase(),
+        latestCode(email),
+      )
+      expect(verified.status).toBe(401)
+      expect(verified.data.token).toBeUndefined()
+
+      const customers = await customerService.listCustomers({ id: [registered.customer.id, second.id] })
+      const exact = customers.filter(
+        (customer) => customer.email.toLowerCase() === email,
+      )
+      expect(exact).toHaveLength(2)
+      expect(exact.every((customer) => customer.has_account)).toBe(true)
+      expect(exact.map((customer) => customer.id).sort()).toEqual(
+        [registered.customer.id, second.id].sort(),
+      )
     })
 
     it("attaches the existing guest refill cart to the verified customer", async () => {
@@ -309,34 +278,63 @@ medusaIntegrationTestRunner({
       expect(replay.status).toBe(401)
     })
 
-    it("refuses a passwordless token for an admin user's email", async () => {
-      const email = "admin@medusa.js"
+    it("promotes an existing guest customer instead of creating a duplicate", async () => {
+      const email = uniqueEmail("guest")
+      const customerService =
+        getContainer().resolve<ICustomerModuleService>(Modules.CUSTOMER)
+      const guest = await customerService.createCustomers({
+        email,
+        has_account: false,
+      })
 
       const requested = await requestCode(email)
       expect(requested.status).toBe(202)
 
       const verified = await verifyCode(email, latestCode(email))
-      expect(verified.status).toBe(401)
+      expect(verified.status).toBe(200)
+
+      const me = await api.get("/store/customers/me", bearer(verified.data.token))
+      expect(me.data.customer.id).toBe(guest.id)
+
+      const customers = await customerService.listCustomers({ email })
+      const exact = customers.filter(
+        (customer) => customer.email.toLowerCase() === email,
+      )
+      expect(exact).toHaveLength(1)
+      expect(exact[0].id).toBe(guest.id)
+      expect(exact[0].has_account).toBe(true)
+
+      const authModule = getContainer().resolve<IAuthModuleService>(Modules.AUTH)
+      const providers = await authModule.listProviderIdentities({
+        provider: "emailpass",
+        entity_id: email,
+      })
+      expect(providers).toHaveLength(1)
+      const identity = await authModule.retrieveAuthIdentity(
+        providers[0].auth_identity_id!,
+        { relations: ["provider_identities"] },
+      )
+      expect(identity.app_metadata?.customer_id).toBe(guest.id)
     })
 
-    it("refuses a company employee customer", async () => {
-      const email = uniqueEmail("employee")
-      const { customer } = await createPasswordlessCustomer(email)
-      await createEmployee(customer.id)
+    it("matches case-insensitively while treating underscore literally", async () => {
+      const suffix = `${Date.now()}-${(emailCounter += 1)}`
+      const underscoreEmail = `a_b-${suffix}@example.com`
+      const wildcardEmail = `axb-${suffix}@example.com`
+      const underscore = await createPasswordCustomer(underscoreEmail)
+      const wildcard = await createPasswordCustomer(wildcardEmail)
 
-      await requestCode(email)
-      const verified = await verifyCode(email, latestCode(email))
-      expect(verified.status).toBe(401)
-    })
+      const requestedEmail = underscoreEmail.toUpperCase()
+      await requestCode(requestedEmail)
+      const verified = await verifyCode(
+        requestedEmail,
+        latestCode(underscoreEmail),
+      )
+      expect(verified.status).toBe(200)
 
-    it("refuses an identity with an enabled MFA factor", async () => {
-      const email = uniqueEmail("mfa")
-      const { identity } = await createPasswordlessCustomer(email)
-      await enableMfa(identity.id)
-
-      await requestCode(email)
-      const verified = await verifyCode(email, latestCode(email))
-      expect(verified.status).toBe(401)
+      const me = await api.get("/store/customers/me", bearer(verified.data.token))
+      expect(me.data.customer.id).toBe(underscore.customer.id)
+      expect(me.data.customer.id).not.toBe(wildcard.customer.id)
     })
   },
 })

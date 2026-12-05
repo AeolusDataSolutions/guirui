@@ -11,6 +11,7 @@ import {
   assertNoEnabledMfa,
   assertPasswordlessAppMetadata,
   assertSubscriptionSignInActorEligible,
+  selectCustomerMatch,
 } from "../identity"
 import { escapeLikePattern, singleExactEmailMatch } from "../email"
 import { SubscriptionSignInRejectedError } from "../errors"
@@ -102,6 +103,41 @@ describe("subscription sign-in email matching", () => {
 
     expect(() =>
       singleExactEmailMatch(rows, (row) => row.email, "buyer@example.com"),
+    ).toThrow(SubscriptionSignInRejectedError)
+  })
+})
+
+describe("selectCustomerMatch", () => {
+  it("keeps the linked registered customer when only a guest duplicate exists", () => {
+    const rows = [
+      { id: "cus_1", email: "buyer@example.com", has_account: true },
+      { id: "cus_guest", email: "Buyer@Example.com", has_account: false },
+    ]
+
+    expect(
+      selectCustomerMatch(rows, "buyer@example.com", "cus_1"),
+    ).toMatchObject({ id: "cus_1" })
+  })
+
+  it("rejects a second registered customer for the same address", () => {
+    const rows = [
+      { id: "cus_1", email: "buyer@example.com", has_account: true },
+      { id: "cus_2", email: "Buyer@Example.com", has_account: true },
+    ]
+
+    expect(() =>
+      selectCustomerMatch(rows, "buyer@example.com", "cus_1"),
+    ).toThrow(SubscriptionSignInRejectedError)
+  })
+
+  it("rejects duplicate rows when no identity is linked yet", () => {
+    const rows = [
+      { id: "cus_1", email: "buyer@example.com", has_account: false },
+      { id: "cus_2", email: "Buyer@Example.com", has_account: false },
+    ]
+
+    expect(() =>
+      selectCustomerMatch(rows, "buyer@example.com"),
     ).toThrow(SubscriptionSignInRejectedError)
   })
 })

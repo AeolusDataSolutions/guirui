@@ -1,4 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { SubscriptionSignInDisabledError } from "../../../../utils/subscription-email-sign-in/errors"
 import { requestSubscriptionSignInCodeWorkflow } from "../../../../workflows/subscription-sign-in/request-code"
 import type { StoreSubscriptionSignInRequestType } from "../validators"
@@ -17,13 +18,9 @@ export const POST = async (
       return
     }
 
-    // Delivery and shared-state failures are fail-closed and deliberately
-    // indistinguishable from any other temporary outage.
-    res.status(503).json({
-      type: "service_unavailable",
-      message: "Sign-in is temporarily unavailable. Please try again.",
-    })
-    return
+    // Keep delivery and infrastructure failures out of the public response.
+    req.scope.resolve(ContainerRegistrationKeys.LOGGER)
+      .warn("Could not complete a subscription sign-in code request")
   }
 
   res.status(202).json({ accepted: true })

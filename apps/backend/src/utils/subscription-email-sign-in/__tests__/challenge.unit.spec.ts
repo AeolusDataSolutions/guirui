@@ -230,6 +230,17 @@ describe("SubscriptionSignInChallengeStore", () => {
     ).rejects.toBeInstanceOf(SubscriptionSignInUnavailableError)
   })
 
+  it("fails closed when the consumed challenge cannot be invalidated", async () => {
+    const cache = new FakeCache()
+    const { store, consume } = setup({ cache, codes: ["123456"] })
+    await store.issue("buyer@example.com")
+
+    cache.failInvalidate = true
+    await expect(
+      consume("buyer@example.com", "123456"),
+    ).rejects.toBeInstanceOf(SubscriptionSignInUnavailableError)
+  })
+
   it("fails closed when the lock cannot be acquired", async () => {
     const locking = {
       execute: async () => {

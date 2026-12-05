@@ -24,6 +24,7 @@ import {
 } from "./dependencies"
 import {
   escapeLikePattern,
+  exactNormalizedMatches,
   normalizeEmail,
   singleExactEmailMatch,
 } from "./email"
@@ -158,6 +159,46 @@ async function assertNoMfa(
   assertNoEnabledMfa(enabledFactors)
 }
 
+/**
+ * A linked auth identity may coexist with a guest row created by an earlier
+ * checkout, but it may never coexist with a second registered account. Guest
+ * duplicates are ignored; any other registered row makes the address
+ * ambiguous and fails closed.
+ */
+export function selectCustomerMatch(
+  rows: CustomerRow[],
+  email: string,
+  linkedCustomerId?: string,
+): CustomerRow | undefined {
+  const matches = exactNormalizedMatches(
+    rows,
+    (customer) => customer.email,
+    email,
+  )
+
+  if (!linkedCustomerId) {
+    if (matches.length > 1) {
+      throw new SubscriptionSignInRejectedError()
+    }
+    return matches[0]
+  }
+
+  const linked = matches.find((customer) => customer.id === linkedCustomerId)
+  if (!linked) {
+    throw new SubscriptionSignInRejectedError()
+  }
+
+  const registeredDuplicate = matches.some(
+    (customer) =>
+      customer.id !== linkedCustomerId && customer.has_account === true,
+  )
+  if (registeredDuplicate) {
+    throw new SubscriptionSignInRejectedError()
+  }
+
+  return linked
+}
+
 async function findCustomer(
   container: MedusaContainer,
   normalizedEmail: string,
@@ -166,17 +207,14 @@ async function findCustomer(
   const customerService =
     container.resolve<ICustomerModuleService>(Modules.CUSTOMER)
   const rows = await customerService.listCustomers(
-    {
-      ...(linkedCustomerId ? { id: linkedCustomerId } : {}),
-      email: { $ilike: escapeLikePattern(normalizedEmail) },
-    } as never,
+    { email: { $ilike: escapeLikePattern(normalizedEmail) } } as never,
     { select: ["id", "email", "has_account"] },
   )
 
-  return singleExactEmailMatch(
+  return selectCustomerMatch(
     rows as CustomerRow[],
-    (customer) => customer.email,
     normalizedEmail,
+    linkedCustomerId,
   )
 }
 
@@ -306,11 +344,11 @@ export async function resolveSubscriptionSignInActor(
       typeof authIdentity?.app_metadata?.customer_id === "string"
         ? authIdentity.app_metadata.customer_id
         : undefined
-    const customer = await findCustomer(container, normalizedEmail, linkedCustomerId)
-
-    if (customer) {
-      await assertNotEmployee(query, customer.id)
-    }
+    const customer = await findCustomer(
+      container,
+      normalizedEmail,
+      linkedCustomerId,
+    )
 
     if (authIdentity) {
       assertPasswordlessAppMetadata(authIdentity.app_metadata)
@@ -330,11 +368,19 @@ export async function resolveSubscriptionSignInActor(
           throw new SubscriptionSignInRejectedError()
         }
 
+        await assertNotEmployee(query, customer.id)
+
         if (customer.has_account !== true) {
           await markCustomerAccount(container, customer.id)
         }
 
         return { customerId: customer.id, authIdentityId: authIdentity.id }
+      }
+
+      // An unfinished password registration may predate proof of email
+      // ownership. Do not attach the verified customer to those credentials.
+      if (emailPassIdentity[0].provider_metadata?.password) {
+        throw new SubscriptionSignInRejectedError()
       }
 
       if (customer) {
@@ -344,14 +390,15 @@ export async function resolveSubscriptionSignInActor(
           throw new SubscriptionSignInRejectedError()
         }
 
+        await assertNotEmployee(query, customer.id)
         await linkIdentityToCustomer(container, authIdentity.id, customer.id)
         await markCustomerAccount(container, customer.id)
 
         return { customerId: customer.id, authIdentityId: authIdentity.id }
       }
 
-      // An identity created by another path but never linked to a customer is
-      // safe to use for a new retail customer record.
+      // A previous passwordless attempt may have created the identity before
+      // the customer workflow completed.
       const created = await createCustomerForIdentity(
         container,
         authIdentity.id,
@@ -363,6 +410,12 @@ export async function resolveSubscriptionSignInActor(
 
     if (customer?.has_account === true) {
       throw new SubscriptionSignInRejectedError()
+    }
+
+    // Check before creating an identity or touching the customer, so an
+    // employee account is never mutated by a rejected retail sign-in.
+    if (customer) {
+      await assertNotEmployee(query, customer.id)
     }
 
     const identity = await createEmailPassIdentity(container, normalizedEmail)
