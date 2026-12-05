@@ -107,7 +107,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
   }
 
   const activeFile = activeImage.url.split("/").at(-1) ?? ""
-  const imageAlt = activeImage.alt ?? ritualPhotoLabels.get(activeFile)
+  const imageAlt = ritualPhotoLabels.get(activeFile)
     ?? (count > 1 ? `${title}, frame ${safeIndex + 1} of ${count}` : title)
   const formattedIndex = `${safeIndex + 1} / ${count}`
   const arrowStyle = isRitualSet
@@ -135,13 +135,10 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
             !isRitualSet && !isComposite && "bg-paper-deep",
             isComposite
               ? "pb-[16%]"
-              : activeImage.aspectRatio
-                ? "overflow-hidden"
-                : isRitualSet
-                  ? "aspect-square overflow-hidden"
-                  : "aspect-[5/4] xsmall:aspect-square max-h-[380px] xsmall:max-h-[460px] small:max-h-none small:aspect-square overflow-hidden"
+              : isRitualSet
+                ? "aspect-square overflow-hidden"
+                : "aspect-[5/4] xsmall:aspect-square max-h-[380px] xsmall:max-h-[460px] small:max-h-none small:aspect-square overflow-hidden"
           )}
-          style={activeImage.aspectRatio ? { aspectRatio: activeImage.aspectRatio } : undefined}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
@@ -262,7 +259,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
         )}>
           {images.map((image, index) => {
             const isSelected = index === safeIndex
-            const photoLabel = image.alt ?? ritualPhotoLabels.get(image.url.split("/").at(-1) ?? "")
+            const photoLabel = ritualPhotoLabels.get(image.url.split("/").at(-1) ?? "")
             return (
               <button
                 key={image.id}
@@ -303,7 +300,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
                       sizes="(max-width: 1024px) 48px, 120px"
                       className={clx(
                         "object-center",
-                        isRitualSet || image.aspectRatio
+                        isRitualSet
                           ? "object-contain"
                           : isCutoutImage(image.url) ? "object-contain p-[12%]" : "object-cover"
                       )}
