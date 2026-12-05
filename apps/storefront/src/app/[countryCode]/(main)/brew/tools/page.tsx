@@ -13,7 +13,6 @@ import PrepToolsRow from "@modules/brew/components/prep-tools-row"
 import ToolsList from "@modules/brew/components/tools-list"
 import WhiskCare from "@modules/brew/components/whisk-care"
 import AiImageCaption from "@modules/common/components/ai-image-caption"
-import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 export const metadata: Metadata = {
@@ -43,7 +42,6 @@ export default function BrewToolsPage() {
           <LocalizedClientLink href="/brew" className={LINK}>
             How to brew
           </LocalizedClientLink>
-          <Eyebrow>Tools</Eyebrow>
           <h1 className="display text-storefront-section small:text-storefront-display">The tools</h1>
           <p className="leading-relaxed text-ink-soft">
             Five simple tools. A bowl, a whisk and a sieve are the ones that

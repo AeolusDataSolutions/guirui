@@ -27,7 +27,6 @@ export default function ArticleCard({
         />
       </div>
       <div className="flex flex-1 flex-col gap-2 pt-4">
-        <span className="label-eyebrow">{article.eyebrow}</span>
         <Heading className="editorial-heading group-hover:underline group-hover:underline-offset-4 text-storefront-mobile-heading">
           {article.title}
         </Heading>

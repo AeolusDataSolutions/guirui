@@ -2,7 +2,6 @@
 
 import { useState, type ChangeEvent, type FormEvent } from "react"
 import { returnsPolicy, supportPromise } from "@lib/policies"
-import { Eyebrow } from "@modules/common/components/label"
 import {
   HELP_PHOTO_TYPES,
   HELP_REASON_LABELS,
@@ -111,7 +110,6 @@ const ReportProblem = ({ orderId, token, items }: ReportProblemProps) => {
   if (reference !== null) {
     return (
       <section className="flex flex-col gap-y-3" data-testid="report-problem">
-        <Eyebrow>Help</Eyebrow>
         <p
           role="status"
           className="bg-paper-deep text-ink p-4 font-sans text-sm leading-relaxed"
@@ -127,7 +125,6 @@ const ReportProblem = ({ orderId, token, items }: ReportProblemProps) => {
 
   return (
     <section className="flex flex-col gap-y-3" data-testid="report-problem">
-      <Eyebrow>Help</Eyebrow>
       <h2 className="editorial-heading text-storefront-mobile-heading">Report a problem</h2>
       <p className="font-sans text-sm text-ink-soft leading-relaxed">
         {problemCase.title}? {problemCase.remedy}

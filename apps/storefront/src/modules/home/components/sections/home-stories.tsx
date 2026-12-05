@@ -9,7 +9,6 @@ const stories = [
   {
     id: "home-origin",
     title: "Fanjing Mountain",
-    label: "Origin",
     description: "Our family has tended the same tea garden inside this World Heritage Site for generations.",
     image: photos.teaGardenLandscape,
     alt: "Terraced green tea rows winding up a hillside toward the forested peaks of Fanjing Mountain",
@@ -40,7 +39,7 @@ const stories = [
 export default function HomeStories() {
   return (
     <div className="content-container space-y-16 small:space-y-28">
-      {stories.map(({ id, title, label, description, image, imageClassName, alt, href, action }, index) => (
+      {stories.map(({ id, title, description, image, imageClassName, alt, href, action }, index) => (
         <section
           key={id}
           aria-labelledby={id}
@@ -56,7 +55,6 @@ export default function HomeStories() {
             />
           </div>
           <div className="flex max-w-md flex-col items-start gap-3 small:mx-auto small:gap-4 small:px-6">
-            {label && <p className="label-eyebrow">{label}</p>}
             <h2 id={id} className="editorial-heading">{title}</h2>
             <p className="text-ink-soft">{description}</p>
             <LocalizedClientLink

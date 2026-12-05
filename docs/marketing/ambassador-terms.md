@@ -4,7 +4,10 @@ Status: approved by the owner (2026-12-03). Linear: LEON-477. Not legal
 advice. The rates and payout rules are
 the defaults the owner adopted on 2026-12-03; the Canadian payout
 minimum is C$35 (owner, 2026-12-03). This text is the source for the
-`/ambassadors` page and the invitation email.
+full terms we send to every invited ambassador before they start. The public
+`/ambassadors` page is a shorter overview plus the "Ask to join" form: it shows
+the offer and the honesty rules, and leaves out the payout, tax and entity
+details below.
 
 Copy rules: [brand-claims.md](../brand-claims.md) and
 [soul.md](../brand/soul.md). No comparison with Japanese matcha.
@@ -31,11 +34,11 @@ words.
   first ambassador order at checkout. It works once per person: one
   ambassador discount per email address.
 - **15% of what they spend, paid in cash.** You earn 15% of the net order
-  value. Net means the product subtotal after the discount. It does not
+  value on their qualifying first order. Net means the product subtotal after the discount. It does not
   include shipping, tax, or anything that is returned or refunded. Cash, not
   store credit.
-- **A starter kit.** A tin or a Flight to taste and photograph, plus photos
-  and stories from the garden that you can use.
+- **A starter kit.** A tin to taste and photograph, plus photos and stories
+  from the garden that you can use.
 
 ## How you get paid
 
@@ -43,7 +46,7 @@ words.
 - An order earns commission once its 30-day return window has closed. An
   order delivered on 10 March is counted in the payout after 9 April.
 - We pay when you have earned **US$25 / C$35 or more**. Smaller balances roll
-  over to the next month and never expire while the programme runs.
+  over to the next month and never expire while the program runs.
 - **United States:** we pay by PayPal. Before your first payout we need a
   completed W-9. If what we pay you in a year reaches the IRS reporting
   threshold, we send you a 1099. You handle your own taxes. The payer is
@@ -57,7 +60,7 @@ words.
 - Your own orders, or orders for your household.
 - Wholesale orders. Café staff are welcome as ambassadors, but only retail
   orders on guiruimatcha.com count.
-- Orders that are cancelled, returned or refunded, in whole or in part. Only
+- Orders that are canceled, returned or refunded, in whole or in part. Only
   the part that is kept counts.
 - Orders that used another discount code instead of yours.
 
@@ -129,5 +132,13 @@ one business day.
   [selling-playbook.md](../selling-playbook.md).
 - **Open points for the owner:**
   - Check the 1099 threshold for the payout year before the first payout.
+  - Cross-border orders: the report keeps USD and CAD commission in separate
+    balances, each against its own minimum (US$25 / C$35), while the payout
+    method follows the ambassador's country. A Canadian ambassador whose
+    friends order from the US (or the reverse) can hold two small balances
+    that never reach a minimum, or a balance their payout method can't send.
+    Decide how to handle this before the first payout.
+  - Revisit the US$25 / C$35 minimums after early pilot data. One 30 g tin
+    earns roughly US$3 to US$5, so a first payout can take several orders.
 - **Seeded codes:** check whether `MATCHA20` / `WELCOME10` / `TESTCOUPON`
   are live in production. A live `MATCHA20` beats the 15% ambassador code.

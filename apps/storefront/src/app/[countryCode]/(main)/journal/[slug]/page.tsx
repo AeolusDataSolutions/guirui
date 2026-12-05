@@ -6,7 +6,6 @@ import { brand } from "@lib/brand"
 import { JOURNAL_ARTICLES, getArticle } from "@lib/journal/articles"
 import { articleJsonLd } from "@lib/journal/structured-data"
 import { canonicalUrl, getCanonicalBase, serializeJsonLd } from "@lib/util/seo"
-import { Eyebrow } from "@modules/common/components/label"
 import AiImageCaption from "@modules/common/components/ai-image-caption"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import ArticleBody from "@modules/journal/components/article-body"
@@ -62,7 +61,6 @@ export default async function JournalArticlePage({ params }: Props) {
       />
       <article>
         <header className="content-container flex max-w-reading flex-col gap-4 py-12 small:py-16">
-          <Eyebrow>{article.eyebrow}</Eyebrow>
           <h1 className="display text-storefront-section small:text-storefront-display">{article.title}</h1>
           <p className="text-lg leading-relaxed text-ink-soft">{article.dek}</p>
           <p className="label-eyebrow">

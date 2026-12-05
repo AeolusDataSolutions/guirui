@@ -1,10 +1,9 @@
 import React from "react"
 
-import { Eyebrow, SpecRow } from "@modules/common/components/label"
+import { SpecRow } from "@modules/common/components/label"
 import { clx } from "@modules/common/components/ui"
 
 type EditorialRowProps = {
-  label: string
   title: string
   intro?: React.ReactNode
   aside?: React.ReactNode
@@ -24,7 +23,6 @@ const SURFACE_CLASS: Record<NonNullable<EditorialRowProps["surface"]>, string> =
  * serif title on the left and a 420–520px reading column on the right.
  */
 export function EditorialRow({
-  label,
   title,
   intro,
   aside,
@@ -39,7 +37,6 @@ export function EditorialRow({
     >
       <div className="content-container py-12 small:py-20 grid small:grid-cols-12 gap-8 small:gap-12 items-start">
         <div className="small:col-span-5 flex flex-col gap-3 max-w-[440px]">
-          <Eyebrow>{label}</Eyebrow>
           <h2 className="editorial-heading text-3xl xsmall:text-4xl leading-[1.1]">
             {title}
           </h2>

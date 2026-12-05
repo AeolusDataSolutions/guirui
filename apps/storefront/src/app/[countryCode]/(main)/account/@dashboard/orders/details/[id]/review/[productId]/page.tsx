@@ -1,5 +1,4 @@
 import { retrieveOrder } from "@lib/data/orders"
-import { Eyebrow } from "@modules/common/components/label"
 import ReviewForm from "@modules/reviews/components/review-form"
 import { Metadata } from "next"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -33,7 +32,6 @@ export default async function AccountReviewPage(props: Props) {
   return (
     <div className="flex flex-col gap-8 max-w-2xl w-full">
       <div className="pb-5 border-b border-mist flex flex-col gap-3">
-        <Eyebrow>Order #{order.display_id}</Eyebrow>
         <h1 className="display text-storefront-section small:text-storefront-display">
           Review {productTitle}
         </h1>

@@ -1,7 +1,6 @@
 import { cookies as nextCookies } from "next/headers"
 
 import CartTotals from "@modules/common/components/cart-totals"
-import { Eyebrow } from "@modules/common/components/label"
 import Help from "@modules/order/components/help"
 import Items from "@modules/order/components/items"
 import OnboardingCta from "@modules/order/components/onboarding-cta"
@@ -50,7 +49,6 @@ export default async function OrderCompletedTemplate({
           data-testid="order-complete-container"
         >
           <div className="pb-6 border-b border-mist">
-            <Eyebrow>Order confirmed</Eyebrow>
             <h1 className="display mt-2 flex flex-col gap-y-1 text-storefront-section small:text-storefront-display">
               <span>Thank you!</span>
               <span>Your order was placed successfully.</span>

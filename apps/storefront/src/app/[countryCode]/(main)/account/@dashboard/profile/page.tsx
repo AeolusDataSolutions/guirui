@@ -4,7 +4,6 @@ import ProfilePhone from "@modules/account//components/profile-phone"
 import ProfileBillingAddress from "@modules/account/components/profile-billing-address"
 import ProfileEmail from "@modules/account/components/profile-email"
 import ProfileName from "@modules/account/components/profile-name"
-import { Eyebrow } from "@modules/common/components/label"
 import { notFound } from "next/navigation"
 import { listRegions } from "@lib/data/regions"
 import { retrieveCustomer } from "@lib/data/customer"
@@ -25,7 +24,6 @@ export default async function Profile() {
   return (
     <div className="w-full" data-testid="profile-page-wrapper">
       <div className="mb-8 pb-6 border-b border-mist flex flex-col gap-y-2">
-        <Eyebrow>Account</Eyebrow>
         <h1 className="display text-storefront-section small:text-storefront-display">Profile</h1>
         <p className="font-sans text-sm leading-relaxed text-ink-soft max-w-2xl mt-1">
           View and update your profile information, including your name, email,

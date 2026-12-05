@@ -17,22 +17,26 @@ export default function PrivacyPolicyPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Privacy"
-        title="Your information, plainly"
+        title="Privacy policy"
         intro={
-          <p>
-            This page explains what we collect when you shop with {brand.name},
-            who helps us run the site, and what you can ask us to do with your
-            data. Questions? Write to{" "}
-            <a href={`mailto:${supportEmail}`} className="underline underline-offset-4">
-              {supportEmail}
-            </a>
-            .
-          </p>
+          <>
+            <p>
+              This page explains what we collect when you shop with {brand.name},
+              who helps us run the site, and what you can ask us to do with your
+              data. Questions? Write to{" "}
+              <a href={`mailto:${supportEmail}`} className="underline underline-offset-4">
+                {supportEmail}
+              </a>
+              .
+            </p>
+            <p className="mt-3 text-storefront-small text-ink-muted">
+              Effective {policiesUpdated}.
+            </p>
+          </>
         }
       />
 
-      <ContentRow label={`Effective ${policiesUpdated}`} title="Who we are">
+      <ContentRow title="Who we are">
         <p>
           {brand.name} is sold by {sellerLine}. It decides how and why your
           information is used. Its owner is the person in charge of protecting
@@ -45,7 +49,7 @@ export default function PrivacyPolicyPage() {
         <p>This page covers our retail shop and our wholesale site.</p>
       </ContentRow>
 
-      <ContentRow label="Orders and accounts" title="What we keep">
+      <ContentRow title="What we keep">
         <p>
           When you place an order or create an account, we keep the details you
           give us: your name, email, shipping and billing address, phone number if
@@ -63,7 +67,7 @@ export default function PrivacyPolicyPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Payments" title="Handled by Stripe">
+      <ContentRow title="Payments">
         <p>
           Card payments are processed by Stripe. We never see or store your full
           card number. Stripe receives what it needs to take the payment, prevent
@@ -71,7 +75,7 @@ export default function PrivacyPolicyPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Email" title="Order updates and marketing">
+      <ContentRow title="Email updates and marketing">
         <p>
           We use our own mail server for order and account updates. If you confirm
           a newsletter subscription, we use your email address to send the
@@ -84,7 +88,7 @@ export default function PrivacyPolicyPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Delivery and security" title="Cloudflare">
+      <ContentRow title="Delivery and security">
         <p>
           Cloudflare delivers our pages and helps protect the site against abuse
           and attacks. Cloudflare sees the technical details of your visit, such
@@ -94,7 +98,7 @@ export default function PrivacyPolicyPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Cookies" title="Only what the shop needs">
+      <ContentRow title="Cookies">
         <p>
           We use cookies to remember your cart, your country if you choose one,
           keep you signed in and load the right prices and products. We use the
@@ -110,10 +114,7 @@ export default function PrivacyPolicyPage() {
         </p>
       </ContentRow>
 
-      <ContentRow
-        label="Online tracking"
-        title="How we respond to Do Not Track signals"
-      >
+      <ContentRow title="How we respond to Do Not Track signals">
         <p>
           We don&apos;t track you across other websites over time, and we
           don&apos;t let other companies do that through our sites. Because there
@@ -126,7 +127,7 @@ export default function PrivacyPolicyPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Sharing" title="Who receives your information">
+      <ContentRow title="Who receives your information">
         <p>
           We share information only with companies that help us run the shop: the
           payment, email, hosting and security, file storage and shipping
@@ -141,14 +142,14 @@ export default function PrivacyPolicyPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Files you send" title="Photos with a problem report">
+      <ContentRow title="Photos with a problem report">
         <p>
           If you attach photos to a problem report, we store them in Cloudflare
           R2, a file storage service. We use them only to resolve your report.
         </p>
       </ContentRow>
 
-      <ContentRow label="Reviews" title="Reviews you write">
+      <ContentRow title="Reviews you write">
         <p>
           Reviews you submit show the display name you choose, the rating and
           your text. Every genuine review is published, whatever the rating. We
@@ -161,7 +162,7 @@ export default function PrivacyPolicyPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Your choices" title="Asking about your data">
+      <ContentRow title="Asking about your data">
         <p>
           You can ask us what information we hold about you, ask for a copy, ask
           us to correct it or delete it, or withdraw a consent you gave us. Email{" "}
@@ -186,7 +187,7 @@ export default function PrivacyPolicyPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Children and changes" title="Other things to know">
+      <ContentRow title="Children and policy changes">
         <p>
           Our shop is for adults. We don&apos;t knowingly collect information from
           children under 13.

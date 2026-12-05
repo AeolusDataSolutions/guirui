@@ -1,11 +1,9 @@
-import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 const SignInPrompt = () => {
   return (
     <div className="border-b border-mist pb-6 flex flex-col xsmall:flex-row xsmall:items-center justify-between gap-4">
       <div>
-        <Eyebrow>Member Access</Eyebrow>
         <h2 className="editorial-heading mt-1 text-storefront-mobile-heading">
           Already have an account?
         </h2>

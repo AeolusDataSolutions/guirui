@@ -1,11 +1,9 @@
 import Image from "next/image"
 import React from "react"
 
-import { Eyebrow } from "@modules/common/components/label"
 import { clx } from "@modules/common/components/ui"
 
 type EditorialSpreadProps = {
-  eyebrow: string
   title: string
   children: React.ReactNode
   image: string
@@ -33,7 +31,6 @@ const SURFACE_CLASS: Record<NonNullable<EditorialSpreadProps["surface"]>, string
  * outer rows centre the heading and text on the photo.
  */
 export function EditorialSpread({
-  eyebrow,
   title,
   children,
   image,
@@ -67,7 +64,6 @@ export function EditorialSpread({
     >
       <div className="content-container grid gap-6 py-14 small:grid-cols-12 small:grid-rows-[1fr_auto_auto_1fr] small:gap-x-6 small:gap-y-0 small:py-24">
         <div className={clx("flex flex-col gap-2.5 small:row-start-2", textColumn)}>
-          <Eyebrow>{eyebrow}</Eyebrow>
           <h2 className="editorial-heading text-storefront-mobile-heading small:text-storefront-section">
             {title}
           </h2>

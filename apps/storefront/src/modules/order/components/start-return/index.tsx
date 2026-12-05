@@ -9,7 +9,6 @@ import {
   type ReturnReason,
 } from "@lib/data/returns"
 import { returnsPolicy, supportEmail } from "@lib/policies"
-import { Eyebrow } from "@modules/common/components/label"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
 import { returnWindow, type ReturnFulfillment } from "./return-rules"
 
@@ -72,7 +71,6 @@ const StartReturn = (props: StartReturnProps) => {
 
   const heading = (
     <>
-      <Eyebrow>Returns</Eyebrow>
       <h2 className="editorial-heading text-storefront-mobile-heading">Start a return</h2>
     </>
   )

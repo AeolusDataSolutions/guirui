@@ -30,12 +30,11 @@ export default function FaqPage() {
         }}
       />
       <PageHeader
-        eyebrow="FAQ"
         title="Frequently asked questions"
         intro={<p>The short answers. If yours is not here, write to us.</p>}
       />
 
-      <ContentRow label="Questions" title="Shipping, returns and more">
+      <ContentRow title="Shipping, returns and more">
         <div className="flex flex-col divide-y divide-mist border-y border-mist">
           {faq.map((item) => (
             <details key={item.question} className="group">

@@ -1,11 +1,9 @@
 import Image from "next/image"
 import React from "react"
 
-import { Eyebrow } from "@modules/common/components/label"
 import { clx } from "@modules/common/components/ui"
 
 type EditorialTitleHeaderProps = {
-  eyebrow: string
   title: string
   intro?: React.ReactNode
   image?: string
@@ -21,7 +19,6 @@ type EditorialTitleHeaderProps = {
  * constrained reading column. Supports an optional wide documentary frame.
  */
 export function EditorialTitleHeader({
-  eyebrow,
   title,
   intro,
   image,
@@ -41,7 +38,6 @@ export function EditorialTitleHeader({
       <div className="content-container py-12 small:py-20">
         <div className="grid small:grid-cols-12 gap-6 small:gap-10 items-end">
           <div className="small:col-span-6 flex flex-col gap-3">
-            <Eyebrow>{eyebrow}</Eyebrow>
             <h1 className="editorial-heading text-4xl xsmall:text-5xl small:text-[3.75rem] leading-[1.06]">
               {title}
             </h1>
@@ -86,7 +82,6 @@ export function EditorialTitleHeader({
 }
 
 type EditorialSplitHeaderProps = {
-  eyebrow: string
   title: string
   intro: React.ReactNode
   actions?: React.ReactNode
@@ -104,7 +99,6 @@ type EditorialSplitHeaderProps = {
  * portrait or landscape photograph.
  */
 export function EditorialSplitHeader({
-  eyebrow,
   title,
   intro,
   actions,
@@ -125,7 +119,6 @@ export function EditorialSplitHeader({
     >
       <div className="content-container py-12 small:py-20 grid small:grid-cols-12 gap-10 small:gap-12 items-center">
         <div className="small:col-span-6 flex flex-col gap-5 max-w-[480px]">
-          <Eyebrow>{eyebrow}</Eyebrow>
           <h1 className="editorial-heading text-4xl xsmall:text-5xl small:text-[3.75rem] leading-[1.06]">
             {title}
           </h1>

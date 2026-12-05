@@ -21,7 +21,7 @@ const product = (title: string) => ({ id: title, title, handle: title }) as neve
 describe("TeasForMethodView", () => {
   const method = PREP_METHODS.usucha
 
-  it("renders the eyebrow, heading and one card per product", () => {
+  it("renders the heading and one card per product", () => {
     render(
       <TeasForMethodView
         method={method}
@@ -29,7 +29,6 @@ describe("TeasForMethodView", () => {
         region={region}
       />
     )
-    expect(screen.getByText("Best with")).toBeInTheDocument()
     expect(
       screen.getByRole("heading", { level: 2, name: `Tea for ${method.name}` })
     ).toBeInTheDocument()

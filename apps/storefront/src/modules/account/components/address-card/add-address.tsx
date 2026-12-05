@@ -9,7 +9,6 @@ import { HttpTypes } from "@medusajs/types"
 import CountrySelect from "@modules/checkout/components/country-select"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
 import Input from "@modules/common/components/input"
-import { Eyebrow } from "@modules/common/components/label"
 import Modal from "@modules/common/components/modal"
 
 const AddAddress = ({
@@ -52,7 +51,6 @@ const AddAddress = ({
         data-testid="add-address-button"
       >
         <div>
-          <Eyebrow>Shipping</Eyebrow>
           <span className="editorial-heading mt-1 block text-storefront-mobile-heading">
             New address
           </span>

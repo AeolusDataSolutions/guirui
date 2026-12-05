@@ -1,6 +1,5 @@
 import repeat from "@lib/util/repeat"
 import { HttpTypes } from "@medusajs/types"
-import { Eyebrow } from "@modules/common/components/label"
 import { Table } from "@modules/common/components/ui"
 
 import Item from "@modules/cart/components/item"
@@ -15,7 +14,6 @@ const ItemsTemplate = ({ cart }: ItemsTemplateProps) => {
   return (
     <div>
       <div className="pb-6 border-b border-mist flex flex-col gap-2">
-        <Eyebrow>Shopping Bag</Eyebrow>
         <h1 className="display text-storefront-section small:text-storefront-display">Cart</h1>
       </div>
       <Table className="max-xsmall:table-fixed">

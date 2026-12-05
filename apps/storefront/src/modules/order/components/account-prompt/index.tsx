@@ -1,4 +1,3 @@
-import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 /**
@@ -15,7 +14,6 @@ const AccountPrompt = ({ guest }: { guest: boolean }) => {
       className="bg-paper-deep p-5 small:p-6 flex flex-col gap-y-3"
       data-testid="account-prompt"
     >
-      <Eyebrow>Your order</Eyebrow>
       <p className="font-sans text-sm text-ink-soft leading-relaxed">
         Create an account to track this order, start returns and write reviews
         in one place.

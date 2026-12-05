@@ -1,14 +1,6 @@
 import { clx } from "@modules/common/components/ui"
 import React from "react"
 
-export const Eyebrow = ({
-  children,
-  className,
-}: {
-  children: React.ReactNode
-  className?: string
-}) => <p className={clx("label-eyebrow", className)}>{children}</p>
-
 export const DisplayHeading = ({
   as: Tag = "h2",
   children,

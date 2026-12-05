@@ -6,7 +6,6 @@ import {
   listSubscriptionsWithDetail,
 } from "@lib/data/subscriptions"
 import { isSubscriptionsEnabled } from "@lib/util/subscriptions"
-import { Eyebrow } from "@modules/common/components/label"
 import SubscriptionList from "@modules/account/components/subscriptions/subscription-list"
 
 export const metadata: Metadata = {
@@ -27,7 +26,6 @@ export default async function Subscriptions() {
   return (
     <div className="w-full" data-testid="subscriptions-page-wrapper">
       <div className="mb-8 pb-6 border-b border-mist flex flex-col gap-y-2">
-        <Eyebrow>Account</Eyebrow>
         <h1 className="display text-storefront-section small:text-storefront-display">
           Subscriptions
         </h1>
