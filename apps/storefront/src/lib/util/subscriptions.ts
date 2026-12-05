@@ -24,6 +24,8 @@ import type {
 
 type LineLike = {
   id?: string
+  product_id?: string | null
+  variant_id?: string | null
   quantity?: number | null
   metadata?: Record<string, unknown> | null
 }
@@ -171,7 +173,8 @@ export function resolveSubscriptionLine<T extends LineLike>(
   }
 
   const item = getSubscriptionItems(cart?.items)[0]
-  const cadence = item ? getItemCadence(item) : null
+  if (!item?.product_id || !item.variant_id || item.product_id !== offer.product_id || item.variant_id !== offer.variant_id) return null
+  const cadence = getItemCadence(item)
   const frequency = cadence
     ? offer.allowed_frequencies.find(
         (candidate) => cadenceKey(candidate) === cadenceKey(cadence)
@@ -334,8 +337,8 @@ export function buildAutoRenewalDisclosure(input: DisclosureInput): string {
 
   const minimum =
     input.minimumCycles && input.minimumCycles > 1
-      ? `Cancel any time in your account. This plan has a minimum of ${input.minimumCycles} deliveries.`
-      : "Cancel any time in your account; no minimum."
+      ? `Cancel future renewals in your account. This plan has a minimum of ${input.minimumCycles} deliveries.`
+      : "Cancel future renewals in your account. No minimum."
 
   return (
     `You are subscribing to ${input.productTitle}. ` +

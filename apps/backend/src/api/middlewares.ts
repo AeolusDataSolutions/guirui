@@ -30,6 +30,7 @@ import { adminStandingOrdersMiddlewares } from './admin/standing-orders/middlewa
 import { adminQuotesMiddlewares } from './admin/quotes/middlewares'
 import { storeApprovalsMiddlewares } from './store/approvals/middlewares'
 import { storeCartsMiddlewares } from './store/carts/middlewares'
+import { subscriptionGuardMiddlewares } from './store/carts/subscription-guards'
 import { storeCompaniesMiddlewares } from './store/companies/middlewares'
 import { storeSafeCompanyFieldsAt } from './store/companies/query-config'
 import { storeQuotesMiddlewares } from './store/quotes/middlewares'
@@ -384,6 +385,7 @@ export default defineMiddlewares({
     ...adminStandingOrdersMiddlewares,
     ...adminApprovalsMiddlewares,
     ...storeCartsMiddlewares,
+    ...subscriptionGuardMiddlewares,
     ...storeCompaniesMiddlewares,
     ...storeWholesaleMiddlewares,
     ...storeQuotesMiddlewares,

@@ -1,0 +1,53 @@
+import type { MedusaContainer } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
+
+type CartItem = { metadata?: Record<string, unknown>; variant?: { id?: string; sku?: string; product?: { id?: string } } }
+type Cart = { id: string; customer_id?: string; completed_at?: string; region_id?: string; shipping_address?: { country_code?: string }; payment_collection?: { payment_sessions?: { id?: string; provider_id?: string; data?: Record<string, unknown> }[] }; items?: CartItem[] }
+
+export async function enrollmentCart(container: MedusaContainer, filters: Record<string, unknown>): Promise<Cart | undefined> {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data } = await query.graph({
+    entity: "cart",
+    fields: ["id", "customer_id", "completed_at", "region_id", "shipping_address.country_code", "payment_collection.payment_sessions.id", "payment_collection.payment_sessions.provider_id", "payment_collection.payment_sessions.data", "items.metadata", "items.variant.id", "items.variant.sku", "items.variant.product.id"],
+    filters,
+  })
+  return data[0] as Cart | undefined
+}
+
+export function hasSubscription(cart: Cart): boolean {
+  return (cart.items ?? []).some((item) => item.metadata?.is_subscription === true || item.metadata?.is_subscription === "true")
+}
+
+export async function assertEnrollment(container: MedusaContainer, cart: Cart, customerId: string | undefined, requireShipping: boolean): Promise<void> {
+  const invalid = (message: string): never => { throw new MedusaError(MedusaError.Types.INVALID_DATA, message) }
+  if (!customerId || cart.customer_id !== customerId) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Cart not found")
+  if (process.env.SUBSCRIPTION_ENROLLMENT_ENABLED !== "true") invalid("Subscription enrollment is unavailable")
+  const allowed = (process.env.SUBSCRIPTION_ENROLLMENT_COUNTRIES ?? "").split(",").map((country) => country.trim().toLowerCase()).filter(Boolean)
+  if (!allowed.length) invalid("Subscription enrollment is unavailable")
+  const country = cart.shipping_address?.country_code?.toLowerCase()
+  if ((requireShipping && !country) || (country && !allowed.includes(country))) invalid("Subscription shipping country is unavailable")
+  const items = (cart.items ?? []).filter((item) => item.metadata?.is_subscription === true || item.metadata?.is_subscription === "true")
+  if (items.length !== 1 || cart.items?.length !== 1) invalid("Subscription checkout requires one eligible item")
+  const variant = items[0].variant
+  if (!variant?.id || !variant.product?.id || !["GR-CM-R30", "GR-HJ-R30"].includes(variant.sku ?? "")) invalid("Subscription product is unavailable")
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  if (country) {
+    const { data: regions } = await query.graph({ entity: "region", fields: ["id", "countries.iso_2"], filters: { id: cart.region_id } })
+    if (!regions[0]?.countries?.some((entry) => entry?.iso_2?.toLowerCase() === country)) invalid("Shipping country does not match cart region")
+  }
+  const { data: offers } = await query.graph({ entity: "plan_offer", fields: ["id", "allowed_frequencies"], filters: { scope: "variant", variant_id: variant?.id, is_enabled: true } })
+  const metadata = items[0].metadata ?? {}
+  if (!offers.some((offer) => (offer.allowed_frequencies as unknown as { interval: string; value: number }[] | null)?.some((frequency) => frequency.interval === metadata.frequency_interval && frequency.value === Number(metadata.frequency_value)))) invalid("Subscription cadence is unavailable")
+}
+
+export function assertSubscriptionProvider(cart: Cart, providerId?: string): void {
+  const country = cart.shipping_address?.country_code?.toLowerCase()
+  const expected = country === "us" ? "pp_stripe_stripe" : country === "ca" ? "pp_stripe_stripe-ca" : undefined
+  if (!expected || providerId !== expected) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Subscription payment provider is unavailable for this country")
+}
+
+export function assertInitializedSubscriptionProvider(cart: Cart): void {
+  const sessions = cart.payment_collection?.payment_sessions ?? []
+  const selected = sessions.find((entry) => typeof entry.data?.payment_method === "string" && !!entry.data.payment_method) ?? sessions[0]
+  assertSubscriptionProvider(cart, selected?.provider_id)
+}

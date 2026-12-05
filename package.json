@@ -29,7 +29,7 @@
       "tsconfig-paths": "^4.2.0"
     },
     "patchedDependencies": {
-      "@reorderjs/reorder": "patches/@reorderjs__reorder.patch"
+      "@reorderjs/reorder@1.1.1": "patches/@reorderjs__reorder@1.1.1.patch"
     }
   },
   "devDependencies": {

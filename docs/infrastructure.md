@@ -150,9 +150,19 @@ In accordance with strict operating rules:
 - **Structured data**: Organization and WebSite JSON-LD in the root layout; Product + Offer JSON-LD on product pages.
 - **Search Console**: either add the domain-level DNS TXT record Google gives you in Cloudflare, or set `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` to the HTML-tag token. Then submit `https://guiruimatcha.com/sitemap.xml`.
 
-### 5.7 Subscribe & save (storefront flag)
-- **Flag**: `NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED` (storefront). Only the exact value `true` turns it on; the default is off. It is read at build time, so set it as a Coolify build argument (the storefront `Dockerfile` has a matching `ARG`) and redeploy.
-- **When off**: no purchase choice on product pages, no Subscriptions link in the account, `/account/subscriptions` returns 404, and checkout is unchanged. The same applies per product when the backend reports no offer or the offer request fails.
-- **Backend**: the Reorder plugin routes are used as is (`/store/products/:id/subscription-offer`, `/store/carts/:id/sync-subscription-pricing`, `/store/carts/:id/subscribe`, `/store/customers/me/subscriptions/...`). Set the flag on a storefront only against a backend that has the plugin and migrations.
-- **Stripe**: subscription carts create the payment session with `setup_future_usage: "off_session"` so the card can be charged for renewals. One-time carts are untouched.
-- **Cancellation is a request**: the customer form opens a cancellation case. An admin has to finalise it, and the next renewal stays scheduled until then.
+### 5.7 Retail refill subscriptions
+
+| Setting | Where | Effect |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED` | Retail storefront build | Enables subscription management in the customer account. |
+| `NEXT_PUBLIC_SUBSCRIPTION_ENROLLMENT_ENABLED` | Retail storefront build | Shows Subscribe & Save on eligible 30 g refill pages when management is enabled and Reorder has an offer. |
+| `SUBSCRIPTION_ENROLLMENT_ENABLED` | Backend runtime | Allows new enrollments through Medusa. |
+| `SUBSCRIPTION_ENROLLMENT_COUNTRIES` | Backend and retail storefront runtime | Comma-separated shipping country codes for new enrollment. An empty list allows no countries. |
+| `RETAIL_SUBSCRIPTION_EMAIL_ENABLED` | Worker runtime | Enables retail subscription lifecycle email with an active SMTP configuration. |
+| `RETAIL_SUBSCRIPTION_EMAIL_START_AT` | Worker runtime | UTC timestamp for starting lifecycle notices, such as `2026-12-05T00:00:00Z`. Set it to the actual activation time to avoid sending historical notices. |
+
+The switches require the exact value `true`. They default to off. In Medusa Admin, create variant-scoped offers for the approved refill SKUs and verify their cadence and discount. Subscribe & Save uses the actual refill variant on the cart, and Stripe saves the customer's card for off-session renewals.
+
+To pause new enrollment, turn off the backend enrollment switch and rebuild the storefront with its enrollment switch off. Keep subscription management enabled so existing customers can use their accounts. Existing renewal schedules are managed separately in Medusa.
+
+Verify the staging build and rollout before enabling enrollment in production. In each approved shipping country, verify checkout, the off-session renewal in that country's Stripe sandbox, payment failure and recovery, and customer cancellation. See the [retail refill subscription plan](superpowers/plans/2026-12-04-retail-refill-subscriptions.md).

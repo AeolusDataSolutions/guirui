@@ -1,0 +1,45 @@
+import { authenticate } from "@medusajs/framework/http"
+import type { AuthenticatedMedusaRequest, MedusaNextFunction, MedusaRequest, MedusaResponse, MiddlewareRoute } from "@medusajs/framework/http"
+import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
+import { assertEnrollment, assertInitializedSubscriptionProvider, assertSubscriptionProvider, enrollmentCart, hasSubscription } from "../../../workflows/retail-subscriptions/enrollment"
+
+async function guardCart(req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
+  const cart = await enrollmentCart(req.scope, { id: req.params.id })
+  if (!cart) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Cart not found")
+  const customerId = (req as AuthenticatedMedusaRequest).auth_context?.actor_id
+  const isSubmit = req.originalUrl.split("?")[0].endsWith("/subscribe")
+  if (isSubmit && cart.completed_at) {
+    if (!customerId || cart.customer_id !== customerId) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Cart not found")
+    const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
+    const { data: subscriptions } = await query.graph({ entity: "subscription", fields: ["id", "status"], filters: { cart_id: cart.id, customer_id: customerId } })
+    const subscription = subscriptions[0]
+    if (subscription) {
+      const { data: cartLinks } = await query.graph({ entity: "order_cart", fields: ["order_id"], filters: { cart_id: cart.id } })
+      const orderId = cartLinks[0]?.order_id
+      const { data: links } = orderId ? await query.graph({ entity: "subscription_order", fields: ["order_id"], filters: { subscription_id: subscription.id, order_id: orderId } }) : { data: [] }
+      if (links.length) { res.status(200).json({ type: "order", order: { id: orderId }, subscription }); return }
+    }
+  }
+  await assertEnrollment(req.scope, cart, customerId, isSubmit)
+  if (isSubmit) assertInitializedSubscriptionProvider(cart)
+  next()
+}
+
+async function guardPayment(req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) {
+  const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
+  const { data } = await query.graph({ entity: "cart_payment_collection", fields: ["cart_id"], filters: { payment_collection_id: req.params.id } })
+  const cart = data[0]?.cart_id ? await enrollmentCart(req.scope, { id: data[0].cart_id }) : undefined
+  if (cart && hasSubscription(cart)) {
+    await assertEnrollment(req.scope, cart, (req as AuthenticatedMedusaRequest).auth_context?.actor_id, true)
+    assertSubscriptionProvider(cart, (req.body as { provider_id?: string })?.provider_id)
+  }
+  next()
+}
+
+const customer = authenticate("customer", ["session", "bearer"])
+export const subscriptionGuardMiddlewares: MiddlewareRoute[] = [
+  { matcher: "/store/carts/:id/subscribe", method: "POST", middlewares: [customer, guardCart] },
+  { matcher: "/store/carts/:id/sync-subscription-pricing", method: "POST", middlewares: [customer, guardCart] },
+  { matcher: "/store/payment-collections/:id/payment-sessions", method: "POST", middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }), guardPayment] },
+  { matcher: "/store/customers/me/subscriptions/:id/cancel", method: "POST", middlewares: [customer] },
+]

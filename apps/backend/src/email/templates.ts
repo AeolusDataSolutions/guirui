@@ -209,6 +209,24 @@ function buildServiceEmail(payload: EmailEventPayload) {
         minutes ? `This link expires in ${minutes} minutes.` : undefined,
         "If you didn’t request a password reset, you can ignore this email.")
     }
+    case "Retail Subscription Started":
+      return message("Your Guirui refill subscription is active", greeting,
+        "Your refill subscription is set up. You can manage or cancel it in your account.",
+        summary("Your subscription", [line("Product", p.Product), line("Frequency", p.Frequency), line("Next renewal", p.RenewalDate)]),
+        action("Manage your subscription", p.AccountURL), replyForHelp)
+    case "Retail Subscription Reminder":
+      return message("Your Guirui refill is coming up", greeting,
+        "Your next refill is scheduled soon. You can review your subscription in your account.",
+        summary("Upcoming refill", [line("Product", p.Product), line("Renewal date", p.RenewalDate)]),
+        action("Manage your subscription", p.AccountURL), replyForHelp)
+    case "Retail Subscription Payment Failed":
+      return message("Your Guirui refill payment needs attention", greeting,
+        "We couldn’t process your refill payment. Please review your payment details in your account.",
+        action("Manage your subscription", p.AccountURL), replyForHelp)
+    case "Retail Subscription Canceled":
+      return message("Your Guirui refill subscription is canceled", greeting,
+        "Your refill subscription has been canceled. You can review its status in your account.",
+        action("View your subscription", p.AccountURL), replyForHelp)
     case "Standing Order Started":
       return message("Your Guirui standing order is active", greeting,
         "We’ve set up your recurring wholesale order. We’ll email you before each scheduled charge with the order details.",

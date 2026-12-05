@@ -5,6 +5,7 @@ import { getPendingReferralCode } from "@lib/data/referral"
 import { listCartShippingMethods } from "@lib/data/fulfillment"
 import { retrieveCustomer } from "@lib/data/customer"
 import { getSubscriptionOffer } from "@lib/data/subscriptions"
+import { isSubscriptionEnrollmentEnabled } from "@lib/data/subscription-enrollment"
 import {
   describeCartIssue,
   getSubscriptionItems,
@@ -64,11 +65,14 @@ export default async function Checkout({
   if (isSubscriptionCart(cart)) {
     const issue = validateSubscriptionCart(cart)
 
-    if (issue) {
+    if (!isSubscriptionEnrollmentEnabled(cart.shipping_address?.country_code || countryCode)) {
+      subscriptionNotice = "New subscriptions are not available right now. Remove the subscription from your cart to continue."
+    } else if (issue) {
       subscriptionNotice = describeCartIssue(issue)
     } else if (customer) {
-      const productId = getSubscriptionItems(cart.items)[0]?.product_id
-      const offer = productId ? await getSubscriptionOffer(productId) : null
+      const item = getSubscriptionItems(cart.items)[0]
+      const offer = item?.product_id && item.variant_id
+        ? await getSubscriptionOffer(item.product_id, item.variant_id, true) : null
 
       if (resolveSubscriptionLine(cart, offer)) {
         subscriptionOffer = offer

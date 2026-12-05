@@ -19,7 +19,8 @@ import type {
   SubscriptionPaymentMethodList,
   SubscriptionSummary,
 } from "@lib/util/subscription-types"
-import { isSubscriptionsEnabled } from "@lib/util/subscriptions"
+import { formatRenewalDate, getSubscriptionItems, isSubscriptionsEnabled, resolveSubscriptionLine } from "@lib/util/subscriptions"
+import { isSubscriptionEnrollmentEnabled } from "./subscription-enrollment"
 import { HttpTypes } from "@medusajs/types"
 import { revalidateTag } from "next/cache"
 import { redirect } from "next/navigation"
@@ -57,12 +58,14 @@ async function revalidateCartTags(): Promise<void> {
  * The subscription offer for a product, or null when the feature is off, the
  * product has no plan, or the request fails for any reason. A missing offer
  * must never break a product page, so failures degrade to "no offer" on
- * purpose. The offer is product level and applies to every variant.
+ * purpose. Offers are scoped to the requested variant.
  */
 export async function getSubscriptionOffer(
-  productId: string
+  productId: string,
+  variantId: string,
+  fresh = false
 ): Promise<SubscriptionOffer | null> {
-  if (!isSubscriptionsEnabled() || !isValidId(productId)) {
+  if (!isSubscriptionsEnabled() || !isValidId(productId) || !isValidId(variantId)) {
     return null
   }
 
@@ -72,14 +75,20 @@ export async function getSubscriptionOffer(
       {
         method: "GET",
         headers: { ...(await getAuthHeaders()) },
-        next: {
-          ...(await getCacheOptions("products")),
-          revalidate: OFFER_REVALIDATE_SECONDS,
-        },
-        cache: "force-cache",
+        query: { variant_id: variantId },
+        ...(fresh ? { cache: "no-store" as const } : {
+          next: { ...(await getCacheOptions("products")), revalidate: OFFER_REVALIDATE_SECONDS },
+          cache: "force-cache" as const,
+        }),
       }
     )
-    return parseSubscriptionOffer(raw)
+    if (
+      !raw || typeof raw !== "object" || !("subscription_offer" in raw) ||
+      !raw.subscription_offer || typeof raw.subscription_offer !== "object" ||
+      !("source_scope" in raw.subscription_offer) || raw.subscription_offer.source_scope !== "variant"
+    ) return null
+    const offer = parseSubscriptionOffer(raw)
+    return offer?.product_id === productId && offer.variant_id === variantId ? offer : null
   } catch {
     return null
   }
@@ -115,6 +124,26 @@ export async function syncSubscriptionPricing(
   }
 }
 
+async function validateEnrollmentPayment(cartId: string): Promise<SubscriptionCartResult> {
+  const denied = { ok: false as const, error: "This subscription is unavailable. Remove it from your cart to continue." }
+  if (!isValidId(cartId) || cartId !== await getCartId()) return denied
+  try {
+    const { cart } = await sdk.client.fetch<HttpTypes.StoreCartResponse>(`/store/carts/${cartId}`, {
+      method: "GET",
+      query: { fields: "id,*items,*items.metadata,*shipping_address" },
+      headers: { ...(await getAuthHeaders()) },
+      cache: "no-store",
+    })
+    if (!isSubscriptionEnrollmentEnabled(cart.shipping_address?.country_code)) return denied
+    const item = getSubscriptionItems(cart.items)[0]
+    const offer = item?.product_id && item.variant_id
+      ? await getSubscriptionOffer(item.product_id, item.variant_id, true) : null
+    return resolveSubscriptionLine(cart, offer) ? { ok: true } : denied
+  } catch {
+    return denied
+  }
+}
+
 /**
  * Starts a payment session for a subscription cart. The price is synced first,
  * and Stripe sessions are created with setup_future_usage "off_session" so the
@@ -124,6 +153,8 @@ export async function initiateSubscriptionPaymentSession(
   cart: HttpTypes.StoreCart,
   providerId: string
 ): Promise<SubscriptionCartResult> {
+  const eligible = await validateEnrollmentPayment(cart.id)
+  if (!eligible.ok) return eligible
   const synced = await syncSubscriptionPricing(cart.id)
   if (!synced.ok) {
     return synced
@@ -159,6 +190,8 @@ export async function initiateSubscriptionPaymentSession(
 export async function prepareSubscriptionPayment(
   cart: HttpTypes.StoreCart
 ): Promise<SubscriptionCartResult> {
+  const eligible = await validateEnrollmentPayment(cart.id)
+  if (!eligible.ok) return eligible
   const session = cart.payment_collection?.payment_sessions?.find(
     (candidate) => candidate.status === "pending"
   )
@@ -452,24 +485,30 @@ export async function resumeSubscription(
   )
 }
 
-export async function requestCancellation(
+export async function cancelSubscription(
   _state: SubscriptionActionState,
   formData: FormData
 ): Promise<SubscriptionActionState> {
-  const category = readText(formData, "reason_category")
-  const notes = readText(formData, "notes")
-  const reason = notes || readText(formData, "reason") || "No reason given"
+  const id = readText(formData, "subscription_id")
+  if (!isValidId(id)) return FAILURE("Subscription not found.")
 
-  return postSubscriptionAction(
-    formData,
-    "cancellation",
-    {
-      reason,
-      ...(category ? { reason_category: category } : {}),
-      ...(notes ? { notes } : {}),
-    },
-    "We have your cancellation request. We will confirm it by email."
-  )
+  try {
+    const raw = await sdk.client.fetch<unknown>(`/store/customers/me/subscriptions/${id}/cancel`, {
+      method: "POST",
+      headers: { ...(await getAuthHeaders()) },
+    })
+    if (!raw || typeof raw !== "object" || !("subscription" in raw) ||
+      !raw.subscription || typeof raw.subscription !== "object" ||
+      !("id" in raw.subscription) || raw.subscription.id !== id ||
+      !("status" in raw.subscription) || raw.subscription.status !== "cancelled") {
+      return FAILURE("We could not confirm cancellation. Please check your subscription and try again.")
+    }
+    const effective = "cancel_effective_at" in raw.subscription ? raw.subscription.cancel_effective_at : null
+    const date = typeof effective === "string" ? formatRenewalDate(effective) : null
+    return SUCCESS(date ? `Your subscription is cancelled effective ${date}.` : "Your subscription is cancelled.")
+  } catch (error) {
+    return FAILURE(errorMessage(error, "We could not cancel your subscription. Please try again."))
+  }
 }
 
 export async function changeSubscriptionAddress(
