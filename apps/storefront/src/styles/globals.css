@@ -395,13 +395,22 @@ body {
   height: 170vh;
 }
 
+.tin-unfold-compact .tin-reveal-parts {
+  height: min(72svh, 740px);
+}
+
 @media (max-width: 1023px) {
   .tin-unfold-compact .tin-reveal-track {
-    height: 150vh;
-    margin: -3rem 0 -2rem;
+    height: 140vh;
+    margin: -2rem 0 -1rem;
+  }
+
+  .tin-unfold-compact .tin-reveal-stage {
+    padding-bottom: 0;
   }
 
   .tin-unfold-compact .tin-reveal-parts {
+    height: min(calc(100svh - 6rem), 104vw, 560px);
     transform: translateY(calc(var(--tin-open) * 29% - 26%));
   }
 }
@@ -413,7 +422,14 @@ body {
   }
 
   .tin-reveal-stage,
-  .tin-reveal-text {
+  .tin-reveal-text,
+  .tin-unfold-compact .tin-reveal-stage,
+  .tin-unfold-compact .tin-reveal-text {
     position: static;
+    height: auto;
+  }
+
+  .tin-unfold-compact .tin-reveal-stage {
+    padding: 2rem 0;
   }
 }

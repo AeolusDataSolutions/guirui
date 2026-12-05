@@ -35,7 +35,7 @@ export default async function Home(props: {
   return (
     <>
       <Hero />
-      <div className="space-y-16 py-16 small:space-y-28 small:py-28">
+      <div className="pt-14 pb-12 small:pt-20 small:pb-20">
         <Lineup products={products} region={region} />
         <HomeStories />
       </div>

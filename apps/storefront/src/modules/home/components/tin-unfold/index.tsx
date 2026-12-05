@@ -53,10 +53,10 @@ export default function TinUnfold({ refillLinks }: { refillLinks: RefillLink[] }
   return (
     <div
       data-testid="lineup-refills"
-      className="tin-reveal tin-unfold-compact grid gap-x-6 pt-12 small:grid-cols-12 small:pt-0"
+      className="tin-reveal tin-unfold-compact grid gap-x-6 pt-6 small:grid-cols-12 small:pt-0"
     >
-      <div className="tin-reveal-text flex max-w-[400px] flex-col justify-center gap-4 small:col-span-5">
-        <h3 className="editorial-heading text-storefront-mobile-heading">
+      <div className="tin-reveal-text flex max-w-[400px] flex-col justify-center gap-4 small:col-span-5 small:col-start-2">
+        <h3 className="editorial-heading text-storefront-mobile-heading small:text-storefront-section">
           Keep the tin, refill the tea
         </h3>
         <p className="text-storefront-body text-ink-soft">
