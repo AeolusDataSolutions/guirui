@@ -35,7 +35,7 @@ export async function dispatchServiceEmail(
 ): Promise<boolean> {
   if (process.env.SMTP_ENABLED !== "true") return false
 
-  const rendered = renderServiceEmail(payload)
+  const rendered = await renderServiceEmail(payload)
   if (!payload.uniqueId || !payload.profile.email || !rendered) {
     const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
     logger.warn(`[Email] Missing renderable message or recipient for ${payload.metricName}`)
