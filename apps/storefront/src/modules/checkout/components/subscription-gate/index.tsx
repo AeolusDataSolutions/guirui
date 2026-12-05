@@ -39,7 +39,7 @@ export default function SubscriptionGate({
             : "A subscription is tied to your account, so you can skip, pause or cancel deliveries and choose the card it renews with. Sign in or create an account to continue with the same cart."}
         </p>
       )}
-      {enabled ? (
+      {enabled || cartTransferPending ? (
         <SubscriptionSignIn
           mode="checkout"
           countryCode={countryCode}

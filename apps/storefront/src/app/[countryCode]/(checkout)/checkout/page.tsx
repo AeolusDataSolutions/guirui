@@ -61,7 +61,6 @@ export default async function Checkout({
   // Medusa's Store API includes customer.id in its default cart fields.
   const cartWithCustomer: typeof cart & { customer?: { id: string } | null } = cart
   const needsCartTransfer = needsSubscriptionCartTransfer(
-    emailSignInEnabled,
     subscriptionCart,
     cart.customer_id ?? cartWithCustomer.customer?.id,
     customer?.id

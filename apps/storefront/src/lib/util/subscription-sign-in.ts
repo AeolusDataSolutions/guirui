@@ -19,7 +19,7 @@ export const VERIFY_ERROR_MESSAGE =
   "That code is invalid or has expired. Request a new code."
 
 export const SIGN_IN_DISABLED_MESSAGE =
-  "Email sign-in is not available right now. Use your password instead."
+  "Email sign-in is temporarily unavailable. Please try again later."
 
 export const TRANSFER_FAILED_MESSAGE =
   "You're signed in, but we couldn't attach your cart to your account. Your cart is still saved, so you can try again."
@@ -54,13 +54,11 @@ export function normalizeSubscriptionSignInCode(
  * so the checkout page offers the transfer retry instead of the guest gate.
  */
 export function needsSubscriptionCartTransfer(
-  enabled: boolean,
   isSubscriptionCart: boolean,
   cartCustomerId: string | null | undefined,
   customerId: string | null | undefined
 ): boolean {
-  return enabled && isSubscriptionCart && !!customerId &&
-    cartCustomerId !== customerId
+  return isSubscriptionCart && !!customerId && cartCustomerId !== customerId
 }
 
 /**

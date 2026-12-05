@@ -6,7 +6,7 @@ import { sendSubscriptionSignInEmail } from "../../../src/email/subscription-sig
 import { COMPANY_MODULE } from "../../../src/modules/company"
 import { createEmployeesWorkflow } from "../../../src/workflows/employee/workflows"
 import { adminHeaders, createAdminUser } from "../../utils/admin"
-import { generatePublishableKey, generateStoreHeaders } from "../../utils/store"
+import { buildWholesaleWorld, createCart } from "../../utils/wholesale-world"
 
 jest.mock("../../../src/email/subscription-sign-in", () => ({
   sendSubscriptionSignInEmail: jest.fn(),
@@ -46,6 +46,7 @@ medusaIntegrationTestRunner({
   env: environment,
   testSuite: ({ api, getContainer }) => {
     const sendEmail = jest.mocked(sendSubscriptionSignInEmail)
+    let world: Awaited<ReturnType<typeof buildWholesaleWorld>>
     let storeHeaders: { headers: Record<string, string> }
     let emailCounter = 0
 
@@ -196,9 +197,8 @@ medusaIntegrationTestRunner({
       sendEmail.mockResolvedValue(undefined)
       const container = getContainer()
       await createAdminUser(adminHeaders, container)
-      storeHeaders = generateStoreHeaders({
-        publishableKey: await generatePublishableKey(container),
-      })
+      world = await buildWholesaleWorld({ api, adminHeaders, container })
+      storeHeaders = world.retail.headers
     })
 
     beforeEach(() => {
@@ -267,6 +267,30 @@ medusaIntegrationTestRunner({
         bearer(login.data.token),
       )
       expect(loginMe.data.customer.id).toBe(existing.customer.id)
+    })
+
+    it("attaches the existing guest refill cart to the verified customer", async () => {
+      const email = uniqueEmail("checkout")
+      const cart = await createCart({ api, regionId: world.regionId, headers: storeHeaders, email })
+      const cadence = { is_subscription: true, frequency_interval: "week", frequency_value: 4 }
+      await api.post(`/store/carts/${cart.id}/line-items`, {
+        variant_id: world.retail.variantId,
+        quantity: 1,
+        metadata: cadence,
+      }, storeHeaders)
+
+      await requestCode(email)
+      const verified = await verifyCode(email, latestCode(email))
+      expect(verified.status).toBe(200)
+      const session = bearer(verified.data.token)
+      const { data: { customer } } = await api.get("/store/customers/me", session)
+      const { data: { cart: attached } } = await api.post(`/store/carts/${cart.id}/customer`, {}, session)
+
+      expect(attached).toMatchObject({ id: cart.id, region_id: world.regionId, email })
+      expect(attached.customer?.id ?? attached.customer_id).toBe(customer.id)
+      expect(attached.items).toEqual([
+        expect.objectContaining({ variant_id: world.retail.variantId, quantity: 1, metadata: cadence }),
+      ])
     })
 
     it("consumes a code exactly once under concurrent verify and rejects replay", async () => {

@@ -5,6 +5,7 @@ const {
   setAuthToken,
   getCacheTag,
   transferCart,
+  requestHeaders,
   revalidateTag,
   redirect,
 } = vi.hoisted(() => ({
@@ -12,6 +13,7 @@ const {
   setAuthToken: vi.fn(),
   getCacheTag: vi.fn(),
   transferCart: vi.fn(),
+  requestHeaders: vi.fn(),
   revalidateTag: vi.fn(),
   redirect: vi.fn(),
 }))
@@ -21,6 +23,7 @@ vi.mock("@lib/config", () => ({ sdk: { client: { fetch: fetchMock } } }))
 vi.mock("./cookies", () => ({ getCacheTag, setAuthToken }))
 vi.mock("./customer", () => ({ transferCart }))
 vi.mock("next/cache", () => ({ revalidateTag }))
+vi.mock("next/headers", () => ({ headers: requestHeaders }))
 vi.mock("next/navigation", () => ({ redirect }))
 
 import {
@@ -54,6 +57,7 @@ function form(overrides: Record<string, string> = {}): FormData {
 beforeEach(() => {
   vi.resetAllMocks()
   vi.stubEnv("SUBSCRIPTION_EMAIL_SIGN_IN_ENABLED", "true")
+  requestHeaders.mockResolvedValue(new Headers())
   getCacheTag.mockImplementation(async (tag: string) => `${tag}-cache`)
   redirect.mockImplementation(() => undefined)
 })
@@ -63,6 +67,18 @@ afterEach(() => {
 })
 
 describe("requesting a six-digit subscription code", () => {
+  it("passes the browser's Cloudflare IP through to the backend limiter", async () => {
+    requestHeaders.mockResolvedValue(new Headers({ "cf-connecting-ip": "192.0.2.20" }))
+    fetchMock.mockResolvedValue({ accepted: true })
+
+    await requestSubscriptionSignInCode(null, form())
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/store/subscription-sign-in/request",
+      expect.objectContaining({ headers: { "cf-connecting-ip": "192.0.2.20" } })
+    )
+  })
+
   it("normalizes the email and always reports the generic code-sent state", async () => {
     fetchMock.mockResolvedValue({})
 
@@ -284,7 +300,7 @@ describe("retrying the cart transfer", () => {
 })
 
 describe("the runtime flag", () => {
-  it("turns every action into a generic disabled error without touching cookies or carts", async () => {
+  it("disables email-code actions while retaining signed-in cart transfer", async () => {
     vi.stubEnv("SUBSCRIPTION_EMAIL_SIGN_IN_ENABLED", "false")
 
     expect(await requestSubscriptionSignInCode(null, form())).toEqual({
@@ -299,14 +315,13 @@ describe("the runtime flag", () => {
       state: "error",
       error: SIGN_IN_DISABLED_MESSAGE,
     })
-    expect(await retrySubscriptionCheckoutCartTransfer(null, form())).toEqual({
-      state: "error",
-      error: SIGN_IN_DISABLED_MESSAGE,
-    })
-
     expect(fetchMock).not.toHaveBeenCalled()
     expect(setAuthToken).not.toHaveBeenCalled()
     expect(transferCart).not.toHaveBeenCalled()
     expect(redirect).not.toHaveBeenCalled()
+
+    await retrySubscriptionCheckoutCartTransfer(null, form({ destination: "/ca/checkout" }))
+    expect(transferCart).toHaveBeenCalledTimes(1)
+    expect(redirect).toHaveBeenCalledWith("/ca/checkout")
   })
 })

@@ -14,6 +14,7 @@ import LoginTemplate from "@modules/account/templates/login-template"
 import ErrorMessage from "@modules/checkout/components/error-message"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
 import Input from "@modules/common/components/input"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { useActionState, useEffect, useState } from "react"
 
 export type SubscriptionSignInMode = "account" | "checkout"
@@ -134,6 +135,9 @@ export default function SubscriptionSignIn({
             data-testid="subscription-sign-in-retry-error"
           />
         )}
+        <LocalizedClientLink href="/cart" className="text-center text-sm underline">
+          Return to your cart
+        </LocalizedClientLink>
       </div>
     )
   }
@@ -143,7 +147,7 @@ export default function SubscriptionSignIn({
   const verifyError = verifyState?.state === "error" ? verifyState.error : null
   const statusMessage =
     sendCount > 1
-      ? `We sent another code. ${CODE_SENT_MESSAGE}`
+      ? `${CODE_SENT_MESSAGE} Use the most recent code in your inbox.`
       : CODE_SENT_MESSAGE
 
   return (

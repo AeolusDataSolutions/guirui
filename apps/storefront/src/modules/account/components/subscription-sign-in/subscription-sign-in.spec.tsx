@@ -20,6 +20,7 @@ vi.mock("@lib/data/subscription-sign-in", () => ({
 vi.mock("@modules/account/templates/login-template", () => ({
   default: () => <div data-testid="login-template" />,
 }))
+vi.mock("next/navigation", () => ({ useParams: () => ({ countryCode: "ca" }) }))
 
 import {
   CODE_SENT_MESSAGE,
@@ -129,7 +130,7 @@ describe("passwordless subscription sign-in form", () => {
     await waitFor(() => expect(requestCode).toHaveBeenCalledTimes(2))
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent(
-        `We sent another code. ${CODE_SENT_MESSAGE}`
+        `${CODE_SENT_MESSAGE} Use the most recent code in your inbox.`
       )
     )
     expect(document.querySelector('input[type="password"]')).toBeNull()

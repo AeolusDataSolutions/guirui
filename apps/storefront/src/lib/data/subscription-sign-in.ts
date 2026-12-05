@@ -15,7 +15,9 @@ import {
 } from "@lib/util/subscription-sign-in"
 import { isValidEmail } from "@modules/account/components/reset-password/validation"
 import { revalidateTag } from "next/cache"
+import { headers } from "next/headers"
 import { redirect } from "next/navigation"
+import { isIP } from "node:net"
 import { getCacheTag, setAuthToken } from "./cookies"
 import { transferCart } from "./customer"
 import { isSubscriptionEmailSignInEnabled } from "./subscription-sign-in-flag"
@@ -39,9 +41,15 @@ function readEmail(formData: FormData): string | null {
   return email && isValidEmail(email) ? email : null
 }
 
+async function clientIpHeader() {
+  const ip = (await headers()).get("cf-connecting-ip")
+  return ip && isIP(ip) ? { headers: { "cf-connecting-ip": ip } } : {}
+}
+
 async function requestCode(email: string): Promise<boolean> {
   try {
     await sdk.client.fetch("/store/subscription-sign-in/request", {
+      ...(await clientIpHeader()),
       method: "POST",
       body: { email },
     })
@@ -63,6 +71,7 @@ async function verifyCode(
     const response = await sdk.client.fetch<{ token?: unknown }>(
       "/store/subscription-sign-in/verify",
       {
+        ...(await clientIpHeader()),
         method: "POST",
         body: { email, code },
       }
@@ -211,10 +220,6 @@ export async function retrySubscriptionCheckoutCartTransfer(
   _currentState: SubscriptionSignInState,
   formData: FormData
 ): Promise<SubscriptionSignInState> {
-  if (!isSubscriptionEmailSignInEnabled()) {
-    return { state: "error", error: SIGN_IN_DISABLED_MESSAGE }
-  }
-
   const email = readEmail(formData) ?? ""
   const destination = readDestination(
     formData,
