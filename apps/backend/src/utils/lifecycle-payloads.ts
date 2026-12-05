@@ -44,6 +44,7 @@ export type LineItem = {
   variant_title?: string | null
   product_handle?: string | null
   thumbnail?: string | null
+  metadata?: Record<string, unknown> | null
   product?: { metadata?: Record<string, unknown> | null } | null
   quantity: number | string
   unit_price: number | string | null
@@ -311,12 +312,32 @@ function itemsOf(order: OrderInput): Record<string, unknown>[] {
   return linesOf(order).map((line) => orderLine(line, base, countryCode))
 }
 
+function subscriptionCadence(item: LineItem): string | undefined {
+  const metadata = item.metadata
+  if (metadata?.is_subscription !== true && metadata?.is_subscription !== "true") return
+
+  const interval = metadata.frequency_interval
+  const raw = metadata.frequency_value
+  const frequency = typeof raw === "string" ? Number(raw) : raw
+  if (interval !== "week" && interval !== "month" && interval !== "year") return
+  if (typeof frequency !== "number" || !Number.isSafeInteger(frequency) || frequency < 1) return
+
+  return frequency === 1 ? `Every ${interval}` : `Every ${frequency} ${interval}s`
+}
+
 export function buildPlacedOrder(
   order: OrderInput,
   options: { isFirstOrder: boolean; flightCreditCode?: string | null }
 ): EmailEventPayload {
-  const items = itemsOf(order)
   const countryCode = countryOf(order)
+  const base = storefrontBase()
+  const items = linesOf(order).map<Record<string, unknown>>((item) => compact({
+    ...orderLine(item, base, countryCode),
+    SubscriptionCadence: subscriptionCadence(item),
+  }))
+  const subscriptionUrl = items.some((item) => item.SubscriptionCadence)
+    ? pageUrl("/account/subscriptions", countryCode, "SubscriptionManagementURL")
+    : undefined
   const returnsPolicy = pageUrl("/policies/returns", countryCode, "ReturnsPolicyURL")
   const brewGuide = pageUrl("/brew", countryCode, "BrewGuideURL")
 
@@ -339,6 +360,7 @@ export function buildPlacedOrder(
       FlightCreditCode: options.flightCreditCode || undefined,
       ReturnsPolicyURL: returnsPolicy,
       BrewGuideURL: brewGuide,
+      SubscriptionManagementURL: subscriptionUrl,
     }),
     value: toMoney(order.total),
     uniqueId: order.id,

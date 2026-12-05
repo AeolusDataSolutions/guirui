@@ -76,6 +76,7 @@ function orderSummaryItems(items: unknown, currency: unknown): OrderSummaryItem[
     const name = text(item.ItemName || item.ProductTitle)
     if (!name) return []
     const rawVariant = text(item.VariantName)
+    const cadence = text(item.SubscriptionCadence)
     const variant = rawVariant && !/^default(?:\s+variant)?$/i.test(rawVariant) ? rawVariant : undefined
     const quantity = text(item.Quantity) || "1"
     const numericQty = Number(quantity)
@@ -88,7 +89,8 @@ function orderSummaryItems(items: unknown, currency: unknown): OrderSummaryItem[
         : undefined
     const price = lineAmount !== undefined ? money(lineAmount, currency) : ""
 
-    return [{ name, quantity, ...(variant ? { variant } : {}), ...(price ? { price } : {}) }]
+    const description = [variant, cadence && `Subscription · ${cadence}`].filter(Boolean).join(" · ")
+    return [{ name, quantity, ...(description ? { variant: description } : {}), ...(price ? { price } : {}) }]
   })
 }
 
@@ -156,6 +158,7 @@ function buildServiceEmail(payload: EmailEventPayload) {
           totalRow("Discount", typeof p.DiscountTotal === "number" && p.DiscountTotal > 0 ? money(-p.DiscountTotal, p.Currency) : ""),
           totalRow("Total", money(p.TotalValue ?? p.Total, p.Currency), true),
         ]),
+        action("Manage your subscription", p.SubscriptionManagementURL),
         summary("Shipping address", shippingAddress(p.ShippingAddress)),
         line("Flight credit", p.FlightCreditCode),
         customerHelp,
