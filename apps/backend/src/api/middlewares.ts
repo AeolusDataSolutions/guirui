@@ -12,9 +12,15 @@ import type {
   MedusaResponse,
 } from '@medusajs/framework/http'
 import { StoreAmbassadorApplication } from './store/ambassador-application/validators'
+import { StoreCompleteAmbassadorInvite } from './store/ambassador-invites/[token]/validators'
+import { StoreRequestAmbassadorStatus } from './store/ambassador-status/request/validators'
 import { StoreCafeInquiry } from './store/cafe-inquiry/validators'
 import { StorePartnershipInquiry } from './store/partnership-inquiry/validators'
 import { StoreNewsletterSignup } from './store/newsletter/validators'
+import {
+  StoreSubscriptionSignInRequest,
+  StoreSubscriptionSignInVerify,
+} from './store/subscription-sign-in/validators'
 import { StoreCreateReview } from './store/reviews/validators'
 import { StoreListReviewsQuery } from './store/products/[id]/reviews/validators'
 import { AdminListReviewsQuery, AdminReviewAction } from './admin/reviews/validators'
@@ -104,6 +110,11 @@ const getAuthRateLimitTier = (pathname: string): AuthRateLimitTier | null => {
 
   if (normalized === '/store/cafe-inquiry' || normalized === '/store/cafe-inquiry/') return 'auth'
 
+  // Passwordless sign-in issues codes and accepts guesses, so it shares the
+  // auth window (20 requests per 15 minutes per client). The per-email send
+  // and per-challenge guess limits in Redis are a second, shared layer.
+  if (normalized.startsWith('/store/subscription-sign-in/')) return 'auth'
+
   // Each partnership inquiry is stored for the team to triage in the admin, so
   // the form shares the auth limit (20 per 15 minutes per client) to keep it
   // from being flooded.
@@ -118,7 +129,11 @@ const getAuthRateLimitTier = (pathname: string): AuthRateLimitTier | null => {
   // the auth limit (20 per 15 minutes per client) to keep it from being flooded.
   if (
     normalized === '/store/ambassador-application' ||
-    normalized.startsWith('/store/ambassador-application/')
+    normalized.startsWith('/store/ambassador-application/') ||
+    normalized === '/store/ambassador-invites' ||
+    normalized.startsWith('/store/ambassador-invites/') ||
+    normalized === '/store/ambassador-status' ||
+    normalized.startsWith('/store/ambassador-status/')
   ) {
     return 'auth'
   }
@@ -306,6 +321,16 @@ export default defineMiddlewares({
     },
     {
       method: ['POST'],
+      matcher: '/store/subscription-sign-in/request',
+      middlewares: [validateAndTransformBody(StoreSubscriptionSignInRequest)],
+    },
+    {
+      method: ['POST'],
+      matcher: '/store/subscription-sign-in/verify',
+      middlewares: [validateAndTransformBody(StoreSubscriptionSignInVerify)],
+    },
+    {
+      method: ['POST'],
       matcher: '/store/cafe-inquiry',
       middlewares: [validateAndTransformBody(StoreCafeInquiry)],
     },
@@ -318,6 +343,16 @@ export default defineMiddlewares({
       method: ['POST'],
       matcher: '/store/ambassador-application',
       middlewares: [validateAndTransformBody(StoreAmbassadorApplication)],
+    },
+    {
+      method: ['POST'],
+      matcher: '/store/ambassador-invites/:token',
+      middlewares: [validateAndTransformBody(StoreCompleteAmbassadorInvite)],
+    },
+    {
+      method: ['POST'],
+      matcher: '/store/ambassador-status/request',
+      middlewares: [validateAndTransformBody(StoreRequestAmbassadorStatus)],
     },
     {
       method: ['GET'],

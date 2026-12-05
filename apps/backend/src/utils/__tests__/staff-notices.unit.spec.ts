@@ -1,7 +1,9 @@
 import {
   DEFAULT_STAFF_NOTIFY_EMAIL,
   ambassadorNotifyEmail,
+  buildAmbassadorApplicationConfirmation,
   buildAmbassadorApplicationNotice,
+  buildPartnershipInquiryConfirmation,
   buildPartnershipInquiryNotice,
   partnershipNotifyEmail,
 } from "../staff-notices"
@@ -35,6 +37,37 @@ it("builds the ambassador notice with a stable uniqueId and admin link", () => {
     uniqueId: "ambassador-application-amba_1",
     properties: { WhereYouShare: "IG", AdminURL: "https://api.example.com/app/ambassadors" },
   })
+})
+
+it("builds the partnership confirmation for the inquirer", () => {
+  const payload = buildPartnershipInquiryConfirmation({
+    id: "pinq_1", name: "Mei Lin", email: "mei@example.com", organization: "Run Club",
+    partnership_types: ["sampling", "creator"], country: "CA", city: "Vancouver", message: "Hi",
+  })
+  expect(payload).toMatchObject({
+    metricName: "Partnership Inquiry Received",
+    profile: { email: "mei@example.com", first_name: "Mei" },
+    uniqueId: "partnership-inquiry-received-pinq_1",
+    properties: { Organization: "Run Club", Name: "Mei Lin", Types: "sampling, creator", Country: "CA" },
+  })
+  expect(payload.properties).not.toHaveProperty("City")
+  expect(payload.properties).not.toHaveProperty("Message")
+})
+
+it("builds the ambassador confirmation for the applicant and omits empty fields", () => {
+  const payload = buildAmbassadorApplicationConfirmation({
+    id: "amba_1", name: "  Mei Qi ", email: "m@example.com", country: null, where_you_share: "IG", message: "Hi",
+  })
+  expect(payload).toMatchObject({
+    metricName: "Ambassador Application Received",
+    profile: { email: "m@example.com", first_name: "Mei" },
+    uniqueId: "ambassador-application-received-amba_1",
+    properties: { Name: "  Mei Qi ", WhereYouShare: "IG" },
+  })
+  expect(payload.properties).not.toHaveProperty("Country")
+  expect(payload.properties).not.toHaveProperty("Message")
+  expect(buildAmbassadorApplicationConfirmation({ id: "a2", name: " ", email: "x@example.com" }).profile)
+    .toEqual({ email: "x@example.com" })
 })
 
 it("falls back to the brand address and honours the env overrides", () => {

@@ -38,11 +38,14 @@ const ShippingAddressForm = ({
     ...getShippingFields(shippingAddress ?? { company: cart?.company?.name }),
     email: "",
   }))
-  const [previousAddress, setPreviousAddress] = useState(shippingAddress)
+  const shippingKey = shippingAddress
+    ? JSON.stringify(getShippingFields(shippingAddress))
+    : ""
+  const [previousShippingKey, setPreviousShippingKey] = useState(shippingKey)
   const [resetKey, setResetKey] = useState(0)
 
-  if (previousAddress !== shippingAddress) {
-    setPreviousAddress(shippingAddress)
+  if (previousShippingKey !== shippingKey) {
+    setPreviousShippingKey(shippingKey)
     if (shippingAddress) {
       setFormData({ ...formData, ...getShippingFields(shippingAddress) })
       setResetKey((k) => k + 1)

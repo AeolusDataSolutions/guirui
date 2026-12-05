@@ -4,7 +4,15 @@ import { isStaging } from "@lib/brand"
 import { getCanonicalBase } from "@lib/util/seo"
 
 /** Private areas, both bare and behind the country-code prefix (/us/cart). */
-const PRIVATE_PATHS = ["cart", "checkout", "account", "order", "verify-account"]
+const PRIVATE_PATHS = [
+  "cart",
+  "checkout",
+  "account",
+  "order",
+  "verify-account",
+  "ambassadors/join",
+  "ambassadors/status",
+]
 
 const DISALLOWED = [
   "/api",

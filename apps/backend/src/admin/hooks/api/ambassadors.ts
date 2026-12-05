@@ -172,11 +172,11 @@ export const useApplications = (status?: ApplicationStatus) =>
 
 export const useUpdateApplication = () => {
   const queryClient = useQueryClient()
-  return useMutation<unknown, FetchError, { id: string; status: ApplicationStatus }>({
-    mutationFn: ({ id, status }) =>
+  return useMutation<unknown, FetchError, { id: string; status: ApplicationStatus; notify?: boolean }>({
+    mutationFn: ({ id, status, notify }) =>
       sdk.client.fetch(`/admin/ambassador-applications/${id}`, {
         method: "POST",
-        body: { status },
+        body: notify !== undefined ? { status, notify } : { status },
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: applicationKey.lists() }),
   })

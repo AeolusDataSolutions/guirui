@@ -97,6 +97,146 @@ it("renders the ambassador staff notice with fields, message and admin link", as
   expect(rendered.text).toContain("Review in Medusa Admin: https://api.example.com/app/ambassadors")
 })
 
+it("renders the partnership confirmation with a greeting and the inquiry summary", async () => {
+  const rendered = (await renderServiceEmail({
+    metricName: "Partnership Inquiry Received",
+    profile: { email: "mei@example.com", first_name: "Mei" },
+    properties: { Organization: "Run & Co", Types: "sampling, creator", Country: "CA" },
+  }))!
+  expect(rendered.subject).toBe("We received your partnership inquiry")
+  expect(rendered.text).toContain("Hi Mei,")
+  expect(rendered.text).toContain("on behalf of Run & Co.")
+  expect(rendered.text).toContain("Organization: Run & Co\nTopics: sampling, creator\nCountry: CA")
+  expect(rendered.text).toContain("reply within 1 business day")
+  expect(rendered.html).toContain("Run &amp; Co")
+  const bare = (await renderServiceEmail({
+    metricName: "Partnership Inquiry Received",
+    profile: { email: "mei@example.com" },
+    properties: {},
+  }))!
+  expect(bare.text).toContain("Thanks for reaching out about partnering with Guirui.")
+  expect(bare.text).not.toMatch(/undefined|Organization:|Topics:|Country:|Hi /)
+})
+
+it("renders the ambassador confirmation with a greeting and what the applicant shared", async () => {
+  const rendered = (await renderServiceEmail({
+    metricName: "Ambassador Application Received",
+    profile: { email: "meiqi@example.com", first_name: "<Mei>" },
+    properties: { Country: "US", WhereYouShare: "@meiqi on Instagram" },
+  }))!
+  expect(rendered.subject).toBe("We received your ambassador application")
+  expect(rendered.text).toContain("Hi <Mei>,")
+  expect(rendered.text).toContain("Country: US\nWhere you share: @meiqi on Instagram")
+  expect(rendered.text).toContain("reply within 1 business day")
+  expect(rendered.html).toContain("&lt;Mei&gt;")
+  const bare = (await renderServiceEmail({
+    metricName: "Ambassador Application Received",
+    profile: { email: "meiqi@example.com" },
+    properties: {},
+  }))!
+  expect(bare.text).not.toMatch(/undefined|Country:|Where you share:/)
+})
+
+it("renders the ambassador invitation, decline, and welcome templates", async () => {
+  const invited = (await renderServiceEmail({
+    metricName: "Ambassador Application Invited",
+    profile: { email: "mei@example.com", first_name: "Mei" },
+    properties: {
+      Country: "US",
+      OverviewURL: "https://guiruimatcha.com/us/ambassadors",
+      OnboardingURL: "https://guiruimatcha.com/us/ambassadors/join/tok_1",
+      PayoutMethod: "PayPal",
+    },
+  }))!
+  expect(invited.subject).toBe("You’re invited to the Guirui ambassador pilot")
+  expect(invited.text).toContain("Hi Mei,")
+  expect(invited.text).toContain("Complete your ambassador setup: https://guiruimatcha.com/us/ambassadors/join/tok_1")
+  expect(invited.text).toContain("Read the program overview: https://guiruimatcha.com/us/ambassadors")
+
+  const invitedFallback = (await renderServiceEmail({
+    metricName: "Ambassador Application Invited",
+    profile: { email: "mei@example.com", first_name: "Mei" },
+    properties: { Country: "US", OverviewURL: "https://guiruimatcha.com/us/ambassadors", PayoutMethod: "PayPal" },
+  }))!
+  expect(invitedFallback.text).toContain("Your payout email (PayPal)")
+
+  const onboarded = (await renderServiceEmail({
+    metricName: "Ambassador Onboarded",
+    profile: { email: "cafes@guiruimatcha.com" },
+    properties: {
+      Name: "Mei Qi",
+      Email: "mei@example.com",
+      Country: "US",
+      Code: "MEI15",
+      PayoutEmail: "mei@example.com",
+      Notes: "Starter tin shipping address:\nMei Qi\n100 Main St",
+      AdminURL: "https://api.example.com/app/ambassadors",
+    },
+  }))!
+  expect(onboarded.subject).toBe("An ambassador completed self-service setup")
+  expect(onboarded.text).toContain("Code: MEI15")
+  expect(onboarded.text).toContain("100 Main St")
+
+  const declined = (await renderServiceEmail({
+    metricName: "Ambassador Application Declined",
+    profile: { email: "mei@example.com", first_name: "Mei" },
+    properties: {},
+  }))!
+  expect(declined.subject).toBe("An update on your Guirui ambassador application")
+  expect(declined.text).toContain("Hi Mei,")
+  expect(declined.text).toContain("aren’t able to add everyone right now")
+
+  const welcomeUs = (await renderServiceEmail({
+    metricName: "Ambassador Welcome",
+    profile: { email: "mei@example.com", first_name: "<Mei>" },
+    properties: {
+      Code: "MEI15",
+      Country: "US",
+      PrimaryLink: "https://guiruimatcha.com/us?ref=MEI15",
+      SecondaryLink: "https://guiruimatcha.com/ca?ref=MEI15",
+      SecondaryCountryLabel: "Canadian",
+      PayoutMethod: "PayPal",
+      PayoutThreshold: "US$25",
+      PayoutEmail: "mei@example.com",
+    },
+  }))!
+  expect(welcomeUs.subject).toBe("Welcome to the village, <Mei>")
+  expect(welcomeUs.text).toContain("Your code: MEI15")
+  expect(welcomeUs.text).toContain("W-9 form")
+  expect(welcomeUs.html).toContain("&lt;Mei&gt;")
+
+  const welcomeCa = (await renderServiceEmail({
+    metricName: "Ambassador Welcome",
+    profile: { email: "alex@example.com" },
+    properties: {
+      Code: "ALEX15",
+      Country: "CA",
+      PayoutMethod: "Interac e-Transfer",
+      PayoutThreshold: "C$35",
+    },
+  }))!
+  expect(welcomeCa.subject).toBe("Welcome to the Guirui ambassador pilot")
+  expect(welcomeCa.text).not.toContain("W-9")
+  expect(welcomeCa.text).toContain("Interac e-Transfer once you’ve earned C$35")
+
+  const statusEmail = (await renderServiceEmail({
+    metricName: "Ambassador Status Link",
+    profile: { email: "mei@example.com", first_name: "Mei" },
+    properties: { StatusURL: "https://guiruimatcha.com/us/ambassadors/status/tok_1" },
+  }))!
+  expect(statusEmail.subject).toBe("Your Guirui ambassador status link")
+  expect(statusEmail.text).toContain("View your referrals and payouts: https://guiruimatcha.com/us/ambassadors/status/tok_1")
+  expect(statusEmail.text).toContain("expires in 24 hours")
+
+  expect(
+    await renderServiceEmail({
+      metricName: "Ambassador Status Link",
+      profile: { email: "mei@example.com" },
+      properties: { StatusURL: "javascript:alert(1)" },
+    }),
+  ).toBeUndefined()
+})
+
 it("renders customer content and the appropriate action in both versions", async () => {
   const email = await renderServiceEmail({
     metricName: "Wholesale Application Approved",

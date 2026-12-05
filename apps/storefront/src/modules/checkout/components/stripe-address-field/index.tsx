@@ -21,6 +21,8 @@ type StripeAddressFieldProps = {
   fallback: React.ReactNode
 }
 
+const ELEMENTS_OPTIONS = { appearance: STRIPE_APPEARANCE }
+
 const HIDDEN_KEYS: readonly (keyof MedusaAddressFields)[] = [
   "first_name",
   "last_name",
@@ -43,42 +45,42 @@ export default function StripeAddressField({
 }: StripeAddressFieldProps) {
   const [loadFailed, setLoadFailed] = useState(false)
 
+  const allowedKey = allowedCountriesForRegion(cart?.region).join(",")
   const allowedCountries = useMemo(
-    () => allowedCountriesForRegion(cart?.region),
-    [cart?.region]
+    () => allowedKey.split(",").filter(Boolean),
+    [allowedKey]
   )
+  const regionCountry = cart?.region?.countries?.[0]?.iso_2
   const stripePromise = useMemo(
-    () =>
-      stripeForRegion(
-        cart?.currency_code,
-        fields.country_code || cart?.region?.countries?.[0]?.iso_2
-      ),
-    [cart?.currency_code, cart?.region?.countries, fields.country_code]
+    () => stripeForRegion(cart?.currency_code, regionCountry),
+    [cart?.currency_code, regionCountry]
+  )
+  const addressOptions = useMemo(
+    () => ({
+      mode,
+      allowedCountries,
+      autocomplete: { mode: "automatic" as const },
+      display: { name: "split" as const },
+      fields: { phone: "never" as const },
+      defaultValues: toStripeAddressDefaults(fields, allowedCountries),
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [mode, allowedKey, resetKey]
   )
 
   if (!stripePromise || loadFailed) {
     return <>{fallback}</>
   }
 
-  const allowedKey = allowedCountries.join(",")
-  const defaultValues = toStripeAddressDefaults(fields, allowedCountries)
-
   return (
     <div data-testid={`${mode}-stripe-address`}>
       <Elements
         key={`${mode}-${allowedKey}-${resetKey}`}
         stripe={stripePromise}
-        options={{ appearance: STRIPE_APPEARANCE }}
+        options={ELEMENTS_OPTIONS}
       >
         <AddressElement
-          options={{
-            mode,
-            allowedCountries,
-            autocomplete: { mode: "automatic" },
-            display: { name: "split" },
-            fields: { phone: "never" },
-            defaultValues,
-          }}
+          options={addressOptions}
           onChange={(event) => {
             onChange(mapStripeAddressToMedusa(event.value))
           }}
