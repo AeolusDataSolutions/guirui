@@ -88,10 +88,7 @@ function Summary({ title, lines }: { title: string; lines: string[] }) {
 }
 
 export function ServiceEmailLayout({ subject, blocks }: ServiceEmailLayoutProps) {
-  const storefront = process.env.STOREFRONT_URL?.trim().replace(/\/+$/, "")
-  const wordmarkUrl = storefront && /^https:\/\//i.test(storefront)
-    ? `${storefront}/images/brand/guirui-wordmark-email.png`
-    : undefined
+  const wordmarkUrl = "https://raw.githubusercontent.com/AeolusDataSolutions/guirui/638dd0b/apps/storefront/public/images/brand/guirui-wordmark-email.png"
   const preview = blocks.find((block) => typeof block === "string")?.slice(0, 120) || subject
   const firstAction = blocks.findIndex((block) => typeof block !== "string" && block.kind === "action" && block.primary)
 
