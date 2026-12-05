@@ -59,6 +59,7 @@ const ProductTemplate = async ({
     <div className="bg-paper">
       <ProductJsonLd
         product={product}
+        countryCode={countryCode}
         summary={reviews.summary}
         reviews={reviews.reviews}
       />

@@ -1,3 +1,4 @@
+import { SUPPORTED_COUNTRIES } from "@lib/util/seo"
 import Medusa from "@medusajs/js-sdk"
 
 /**
@@ -9,11 +10,17 @@ import Medusa from "@medusajs/js-sdk"
 export type SitemapEntry = {
   handle: string
   updatedAt?: Date
+  hasRefill?: boolean
+}
+
+type VariantRecord = {
+  metadata?: Record<string, unknown> | null
 }
 
 type HandleRecord = {
   handle?: string | null
   updated_at?: string | Date | null
+  variants?: VariantRecord[] | null
 }
 
 type ListResponse<K extends string> = { count?: number } & {
@@ -41,16 +48,22 @@ const toEntry = (record: HandleRecord): SitemapEntry | null => {
   const parsed = record.updated_at ? new Date(record.updated_at) : null
   const updatedAt =
     parsed && !Number.isNaN(parsed.getTime()) ? parsed : undefined
+  const hasRefill = record.variants?.some(
+    (variant) => variant.metadata?.format === "refill"
+  )
 
-  return updatedAt
-    ? { handle: record.handle, updatedAt }
-    : { handle: record.handle }
+  return {
+    handle: record.handle,
+    ...(updatedAt ? { updatedAt } : {}),
+    ...(hasRefill ? { hasRefill: true } : {}),
+  }
 }
 
 /** Fetches every page of a Medusa store list endpoint. Throws on API errors. */
 const fetchAllHandles = async <K extends string>(
   path: string,
-  key: K
+  key: K,
+  fields: string = "handle,updated_at"
 ): Promise<SitemapEntry[]> => {
   const entries: SitemapEntry[] = []
 
@@ -58,7 +71,7 @@ const fetchAllHandles = async <K extends string>(
     const offset = page * PAGE_SIZE
     const response = await client.client.fetch<ListResponse<K>>(path, {
       method: "GET",
-      query: { limit: PAGE_SIZE, offset, fields: "handle,updated_at" },
+      query: { limit: PAGE_SIZE, offset, fields },
       next: { revalidate: REVALIDATE_SECONDS },
     })
 
@@ -96,7 +109,9 @@ const safely = async (
 }
 
 export const listSitemapProducts = () =>
-  safely("products", () => fetchAllHandles("/store/products", "products"))
+  safely("products", () =>
+    fetchAllHandles("/store/products", "products", "handle,updated_at,*variants")
+  )
 
 export const listSitemapCollections = () =>
   safely("collections", () =>
@@ -107,3 +122,29 @@ export const listSitemapCategories = () =>
   safely("categories", () =>
     fetchAllHandles("/store/product-categories", "product_categories")
   )
+
+export const listSitemapCountryCodes = async (): Promise<string[]> => {
+  try {
+    const response = await client.client.fetch<{
+      regions?: { countries?: { iso_2?: string | null }[] | null }[]
+    }>("/store/regions", {
+      method: "GET",
+      next: { revalidate: REVALIDATE_SECONDS },
+    })
+
+    const codes = Array.from(
+      new Set(
+        (response.regions ?? []).flatMap((region) =>
+          (region.countries ?? [])
+            .map((country) => country.iso_2?.trim().toLowerCase())
+            .filter((code): code is string => !!code && /^[a-z]{2}$/.test(code))
+        )
+      )
+    )
+
+    return codes.length > 0 ? codes : [...SUPPORTED_COUNTRIES]
+  } catch (error) {
+    console.error("[sitemap] failed to load regions:", error)
+    return [...SUPPORTED_COUNTRIES]
+  }
+}

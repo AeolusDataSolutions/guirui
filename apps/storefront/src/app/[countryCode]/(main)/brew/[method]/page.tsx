@@ -9,7 +9,7 @@ import {
   methodPath,
 } from "@lib/preparation"
 import { ingredientsFor, recipeJsonLd } from "@lib/preparation/structured-data"
-import { canonicalUrl, getCanonicalBase, serializeJsonLd } from "@lib/util/seo"
+import { buildAlternates, canonicalUrl, getCanonicalBase, serializeJsonLd } from "@lib/util/seo"
 import TeasForMethod from "@modules/brew/components/teas-for-method"
 import MethodCard from "@modules/brew/components/method-card"
 import AiImageCaption from "@modules/common/components/ai-image-caption"
@@ -21,14 +21,14 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 type Props = { params: Promise<{ countryCode: string; method: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { method: id } = await params
+  const { countryCode, method: id } = await params
   if (!isPrepMethodId(id)) notFound()
   const method = PREP_METHODS[id]
 
   return {
     title: `How to make ${method.name} | ${brand.name}`,
     description: method.summary,
-    alternates: { canonical: canonicalUrl(methodPath(id)) },
+    alternates: buildAlternates(methodPath(id), countryCode),
     openGraph: {
       images: [{ url: method.illustration.src, alt: method.illustration.alt }],
     },
@@ -46,7 +46,7 @@ export default async function BrewMethodPage({ params }: Props) {
   const method = PREP_METHODS[id]
   const related = method.related.map((r) => PREP_METHODS[r])
   const jsonLd = recipeJsonLd(method, {
-    pageUrl: canonicalUrl(methodPath(id)),
+    pageUrl: canonicalUrl(methodPath(id), countryCode),
     siteUrl: getCanonicalBase(),
     brandName: brand.name,
   })

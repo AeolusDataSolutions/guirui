@@ -1,5 +1,10 @@
 import { listRegions } from "@/lib/data/regions"
-import { getSiteOrigin, listCountryCodes } from "@/lib/util/site"
+import {
+  DEFAULT_COUNTRY_CODE,
+  getDefaultCountryCode,
+  getSiteOrigin,
+  listCountryCodes,
+} from "@/lib/util/site"
 import type { MetadataRoute } from "next"
 
 export const dynamic = "force-dynamic"
@@ -9,8 +14,23 @@ const PUBLIC_PATHS = ["", "/apply"]
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [origin, regions] = await Promise.all([getSiteOrigin(), listRegions()])
+  const countryCodes = listCountryCodes(regions)
+  const defaultCountry = getDefaultCountryCode(regions) || DEFAULT_COUNTRY_CODE
 
-  return listCountryCodes(regions).flatMap((countryCode) =>
-    PUBLIC_PATHS.map((path) => ({ url: `${origin}/${countryCode}${path}` }))
+  return countryCodes.flatMap((countryCode) =>
+    PUBLIC_PATHS.map((path) => ({
+      url: `${origin}/${countryCode}${path}`,
+      alternates: {
+        languages: {
+          ...Object.fromEntries(
+            countryCodes.map((code) => [
+              `en-${code.toUpperCase()}`,
+              `${origin}/${code}${path}`,
+            ])
+          ),
+          "x-default": `${origin}/${defaultCountry}${path}`,
+        },
+      },
+    }))
   )
 }

@@ -1,12 +1,21 @@
 import { Metadata } from "next"
 
 import { brand } from "@lib/brand"
+import { buildAlternates } from "@lib/util/seo"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
 import AmbassadorForm from "@modules/marketing/components/ambassador-form"
 
-export const metadata: Metadata = {
-  title: `Ambassadors | ${brand.name}`,
-  description: `Share ${brand.name} with your community. Give friends 15% off their first order and earn 15% in cash. Join us today.`,
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await params
+  return {
+    title: `Ambassadors | ${brand.name}`,
+    description: `Share ${brand.name} with your community. Give friends 15% off their first order and earn 15% in cash. Join us today.`,
+    alternates: buildAlternates("/ambassadors", countryCode),
+  }
 }
 
 const listClass = "flex list-disc flex-col gap-3 pl-5"

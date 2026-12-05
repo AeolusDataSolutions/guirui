@@ -1,6 +1,10 @@
-import { brand, fanjingshan, isStaging, organic } from "@lib/brand"
+import { brand, isStaging } from "@lib/brand"
 import { getBaseURL } from "@lib/util/env"
-import { buildWebSiteJsonLd, serializeJsonLd } from "@lib/util/seo"
+import {
+  buildOrganizationJsonLd,
+  buildWebSiteJsonLd,
+  serializeJsonLd,
+} from "@lib/util/seo"
 import CookieNotice from "@modules/layout/components/cookie-notice"
 import { Metadata } from "next"
 import "@fontsource-variable/montserrat"
@@ -32,32 +36,6 @@ export const metadata: Metadata = {
   },
 }
 
-const organizationJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: brand.name,
-  legalName: brand.legalName,
-  url: getBaseURL(),
-  email: brand.email,
-  description: brand.position,
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Tongren",
-    addressRegion: "Guizhou",
-    addressCountry: "CN",
-  },
-  ...(organic.certified && organic.certifier
-    ? {
-        hasCertification: {
-          "@type": "Certification",
-          name: "Organic",
-          issuedBy: { "@type": "Organization", name: organic.certifier },
-        },
-      }
-    : {}),
-  knowsAbout: [`${fanjingshan.name} matcha`, "Matcha", "Hojicha"],
-}
-
 export default function RootLayout(props: { children: React.ReactNode }) {
   return (
     <html lang="en" data-mode="light">
@@ -73,7 +51,7 @@ export default function RootLayout(props: { children: React.ReactNode }) {
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(organizationJsonLd).replace(/</g, "\\u003c"),
+            __html: serializeJsonLd(buildOrganizationJsonLd()),
           }}
         />
         <script
