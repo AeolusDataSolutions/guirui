@@ -1,4 +1,7 @@
+import { createElement } from "react"
+import { render } from "@react-email/render"
 import type { EmailEventPayload } from "./payload"
+import { ServiceEmailLayout, type EmailBlock } from "./service-email-layout"
 
 const text = (value: unknown): string =>
   typeof value === "string" || typeof value === "number" ? String(value).trim() : ""
@@ -17,20 +20,20 @@ function money(value: unknown, currency: unknown): string {
   return new Intl.NumberFormat("en", { style: "currency", currency: code, currencyDisplay: "code" }).format(value)
 }
 
-function details(items: unknown): string {
+function details(items: unknown): string[] {
   return records(items).map((item) => {
     const name = text(item.ItemName || item.ProductTitle)
     return name ? `• ${text(item.Quantity) || "1"} × ${name}` : ""
-  }).filter(Boolean).join("\n")
+  }).filter(Boolean)
 }
 
-function shippingAddress(value: unknown): string {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return ""
+function shippingAddress(value: unknown): string[] {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return []
   const address = value as Record<string, unknown>
   const name = [text(address.FirstName), text(address.LastName)].filter(Boolean).join(" ")
   const city = [text(address.City), text(address.Province), text(address.PostalCode)].filter(Boolean).join(", ")
   const lines = [name, text(address.Address1), text(address.Address2), city, text(address.CountryCode)].filter(Boolean)
-  return lines.length ? `Shipping address\n${lines.join("\n")}` : ""
+  return lines
 }
 
 function card(brand: unknown, last4: unknown): string {
@@ -39,81 +42,202 @@ function card(brand: unknown, last4: unknown): string {
   return `Payment card: ${[text(brand), `•••• ${digits}`].filter(Boolean).join(" ")}`
 }
 
-function message(subject: string, ...parts: string[]) {
-  return { subject, text: [...parts.filter(Boolean), "Guirui Matcha"].join("\n\n") }
+type OptionalBlock = EmailBlock | undefined
+
+function action(label: string, value: unknown, primary = true): OptionalBlock {
+  const url = text(value)
+  if (!/^https?:\/\/[^\s]+$/i.test(url) || /[\\\x00-\x1f\x7f]/.test(url)) return undefined
+
+  try {
+    const parsed = new URL(url)
+    if (!parsed.hostname || parsed.username || parsed.password) return undefined
+    return { kind: "action", label, url, primary }
+  } catch {
+    return undefined
+  }
 }
 
-export function renderServiceEmail(payload: EmailEventPayload) {
+function summary(title: string, lines: string[]): OptionalBlock {
+  const available = lines.filter(Boolean)
+  return available.length ? { kind: "summary", title, lines: available } : undefined
+}
+
+function message(subject: string, ...parts: OptionalBlock[]) {
+  const blocks = parts.filter((part): part is EmailBlock => Boolean(part))
+  return { subject, blocks }
+}
+
+const replyForHelp = "If you have a question, reply to this email and we’ll help."
+
+function buildServiceEmail(payload: EmailEventPayload) {
   const p = payload.properties
   const ref = text(p.OrderNumber ?? p.DisplayId ?? p.OrderId)
   const order = ref ? ` order ${ref}` : " your order"
-  const support = line("Order help", p.HelpURL)
-  const signIn = line("Wholesale account", p.LoginURL ?? p.AccountURL)
+  const company = text(p.CompanyName)
+  const firstName = text(payload.profile.first_name)
+  const greeting = firstName ? `Hi ${firstName},` : undefined
+  const support = action("Get help with your order", p.HelpURL)
+  const signIn = action("Sign in to wholesale", p.LoginURL ?? p.AccountURL)
+  const standingOrder = action("Manage your standing order", p.AccountURL)
+  const staff = p.Audience === "internal"
+  const customerHelp = support ?? replyForHelp
 
   switch (payload.metricName) {
     case "Wholesale Application Received":
-      return message("We received your wholesale application", "Thanks for applying for a Guirui wholesale account. Your application is under review. We’ll email you when we’ve made a decision.")
+      return message("We received your wholesale application", greeting,
+        company ? `Thanks for applying for a wholesale account for ${company}.` : "Thanks for applying for a Guirui wholesale account.",
+        "We’ll review your application and email you with our decision. If you’d like to add anything about your business or menu, just reply here.")
     case "Wholesale Application Internal Notice":
-      return message("New wholesale application", "A wholesale application is ready for review.", [
-        line("Business", p.CompanyName),
-        line("Applicant", p.ApplicantName),
-        line("Email", p.ApplicantEmail),
-      ].filter(Boolean).join("\n"), line("Review in Medusa Admin", p.AdminURL))
+      return message("New wholesale application", "A business has applied for a Guirui wholesale account.",
+        summary("Application details", [
+          line("Business", p.CompanyName), line("Applicant", p.ApplicantName), line("Email", p.ApplicantEmail),
+          line("Business type", p.BusinessType), line("Country", p.Country), line("Expected monthly volume", p.ExpectedMonthlyVolume),
+        ]),
+        action("Review in Medusa Admin", p.AdminURL))
     case "Wholesale Application Approved":
-      return message("Your wholesale account is approved", "You can now sign in to view wholesale prices and place an order.", signIn)
+      return message("Your wholesale account is ready", greeting,
+        company ? `We’ve approved the wholesale account for ${company}.` : "We’ve approved your Guirui wholesale account.",
+        "Sign in to see wholesale pricing and place your first order.", signIn,
+        "If you’re choosing matcha for your menu, reply and tell us what you’re serving. We can help you pick a grade.")
     case "Wholesale Application Rejected":
-      return message("An update on your wholesale application", "We’re unable to approve your application at this time. Reply to this email if you’d like to discuss your application.", line("Reason", p.Reason), line("Find us on Faire", p.FaireURL))
+      return message("An update on your wholesale application", greeting,
+        "Thank you for telling us about your business. We can’t approve your wholesale application at this time.",
+        line("Reason", p.Reason),
+        action("Find us on Faire", p.FaireURL),
+        "If your business details have changed or you’d like to discuss the decision, reply to this email.")
     case "Placed Order":
-      return message("Your Guirui order is confirmed", `Thanks for placing${order}. We’ll email you when it ships.`, details(p.Items), [line("Subtotal", money(p.Subtotal, p.Currency)), line("Shipping", money(p.ShippingTotal, p.Currency)), line("Tax", money(p.TaxTotal, p.Currency)), line("Total", money(p.TotalValue ?? p.Total, p.Currency))].filter(Boolean).join("\n"), shippingAddress(p.ShippingAddress), line("Flight credit", p.FlightCreditCode), line("Returns policy", p.ReturnsPolicyURL), line("Brewing guide", p.BrewGuideURL), support)
+      return message("Your Guirui order is confirmed", greeting,
+        `Thanks for placing${order}. We’re preparing it now and will email you when it ships.`,
+        summary("Order summary", [
+          ...details(p.Items),
+          line("Subtotal", money(p.Subtotal, p.Currency)),
+          line("Shipping", money(p.ShippingTotal, p.Currency)),
+          line("Tax", money(p.TaxTotal, p.Currency)),
+          line("Discount", typeof p.DiscountTotal === "number" && p.DiscountTotal > 0 ? money(-p.DiscountTotal, p.Currency) : ""),
+          line("Total", money(p.TotalValue ?? p.Total, p.Currency)),
+        ]),
+        summary("Shipping address", shippingAddress(p.ShippingAddress)),
+        line("Flight credit", p.FlightCreditCode),
+        customerHelp,
+        action("Returns policy", p.ReturnsPolicyURL, false),
+        action("Brewing guide", p.BrewGuideURL, false))
     case "Wholesale Order Placed":
-      return message("Your Guirui order is confirmed", `Thanks for placing${order}.`, details(p.Items), line("Total", money(p.TotalValue ?? p.Total, p.Currency)), signIn, support)
+      return message("Your Guirui order is confirmed", greeting,
+        `We’ve received${order}${company ? ` for ${company}` : ""}. You can find the details in your wholesale account.`,
+        summary("Order summary", [...details(p.Items), line("Total", money(p.TotalValue ?? p.Total, p.Currency))]),
+        signIn, customerHelp)
     case "Canceled Order":
-      return message("Your Guirui order was canceled", `We canceled${order}.`, support)
+      return message("Your Guirui order was canceled", `We’ve canceled${order}. If you weren’t expecting this, get in touch and we’ll look into it.`, customerHelp)
     case "Shipped Order": {
       const tracking = records(p.Tracking)
-        .map((item) => [text(item.Number), text(item.URL)].filter(Boolean).join(" · "))
-        .filter(Boolean).join("\n")
       const from = text(p.EstimatedDeliveryFrom)
       const to = text(p.EstimatedDeliveryTo)
-      const estimate = from && to ? `Estimated arrival: ${from} to ${to}` : ""
-      return message("Your Guirui shipment is on its way", `We shipped items from${order}.`, details(p.Items), tracking ? `Tracking\n${tracking}` : "", estimate, support, signIn)
+      const estimate = from && to ? `${from} to ${to}` : ""
+      return message("Your Guirui shipment is on its way", greeting,
+        `A shipment from${order} is on its way. Here’s what’s in this shipment.`,
+        summary("In this shipment", details(p.Items)),
+        summary("Delivery", [line("Estimated arrival", estimate), ...tracking.map((item) => line("Tracking number", item.Number))]),
+        ...tracking.map((item) => action(text(item.Number) ? `Track ${text(item.Number)}` : "Track shipment", item.URL)),
+        support, signIn, action("Brewing guide", p.BrewGuideURL, false))
     }
     case "Return Requested":
-      return message("We received your return request", `We received a return request for${order}. We’ll follow up with next steps.`, details(p.ReturnItems), support)
+      return message("We received your return request", `We’ve received your return request for${order}. We’ll follow up with the next steps.`,
+        summary("Items in the request", details(p.ReturnItems)), customerHelp)
     case "Return Received":
-      return message("We received your return", `We received the returned items from${order}.`, details(p.ReturnItems), support)
+      return message("We received your return", `Your returned items from${order} have arrived. If a refund applies, we’ll email you when it’s issued.`,
+        summary("Items received", details(p.ReturnItems)), customerHelp)
     case "Refunded Order":
-      return message("Your Guirui refund was issued", `We issued a refund for${order} to your original payment method. Your bank may take a few business days to show it.`, line("Refund amount", money(p.RefundAmount, p.Currency)), support)
+      return message("Your Guirui refund was issued", `We’ve issued a refund for${order} to your original payment method. Your bank may take a few business days to show it.`,
+        summary("Refund details", [line("Refund amount", money(p.RefundAmount, p.Currency))]), customerHelp)
     case "Exchange Created":
-      return message("Your Guirui exchange was created", `We created an exchange for${order}.`, details(p.ExchangeItems), support)
+      return message("Your Guirui exchange was created", `We’ve opened an exchange for${order}. Here are the items on the exchange.`,
+        summary("Exchange items", details(p.ExchangeItems)), customerHelp)
     case "Claim Created":
-      return message("An update on your Guirui order", `We opened a ${p.ClaimType === "replace" ? "replacement" : "refund"} request for${order}.`, details(p.ClaimItems), support)
+      return message("An update on your Guirui order", `We’ve opened a ${p.ClaimType === "replace" ? "replacement" : "refund"} request for${order}. We’ll follow up when there’s an update.`,
+        summary("Items in the request", details(p.ClaimItems)), customerHelp)
     case "Requested Order Help":
-      return message("We received your support request", `Thanks for contacting us about${order}. Our team will follow up by email.`, line("Reference", p.Reference), support)
+      return message("We received your support request", `Thanks for getting in touch about${order}. Our team will follow up by email. You can reply here to add anything to your request.`,
+        summary("Support request", [line("Reference", p.Reference)]))
     case "Requested Password Reset": {
-      const url = text(p.ResetURL)
-      if (!url) return undefined
-      return message("Reset your Guirui password", "Use this link to choose a new password. If you didn’t request a reset, you can ignore this email.", url, line("Link expires in minutes", p.ExpiresInMinutes))
+      const reset = action("Reset your password", p.ResetURL)
+      if (!reset) return undefined
+      const minutes = text(p.ExpiresInMinutes)
+      return message("Reset your Guirui password",
+        "Use the link below to choose a new password for your Guirui account.", reset,
+        minutes ? `This link expires in ${minutes} minutes.` : undefined,
+        "If you didn’t request a password reset, you can ignore this email.")
     }
     case "Standing Order Started":
-      return message("Your Guirui standing order is active", "Your recurring wholesale order has been set up.", line("Next ship date", p.ShipDate), signIn)
+      return message("Your Guirui standing order is active", greeting,
+        "We’ve set up your recurring wholesale order. We’ll email you before each scheduled charge with the order details.",
+        summary("Schedule", [line("Next ship date", p.ShipDate)]), standingOrder)
     case "Standing Order Reminder":
-      return message("Your next Guirui standing order", "Your standing order is scheduled.", details(p.Items), line("Charge date", p.ChargeDate), line("Ship date", p.ShipDate), line("Total", money(p.Total, p.Currency)), card(p.CardBrand, p.CardLast4), signIn)
+      return message("Your next Guirui standing order", greeting,
+        "Your next standing order is scheduled. Review the items, amount, and charge date below.",
+        summary("Upcoming order", [
+          ...details(p.Items), line("Charge date", p.ChargeDate), line("Ship date", p.ShipDate),
+          line("Total", money(p.Total, p.Currency)), card(p.CardBrand, p.CardLast4),
+        ]),
+        standingOrder)
     case "Standing Order Payment Failed":
-      return message("A Guirui standing order payment failed", "The scheduled payment didn’t go through.", card(p.CardBrand, p.CardLast4), line("Retry date", p.RetryDate), line("Buyer", p.BuyerEmail), signIn)
+      return message("A Guirui standing order payment failed",
+        staff ? "The scheduled charge didn’t go through. Review the standing order before contacting the buyer." : "We couldn’t charge the card for your upcoming standing order. Review your payment details in your wholesale account.",
+        summary("Payment details", [card(p.CardBrand, p.CardLast4), line("Retry date", p.RetryDate), line("Buyer", p.BuyerEmail)]),
+        standingOrder)
     case "Standing Order Held":
+      return message("Your standing order is on hold",
+        staff ? "A scheduled wholesale order was put on hold. Review the reason below." : "We’ve put your next standing order on hold. Check the order status in your wholesale account or reply if you need help.",
+        summary("Order status", [line("Reason", p.Reason), line("Buyer", p.BuyerEmail)]), standingOrder)
     case "Standing Order Paused":
+      return message("Your standing order is paused",
+        staff ? "A wholesale standing order was paused." : "Your recurring order is paused. Sign in to review it or resume the schedule.",
+        summary("Order status", [line("Reason", p.Reason), line("Buyer", p.BuyerEmail)]), standingOrder)
     case "Standing Order Canceled":
+      return message("Your standing order is canceled", "We’ve canceled this recurring wholesale order. You can still place individual orders from your wholesale account.",
+        line("Reason", p.Reason), standingOrder)
     case "Standing Order Needs Attention":
+      return message("A standing order needs attention", "Review the order and the reason below before taking any further action.",
+        summary("Order status", [line("Reason", p.Reason), line("Buyer", p.BuyerEmail)]), standingOrder)
     case "Standing Order Not Started":
-      return message(payload.metricName, "There is an update to a Guirui standing order.", line("Reason", p.Reason), line("Buyer", p.BuyerEmail), signIn)
+      return message("A standing order wasn’t set up", "A buyer requested a recurring order at checkout, but the setup didn’t complete.",
+        summary("Setup details", [line("Order", p.OrderId), line("Reason", p.Reason)]))
     case "Wholesale Inquiry":
-      return message("New Guirui café inquiry", [line("Business", p.BusinessName), line("Name", p.Name), line("Email", p.Email), line("City", p.City), line("Country", p.Country), line("Expected volume", p.MonthlyVolume), line("Grades", p.Grades)].filter(Boolean).join("\n"), text(p.Message))
+      return message("New Guirui café inquiry", summary("Inquiry details", [
+        line("Business", p.BusinessName), line("Name", p.Name), line("Email", p.Email), line("City", p.City),
+        line("Country", p.Country), line("Expected volume", p.MonthlyVolume), line("Grades", p.Grades),
+      ]), text(p.Message))
     case "Partnership Inquiry":
-      return message("New Guirui partnership inquiry", [line("Organization", p.Organization), line("Name", p.Name), line("Email", p.Email), line("Types", p.Types), line("Country", p.Country), line("City", p.City), line("Website or social", p.WebsiteOrSocial), line("Audience reach", p.AudienceReach), line("Timeline", p.Timeline)].filter(Boolean).join("\n"), text(p.Message), line("Review in Medusa Admin", p.AdminURL))
+      return message("New Guirui partnership inquiry", "A potential partner has submitted an inquiry.",
+        summary("Inquiry details", [
+          line("Organization", p.Organization), line("Name", p.Name), line("Email", p.Email), line("Types", p.Types),
+          line("Country", p.Country), line("City", p.City), line("Website or social", p.WebsiteOrSocial),
+          line("Audience reach", p.AudienceReach), line("Timeline", p.Timeline),
+        ]),
+        text(p.Message), action("Review in Medusa Admin", p.AdminURL))
     case "Ambassador Application":
-      return message("New Guirui ambassador application", [line("Name", p.Name), line("Email", p.Email), line("Country", p.Country), line("Where they share", p.WhereYouShare)].filter(Boolean).join("\n"), text(p.Message), line("Review in Medusa Admin", p.AdminURL))
+      return message("New Guirui ambassador application", "Someone has applied to the Guirui ambassador program.",
+        summary("Applicant details", [
+          line("Name", p.Name), line("Email", p.Email), line("Country", p.Country), line("Where they share", p.WhereYouShare),
+        ]),
+        text(p.Message), action("Review in Medusa Admin", p.AdminURL))
     default:
       return undefined
+  }
+}
+
+export async function renderServiceEmail(payload: EmailEventPayload) {
+  const copy = buildServiceEmail(payload)
+  if (!copy) return undefined
+
+  const paragraphs = copy.blocks.map((block) => {
+    if (typeof block === "string") return block
+    if (block.kind === "action") return `${block.label}: ${block.url}`
+    return [block.title, ...block.lines].join("\n")
+  })
+
+  return {
+    subject: copy.subject,
+    text: [...paragraphs, "Guirui Matcha"].join("\n\n"),
+    html: await render(createElement(ServiceEmailLayout, copy)),
   }
 }

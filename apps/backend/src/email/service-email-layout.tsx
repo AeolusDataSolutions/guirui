@@ -1,0 +1,167 @@
+import type { CSSProperties } from "react"
+
+export type EmailBlock =
+  | string
+  | { kind: "action"; label: string; url: string; primary: boolean }
+  | { kind: "summary"; title: string; lines: string[] }
+
+type ServiceEmailLayoutProps = {
+  subject: string
+  blocks: EmailBlock[]
+}
+
+// Mirrors the storefront's paper, ink, mist, and matcha palette.
+const paper = "#F8F1EC"
+const deepPaper = "#EBE3DE"
+const ink = "#34352A"
+const mutedInk = "#5B5C53"
+const mist = "#CCC4BF"
+const matcha = "#3F5A17"
+const footer = "#2E2C29"
+const sans = "'Montserrat Variable', Montserrat, Arial, sans-serif"
+const serif = "Baskervville, Georgia, Cambria, 'Times New Roman', serif"
+
+const paragraph: CSSProperties = {
+  margin: "0 0 18px",
+  color: ink,
+  fontSize: 15,
+  lineHeight: "24px",
+  overflowWrap: "anywhere",
+}
+
+const smallLabel: CSSProperties = {
+  color: mutedInk,
+  fontSize: 11,
+  letterSpacing: "0.12em",
+  textTransform: "uppercase",
+  lineHeight: "16px",
+}
+
+function Button({ label, url }: { label: string; url: string }) {
+  return (
+    <table role="presentation" cellPadding="0" cellSpacing="0" style={{ margin: "0 0 22px" }}>
+      <tbody>
+        <tr>
+          <td style={{ backgroundColor: ink }}>
+            <a
+              href={url}
+              style={{
+                display: "inline-block",
+                backgroundColor: ink,
+                color: paper,
+                fontSize: 12,
+                fontWeight: 600,
+                letterSpacing: "0.09em",
+                lineHeight: "20px",
+                borderTop: "12px solid #34352A",
+                borderBottom: "12px solid #34352A",
+                borderLeft: "18px solid #34352A",
+                borderRight: "18px solid #34352A",
+                textDecoration: "none",
+                textTransform: "uppercase",
+              }}
+            >
+              {label}
+            </a>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  )
+}
+
+function Summary({ title, lines }: { title: string; lines: string[] }) {
+  return (
+    <table role="presentation" cellPadding="0" cellSpacing="0" width="100%" style={{ margin: "0 0 20px" }}>
+      <tbody>
+        <tr>
+          <td style={{ backgroundColor: deepPaper, borderTop: `1px solid ${mist}`, padding: "16px 18px" }}>
+            <p style={{ ...smallLabel, margin: "0 0 8px" }}>{title}</p>
+            {lines.map((line, index) => (
+              <p key={index} style={{ ...paragraph, fontSize: 14, lineHeight: "22px", margin: 0 }}>{line}</p>
+            ))}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  )
+}
+
+export function ServiceEmailLayout({ subject, blocks }: ServiceEmailLayoutProps) {
+  const preview = blocks.find((block) => typeof block === "string")?.slice(0, 120) || subject
+  const firstAction = blocks.findIndex((block) => typeof block !== "string" && block.kind === "action" && block.primary)
+
+  return (
+    <html lang="en">
+      <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="color-scheme" content="light" />
+        <meta name="supported-color-schemes" content="light" />
+        <title>{subject}</title>
+        <style>{`
+          @media only screen and (max-width: 480px) {
+            .email-outer { padding: 0 !important; }
+            .email-gutter { padding-left: 22px !important; padding-right: 22px !important; }
+            .email-title { font-size: 34px !important; line-height: 38px !important; }
+          }
+        `}</style>
+      </head>
+      <body style={{ margin: 0, padding: 0, backgroundColor: deepPaper, color: ink, fontFamily: sans }}>
+        <div style={{ display: "none", maxHeight: 0, maxWidth: 0, opacity: 0, overflow: "hidden" }}>{preview}</div>
+        <table role="presentation" width="100%" cellPadding="0" cellSpacing="0" style={{ backgroundColor: deepPaper }}>
+          <tbody>
+            <tr>
+              <td align="center" className="email-outer" style={{ padding: "32px 16px" }}>
+                <table role="presentation" width="600" cellPadding="0" cellSpacing="0"
+                  style={{ width: "100%", maxWidth: 600, backgroundColor: paper }}>
+                  <tbody>
+                    <tr>
+                      <td className="email-gutter"
+                        style={{ borderTop: `3px solid ${matcha}`, borderBottom: `1px solid ${mist}`, padding: "22px 40px" }}>
+                        <p style={{ margin: 0, color: ink, fontFamily: serif, fontSize: 23, lineHeight: "28px", letterSpacing: "0.025em" }}>
+                          Guirui Matcha
+                        </p>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="email-gutter" style={{ padding: "34px 40px 28px" }}>
+                        <h1 className="email-title"
+                          style={{ margin: "0 0 22px", color: ink, fontFamily: serif, fontSize: 42, fontWeight: 400, lineHeight: "46px", letterSpacing: "-0.02em" }}>
+                          {subject}
+                        </h1>
+                        {blocks.map((block, index) => {
+                          if (typeof block === "string") {
+                            return <p key={index} style={{ ...paragraph, whiteSpace: "pre-line" }}>{block}</p>
+                          }
+                          if (block.kind === "summary") {
+                            return <Summary key={index} title={block.title} lines={block.lines} />
+                          }
+                          if (index === firstAction) {
+                            return <Button key={index} label={block.label} url={block.url} />
+                          }
+                          return (
+                            <p key={index} style={{ ...paragraph, margin: "0 0 10px" }}>
+                              <a href={block.url} style={{ color: matcha, textDecoration: "underline" }}>{block.label}</a>
+                            </p>
+                          )
+                        })}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="email-gutter" style={{ backgroundColor: footer, padding: "18px 40px" }}>
+                        <p style={{ margin: 0, color: paper, fontSize: 12, lineHeight: "18px", letterSpacing: "0.08em" }}>
+                          Guirui Matcha
+                        </p>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </body>
+    </html>
+  )
+}

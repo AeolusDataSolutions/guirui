@@ -78,7 +78,7 @@ medusaIntegrationTestRunner({
       expect(receipt.messageId).not.toBe(staff.messageId)
 
       await api.post(`/admin/companies/${buyer.companyId}/approve`, {}, adminHeaders)
-      const approval = await received("Your wholesale account is approved")
+      const approval = await received("Your wholesale account is ready")
       expect(approval.text).toContain("https://wholesale.example.test/us/account")
 
       await api.post(`/admin/companies/${buyer.companyId}/reject`, { reason: "Outside our service area" }, adminHeaders)
