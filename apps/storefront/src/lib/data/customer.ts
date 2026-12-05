@@ -335,10 +335,14 @@ export async function transferCart() {
   const { cart } = await sdk.store.cart.transferCart(cartId, {}, headers)
 
   // Medusa puts the customer's email on the cart as it was registered. Save it
-  // in the same lowercase form as the checkout email.
+  // in the same lowercase form as the checkout email. The cart is already
+  // attached at this point, so a failed normalization must not turn a
+  // successful transfer into a retryable failure.
   const email = normalizeEmail(cart?.email)
   if (email && email !== cart?.email) {
-    await sdk.store.cart.update(cartId, { email }, {}, headers)
+    await sdk.store.cart
+      .update(cartId, { email }, {}, headers)
+      .catch(() => undefined)
   }
 
   const cartCacheTag = await getCacheTag("carts")

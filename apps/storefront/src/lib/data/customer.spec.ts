@@ -76,6 +76,12 @@ it("transferCart does not fail when the cart has no email", async () => {
   expect(update).not.toHaveBeenCalled()
 })
 
+it("transferCart still succeeds when the email normalization update fails", async () => {
+  transfer.mockResolvedValue({ cart: { id: "cart_1", email: "Friend@Example.com" } })
+  update.mockRejectedValue(new Error("update failed"))
+  await expect(transferCart()).resolves.toBeUndefined()
+})
+
 it("signup saves optional shipping address on new customer creation", async () => {
   let storedPending: unknown = null
   setPendingCustomer.mockImplementation(async (payload) => {

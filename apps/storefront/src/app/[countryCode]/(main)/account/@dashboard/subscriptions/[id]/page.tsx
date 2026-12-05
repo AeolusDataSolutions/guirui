@@ -28,13 +28,21 @@ export default async function SubscriptionPage(props: {
 
   const { countryCode, id } = await props.params
 
-  const [subscription, customer, region] = await Promise.all([
+  // The parallel login slot is shown for signed-out deep links. Return nothing
+  // here first so an unauthenticated request cannot 404 before the login form
+  // is shown. A signed-in customer with an invalid id still gets a 404 below.
+  const customer = await retrieveCustomer()
+
+  if (!customer) {
+    return null
+  }
+
+  const [subscription, region] = await Promise.all([
     retrieveSubscription(id),
-    retrieveCustomer(),
     getRegion(countryCode),
   ])
 
-  if (!subscription || !customer || !region) {
+  if (!subscription || !region) {
     notFound()
   }
 

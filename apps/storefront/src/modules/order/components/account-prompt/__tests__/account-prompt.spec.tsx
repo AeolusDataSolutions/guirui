@@ -10,6 +10,7 @@ import {
 } from "@lib/util/register-prefill"
 
 const navigation = vi.hoisted(() => ({ countryCode: "us" }))
+vi.mock("server-only", () => ({}))
 vi.mock("next/navigation", () => ({
   useParams: () => ({ countryCode: navigation.countryCode }),
 }))

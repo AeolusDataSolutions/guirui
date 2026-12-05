@@ -17,6 +17,10 @@ import { StoreRequestAmbassadorStatus } from './store/ambassador-status/request/
 import { StoreCafeInquiry } from './store/cafe-inquiry/validators'
 import { StorePartnershipInquiry } from './store/partnership-inquiry/validators'
 import { StoreNewsletterSignup } from './store/newsletter/validators'
+import {
+  StoreSubscriptionSignInRequest,
+  StoreSubscriptionSignInVerify,
+} from './store/subscription-sign-in/validators'
 import { StoreCreateReview } from './store/reviews/validators'
 import { StoreListReviewsQuery } from './store/products/[id]/reviews/validators'
 import { AdminListReviewsQuery, AdminReviewAction } from './admin/reviews/validators'
@@ -105,6 +109,11 @@ const getAuthRateLimitTier = (pathname: string): AuthRateLimitTier | null => {
   }
 
   if (normalized === '/store/cafe-inquiry' || normalized === '/store/cafe-inquiry/') return 'auth'
+
+  // Passwordless sign-in issues codes and accepts guesses, so it shares the
+  // auth window (20 requests per 15 minutes per client). The per-email send
+  // and per-challenge guess limits in Redis are a second, shared layer.
+  if (normalized.startsWith('/store/subscription-sign-in/')) return 'auth'
 
   // Each partnership inquiry is stored for the team to triage in the admin, so
   // the form shares the auth limit (20 per 15 minutes per client) to keep it
@@ -309,6 +318,16 @@ export default defineMiddlewares({
       method: ['POST'],
       matcher: '/store/newsletter',
       middlewares: [validateAndTransformBody(StoreNewsletterSignup)],
+    },
+    {
+      method: ['POST'],
+      matcher: '/store/subscription-sign-in/request',
+      middlewares: [validateAndTransformBody(StoreSubscriptionSignInRequest)],
+    },
+    {
+      method: ['POST'],
+      matcher: '/store/subscription-sign-in/verify',
+      middlewares: [validateAndTransformBody(StoreSubscriptionSignInVerify)],
     },
     {
       method: ['POST'],

@@ -1,6 +1,7 @@
 import { loadEnv, defineConfig, MedusaError, Modules } from '@medusajs/framework/utils'
 import path from 'path'
 import { readSmtpConfig } from "./src/email/smtp"
+import { assertSubscriptionEmailSignInConfig } from "./src/utils/subscription-email-sign-in/config"
 import { lockingNamespace } from './src/utils/locking-namespace'
 
 loadEnv(process.env.NODE_ENV || 'development', process.cwd())
@@ -51,6 +52,23 @@ if (process.env.REDIS_URL) {
           },
         },
       ],
+    },
+  })
+}
+
+// Passwordless subscription sign-in stores short-lived challenges and shared
+// send/guess budgets in Redis. It is off by default; turning it on requires
+// both Redis and a valid SMTP configuration, otherwise the app fails at boot.
+// The existing event bus, workflow engine and locking providers above are not
+// changed.
+if (process.env.SUBSCRIPTION_EMAIL_SIGN_IN_ENABLED === "true") {
+  assertSubscriptionEmailSignInConfig(process.env)
+  modules.push({
+    resolve: "@medusajs/medusa/cache-redis",
+    key: Modules.CACHE,
+    options: {
+      redisUrl: process.env.REDIS_URL,
+      namespace: "guirui",
     },
   })
 }

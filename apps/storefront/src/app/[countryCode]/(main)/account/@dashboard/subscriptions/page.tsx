@@ -1,6 +1,7 @@
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
+import { retrieveCustomer } from "@lib/data/customer"
 import {
   listSubscriptionOrders,
   listSubscriptionsWithDetail,
@@ -16,6 +17,14 @@ export const metadata: Metadata = {
 export default async function Subscriptions() {
   if (!isSubscriptionsEnabled()) {
     notFound()
+  }
+
+  // The parallel login slot is shown for signed-out deep links. Return nothing
+  // here so this dashboard page cannot 404 or fetch customer data first.
+  const customer = await retrieveCustomer()
+
+  if (!customer) {
+    return null
   }
 
   const [items, orders] = await Promise.all([
