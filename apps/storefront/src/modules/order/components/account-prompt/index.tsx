@@ -1,10 +1,22 @@
+"use client"
+
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import {
+  type RegisterPrefill,
+  saveRegisterPrefill,
+} from "@lib/util/register-prefill"
 
 /**
  * Shown to guests only. The caller decides guest vs signed-in from the session
  * (retrieveCustomer), not from order.customer_id, which Medusa sets on guest orders.
  */
-const AccountPrompt = ({ guest }: { guest: boolean }) => {
+const AccountPrompt = ({
+  guest,
+  prefill = null,
+}: {
+  guest: boolean
+  prefill?: RegisterPrefill | null
+}) => {
   if (!guest) {
     return null
   }
@@ -22,6 +34,11 @@ const AccountPrompt = ({ guest }: { guest: boolean }) => {
         href="/account?view=register"
         className="btn-secondary w-fit"
         data-testid="account-prompt-link"
+        onClick={() => {
+          if (prefill) {
+            saveRegisterPrefill(prefill)
+          }
+        }}
       >
         Create an account to track this order
       </LocalizedClientLink>

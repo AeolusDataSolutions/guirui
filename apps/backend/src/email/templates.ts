@@ -1,7 +1,12 @@
 import { createElement } from "react"
 import { render } from "@react-email/render"
 import type { EmailEventPayload } from "./payload"
-import { ServiceEmailLayout, type EmailBlock } from "./service-email-layout"
+import {
+  ServiceEmailLayout,
+  type EmailBlock,
+  type OrderSummaryItem,
+  type OrderSummaryRow,
+} from "./service-email-layout"
 
 const text = (value: unknown): string =>
   typeof value === "string" || typeof value === "number" ? String(value).trim() : ""
@@ -62,6 +67,42 @@ function summary(title: string, lines: string[]): OptionalBlock {
   return available.length ? { kind: "summary", title, lines: available } : undefined
 }
 
+function totalRow(label: string, value: string, emphasis = false): OrderSummaryRow | undefined {
+  return value ? { label, value, ...(emphasis ? { emphasis: true } : {}) } : undefined
+}
+
+function orderSummaryItems(items: unknown, currency: unknown): OrderSummaryItem[] {
+  return records(items).flatMap((item) => {
+    const name = text(item.ItemName || item.ProductTitle)
+    if (!name) return []
+    const rawVariant = text(item.VariantName)
+    const variant = rawVariant && !/^default(?:\s+variant)?$/i.test(rawVariant) ? rawVariant : undefined
+    const quantity = text(item.Quantity) || "1"
+    const numericQty = Number(quantity)
+    const lineAmount =
+      typeof item.ItemPrice === "number" &&
+      Number.isFinite(item.ItemPrice) &&
+      Number.isFinite(numericQty) &&
+      numericQty > 0
+        ? item.ItemPrice * numericQty
+        : undefined
+    const price = lineAmount !== undefined ? money(lineAmount, currency) : ""
+
+    return [{ name, quantity, ...(variant ? { variant } : {}), ...(price ? { price } : {}) }]
+  })
+}
+
+function orderSummary(
+  title: string,
+  items: OrderSummaryItem[],
+  totals: (OrderSummaryRow | undefined)[]
+): OptionalBlock {
+  const availableTotals = totals.filter((row): row is OrderSummaryRow => Boolean(row))
+  return items.length > 0 || availableTotals.length > 0
+    ? { kind: "order-summary", title, items, totals: availableTotals }
+    : undefined
+}
+
 function message(subject: string, ...parts: OptionalBlock[]) {
   const blocks = parts.filter((part): part is EmailBlock => Boolean(part))
   return { subject, blocks }
@@ -108,13 +149,12 @@ function buildServiceEmail(payload: EmailEventPayload) {
     case "Placed Order":
       return message("Your Guirui order is confirmed", greeting,
         `Thanks for placing${order}. We’re preparing it now and will email you when it ships.`,
-        summary("Order summary", [
-          ...details(p.Items),
-          line("Subtotal", money(p.Subtotal, p.Currency)),
-          line("Shipping", money(p.ShippingTotal, p.Currency)),
-          line("Tax", money(p.TaxTotal, p.Currency)),
-          line("Discount", typeof p.DiscountTotal === "number" && p.DiscountTotal > 0 ? money(-p.DiscountTotal, p.Currency) : ""),
-          line("Total", money(p.TotalValue ?? p.Total, p.Currency)),
+        orderSummary("Order summary", orderSummaryItems(p.Items, p.Currency), [
+          totalRow("Subtotal", money(p.Subtotal, p.Currency)),
+          totalRow("Shipping", money(p.ShippingTotal, p.Currency)),
+          totalRow("Tax", money(p.TaxTotal, p.Currency)),
+          totalRow("Discount", typeof p.DiscountTotal === "number" && p.DiscountTotal > 0 ? money(-p.DiscountTotal, p.Currency) : ""),
+          totalRow("Total", money(p.TotalValue ?? p.Total, p.Currency), true),
         ]),
         summary("Shipping address", shippingAddress(p.ShippingAddress)),
         line("Flight credit", p.FlightCreditCode),
@@ -124,7 +164,9 @@ function buildServiceEmail(payload: EmailEventPayload) {
     case "Wholesale Order Placed":
       return message("Your Guirui order is confirmed", greeting,
         `We’ve received${order}${company ? ` for ${company}` : ""}. You can find the details in your wholesale account.`,
-        summary("Order summary", [...details(p.Items), line("Total", money(p.TotalValue ?? p.Total, p.Currency))]),
+        orderSummary("Order summary", orderSummaryItems(p.Items, p.Currency), [
+          totalRow("Total", money(p.TotalValue ?? p.Total, p.Currency), true),
+        ]),
         signIn, customerHelp)
     case "Canceled Order":
       return message("Your Guirui order was canceled", `We’ve canceled${order}. If you weren’t expecting this, get in touch and we’ll look into it.`, customerHelp)
@@ -232,6 +274,15 @@ export async function renderServiceEmail(payload: EmailEventPayload) {
   const paragraphs = copy.blocks.map((block) => {
     if (typeof block === "string") return block
     if (block.kind === "action") return `${block.label}: ${block.url}`
+    if (block.kind === "order-summary") {
+      const itemLines = block.items.map((item) => {
+        const variant = item.variant ? ` (${item.variant})` : ""
+        const price = item.price ? ` — ${item.price}` : ""
+        return `• ${item.quantity} × ${item.name}${variant}${price}`
+      })
+      const totalLines = block.totals.map((row) => `${row.label}: ${row.value}`)
+      return [block.title, ...itemLines, ...totalLines].join("\n")
+    }
     return [block.title, ...block.lines].join("\n")
   })
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { useActionState } from "react"
+import { useActionState, useEffect, useRef, useState } from "react"
 import Input from "@modules/common/components/input"
 import { LOGIN_VIEW } from "@modules/account/login-view"
 import ErrorMessage from "@modules/checkout/components/error-message"
@@ -8,6 +8,11 @@ import { SubmitButton } from "@modules/checkout/components/submit-button"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { signup } from "@lib/data/customer"
 import { policyPaths } from "@lib/policies"
+import {
+  clearRegisterPrefill,
+  loadRegisterPrefill,
+  type RegisterAddressPrefill,
+} from "@lib/util/register-prefill"
 
 type Props = {
   setCurrentView: (view: LOGIN_VIEW) => void
@@ -15,6 +20,39 @@ type Props = {
 
 const Register = ({ setCurrentView }: Props) => {
   const [message, formAction] = useActionState(signup, null)
+  const [firstName, setFirstName] = useState("")
+  const [lastName, setLastName] = useState("")
+  const [email, setEmail] = useState("")
+  const [phone, setPhone] = useState("")
+  const [savedAddress, setSavedAddress] =
+    useState<RegisterAddressPrefill | null>(null)
+  const passwordRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const prefill = loadRegisterPrefill()
+    if (!prefill) {
+      return
+    }
+
+    setFirstName(prefill.first_name ?? "")
+    setLastName(prefill.last_name ?? "")
+    setEmail(prefill.email ?? "")
+    setPhone(prefill.phone ?? "")
+    setSavedAddress(prefill.address ?? null)
+
+    if (prefill.first_name && prefill.last_name && prefill.email) {
+      passwordRef.current?.focus()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (
+      message?.state === "verification_required" ||
+      message?.state === "success"
+    ) {
+      clearRegisterPrefill()
+    }
+  }, [message?.state])
 
   return (
     <div
@@ -43,6 +81,8 @@ const Register = ({ setCurrentView }: Props) => {
             name="first_name"
             required
             autoComplete="given-name"
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
             data-testid="first-name-input"
           />
           <Input
@@ -50,6 +90,8 @@ const Register = ({ setCurrentView }: Props) => {
             name="last_name"
             required
             autoComplete="family-name"
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
             data-testid="last-name-input"
           />
           <Input
@@ -58,6 +100,8 @@ const Register = ({ setCurrentView }: Props) => {
             required
             type="email"
             autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             data-testid="email-input"
           />
           <Input
@@ -65,9 +109,12 @@ const Register = ({ setCurrentView }: Props) => {
             name="phone"
             type="tel"
             autoComplete="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
             data-testid="phone-input"
           />
           <Input
+            ref={passwordRef}
             label="Password"
             name="password"
             required
@@ -76,6 +123,60 @@ const Register = ({ setCurrentView }: Props) => {
             data-testid="password-input"
           />
         </div>
+        {savedAddress && (
+          <>
+            <input
+              type="hidden"
+              name="address_first_name"
+              value={savedAddress.first_name ?? ""}
+            />
+            <input
+              type="hidden"
+              name="address_last_name"
+              value={savedAddress.last_name ?? ""}
+            />
+            <input
+              type="hidden"
+              name="address_company"
+              value={savedAddress.company ?? ""}
+            />
+            <input
+              type="hidden"
+              name="address_1"
+              value={savedAddress.address_1}
+            />
+            <input
+              type="hidden"
+              name="address_2"
+              value={savedAddress.address_2 ?? ""}
+            />
+            <input
+              type="hidden"
+              name="address_city"
+              value={savedAddress.city}
+            />
+            <input
+              type="hidden"
+              name="address_postal_code"
+              value={savedAddress.postal_code ?? ""}
+            />
+            <input
+              type="hidden"
+              name="address_province"
+              value={savedAddress.province ?? ""}
+            />
+            <input
+              type="hidden"
+              name="address_country_code"
+              value={savedAddress.country_code}
+            />
+            <input
+              type="hidden"
+              name="address_phone"
+              value={savedAddress.phone ?? ""}
+            />
+          </>
+        )}
         <ErrorMessage
           error={message?.state === "error" ? message.error : null}
           data-testid="register-error"

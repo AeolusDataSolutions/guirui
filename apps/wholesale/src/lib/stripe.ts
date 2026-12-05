@@ -9,3 +9,18 @@ const canadaStripe = { key: canadaStripeKey, promise: canadaStripeKey ? loadStri
 export function stripeForProvider(providerId?: string) {
   return providerId === canadaStripeProviderId ? canadaStripe : defaultStripe
 }
+
+export function stripeForRegion(
+  currencyCode?: string | null,
+  countryCode?: string | null
+) {
+  const prefersCanada =
+    currencyCode?.trim().toLowerCase() === "cad" ||
+    countryCode?.trim().toLowerCase() === "ca"
+
+  if (prefersCanada && canadaStripe.promise) {
+    return canadaStripe.promise
+  }
+
+  return defaultStripe.promise ?? canadaStripe.promise
+}

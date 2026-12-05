@@ -16,6 +16,7 @@ import FulfillmentTracking, {
 } from "@modules/order/components/fulfillment-tracking"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { returnsPolicy } from "@lib/policies"
+import { buildRegisterPrefillFromOrder } from "@lib/util/register-prefill"
 import { HttpTypes } from "@medusajs/types"
 
 type OrderCompletedTemplateProps = {
@@ -39,6 +40,7 @@ export default async function OrderCompletedTemplate({
   const cookies = await nextCookies()
 
   const isOnboarding = cookies.get("_medusa_onboarding")?.value === "true"
+  const accountPrefill = guest ? buildRegisterPrefillFromOrder(order) : null
 
   return (
     <div className="bg-paper py-16 small:py-24 min-h-[calc(100vh-120px)]">
@@ -58,7 +60,7 @@ export default async function OrderCompletedTemplate({
             order={order}
             subscriptionId={subscriptionId}
           />
-          <AccountPrompt guest={guest} />
+          <AccountPrompt guest={guest} prefill={accountPrefill} />
           <NextSteps />
           <FlightCredit items={order.items} code={flightCreditCode} />
           <FulfillmentTracking fulfillments={fulfillments} />

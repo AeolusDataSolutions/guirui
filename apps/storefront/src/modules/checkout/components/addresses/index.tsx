@@ -2,6 +2,7 @@
 import { setAddresses } from "@lib/data/cart"
 import useToggleState from "@lib/hooks/use-toggle-state"
 import compareAddresses from "@lib/util/compare-addresses"
+import { isAddressFieldsComplete } from "@lib/util/stripe-address"
 import { HttpTypes } from "@medusajs/types"
 import {
   EditorialDivider,
@@ -9,7 +10,7 @@ import {
 } from "@modules/checkout/components/editorial-controls"
 import Spinner from "@modules/common/icons/spinner"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useActionState } from "react"
+import { useActionState, useState, type FormEvent } from "react"
 import BillingAddress from "../billing_address"
 import ErrorMessage from "../error-message"
 import ShippingAddress from "../shipping-address"
@@ -39,6 +40,48 @@ const Addresses = ({
   }
 
   const [message, formAction] = useActionState(setAddresses, null)
+  const [validationError, setValidationError] = useState<string | null>(null)
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const data = new FormData(event.currentTarget)
+    const read = (key: string) => {
+      const value = data.get(key)
+      return typeof value === "string" ? value : ""
+    }
+
+    const shippingComplete = isAddressFieldsComplete({
+      first_name: read("shipping_address.first_name"),
+      last_name: read("shipping_address.last_name"),
+      address_1: read("shipping_address.address_1"),
+      city: read("shipping_address.city"),
+      postal_code: read("shipping_address.postal_code"),
+      country_code: read("shipping_address.country_code"),
+    })
+
+    if (!shippingComplete) {
+      event.preventDefault()
+      setValidationError("Please complete your shipping address before continuing.")
+      return
+    }
+
+    if (read("same_as_billing") !== "on") {
+      const billingComplete = isAddressFieldsComplete({
+        first_name: read("billing_address.first_name"),
+        last_name: read("billing_address.last_name"),
+        address_1: read("billing_address.address_1"),
+        city: read("billing_address.city"),
+        postal_code: read("billing_address.postal_code"),
+        country_code: read("billing_address.country_code"),
+      })
+      if (!billingComplete) {
+        event.preventDefault()
+        setValidationError("Please complete your billing address before continuing.")
+        return
+      }
+    }
+
+    setValidationError(null)
+  }
 
   return (
     <section className="bg-paper">
@@ -50,7 +93,7 @@ const Addresses = ({
         editTestId="edit-address-button"
       />
       {isOpen ? (
-        <form action={formAction}>
+        <form action={formAction} onSubmit={handleSubmit}>
           <div className="pb-8">
             <ShippingAddress
               customer={customer}
@@ -71,7 +114,10 @@ const Addresses = ({
             <SubmitButton className="mt-6" data-testid="submit-address-button">
               Continue to delivery
             </SubmitButton>
-            <ErrorMessage error={message} data-testid="address-error-message" />
+            <ErrorMessage
+              error={validationError || message}
+              data-testid="address-error-message"
+            />
           </div>
         </form>
       ) : (

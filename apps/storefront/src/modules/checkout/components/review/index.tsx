@@ -5,7 +5,7 @@ import PaymentButton from "../payment-button"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { useSearchParams } from "next/navigation"
 import { HttpTypes } from "@medusajs/types"
-import { policyPaths, returnsPolicy, sellerLine, supportEmail } from "@lib/policies"
+import { policyPaths } from "@lib/policies"
 import type { SubscriptionOffer } from "@lib/util/subscription-types"
 import { isSubscriptionCart } from "@lib/util/subscriptions"
 import { useState } from "react"
@@ -65,13 +65,6 @@ const Review = ({
                   Privacy
                 </LocalizedClientLink>{" "}
                 policy.
-              </p>
-              <p className="text-ink-soft">
-                {returnsPolicy.openedNotReturnable}
-              </p>
-              <p className="text-ink-soft mb-4" data-testid="checkout-seller">
-                Sold by {sellerLine}. Email {supportEmail} and we&apos;ll send you
-                our legal name, address and returns policy.
               </p>
             </div>
           </div>
