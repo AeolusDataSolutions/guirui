@@ -3,6 +3,7 @@ import { HttpTypes } from "@medusajs/types"
 import type { SubscriptionOffer } from "@lib/util/subscription-types"
 import Addresses from "@modules/checkout/components/addresses"
 import Payment from "@modules/checkout/components/payment"
+import PaymentWrapper from "@modules/checkout/components/payment-wrapper"
 import Review from "@modules/checkout/components/review"
 import Shipping from "@modules/checkout/components/shipping"
 
@@ -32,9 +33,13 @@ export default async function CheckoutForm({
 
       <Shipping cart={cart} availableShippingMethods={shippingMethods} />
 
-      <Payment cart={cart} availablePaymentMethods={paymentMethods} />
+      <PaymentWrapper cart={cart}>
+        <div className="flex flex-col gap-y-12 small:gap-y-16">
+          <Payment cart={cart} availablePaymentMethods={paymentMethods} />
 
-      <Review cart={cart} subscriptionOffer={subscriptionOffer} />
+          <Review cart={cart} subscriptionOffer={subscriptionOffer} />
+        </div>
+      </PaymentWrapper>
     </div>
   )
 }

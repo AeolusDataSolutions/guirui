@@ -55,25 +55,6 @@ const Shipping: React.FC<ShippingProps> = ({
   cart,
   availableShippingMethods,
 }) => {
-  const [isLoading, setIsLoading] = useState(false)
-  const [isLoadingPrices, setIsLoadingPrices] = useState(true)
-
-  const [showPickupOptions, setShowPickupOptions] =
-    useState<string>(PICKUP_OPTION_OFF)
-  const [calculatedPricesMap, setCalculatedPricesMap] = useState<
-    Record<string, number>
-  >({})
-  const [error, setError] = useState<string | null>(null)
-  const [shippingMethodId, setShippingMethodId] = useState<string | null>(
-    cart.shipping_methods?.at(-1)?.shipping_option_id || null
-  )
-
-  const searchParams = useSearchParams()
-  const router = useRouter()
-  const pathname = usePathname()
-
-  const isOpen = searchParams.get("step") === "delivery"
-
   const _shippingMethods = availableShippingMethods?.filter(
     (sm) => (sm as unknown as { service_zone?: { fulfillment_set?: { type?: string; location?: { address: HttpTypes.StoreCartAddress } } } }).service_zone?.fulfillment_set?.type !== "pickup"
   )
@@ -82,37 +63,88 @@ const Shipping: React.FC<ShippingProps> = ({
     (sm) => (sm as unknown as { service_zone?: { fulfillment_set?: { type?: string; location?: { address: HttpTypes.StoreCartAddress } } } }).service_zone?.fulfillment_set?.type === "pickup"
   )
 
+  const calculatedIdsKey =
+    _shippingMethods
+      ?.filter((sm) => sm.price_type === "calculated")
+      .map((sm) => sm.id)
+      .join(",") ?? ""
+  const pickupIdsKey = _pickupMethods?.map((m) => m.id).join(",") ?? ""
+  const serverShippingMethodId =
+    cart.shipping_methods?.at(-1)?.shipping_option_id || null
+
+  const [isLoading, setIsLoading] = useState(false)
+  const [isLoadingPrices, setIsLoadingPrices] = useState(
+    Boolean(calculatedIdsKey)
+  )
+
+  const [showPickupOptions, setShowPickupOptions] =
+    useState<string>(PICKUP_OPTION_OFF)
+  const [calculatedPricesMap, setCalculatedPricesMap] = useState<
+    Record<string, number>
+  >({})
+  const [error, setError] = useState<string | null>(null)
+  const [shippingMethodId, setShippingMethodId] = useState<string | null>(
+    serverShippingMethodId
+  )
+
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const pathname = usePathname()
+
+  const isOpen = searchParams.get("step") === "delivery"
+
   const hasPickupOptions = !!_pickupMethods?.length
 
   useEffect(() => {
-    setIsLoadingPrices(true)
-
-    if (_shippingMethods?.length) {
-      const promises = _shippingMethods
-        .filter((sm) => sm.price_type === "calculated")
-        .map((sm) => calculatePriceForShippingOption(sm.id, cart.id))
-
-      if (promises.length) {
-        Promise.allSettled(promises).then((res) => {
-          const pricesMap: Record<string, number> = {}
-          res
-            .filter((r) => r.status === "fulfilled")
-            .forEach((p) => {
-              if (p.value?.id) {
-                pricesMap[p.value.id] = p.value.amount ?? 0
-              }
-            })
-
-          setCalculatedPricesMap(pricesMap)
-          setIsLoadingPrices(false)
-        })
-      }
+    if (!calculatedIdsKey) {
+      setIsLoadingPrices(false)
+      return
     }
 
-    if (_pickupMethods?.find((m) => m.id === shippingMethodId)) {
+    let cancelled = false
+    setIsLoadingPrices(true)
+    const ids = calculatedIdsKey.split(",").filter(Boolean)
+
+    Promise.allSettled(
+      ids.map((id) => calculatePriceForShippingOption(id, cart.id))
+    )
+      .then((res) => {
+        if (cancelled) return
+        const pricesMap: Record<string, number> = {}
+        res
+          .filter((r) => r.status === "fulfilled")
+          .forEach((p) => {
+            if (p.value?.id) {
+              pricesMap[p.value.id] = p.value.amount ?? 0
+            }
+          })
+        setCalculatedPricesMap(pricesMap)
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoadingPrices(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [calculatedIdsKey, cart.id])
+
+  useEffect(() => {
+    if (
+      shippingMethodId &&
+      pickupIdsKey.split(",").filter(Boolean).includes(shippingMethodId)
+    ) {
       setShowPickupOptions(PICKUP_OPTION_ON)
     }
-  }, [availableShippingMethods])
+  }, [pickupIdsKey, shippingMethodId])
+
+  useEffect(() => {
+    if (!isLoading) {
+      setShippingMethodId(serverShippingMethodId)
+    }
+  }, [serverShippingMethodId, isLoading])
 
   const handleEdit = () => {
     router.push(pathname + "?step=delivery", { scroll: false })

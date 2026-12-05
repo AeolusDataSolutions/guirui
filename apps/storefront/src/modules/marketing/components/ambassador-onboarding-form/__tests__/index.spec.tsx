@@ -1,6 +1,20 @@
+import { stripeForRegion } from "@lib/stripe"
 import { fireEvent, render, screen } from "@testing-library/react"
+import React from "react"
 import { describe, expect, it, vi } from "vitest"
 import AmbassadorOnboardingForm from "../index"
+
+const onboardingOptionsLog: unknown[] = []
+
+vi.mock("@stripe/react-stripe-js", () => ({
+  Elements: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="mock-elements">{children}</div>
+  ),
+  AddressElement: ({ options }: { options: unknown }) => {
+    onboardingOptionsLog.push(options)
+    return <div data-testid="mock-address-element" />
+  },
+}))
 
 vi.mock("@lib/data/ambassador-onboarding", () => ({
   completeAmbassadorOnboarding: vi.fn(),
@@ -60,5 +74,33 @@ describe("AmbassadorOnboardingForm", () => {
     expect(screen.getByTestId("ambassador-onboarding-complete")).toHaveTextContent("MEI15")
     expect(screen.getByText("https://guiruimatcha.com/us?ref=MEI15")).toBeInTheDocument()
     expect(screen.getByText("https://guiruimatcha.com/ca?ref=MEI15")).toBeInTheDocument()
+  })
+
+  it("keeps Stripe AddressElement options referentially stable when editing code or payout email", () => {
+    onboardingOptionsLog.length = 0
+    vi.mocked(stripeForRegion).mockReturnValueOnce(Promise.resolve({}) as never)
+
+    render(
+      <AmbassadorOnboardingForm
+        token="tok_1"
+        invite={{
+          status: "ready",
+          application: { name: "Mei Qi", email: "mei@example.com", country: "US" },
+          suggested_code: "MEI15",
+          payout_method: "PayPal",
+          payout_threshold: "US$25",
+        }}
+      />
+    )
+
+    const initialOptions = onboardingOptionsLog[onboardingOptionsLog.length - 1]
+    fireEvent.change(screen.getByTestId("onboarding-code-input"), {
+      target: { value: "MEI20" },
+    })
+    fireEvent.change(screen.getByTestId("onboarding-payout-input"), {
+      target: { value: "pay@example.com" },
+    })
+
+    expect(onboardingOptionsLog[onboardingOptionsLog.length - 1]).toBe(initialOptions)
   })
 })
