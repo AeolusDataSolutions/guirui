@@ -16,8 +16,8 @@ const REFILL_LINKS = [
 ]
 
 describe("TinUnfold", () => {
-  it("renders the 6-layer unfold fallback and refill links when frameCount is 0", () => {
-    const { container } = render(<TinUnfold refillLinks={REFILL_LINKS} frameCount={0} />)
+  it("renders the compact 6-layer unfold and refill links without the PDP spec list", () => {
+    const { container } = render(<TinUnfold refillLinks={REFILL_LINKS} />)
 
     expect(screen.getByTestId("lineup-refills")).toBeInTheDocument()
     expect(screen.getByText("Keep the tin, refill the tea")).toBeInTheDocument()
@@ -27,14 +27,7 @@ describe("TinUnfold", () => {
     expect(
       screen.getByRole("link", { name: "Shop Roasted Hojicha refill" })
     ).toHaveAttribute("href", "/us/products/roasted-hojicha-refill")
-    expect(container.querySelector("canvas")).toBeNull()
+    expect(screen.queryByText("Slips down over the collar.")).not.toBeInTheDocument()
     expect(container.querySelectorAll("img")).toHaveLength(6)
-  })
-
-  it("renders the 3D frame canvas when frameCount > 0", () => {
-    const { container } = render(<TinUnfold refillLinks={REFILL_LINKS} frameCount={48} />)
-
-    expect(container.querySelector("canvas")).not.toBeNull()
-    expect(container.querySelectorAll("img")).toHaveLength(0)
   })
 })

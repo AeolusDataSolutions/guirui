@@ -390,8 +390,25 @@ body {
   }
 }
 
+/* Compact homepage variant: shorter scroll, no side part-list on mobile. */
+.tin-unfold-compact .tin-reveal-track {
+  height: 170vh;
+}
+
+@media (max-width: 1023px) {
+  .tin-unfold-compact .tin-reveal-track {
+    height: 150vh;
+    margin: -3rem 0 -2rem;
+  }
+
+  .tin-unfold-compact .tin-reveal-parts {
+    transform: translateY(calc(var(--tin-open) * 29% - 26%));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .tin-reveal-track {
+  .tin-reveal-track,
+  .tin-unfold-compact .tin-reveal-track {
     height: auto;
   }
 

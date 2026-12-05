@@ -3,9 +3,6 @@
 Blender scenes for the Guirui packshots and the refillable tin animation. They need Blender 5.3,
 ImageMagick and librsvg. The renders use the wordmark in `apps/storefront/public/images/brand`.
 
-- `render-tin-unfold-rotate.sh <packed-finish-proof.blend> [frames=48] [samples=48]` renders the
-  homepage 3D unfold-and-rotate WebP sequence into `apps/storefront/public/images/products/tin-unfold`
-  and updates `apps/storefront/src/lib/tin-unfold-frames.ts`.
 - `render-matte-tin.sh <packed-finish-proof.blend> <out-dir>` renders the current matte-white tin,
   the sealed refill on its own, and the storefront scroll-apart layers. Use the approved Blender proof
   from the Guirui packaging handoff. It contains the packed Fanjing laser mask and finish materials.
