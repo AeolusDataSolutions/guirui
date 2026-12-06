@@ -1,10 +1,10 @@
 "use client"
 
 import { isStripeLike } from "@lib/constants"
-import { stripeForProvider } from "@lib/stripe"
+import { stripeForProvider, stripeForRegion } from "@lib/stripe"
 import { HttpTypes } from "@medusajs/types"
 import React from "react"
-import StripeWrapper from "./stripe-wrapper"
+import StripeWrapper, { DeferredStripeWrapper } from "./stripe-wrapper"
 
 type PaymentWrapperProps = {
   cart: HttpTypes.StoreCart
@@ -27,6 +27,21 @@ const PaymentWrapper: React.FC<PaymentWrapperProps> = ({ cart, children }) => {
       >
         {children}
       </StripeWrapper>
+    )
+  }
+
+  const deferredPromise = stripeForRegion(
+    cart.currency_code,
+    cart.region?.countries?.[0]?.iso_2
+  )
+  if (deferredPromise) {
+    return (
+      <DeferredStripeWrapper
+        stripePromise={deferredPromise}
+        currencyCode={cart.currency_code}
+      >
+        {children}
+      </DeferredStripeWrapper>
     )
   }
 

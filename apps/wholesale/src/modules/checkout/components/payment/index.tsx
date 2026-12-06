@@ -212,7 +212,19 @@ const Payment = ({
         {(isOpen || (cart && paymentReady && activeSession)) && <Divider />}
       </div>
       <div>
-        <div className={isOpen ? "block" : "hidden"}>
+        <div
+          aria-hidden={!isOpen || undefined}
+          ref={(el) => {
+            if (el) {
+              el.inert = !isOpen
+            }
+          }}
+          className={
+            isOpen
+              ? "block"
+              : "fixed -left-[9999px] top-0 h-px w-px overflow-hidden opacity-0 pointer-events-none"
+          }
+        >
           {availablePaymentMethods.length > 0 && (
             <RadioGroup
               value={selectedPaymentMethod}

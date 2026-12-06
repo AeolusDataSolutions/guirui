@@ -9,7 +9,8 @@ import {
 } from "@lib/util/stripe-address"
 import type { HttpTypes } from "@medusajs/types"
 import { AddressElement, Elements } from "@stripe/react-stripe-js"
-import React, { useMemo, useState } from "react"
+import React, { useContext, useMemo, useState } from "react"
+import { SharedStripeElementsContext } from "../payment-wrapper/stripe-wrapper"
 
 type StripeAddressFieldProps = {
   mode: "shipping" | "billing"
@@ -44,6 +45,7 @@ export default function StripeAddressField({
   fallback,
 }: StripeAddressFieldProps) {
   const [loadFailed, setLoadFailed] = useState(false)
+  const inSharedElements = useContext(SharedStripeElementsContext)
 
   const allowedKey = allowedCountriesForRegion(cart?.region).join(",")
   const allowedCountries = useMemo(
@@ -72,21 +74,30 @@ export default function StripeAddressField({
     return <>{fallback}</>
   }
 
+  const addressElement = (
+    <AddressElement
+      key={`${mode}-${allowedKey}-${resetKey}`}
+      options={addressOptions}
+      onChange={(event) => {
+        onChange(mapStripeAddressToMedusa(event.value))
+      }}
+      onLoadError={() => setLoadFailed(true)}
+    />
+  )
+
   return (
     <div data-testid={`${mode}-stripe-address`}>
-      <Elements
-        key={`${mode}-${allowedKey}-${resetKey}`}
-        stripe={stripePromise}
-        options={ELEMENTS_OPTIONS}
-      >
-        <AddressElement
-          options={addressOptions}
-          onChange={(event) => {
-            onChange(mapStripeAddressToMedusa(event.value))
-          }}
-          onLoadError={() => setLoadFailed(true)}
-        />
-      </Elements>
+      {inSharedElements ? (
+        addressElement
+      ) : (
+        <Elements
+          key={`${mode}-${allowedKey}-${resetKey}`}
+          stripe={stripePromise}
+          options={ELEMENTS_OPTIONS}
+        >
+          {addressElement}
+        </Elements>
+      )}
       {HIDDEN_KEYS.map((key) => (
         <input
           key={key}
