@@ -1,7 +1,7 @@
 "use client"
 
 import type { HttpTypes } from "@medusajs/types"
-import { Elements } from "@stripe/react-stripe-js"
+import { Elements, PaymentElement } from "@stripe/react-stripe-js"
 import type { Stripe, StripeElementsOptions } from "@stripe/stripe-js"
 import { createContext, useMemo } from "react"
 
@@ -13,6 +13,9 @@ type StripeWrapperProps = {
 }
 
 export const StripeContext = createContext(false)
+export const SharedStripeElementsContext = createContext(false)
+
+const DEFERRED_PAYMENT_ELEMENT_OPTIONS = { layout: "accordion" as const }
 
 export const stripeAppearance: StripeElementsOptions["appearance"] = {
   theme: "flat",
@@ -63,15 +66,66 @@ export default function StripeWrapper({
   }
 
   return (
-    <StripeContext.Provider value={true}>
-      {/* Elements requires a remount when the payment session changes. */}
-      <Elements
-        key={clientSecret}
-        options={options}
-        stripe={stripePromise}
-      >
-        {children}
-      </Elements>
-    </StripeContext.Provider>
+    <SharedStripeElementsContext.Provider value={true}>
+      <StripeContext.Provider value={true}>
+        {/* Elements requires a remount when the payment session changes. */}
+        <Elements
+          key={clientSecret}
+          options={options}
+          stripe={stripePromise}
+        >
+          {children}
+        </Elements>
+      </StripeContext.Provider>
+    </SharedStripeElementsContext.Provider>
+  )
+}
+
+export function DeferredStripeWrapper({
+  stripePromise,
+  currencyCode,
+  children,
+}: {
+  stripePromise: Promise<Stripe | null>
+  currencyCode?: string | null
+  children: React.ReactNode
+}) {
+  const currency = (currencyCode || "usd").trim().toLowerCase()
+  const options = useMemo<StripeElementsOptions>(
+    () => ({
+      mode: "payment",
+      amount: 100,
+      currency,
+      appearance: stripeAppearance,
+    }),
+    [currency]
+  )
+
+  return (
+    <SharedStripeElementsContext.Provider value={true}>
+      <StripeContext.Provider value={false}>
+        <Elements
+          key={`deferred-${currency}`}
+          options={options}
+          stripe={stripePromise}
+        >
+          {children}
+          <div
+            aria-hidden="true"
+            ref={(el) => {
+              if (el) {
+                el.inert = true
+              }
+            }}
+            className="fixed -left-[9999px] top-0 h-px w-px overflow-hidden opacity-0 pointer-events-none"
+          >
+            <PaymentElement
+              options={DEFERRED_PAYMENT_ELEMENT_OPTIONS}
+              onLoadError={() => {}}
+            />
+          </div>
+        </Elements>
+      </StripeContext.Provider>
+    </SharedStripeElementsContext.Provider>
   )
 }

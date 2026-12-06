@@ -2,8 +2,8 @@
 
 import { isStripeLike } from "@/lib/constants"
 import type { B2BCart } from "@/types"
-import { stripeForProvider } from "@/lib/stripe"
-import StripeWrapper from "./stripe-wrapper"
+import { stripeForProvider, stripeForRegion } from "@/lib/stripe"
+import StripeWrapper, { DeferredStripeWrapper } from "./stripe-wrapper"
 
 type WrapperProps = {
   cart: B2BCart
@@ -17,6 +17,20 @@ export default function Wrapper({ cart, children }: WrapperProps) {
   )
 
   if (!paymentSession) {
+    const deferredPromise = stripeForRegion(
+      cart.currency_code,
+      cart.region?.countries?.[0]?.iso_2
+    )
+    if (deferredPromise) {
+      return (
+        <DeferredStripeWrapper
+          stripePromise={deferredPromise}
+          currencyCode={cart.currency_code}
+        >
+          {children}
+        </DeferredStripeWrapper>
+      )
+    }
     return children
   }
 

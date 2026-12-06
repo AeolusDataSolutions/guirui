@@ -28,18 +28,18 @@ export default async function CheckoutForm({
   }
 
   return (
-    <div className="w-full flex flex-col gap-y-12 small:gap-y-16 bg-paper text-ink">
-      <Addresses cart={cart} customer={customer} />
+    <PaymentWrapper cart={cart}>
+      <div className="w-full flex flex-col gap-y-12 small:gap-y-16 bg-paper text-ink">
+        <Addresses cart={cart} customer={customer} />
 
-      <Shipping cart={cart} availableShippingMethods={shippingMethods} />
+        <Shipping cart={cart} availableShippingMethods={shippingMethods} />
 
-      <PaymentWrapper cart={cart}>
         <div className="flex flex-col gap-y-12 small:gap-y-16">
           <Payment cart={cart} availablePaymentMethods={paymentMethods} />
 
           <Review cart={cart} subscriptionOffer={subscriptionOffer} />
         </div>
-      </PaymentWrapper>
-    </div>
+      </div>
+    </PaymentWrapper>
   )
 }
