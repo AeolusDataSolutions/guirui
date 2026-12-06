@@ -1,4 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { flattenAttribution } from "../../../utils/attribution"
+import { captureServerEvent, pseudonymousDistinctId } from "../../../utils/posthog"
 import { createAmbassadorApplicationWorkflow } from "../../../workflows/ambassador/create-ambassador-application"
 import type { StoreAmbassadorApplicationType } from "./validators"
 
@@ -24,6 +26,15 @@ export const POST = async (
       country: body.country,
       where_you_share: body.where_you_share,
       message: body.message || undefined,
+    },
+  })
+
+  await captureServerEvent({
+    distinctId: pseudonymousDistinctId("ambassador-app", body.email),
+    event: "ambassador_application_submitted",
+    properties: {
+      country: body.country,
+      ...flattenAttribution(body.attribution),
     },
   })
 

@@ -96,6 +96,13 @@ export default function PrivacyPolicyPage() {
           Analytics to count visits and measure page speed. It does not use
           cookies or follow you across other sites.
         </p>
+        <p>
+          We also use PostHog (US Cloud, routed through our own domain) in
+          cookieless mode without session recording to understand how visitors
+          find and use our sites. Private link tokens are stripped before
+          anything is recorded, and PostHog does not follow you across other
+          sites.
+        </p>
       </ContentRow>
 
       <ContentRow title="Cookies">
@@ -103,14 +110,17 @@ export default function PrivacyPolicyPage() {
           We use cookies to remember your cart, your country if you choose one,
           keep you signed in and load the right prices and products. We use the
           country your connection comes from to suggest US or Canadian prices, and
-          we don&apos;t store it. If you hide the free shipping message, your
-          browser remembers that until you close the tab. During payment, Stripe
-          sets its own cookies to prevent fraud.
+          we don&apos;t store it. We also keep a session-only cookie noting how
+          you arrived on the site during your visit (such as a campaign link or
+          referring site) so we can attach that source to an order or inquiry if
+          you place one. If you hide the free shipping message, your browser
+          remembers that until you close the tab. During payment, Stripe sets
+          its own cookies to prevent fraud.
         </p>
         <p>
-          We don&apos;t use advertising cookies or marketing trackers on our
-          sites. If that changes, we&apos;ll update this page and ask first where
-          the law requires it.
+          We don&apos;t use advertising cookies or cross-site marketing trackers
+          on our sites. If that changes, we&apos;ll update this page and ask
+          first where the law requires it.
         </p>
       </ContentRow>
 

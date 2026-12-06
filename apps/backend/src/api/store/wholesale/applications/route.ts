@@ -3,6 +3,8 @@ import type {
   MedusaResponse,
 } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { flattenAttribution } from "../../../../utils/attribution"
+import { captureServerEvent } from "../../../../utils/posthog"
 import { decodeResaleCertificate } from "../../../../utils/resale-certificate-input"
 import { submitWholesaleApplicationWorkflow } from "../../../../workflows/wholesale/submit-wholesale-application"
 import { storeSafeCompanyColumns } from "../../companies/query-config"
@@ -31,6 +33,16 @@ export const POST = async (
       customer: body.customer,
       company: body.company,
       resale_certificate: body.resale_certificate,
+    },
+  })
+
+  await captureServerEvent({
+    distinctId: result.company.id,
+    event: "wholesale_application_submitted",
+    properties: {
+      country: body.company.country,
+      business_type: body.company.business_type ?? undefined,
+      ...flattenAttribution(body.attribution),
     },
   })
 

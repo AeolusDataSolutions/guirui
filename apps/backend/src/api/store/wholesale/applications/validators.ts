@@ -5,6 +5,7 @@ import {
   RESALE_CERTIFICATE_MIME_TYPES,
 } from "../../../../utils/resale-certificate-input"
 import { BUSINESS_TYPES } from "../../../../utils/wholesale"
+import { LandingAttributionSchema } from "../../../../utils/attribution"
 
 /** Base64 length of the largest allowed certificate, including padding. */
 const MAX_CERTIFICATE_BASE64_LENGTH =
@@ -54,6 +55,7 @@ export const StoreWholesaleApplication = z
       })
       .strict()
       .optional(),
+    attribution: LandingAttributionSchema.optional(),
   })
   .strict()
 

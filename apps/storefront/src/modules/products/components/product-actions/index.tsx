@@ -1,5 +1,6 @@
 "use client"
 
+import { captureEvent } from "@lib/analytics/posthog"
 import { publishCart } from "@lib/cart-store"
 import { addToCart } from "@lib/data/cart"
 import { useIntersection } from "@lib/hooks/use-in-view"
@@ -199,6 +200,12 @@ export default function ProductActions({
 
       setFeedback(null)
       publishCart(result.cart)
+      captureEvent("add_to_cart", {
+        product_handle: product.handle,
+        variant_id: selectedVariant.id,
+        quantity: selectedQuantity,
+        is_subscription: subscribing,
+      })
       const itemName = [product.title, selectedVariant.title].filter(Boolean).join(", ")
       const amount = selectedQuantity > 1 ? `${selectedQuantity} × ` : ""
       setAddStatus(`${amount}${itemName} added to cart.`)

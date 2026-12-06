@@ -15,6 +15,7 @@ import {
   validateSubscriptionCart,
 } from "@lib/util/subscriptions"
 import { needsSubscriptionCartTransfer } from "@lib/util/subscription-sign-in"
+import CheckoutTracker from "@modules/checkout/components/checkout-tracker"
 import SubscriptionBlocked from "@modules/checkout/components/subscription-blocked"
 import SubscriptionGate from "@modules/checkout/components/subscription-gate"
 import CheckoutForm from "@modules/checkout/templates/checkout-form"
@@ -100,6 +101,11 @@ export default async function Checkout({
 
   return (
     <div className="grid grid-cols-1 small:grid-cols-[minmax(0,1fr)_380px] large:grid-cols-[minmax(0,1fr)_416px] content-container gap-12 small:gap-x-12 large:gap-x-20 py-16 small:py-24">
+      <CheckoutTracker
+        currencyCode={cart.currency_code ?? "usd"}
+        itemCount={cart.items?.reduce((sum, item) => sum + item.quantity, 0) ?? 0}
+        hasSubscription={subscriptionCart}
+      />
       <h1 className="sr-only">Checkout</h1>
       {subscriptionNotice ? (
         <SubscriptionBlocked message={subscriptionNotice} />

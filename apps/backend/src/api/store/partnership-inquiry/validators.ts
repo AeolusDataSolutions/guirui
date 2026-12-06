@@ -1,4 +1,5 @@
 import { z } from "@medusajs/framework/zod"
+import { LandingAttributionSchema } from "../../../utils/attribution"
 import {
   PARTNERSHIP_AUDIENCE_REACHES,
   PARTNERSHIP_COUNTRIES,
@@ -22,6 +23,7 @@ export const StorePartnershipInquiry = z.object({
   marketing_consent: z.boolean().default(false),
   // Honeypot: real visitors never see this field, so any value means a bot.
   company_website: z.string().max(200).optional(),
+  attribution: LandingAttributionSchema.optional(),
 })
 
 export type StorePartnershipInquiryType = z.infer<typeof StorePartnershipInquiry>

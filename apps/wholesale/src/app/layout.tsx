@@ -3,6 +3,8 @@ import { Toaster } from "@medusajs/ui"
 import { NextIntlClientProvider } from "next-intl"
 import { getLocale, getTranslations } from "next-intl/server"
 import type { Metadata } from "next"
+import { Suspense } from "react"
+import PostHogProvider from "@/modules/layout/components/posthog-provider"
 import { baskervville, montserrat } from "./fonts"
 import "@/styles/globals.css"
 
@@ -51,6 +53,9 @@ export default async function RootLayout({
           )}
           {children}
           <Toaster className="z-[99999]" position="bottom-left" />
+          <Suspense fallback={null}>
+            <PostHogProvider />
+          </Suspense>
         </NextIntlClientProvider>
       </body>
     </html>

@@ -2,6 +2,13 @@ import { HttpTypes } from "@medusajs/types"
 import { NextRequest, NextResponse } from "next/server"
 
 import {
+  ATTRIBUTION_COOKIE,
+  decodeAttribution,
+  encodeAttribution,
+  extractTouchFromRequest,
+  mergeAttribution,
+} from "./lib/util/attribution"
+import {
   REF_COOKIE,
   REF_MAX_AGE_SECONDS,
   splitReferral,
@@ -99,6 +106,37 @@ export async function middleware(request: NextRequest) {
 
   const referral = splitReferral(request.nextUrl.searchParams)
 
+  const skipAttribution =
+    request.nextUrl.pathname.startsWith("/api") ||
+    request.nextUrl.pathname.startsWith("/ingest") ||
+    request.nextUrl.pathname.includes("/feeds/")
+  const existingAttr = skipAttribution
+    ? null
+    : decodeAttribution(request.cookies.get(ATTRIBUTION_COOKIE)?.value)
+  const { touch, hasSignal } = skipAttribution
+    ? { touch: null, hasSignal: false }
+    : extractTouchFromRequest({
+        pathname: request.nextUrl.pathname,
+        searchParams: request.nextUrl.searchParams,
+        referer: request.headers.get("referer"),
+        currentHost: request.nextUrl.hostname,
+      })
+  const attrResult =
+    touch && !skipAttribution
+      ? mergeAttribution(existingAttr, touch, hasSignal)
+      : { next: existingAttr, changed: false }
+  const setAttrCookie = (res: NextResponse) => {
+    if (attrResult.changed && attrResult.next) {
+      res.cookies.set(ATTRIBUTION_COOKIE, encodeAttribution(attrResult.next), {
+        path: "/",
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+      })
+    }
+    return res
+  }
+
   if (referral.present) {
     // One redirect that drops `ref` and, if needed, adds the country.
     const path = urlHasCountry
@@ -121,27 +159,29 @@ export async function middleware(request: NextRequest) {
     }
     if (!cacheIdCookie) {
       response.cookies.set("_medusa_cache_id", cacheId, {
-        path: "/",
         maxAge: 60 * 60 * 24,
+        path: "/",
         httpOnly: true,
         sameSite: "lax",
         secure: process.env.NODE_ENV === "production",
       })
     }
-    return response
+    return setAttrCookie(response)
   }
 
   if (urlHasCountry) {
-    if (!cacheIdCookie) {
+    if (!cacheIdCookie || attrResult.changed) {
       const response = NextResponse.next()
-      response.cookies.set("_medusa_cache_id", cacheId, {
-        path: "/",
-        maxAge: 60 * 60 * 24,
-        httpOnly: true,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
-      })
-      return response
+      if (!cacheIdCookie) {
+        response.cookies.set("_medusa_cache_id", cacheId, {
+          path: "/",
+          maxAge: 60 * 60 * 24,
+          httpOnly: true,
+          sameSite: "lax",
+          secure: process.env.NODE_ENV === "production",
+        })
+      }
+      return setAttrCookie(response)
     }
     return NextResponse.next()
   }
@@ -155,11 +195,11 @@ export async function middleware(request: NextRequest) {
   // The target depends on the visitor, so it must not be cached for others.
   const response = NextResponse.redirect(redirectUrl, 307)
   response.headers.set("Cache-Control", "private, no-store")
-  return response
+  return setAttrCookie(response)
 }
 
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|images|assets|png|svg|jpg|jpeg|gif|webp).*)",
+    "/((?!api|ingest|_next/static|_next/image|favicon.ico|images|assets|png|svg|jpg|jpeg|gif|webp).*)",
   ],
 }
