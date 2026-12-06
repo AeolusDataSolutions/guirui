@@ -2,6 +2,7 @@ import type { HttpTypes } from "@medusajs/types"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import React from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import PaymentWrapper from "../../payment-wrapper"
 import ShippingAddress from "../index"
 
 const addressOptionsLog: unknown[] = []
@@ -22,10 +23,15 @@ vi.mock("@stripe/react-stripe-js", () => ({
     latestOnChange = onChange
     return <div data-testid="mock-address-element" />
   },
+  PaymentElement: () => <div data-testid="mock-payment-element" />,
 }))
 
 vi.mock("@lib/stripe", () => ({
   STRIPE_APPEARANCE: {},
+  stripeForProvider: vi.fn(() => ({
+    key: "pk_test_123",
+    promise: Promise.resolve({}),
+  })),
   stripeForRegion: vi.fn(() => Promise.resolve({})),
 }))
 
@@ -189,5 +195,25 @@ describe("ShippingAddress", () => {
       (container.querySelector(`input[name="${name}"]`) as HTMLInputElement | null)?.value
     expect(hidden("shipping_address.address_1")).toBe("100 Main St")
     expect(hidden("shipping_address.city")).toBe("Portland")
+  })
+
+  it("mounts AddressElement and PaymentElement in one shared Elements group inside PaymentWrapper", () => {
+    const cart = makeCart()
+    render(
+      <PaymentWrapper cart={cart}>
+        <ShippingAddress
+          customer={null}
+          cart={cart}
+          checked={true}
+          onChange={() => {}}
+        />
+      </PaymentWrapper>
+    )
+
+    const elements = screen.getAllByTestId("mock-elements")
+    expect(elements).toHaveLength(1)
+    expect(screen.getAllByTestId("mock-payment-element")).toHaveLength(1)
+    const addressEl = screen.getByTestId("mock-address-element")
+    expect(elements[0].contains(addressEl)).toBe(true)
   })
 })

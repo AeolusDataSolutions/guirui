@@ -2,7 +2,7 @@
 
 import { STRIPE_APPEARANCE } from "@lib/stripe"
 import { Stripe, StripeElementsOptions } from "@stripe/stripe-js"
-import { Elements } from "@stripe/react-stripe-js"
+import { Elements, PaymentElement } from "@stripe/react-stripe-js"
 import { HttpTypes } from "@medusajs/types"
 import { createContext, useMemo } from "react"
 
@@ -14,6 +14,9 @@ type StripeWrapperProps = {
 }
 
 export const StripeContext = createContext(false)
+export const SharedStripeElementsContext = createContext(false)
+
+const DEFERRED_PAYMENT_ELEMENT_OPTIONS = { layout: "accordion" as const }
 
 const StripeWrapper: React.FC<StripeWrapperProps> = ({
   paymentSession,
@@ -49,17 +52,64 @@ const StripeWrapper: React.FC<StripeWrapperProps> = ({
   }
 
   return (
-    <StripeContext.Provider value={true}>
-      {/* Elements cannot change its client secret after mounting, so a new
-          payment session (a different secret) remounts it. */}
-      <Elements
-        key={options.clientSecret}
-        options={options}
-        stripe={stripePromise}
-      >
-        {children}
-      </Elements>
-    </StripeContext.Provider>
+    <SharedStripeElementsContext.Provider value={true}>
+      <StripeContext.Provider value={true}>
+        {/* Elements cannot change its client secret after mounting, so a new
+            payment session (a different secret) remounts it. */}
+        <Elements
+          key={options.clientSecret}
+          options={options}
+          stripe={stripePromise}
+        >
+          {children}
+        </Elements>
+      </StripeContext.Provider>
+    </SharedStripeElementsContext.Provider>
+  )
+}
+
+export const DeferredStripeWrapper: React.FC<{
+  stripePromise: Promise<Stripe | null>
+  currencyCode?: string | null
+  children: React.ReactNode
+}> = ({ stripePromise, currencyCode, children }) => {
+  const currency = (currencyCode || "usd").trim().toLowerCase()
+  const options = useMemo<StripeElementsOptions>(
+    () => ({
+      mode: "payment",
+      amount: 100,
+      currency,
+      appearance: STRIPE_APPEARANCE,
+    }),
+    [currency]
+  )
+
+  return (
+    <SharedStripeElementsContext.Provider value={true}>
+      <StripeContext.Provider value={false}>
+        <Elements
+          key={`deferred-${currency}`}
+          options={options}
+          stripe={stripePromise}
+        >
+          {children}
+          <div
+            aria-hidden="true"
+            ref={(el) => {
+              if (el) {
+                el.inert = true
+              }
+            }}
+            className="fixed -left-[9999px] top-0 h-px w-px overflow-hidden opacity-0 pointer-events-none"
+          >
+            <PaymentElement
+              options={DEFERRED_PAYMENT_ELEMENT_OPTIONS}
+              onLoadError={() => {}}
+            />
+          </div>
+        </Elements>
+      </StripeContext.Provider>
+    </SharedStripeElementsContext.Provider>
   )
 }
 
