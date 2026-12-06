@@ -9,7 +9,7 @@ import { redirect } from "next/navigation"
 
 export async function generateMetadata() {
   const t = await getTranslations("Layout")
-  return { title: t("cart") }
+  return { title: t("cart"), description: t("emptyCartCheckout") }
 }
 
 export default async function Cart({

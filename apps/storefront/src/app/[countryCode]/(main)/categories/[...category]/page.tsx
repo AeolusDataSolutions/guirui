@@ -25,7 +25,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
     const title = `${productCategory.name} | Guirui Matcha`
 
-    const description = productCategory.description ?? `${productCategory.name} - Single-origin artisanal tea from Guirui.`
+    const description =
+      productCategory.description?.trim() ||
+      `${productCategory.name} - Single-origin artisanal tea from Guirui.`
 
     return {
       title,

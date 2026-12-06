@@ -7,9 +7,11 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 export default function ArticleCard({
   article,
   headingLevel = 2,
+  priority = false,
 }: {
   article: JournalArticle
   headingLevel?: 2 | 3
+  priority?: boolean
 }) {
   const Heading = `h${headingLevel}` as const
   return (
@@ -22,6 +24,8 @@ export default function ArticleCard({
           src={article.hero.src}
           alt={article.hero.alt}
           fill
+          priority={priority}
+          fetchPriority={priority ? "high" : undefined}
           sizes="(min-width: 1024px) 33vw, 100vw"
           className="object-cover"
         />

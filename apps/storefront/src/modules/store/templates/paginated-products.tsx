@@ -25,6 +25,7 @@ export default async function PaginatedProducts({
   productsIds,
   countryCode,
   optionValueIds,
+  headingAs = "h3",
 }: {
   sortBy?: SortOptions
   page: number
@@ -34,6 +35,7 @@ export default async function PaginatedProducts({
   productsIds?: string[]
   countryCode: string
   optionValueIds?: OptionValueIds
+  headingAs?: "h2" | "h3"
 }) {
   const queryParams: PaginatedProductsParams = {
     limit: 12,
@@ -98,6 +100,7 @@ export default async function PaginatedProducts({
               product={p}
               region={region}
               priority={index < 3}
+              headingAs={headingAs}
             />
           </li>
         ))}

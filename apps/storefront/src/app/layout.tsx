@@ -7,10 +7,7 @@ import {
 } from "@lib/util/seo"
 import CookieNotice from "@modules/layout/components/cookie-notice"
 import { Metadata } from "next"
-import "@fontsource-variable/montserrat"
-import "@fontsource/baskervville/400-italic.css"
-import "@fontsource/baskervville/400.css"
-import "@fontsource/baskervville/500.css"
+import { baskervville, montserrat } from "./fonts"
 import "styles/globals.css"
 
 /** Google Search Console HTML-tag verification token; unset means no tag. */
@@ -38,7 +35,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout(props: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-mode="light">
+    <html lang="en" data-mode="light" className={`${montserrat.variable} ${baskervville.variable}`}>
       <body>
         <a
           href="#main-content"

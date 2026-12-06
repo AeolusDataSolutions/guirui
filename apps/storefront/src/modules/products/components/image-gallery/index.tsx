@@ -150,6 +150,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
               <Image
                 src={packshotBackground}
                 priority={safeIndex === 0}
+                fetchPriority={safeIndex === 0 ? "high" : undefined}
                 className="packshot-backdrop object-cover object-center"
                 alt=""
                 fill
@@ -167,6 +168,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
                   key={activeImage.id}
                   src={activeImage.url}
                   priority={safeIndex === 0}
+                  fetchPriority={safeIndex === 0 ? "high" : undefined}
                   className="object-contain object-bottom"
                   alt={imageAlt}
                   fill
@@ -180,6 +182,7 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
                 key={activeImage.id}
                 src={activeImage.url}
                 priority={safeIndex === 0}
+                fetchPriority={safeIndex === 0 ? "high" : undefined}
                 className={clx(
                   "absolute inset-0 object-center motion-safe:transition-opacity motion-safe:duration-150",
                   isCutout ? clx("object-contain", !isRitualSet && "p-[12%]") : "object-cover"
