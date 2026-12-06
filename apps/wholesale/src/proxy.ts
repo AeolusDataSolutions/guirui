@@ -7,6 +7,12 @@ import {
   mergeAttribution,
 } from "@/lib/util/attribution"
 import { isCatalogPath, signInPath } from "@/lib/util/catalog-access"
+import {
+  MARKDOWN_BYPASS_HEADER,
+  appendVaryAccept,
+  isMarkdownEligiblePath,
+  wantsMarkdown,
+} from "@/lib/util/markdown-negotiation"
 import { HttpTypes } from "@medusajs/types"
 import { NextRequest, NextResponse } from "next/server"
 
@@ -189,9 +195,31 @@ export async function proxy(request: NextRequest) {
       requestHeaders.set(countryCodeHeader, countryCode)
     }
     const options = { request: { headers: requestHeaders } }
+    const shouldServeMarkdown =
+      wantsMarkdown(
+        request.headers.get("accept"),
+        request.headers.get(MARKDOWN_BYPASS_HEADER)
+      ) && isMarkdownEligiblePath(pathname)
+
+    if (shouldServeMarkdown && countryCode) {
+      const targetPath = isRoot ? `/${countryCode}` : `${pathname}${search}`
+      const markdownUrl = new URL(
+        `/api/markdown?path=${encodeURIComponent(targetPath)}`,
+        request.url
+      )
+      const mdResponse = NextResponse.rewrite(markdownUrl, options)
+      if (!cacheIdCookie) {
+        mdResponse.cookies.set("_medusa_cache_id", cacheId, {
+          maxAge: 60 * 60 * 24,
+        })
+      }
+      return setAttrCookie(mdResponse)
+    }
+
     const pageResponse = isRoot
       ? NextResponse.rewrite(new URL(`/${countryCode}`, request.url), options)
       : NextResponse.next(options)
+    appendVaryAccept(pageResponse.headers)
     if (!cacheIdCookie) {
       pageResponse.cookies.set("_medusa_cache_id", cacheId, {
         maxAge: 60 * 60 * 24,

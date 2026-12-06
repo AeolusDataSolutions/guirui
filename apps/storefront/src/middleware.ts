@@ -14,6 +14,12 @@ import {
   splitReferral,
 } from "./lib/util/referral"
 import {
+  MARKDOWN_BYPASS_HEADER,
+  appendVaryAccept,
+  isMarkdownEligiblePath,
+  wantsMarkdown,
+} from "./lib/util/markdown-negotiation"
+import {
   COUNTRY_COOKIE,
   resolveCountry,
   VISITOR_COUNTRY_HEADER,
@@ -169,9 +175,20 @@ export async function middleware(request: NextRequest) {
     return setAttrCookie(response)
   }
 
+  const shouldServeMarkdown =
+    wantsMarkdown(
+      request.headers.get("accept"),
+      request.headers.get(MARKDOWN_BYPASS_HEADER)
+    ) && isMarkdownEligiblePath(request.nextUrl.pathname)
+
   if (urlHasCountry) {
-    if (!cacheIdCookie || attrResult.changed) {
-      const response = NextResponse.next()
+    if (shouldServeMarkdown) {
+      const targetPath = `${request.nextUrl.pathname}${request.nextUrl.search}`
+      const markdownUrl = new URL(
+        `/api/markdown?path=${encodeURIComponent(targetPath)}`,
+        request.url
+      )
+      const response = NextResponse.rewrite(markdownUrl)
       if (!cacheIdCookie) {
         response.cookies.set("_medusa_cache_id", cacheId, {
           path: "/",
@@ -183,18 +200,45 @@ export async function middleware(request: NextRequest) {
       }
       return setAttrCookie(response)
     }
-    return NextResponse.next()
+
+    const response = NextResponse.next()
+    appendVaryAccept(response.headers)
+    if (!cacheIdCookie || attrResult.changed) {
+      if (!cacheIdCookie) {
+        response.cookies.set("_medusa_cache_id", cacheId, {
+          path: "/",
+          maxAge: 60 * 60 * 24,
+          httpOnly: true,
+          sameSite: "lax",
+          secure: process.env.NODE_ENV === "production",
+        })
+      }
+      return setAttrCookie(response)
+    }
+    return response
   }
 
-  // if the url doesn't have the country, redirect to it
+  // if the url doesn't have the country, redirect to it (or rewrite for markdown agents)
   const redirectPath =
     request.nextUrl.pathname === "/" ? "" : request.nextUrl.pathname
   const queryString = request.nextUrl.search || ""
+
+  if (shouldServeMarkdown) {
+    const targetPath = `/${country}${redirectPath}${queryString}`
+    const markdownUrl = new URL(
+      `/api/markdown?path=${encodeURIComponent(targetPath)}`,
+      request.url
+    )
+    const response = NextResponse.rewrite(markdownUrl)
+    return setAttrCookie(response)
+  }
+
   const redirectUrl = `${request.nextUrl.origin}/${country}${redirectPath}${queryString}`
 
   // The target depends on the visitor, so it must not be cached for others.
   const response = NextResponse.redirect(redirectUrl, 307)
   response.headers.set("Cache-Control", "private, no-store")
+  appendVaryAccept(response.headers)
   return setAttrCookie(response)
 }
 
