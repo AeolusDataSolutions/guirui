@@ -3,6 +3,7 @@
 import Image from "next/image"
 import type { Hit as HitType } from "instantsearch.js"
 
+import { captureEvent } from "@lib/analytics/posthog"
 import { isCutoutImage } from "@lib/util/packshot"
 import { resolveProductImage } from "@lib/editorial-images"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -31,7 +32,12 @@ const SearchHit = ({ hit, onNavigate }: SearchHitProps) => {
     <li>
       <LocalizedClientLink
         href={`/products/${hit.handle}`}
-        onClick={onNavigate}
+        onClick={() => {
+          captureEvent("product_search_result_selected", {
+            product_handle: hit.handle,
+          })
+          onNavigate?.()
+        }}
         className="flex items-center gap-x-4 px-5 py-3 hover:bg-paper transition-colors"
         data-testid="search-hit-link"
       >

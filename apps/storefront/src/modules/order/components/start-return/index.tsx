@@ -1,6 +1,7 @@
 "use client"
 
 import { useActionState, useEffect, useState } from "react"
+import { captureEvent } from "@lib/analytics/posthog"
 import {
   createGuestReturn,
   createReturn,
@@ -68,6 +69,12 @@ const StartReturn = (props: StartReturnProps) => {
       listReturnReasons().then(setReasons)
     }
   }, [open, reasons, props.mode])
+
+  useEffect(() => {
+    if (state.status === "success") {
+      captureEvent("return_requested", { mode: props.mode })
+    }
+  }, [state.status, props.mode])
 
   const heading = (
     <>

@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useTransition } from "react"
+import { captureEvent } from "@lib/analytics/posthog"
 import { applyPromoCode, removePromoCode } from "@lib/data/cart"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
@@ -42,6 +43,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({
         }
 
         setCode("")
+        captureEvent("promotion_applied", { pending: Boolean(res.pending) })
         if (res.pending) {
           const message = res.message || `${trimmed} will be applied at checkout.`
           setNote(message)

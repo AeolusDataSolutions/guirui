@@ -51,12 +51,16 @@ export async function initPostHog(): Promise<PostHog | null> {
         posthog.init(POSTHOG_KEY, {
           api_host: POSTHOG_HOST,
           ui_host: "https://us.posthog.com",
-          cookieless_mode: "always",
-          persistence: "memory",
+          persistence: "localStorage+cookie",
           capture_pageview: false,
           capture_pageleave: true,
           autocapture: true,
-          disable_session_recording: true,
+          capture_exceptions: true,
+          disable_session_recording: false,
+          session_recording: {
+            maskAllInputs: true,
+            maskTextSelector: "[data-ph-mask]",
+          },
           disable_surveys: true,
           person_profiles: "identified_only",
           before_send: (event: CaptureResult | null) =>
@@ -87,5 +91,15 @@ export function captureEvent(
   if (typeof window === "undefined" || !POSTHOG_KEY) return
   void initPostHog().then((client) => {
     client?.capture(event, properties)
+  })
+}
+
+export function captureException(
+  error: unknown,
+  additionalProperties?: Record<string, unknown>
+): void {
+  if (typeof window === "undefined" || !POSTHOG_KEY) return
+  void initPostHog().then((client) => {
+    client?.captureException(error, additionalProperties)
   })
 }
