@@ -52,7 +52,7 @@ export async function initPostHog(): Promise<PostHog | null> {
           api_host: POSTHOG_HOST,
           ui_host: "https://us.posthog.com",
           persistence: "localStorage+cookie",
-          capture_pageview: false,
+          capture_pageview: "history_change",
           capture_pageleave: true,
           autocapture: true,
           capture_exceptions: true,
