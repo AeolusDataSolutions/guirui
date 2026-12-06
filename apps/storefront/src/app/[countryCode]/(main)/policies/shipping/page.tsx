@@ -13,21 +13,20 @@ export default function ShippingPolicyPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Shipping"
-        title="How your order travels"
+        title="Shipping"
         intro={<p>{shippingPolicy.warehouse}</p>}
       />
 
-      <ContentRow label="Processing" title="Before it ships">
+      <ContentRow title="Before it ships">
         <p>{shippingPolicy.processing}</p>
         <p>{shippingPolicy.tracking}</p>
       </ContentRow>
 
-      <ContentRow label="Free shipping" title="The threshold">
+      <ContentRow title="Free shipping">
         <p>{shippingPolicy.freeShippingLine}</p>
       </ContentRow>
 
-      <ContentRow label="Transit" title="How long it takes">
+      <ContentRow title="How long it takes">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-sm text-ink">
             <caption className="sr-only">Estimated business days in transit</caption>
@@ -51,11 +50,11 @@ export default function ShippingPolicyPage() {
         </div>
       </ContentRow>
 
-      <ContentRow label="Storage in transit" title="Room temperature">
+      <ContentRow title="Storage in transit">
         <p>{shippingPolicy.ambient}</p>
       </ContentRow>
 
-      <ContentRow label="Canada" title="Duties and taxes">
+      <ContentRow title="Duties and taxes in Canada">
         <p>{shippingPolicy.canadaDuties}</p>
       </ContentRow>
     </>

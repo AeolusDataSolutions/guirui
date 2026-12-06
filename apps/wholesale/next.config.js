@@ -36,12 +36,30 @@ const nextConfig = {
   output: "standalone",
   outputFileTracingRoot: REPO_ROOT,
   turbopack: { root: REPO_ROOT },
+  htmlLimitedBots: /.*/,
+  skipTrailingSlashRedirect: true,
   poweredByHeader: false,
   reactStrictMode: true,
   experimental: {
     serverActions: {
       bodySizeLimit: "5mb",
     },
+  },
+  async rewrites() {
+    return [
+      {
+        source: "/ingest/static/:path*",
+        destination: "https://us-assets.i.posthog.com/static/:path*",
+      },
+      {
+        source: "/ingest/decide",
+        destination: "https://us.i.posthog.com/decide",
+      },
+      {
+        source: "/ingest/:path*",
+        destination: "https://us.i.posthog.com/:path*",
+      },
+    ]
   },
   async headers() {
     return [

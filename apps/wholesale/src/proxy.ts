@@ -1,4 +1,11 @@
 import { countryCodeHeader } from "@/i18n/locales"
+import {
+  ATTRIBUTION_COOKIE,
+  decodeAttribution,
+  encodeAttribution,
+  extractTouchFromRequest,
+  mergeAttribution,
+} from "@/lib/util/attribution"
 import { isCatalogPath, signInPath } from "@/lib/util/catalog-access"
 import { HttpTypes } from "@medusajs/types"
 import { NextRequest, NextResponse } from "next/server"
@@ -127,6 +134,37 @@ export async function proxy(request: NextRequest) {
 
   const isRoot = request.nextUrl.pathname === "/" && countryCode && !cartId
 
+  const skipAttribution =
+    request.nextUrl.pathname.startsWith("/api") ||
+    request.nextUrl.pathname.startsWith("/ingest") ||
+    request.nextUrl.pathname.includes(".")
+  const existingAttr = skipAttribution
+    ? null
+    : decodeAttribution(request.cookies.get(ATTRIBUTION_COOKIE)?.value)
+  const { touch, hasSignal } = skipAttribution
+    ? { touch: null, hasSignal: false }
+    : extractTouchFromRequest({
+        pathname: request.nextUrl.pathname,
+        searchParams: request.nextUrl.searchParams,
+        referer: request.headers.get("referer"),
+        currentHost: request.nextUrl.hostname,
+      })
+  const attrResult =
+    touch && !skipAttribution
+      ? mergeAttribution(existingAttr, touch, hasSignal)
+      : { next: existingAttr, changed: false }
+  const setAttrCookie = (res: NextResponse) => {
+    if (attrResult.changed && attrResult.next) {
+      res.cookies.set(ATTRIBUTION_COOKIE, encodeAttribution(attrResult.next), {
+        path: "/",
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+      })
+    }
+    return res
+  }
+
   // Serve the page directly instead of redirecting to set the cache cookie, and
   // serve the default region at "/", so cookieless agents and crawlers get content.
   if ((urlHasCountryCode && (!cartId || cartIdCookie)) || isRoot) {
@@ -143,7 +181,7 @@ export async function proxy(request: NextRequest) {
         307
       )
       signIn.headers.set("Cache-Control", "private, no-store")
-      return signIn
+      return setAttrCookie(signIn)
     }
 
     const requestHeaders = new Headers(request.headers)
@@ -159,7 +197,7 @@ export async function proxy(request: NextRequest) {
         maxAge: 60 * 60 * 24,
       })
     }
-    return pageResponse
+    return setAttrCookie(pageResponse)
   }
 
   // check if the url is a static asset
@@ -185,11 +223,11 @@ export async function proxy(request: NextRequest) {
     response.cookies.set("_medusa_cart_id", cartId, { maxAge: 60 * 60 * 24 })
   }
 
-  return response
+  return setAttrCookie(response)
 }
 
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|images|assets|png|svg|jpg|jpeg|gif|webp).*)",
+    "/((?!api|ingest|_next/static|_next/image|favicon.ico|images|assets|png|svg|jpg|jpeg|gif|webp).*)",
   ],
 }

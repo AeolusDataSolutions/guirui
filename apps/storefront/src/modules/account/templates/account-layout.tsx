@@ -1,6 +1,5 @@
 import React from "react"
 
-import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 import AccountNav from "../components/account-nav"
@@ -30,7 +29,6 @@ const AccountLayout: React.FC<AccountLayoutProps> = ({
         )}
         <div className="flex flex-col small:flex-row small:items-end justify-between border-t border-mist mt-16 pt-10 small:mt-24 small:pt-12 gap-6">
           <div>
-            <Eyebrow>Support</Eyebrow>
             <h2 className="editorial-heading mt-1 mb-2 text-storefront-mobile-heading">
               Got questions?
             </h2>

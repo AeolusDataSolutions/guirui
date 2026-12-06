@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { confirmEmailVerification } from "@lib/data/customer"
-import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 type VerificationState = "verifying" | "success" | "error"
@@ -37,7 +36,6 @@ const VerifyAccount = () => {
       className="max-w-md w-full flex flex-col items-center text-center gap-y-4"
       data-testid="verify-account-page"
     >
-      <Eyebrow>Verification</Eyebrow>
       <h1 className="display text-storefront-section small:text-storefront-display">Email verification</h1>
 
       {state === "verifying" && (

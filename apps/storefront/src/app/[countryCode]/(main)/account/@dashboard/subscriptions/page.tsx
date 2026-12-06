@@ -1,12 +1,12 @@
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
+import { retrieveCustomer } from "@lib/data/customer"
 import {
   listSubscriptionOrders,
   listSubscriptionsWithDetail,
 } from "@lib/data/subscriptions"
 import { isSubscriptionsEnabled } from "@lib/util/subscriptions"
-import { Eyebrow } from "@modules/common/components/label"
 import SubscriptionList from "@modules/account/components/subscriptions/subscription-list"
 
 export const metadata: Metadata = {
@@ -19,6 +19,14 @@ export default async function Subscriptions() {
     notFound()
   }
 
+  // The parallel login slot is shown for signed-out deep links. Return nothing
+  // here so this dashboard page cannot 404 or fetch customer data first.
+  const customer = await retrieveCustomer()
+
+  if (!customer) {
+    return null
+  }
+
   const [items, orders] = await Promise.all([
     listSubscriptionsWithDetail(),
     listSubscriptionOrders(),
@@ -27,7 +35,6 @@ export default async function Subscriptions() {
   return (
     <div className="w-full" data-testid="subscriptions-page-wrapper">
       <div className="mb-8 pb-6 border-b border-mist flex flex-col gap-y-2">
-        <Eyebrow>Account</Eyebrow>
         <h1 className="display text-storefront-section small:text-storefront-display">
           Subscriptions
         </h1>

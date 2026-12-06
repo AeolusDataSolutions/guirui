@@ -1,10 +1,40 @@
 import { renderServiceEmail } from "../templates"
+import { buildPlacedOrder } from "../../utils/lifecycle-payloads"
 
-const render = (metricName: string, properties: Record<string, unknown> = {}) =>
-  renderServiceEmail({ metricName, properties, profile: { email: "buyer@example.com" } })!.text
+const render = async (metricName: string, properties: Record<string, unknown> = {}) =>
+  (await renderServiceEmail({ metricName, properties, profile: { email: "buyer@example.com" } }))!.text
 
-it("includes the available receipt details, including zero tax", () => {
-  const email = render("Placed Order", {
+it("shows the saved subscription cadence and account link in the receipt", async () => {
+  const previousStorefront = process.env.STOREFRONT_URL
+  process.env.STOREFRONT_URL = "https://example.com"
+  try {
+    const refill = { title: "Ceremonial Matcha", variant_title: "30 g Refill", quantity: 1, unit_price: 28 }
+    const order = {
+      id: "order_test", email: "buyer@example.com", currency_code: "cad",
+      shipping_address: { country_code: "ca" },
+    }
+    const subscribed = await renderServiceEmail(buildPlacedOrder({
+      ...order,
+      items: [{ ...refill, metadata: { is_subscription: true, frequency_interval: "week", frequency_value: "8" } }],
+    }, { isFirstOrder: true }))
+
+    expect(subscribed?.text).toContain("30 g Refill · Subscription · Every 8 weeks")
+    expect(subscribed?.text).toContain("Manage your subscription: https://example.com/ca/account/subscriptions")
+    expect(subscribed?.html).toContain('href="https://example.com/ca/account/subscriptions"')
+
+    const oneTime = await renderServiceEmail(buildPlacedOrder({
+      ...order,
+      items: [refill, { ...refill, metadata: { is_subscription: true, frequency_interval: "week", frequency_value: 0 } }],
+    }, { isFirstOrder: true }))
+    expect(oneTime?.text).not.toMatch(/Subscription ·|Manage your subscription/)
+  } finally {
+    if (previousStorefront === undefined) delete process.env.STOREFRONT_URL
+    else process.env.STOREFRONT_URL = previousStorefront
+  }
+})
+
+it("includes the available receipt details, including zero tax", async () => {
+  const email = await render("Placed Order", {
     Currency: "usd", Subtotal: 90, ShippingTotal: 8, TaxTotal: 0, TotalValue: 98,
     ShippingAddress: { FirstName: "Lee", Address1: "123 Main", City: "Portland", CountryCode: "us" },
     ReturnsPolicyURL: "https://example.com/returns", BrewGuideURL: "https://example.com/brew",
@@ -17,26 +47,26 @@ it("includes the available receipt details, including zero tax", () => {
   expect(email).toContain("Brewing guide: https://example.com/brew")
 })
 
-it("omits missing receipt fields and does not promise wholesale shipment email", () => {
-  const retail = render("Placed Order", { ShippingAddress: {}, Currency: "USD" })
+it("omits missing receipt fields and does not promise wholesale shipment email", async () => {
+  const retail = await render("Placed Order", { ShippingAddress: {}, Currency: "USD" })
   expect(retail).not.toMatch(/undefined|Shipping address|Subtotal:|Tax:|Brewing guide:/)
-  const wholesale = render("Wholesale Order Placed")
+  const wholesale = await render("Wholesale Order Placed")
   expect(wholesale).not.toMatch(/email you when it ships/i)
 })
 
-it("only shows a complete estimated delivery range", () => {
-  expect(render("Shipped Order", { EstimatedDeliveryFrom: "2026-11-10", EstimatedDeliveryTo: "2026-11-12" })).toContain("Estimated arrival: 2026-11-10 to 2026-11-12")
-  expect(render("Shipped Order", { EstimatedDeliveryFrom: "2026-11-10" })).not.toContain("Estimated arrival")
+it("only shows a complete estimated delivery range", async () => {
+  expect(await render("Shipped Order", { EstimatedDeliveryFrom: "2026-11-10", EstimatedDeliveryTo: "2026-11-12" })).toContain("Estimated arrival: 2026-11-10 to 2026-11-12")
+  expect(await render("Shipped Order", { EstimatedDeliveryFrom: "2026-11-10" })).not.toContain("Estimated arrival")
 })
 
-it.each(["Standing Order Reminder", "Standing Order Payment Failed"])("shows only valid masked card details in %s", (metric) => {
-  expect(render(metric, { CardBrand: "visa", CardLast4: "4242" })).toContain("Payment card: visa •••• 4242")
-  expect(render(metric, { CardBrand: "visa", CardLast4: "4242424242424242" })).not.toContain("Payment card:")
-  expect(render(metric, { CardBrand: "", CardLast4: "" })).not.toContain("Payment card:")
+it.each(["Standing Order Reminder", "Standing Order Payment Failed"])("shows only valid masked card details in %s", async (metric) => {
+  expect(await render(metric, { CardBrand: "visa", CardLast4: "4242" })).toContain("Payment card: visa •••• 4242")
+  expect(await render(metric, { CardBrand: "visa", CardLast4: "4242424242424242" })).not.toContain("Payment card:")
+  expect(await render(metric, { CardBrand: "", CardLast4: "" })).not.toContain("Payment card:")
 })
 
-it("renders the partnership staff notice with fields, message and admin link", () => {
-  const rendered = renderServiceEmail({
+it("renders the partnership staff notice with fields, message and admin link", async () => {
+  const rendered = (await renderServiceEmail({
     metricName: "Partnership Inquiry",
     profile: { email: "hello@guiruimatcha.com" },
     properties: {
@@ -44,25 +74,223 @@ it("renders the partnership staff notice with fields, message and admin link", (
       Country: "CA", City: "Vancouver", WebsiteOrSocial: "@cornerrun", AudienceReach: "1k-10k",
       Timeline: "Spring", Message: "Hello there", AdminURL: "https://api.example.com/app/partnerships",
     },
-  })!
+  }))!
   expect(rendered.subject).toBe("New Guirui partnership inquiry")
   expect(rendered.text).toContain("Organization: Corner Run Club\nName: Mei Lin\nEmail: mei@example.com\nTypes: sampling, creator")
   expect(rendered.text).toContain("Hello there")
   expect(rendered.text).toContain("Review in Medusa Admin: https://api.example.com/app/partnerships")
-  expect(render("Partnership Inquiry", { Organization: "Run" })).not.toMatch(/undefined|City:|Review in Medusa Admin/)
+  expect(await render("Partnership Inquiry", { Organization: "Run" })).not.toMatch(/undefined|City:|Review in Medusa Admin/)
 })
 
-it("renders the ambassador staff notice with fields, message and admin link", () => {
-  const rendered = renderServiceEmail({
+it("renders the ambassador staff notice with fields, message and admin link", async () => {
+  const rendered = (await renderServiceEmail({
     metricName: "Ambassador Application",
     profile: { email: "hello@guiruimatcha.com" },
     properties: {
       Name: "Mei Qi", Email: "meiqi@example.com", Country: "US", WhereYouShare: "@meiqi on Instagram",
       Message: "I pour it weekly", AdminURL: "https://api.example.com/app/ambassadors",
     },
-  })!
+  }))!
   expect(rendered.subject).toBe("New Guirui ambassador application")
   expect(rendered.text).toContain("Name: Mei Qi\nEmail: meiqi@example.com\nCountry: US\nWhere they share: @meiqi on Instagram")
   expect(rendered.text).toContain("I pour it weekly")
   expect(rendered.text).toContain("Review in Medusa Admin: https://api.example.com/app/ambassadors")
+})
+
+it("renders the partnership confirmation with a greeting and the inquiry summary", async () => {
+  const rendered = (await renderServiceEmail({
+    metricName: "Partnership Inquiry Received",
+    profile: { email: "mei@example.com", first_name: "Mei" },
+    properties: { Organization: "Run & Co", Types: "sampling, creator", Country: "CA" },
+  }))!
+  expect(rendered.subject).toBe("We received your partnership inquiry")
+  expect(rendered.text).toContain("Hi Mei,")
+  expect(rendered.text).toContain("on behalf of Run & Co.")
+  expect(rendered.text).toContain("Organization: Run & Co\nTopics: sampling, creator\nCountry: CA")
+  expect(rendered.text).toContain("reply within 1 business day")
+  expect(rendered.html).toContain("Run &amp; Co")
+  const bare = (await renderServiceEmail({
+    metricName: "Partnership Inquiry Received",
+    profile: { email: "mei@example.com" },
+    properties: {},
+  }))!
+  expect(bare.text).toContain("Thanks for reaching out about partnering with Guirui.")
+  expect(bare.text).not.toMatch(/undefined|Organization:|Topics:|Country:|Hi /)
+})
+
+it("renders the ambassador confirmation with a greeting and what the applicant shared", async () => {
+  const rendered = (await renderServiceEmail({
+    metricName: "Ambassador Application Received",
+    profile: { email: "meiqi@example.com", first_name: "<Mei>" },
+    properties: { Country: "US", WhereYouShare: "@meiqi on Instagram" },
+  }))!
+  expect(rendered.subject).toBe("We received your ambassador application")
+  expect(rendered.text).toContain("Hi <Mei>,")
+  expect(rendered.text).toContain("Country: US\nWhere you share: @meiqi on Instagram")
+  expect(rendered.text).toContain("reply within 1 business day")
+  expect(rendered.html).toContain("&lt;Mei&gt;")
+  const bare = (await renderServiceEmail({
+    metricName: "Ambassador Application Received",
+    profile: { email: "meiqi@example.com" },
+    properties: {},
+  }))!
+  expect(bare.text).not.toMatch(/undefined|Country:|Where you share:/)
+})
+
+it("renders the ambassador invitation, decline, and welcome templates", async () => {
+  const invited = (await renderServiceEmail({
+    metricName: "Ambassador Application Invited",
+    profile: { email: "mei@example.com", first_name: "Mei" },
+    properties: {
+      Country: "US",
+      OverviewURL: "https://guiruimatcha.com/us/ambassadors",
+      OnboardingURL: "https://guiruimatcha.com/us/ambassadors/join/tok_1",
+      PayoutMethod: "PayPal",
+    },
+  }))!
+  expect(invited.subject).toBe("You’re invited to the Guirui ambassador pilot")
+  expect(invited.text).toContain("Hi Mei,")
+  expect(invited.text).toContain("Complete your ambassador setup: https://guiruimatcha.com/us/ambassadors/join/tok_1")
+  expect(invited.text).toContain("Read the program overview: https://guiruimatcha.com/us/ambassadors")
+
+  const invitedFallback = (await renderServiceEmail({
+    metricName: "Ambassador Application Invited",
+    profile: { email: "mei@example.com", first_name: "Mei" },
+    properties: { Country: "US", OverviewURL: "https://guiruimatcha.com/us/ambassadors", PayoutMethod: "PayPal" },
+  }))!
+  expect(invitedFallback.text).toContain("Your payout email (PayPal)")
+
+  const onboarded = (await renderServiceEmail({
+    metricName: "Ambassador Onboarded",
+    profile: { email: "cafes@guiruimatcha.com" },
+    properties: {
+      Name: "Mei Qi",
+      Email: "mei@example.com",
+      Country: "US",
+      Code: "MEI15",
+      PayoutEmail: "mei@example.com",
+      Notes: "Starter tin shipping address:\nMei Qi\n100 Main St",
+      AdminURL: "https://api.example.com/app/ambassadors",
+    },
+  }))!
+  expect(onboarded.subject).toBe("An ambassador completed self-service setup")
+  expect(onboarded.text).toContain("Code: MEI15")
+  expect(onboarded.text).toContain("100 Main St")
+
+  const declined = (await renderServiceEmail({
+    metricName: "Ambassador Application Declined",
+    profile: { email: "mei@example.com", first_name: "Mei" },
+    properties: {},
+  }))!
+  expect(declined.subject).toBe("An update on your Guirui ambassador application")
+  expect(declined.text).toContain("Hi Mei,")
+  expect(declined.text).toContain("aren’t able to add everyone right now")
+
+  const welcomeUs = (await renderServiceEmail({
+    metricName: "Ambassador Welcome",
+    profile: { email: "mei@example.com", first_name: "<Mei>" },
+    properties: {
+      Code: "MEI15",
+      Country: "US",
+      PrimaryLink: "https://guiruimatcha.com/us?ref=MEI15",
+      SecondaryLink: "https://guiruimatcha.com/ca?ref=MEI15",
+      SecondaryCountryLabel: "Canadian",
+      PayoutMethod: "PayPal",
+      PayoutThreshold: "US$25",
+      PayoutEmail: "mei@example.com",
+    },
+  }))!
+  expect(welcomeUs.subject).toBe("Welcome to the village, <Mei>")
+  expect(welcomeUs.text).toContain("Your code: MEI15")
+  expect(welcomeUs.text).toContain("W-9 form")
+  expect(welcomeUs.html).toContain("&lt;Mei&gt;")
+
+  const welcomeCa = (await renderServiceEmail({
+    metricName: "Ambassador Welcome",
+    profile: { email: "alex@example.com" },
+    properties: {
+      Code: "ALEX15",
+      Country: "CA",
+      PayoutMethod: "Interac e-Transfer",
+      PayoutThreshold: "C$35",
+    },
+  }))!
+  expect(welcomeCa.subject).toBe("Welcome to the Guirui ambassador pilot")
+  expect(welcomeCa.text).not.toContain("W-9")
+  expect(welcomeCa.text).toContain("Interac e-Transfer once you’ve earned C$35")
+
+  const statusEmail = (await renderServiceEmail({
+    metricName: "Ambassador Status Link",
+    profile: { email: "mei@example.com", first_name: "Mei" },
+    properties: { StatusURL: "https://guiruimatcha.com/us/ambassadors/status/tok_1" },
+  }))!
+  expect(statusEmail.subject).toBe("Your Guirui ambassador status link")
+  expect(statusEmail.text).toContain("View your referrals and payouts: https://guiruimatcha.com/us/ambassadors/status/tok_1")
+  expect(statusEmail.text).toContain("expires in 24 hours")
+
+  expect(
+    await renderServiceEmail({
+      metricName: "Ambassador Status Link",
+      profile: { email: "mei@example.com" },
+      properties: { StatusURL: "javascript:alert(1)" },
+    }),
+  ).toBeUndefined()
+})
+
+it("renders customer content and the appropriate action in both versions", async () => {
+  const email = await renderServiceEmail({
+    metricName: "Wholesale Application Approved",
+    profile: { email: "buyer@example.com", first_name: "<Lee>" },
+    properties: { CompanyName: "Tea & Toast", LoginURL: "https://wholesale.example.com/ca/account" },
+  })
+
+  expect(email?.text).toContain("Tea & Toast")
+  expect(email?.text).toContain("Sign in to wholesale: https://wholesale.example.com/ca/account")
+  expect(email?.html).toContain("#F8F1EC")
+  expect(email?.html).toContain("Baskervville")
+  expect(email?.html).toContain("Tea &amp; Toast")
+  expect(email?.html).toContain("&lt;Lee&gt;")
+  expect(email?.html).toContain('href="https://wholesale.example.com/ca/account"')
+})
+
+it("keeps unsafe URLs out of customer messages and requires a valid reset link", async () => {
+  const properties = { HelpURL: "javascript:alert(1)", BrewGuideURL: "https://example.com/brew" }
+  const profile = { email: "buyer@example.com" }
+  const email = await renderServiceEmail({ metricName: "Placed Order", properties, profile })
+
+  expect(email?.html).not.toContain("javascript:")
+  expect(email?.text).not.toContain("javascript:")
+  expect(email?.text).toContain("reply to this email")
+  expect(await renderServiceEmail({
+    metricName: "Requested Password Reset",
+    properties: { ResetURL: "https://fake.example@real.example/reset" },
+    profile,
+  })).toBeUndefined()
+})
+
+it("formats the Placed Order summary as a two-column table with line prices and variant", async () => {
+  const email = await renderServiceEmail({
+    metricName: "Placed Order",
+    profile: { email: "buyer@example.com", first_name: "Shichuan" },
+    properties: {
+      OrderNumber: 25,
+      Currency: "usd",
+      Items: [
+        { ItemName: "Roasted Hojicha", VariantName: "Refillable Tin + 30g Refill", Quantity: 1, ItemPrice: 22 },
+        { ItemName: "Ritual Preparation Set", VariantName: "Default", Quantity: 1, ItemPrice: 79 },
+      ],
+      Subtotal: 101,
+      ShippingTotal: 0,
+      TaxTotal: 0,
+      TotalValue: 101,
+    },
+  })
+
+  expect(email?.text).toContain("1 × Roasted Hojicha (Refillable Tin + 30g Refill) — USD 22.00")
+  expect(email?.text).toContain("1 × Ritual Preparation Set — USD 79.00")
+  expect(email?.html).toContain("Refillable Tin + 30g Refill")
+  expect(email?.html).not.toContain(">Default<")
+  expect(email?.html).toContain("USD 22.00")
+  expect(email?.html).toContain("USD 101.00")
+  expect(email?.html).toContain("font-weight:600")
 })

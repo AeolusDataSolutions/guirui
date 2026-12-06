@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import type { HttpTypes } from "@medusajs/types"
-import { refillCartridgeImage, refillProduct, teaForRefill } from "../../retail-catalog.ts"
+import { initialVariant, refillCartridgeImage, refillProduct, teaForRefill } from "../../retail-catalog.ts"
 
 const parentTea = {
   id: "prod_matcha",
@@ -27,6 +27,7 @@ test("the refill page reuses the catalog variant and omits outer-tin imagery", (
   const tea = { ...parentTea, variants: [...parentTea.variants!, cartridge as unknown as HttpTypes.StoreProductVariant] }
   const page = refillProduct(tea)
   assert.ok(page)
+  assert.equal(initialVariant(page, "variant_tin")?.id, cartridge.id)
   assert.equal(page.handle, "ceremonial-matcha-refill")
   assert.equal(page.id, tea.id)
   assert.deepEqual(page.variants?.map(({ id, sku, inventory_quantity, calculated_price }) =>

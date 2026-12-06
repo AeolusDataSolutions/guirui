@@ -1,5 +1,4 @@
 import { HttpTypes } from "@medusajs/types"
-import { Eyebrow } from "@modules/common/components/label"
 
 /** SKU of the Fanjingshan Flight (6 x 20 g). Keep in step with the backend flight-credit utility. */
 export const FLIGHT_SKU = "GR-FLIGHT-6X20"
@@ -49,7 +48,6 @@ const FlightCredit = ({
       className="bg-paper-deep p-5 small:p-6 flex flex-col gap-y-3"
       data-testid="flight-credit"
     >
-      <Eyebrow>Fanjingshan Flight</Eyebrow>
       {state.kind === "code" ? (
         <>
           <p className="font-sans text-sm text-ink-soft">

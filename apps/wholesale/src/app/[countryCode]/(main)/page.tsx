@@ -1,11 +1,26 @@
 import { retrieveCustomer } from "@/lib/data/customer"
 import { listRegions } from "@/lib/data/regions"
 import { companyAccess } from "@/lib/util/company-status"
-import { toJsonLd } from "@/lib/util/json-ld"
-import { getSiteOrigin, listCountryCodes, STORE_NAME } from "@/lib/util/site"
+import { faireDirectUrl } from "@/lib/util/faire-direct"
+import {
+  buildSameAs,
+  buildWholesaleOrganizationJsonLd,
+  parseSameAsEnv,
+  toJsonLd,
+} from "@/lib/util/json-ld"
+import { retailLinks } from "@/lib/util/retail-links"
+import {
+  DEFAULT_COUNTRY_CODE,
+  getDefaultCountryCode,
+  getSiteOrigin,
+  listCountryCodes,
+  STORE_NAME,
+} from "@/lib/util/site"
 import { getTranslations } from "next-intl/server"
 import Hero from "@/modules/home/components/hero"
 import TeaRange from "@/modules/home/components/tea-range"
+import WholesaleCta from "@/modules/home/components/wholesale-cta"
+import WholesaleQuestions from "@/modules/home/components/wholesale-questions"
 import { Metadata } from "next"
 
 export async function generateMetadata(props: {
@@ -17,6 +32,8 @@ export async function generateMetadata(props: {
     listRegions(),
     getTranslations(),
   ])
+
+  const defaultCountry = getDefaultCountryCode(regions) || DEFAULT_COUNTRY_CODE
 
   return {
     title: t("Layout.brand"),
@@ -30,7 +47,7 @@ export async function generateMetadata(props: {
             `${origin}/${code}`,
           ])
         ),
-        "x-default": origin,
+        "x-default": `${origin}/${defaultCountry}`,
       },
     },
   }
@@ -49,13 +66,23 @@ export default async function Home(props: {
   ])
   const access = companyAccess(customer)
   const homeUrl = `${origin}/${countryCode}`
+  const sameAs = buildSameAs(
+    [
+      retailLinks.home,
+      faireDirectUrl(process.env.NEXT_PUBLIC_FAIRE_DIRECT_URL),
+      faireDirectUrl(process.env.NEXT_PUBLIC_FAIRE_DIRECT_URL_CA),
+      ...parseSameAsEnv(process.env.NEXT_PUBLIC_SAME_AS_URLS),
+    ],
+    origin
+  )
   const structuredData = [
-    {
-      "@context": "https://schema.org",
-      "@type": "Organization",
+    buildWholesaleOrganizationJsonLd({
+      origin,
       name: STORE_NAME,
-      url: origin,
-    },
+      legalName: "Guizhou Gui Rui Agricultural Development Co., Ltd.",
+      email: "cafes@guiruimatcha.com",
+      sameAs,
+    }),
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
@@ -72,6 +99,8 @@ export default async function Home(props: {
       />
       <Hero access={access} />
       <TeaRange access={access} />
+      <WholesaleQuestions access={access} />
+      <WholesaleCta access={access} />
     </div>
   )
 }

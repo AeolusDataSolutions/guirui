@@ -1,7 +1,6 @@
 import { resolveReviewLink, type ReviewLinkFailure } from "@lib/data/reviews"
 import { supportEmail } from "@lib/policies"
 import ReviewForm from "@modules/reviews/components/review-form"
-import { Eyebrow } from "@modules/common/components/label"
 import { Metadata } from "next"
 import Image from "next/image"
 
@@ -53,7 +52,6 @@ export default async function ReviewPage(props: Props) {
             className="max-w-2xl flex flex-col gap-5"
             data-testid={`review-link-${result.reason}`}
           >
-            <Eyebrow>Review</Eyebrow>
             <h1 className="display text-storefront-section small:text-storefront-display">
               {copy.heading}
             </h1>
@@ -74,7 +72,6 @@ export default async function ReviewPage(props: Props) {
       <div className="bg-paper py-16 small:py-24">
         <div className="content-container">
           <div className="max-w-2xl flex flex-col gap-5">
-            <Eyebrow>Review</Eyebrow>
             <h1 className="display text-storefront-section small:text-storefront-display">
               We could not find that product.
             </h1>
@@ -101,7 +98,7 @@ export default async function ReviewPage(props: Props) {
     <div className="bg-paper py-16 small:py-24">
       <div className="content-container grid grid-cols-1 small:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-10 small:gap-16 items-start">
         <aside className="flex flex-col gap-4">
-          <Eyebrow>Order #{order.display_id}</Eyebrow>
+          <p className="text-storefront-small text-ink-muted">Order #{order.display_id}</p>
           {item.thumbnail && (
             <Image
               src={item.thumbnail}

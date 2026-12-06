@@ -42,4 +42,17 @@ describe("admin ambassador applications", () => {
     expect(run).toHaveBeenCalledWith({ input: { id: "ambapp_1", status: "invited" } })
     expect(json).toHaveBeenCalledWith({ application: { id: "ambapp_1", status: "invited" } })
   })
+
+  it("passes notify: false through to the workflow when requested", async () => {
+    const run = jest.fn().mockResolvedValue({ result: { id: "ambapp_1", status: "invited" } })
+    ;(updateAmbassadorApplicationWorkflow as unknown as jest.Mock).mockReturnValue({ run })
+    const json = jest.fn()
+
+    await POST(
+      { scope: {}, params: { id: "ambapp_1" }, validatedBody: { status: "invited", notify: false } } as unknown as Parameters<typeof POST>[0],
+      { json } as unknown as Parameters<typeof POST>[1]
+    )
+
+    expect(run).toHaveBeenCalledWith({ input: { id: "ambapp_1", status: "invited", notify: false } })
+  })
 })

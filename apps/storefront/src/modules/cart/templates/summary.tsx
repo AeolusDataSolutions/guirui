@@ -1,7 +1,6 @@
 "use client"
 
 import CartTotals from "@modules/common/components/cart-totals"
-import { Eyebrow } from "@modules/common/components/label"
 import DiscountCode from "@modules/checkout/components/discount-code"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { HttpTypes } from "@medusajs/types"
@@ -34,7 +33,6 @@ const Summary = ({ cart, pendingReferralCode }: SummaryProps) => {
   return (
     <div className="flex flex-col gap-y-5">
       <div className="flex flex-col gap-1 pb-4 border-b border-mist">
-        <Eyebrow>Order Overview</Eyebrow>
         <h2 className="editorial-heading text-storefront-mobile-heading small:text-storefront-section">Summary</h2>
       </div>
       <DiscountCode cart={cart} pendingReferralCode={pendingReferralCode} />

@@ -1,7 +1,6 @@
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { HttpTypes } from "@medusajs/types"
-import { Eyebrow } from "@modules/common/components/label"
 import Product from "../product-preview"
 
 type RelatedProductsProps = {
@@ -49,7 +48,6 @@ export default async function RelatedProducts({
   return (
     <section className="content-container py-12 small:py-16">
       <div className="flex flex-col gap-2 mb-8">
-        <Eyebrow>Related</Eyebrow>
         <h2 className="editorial-heading text-3xl small:text-4xl">
           You might also like
         </h2>

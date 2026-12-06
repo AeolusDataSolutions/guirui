@@ -1,6 +1,7 @@
 import { loadEnv, defineConfig, MedusaError, Modules } from '@medusajs/framework/utils'
 import path from 'path'
 import { readSmtpConfig } from "./src/email/smtp"
+import { assertSubscriptionEmailSignInConfig } from "./src/utils/subscription-email-sign-in/config"
 import { lockingNamespace } from './src/utils/locking-namespace'
 
 loadEnv(process.env.NODE_ENV || 'development', process.cwd())
@@ -55,6 +56,23 @@ if (process.env.REDIS_URL) {
   })
 }
 
+// Passwordless subscription sign-in stores short-lived challenges and shared
+// send/guess budgets in Redis. It is off by default; turning it on requires
+// both Redis and a valid SMTP configuration, otherwise the app fails at boot.
+// The existing event bus, workflow engine and locking providers above are not
+// changed.
+if (process.env.SUBSCRIPTION_EMAIL_SIGN_IN_ENABLED === "true") {
+  assertSubscriptionEmailSignInConfig(process.env)
+  modules.push({
+    resolve: "@medusajs/medusa/cache-redis",
+    key: Modules.CACHE,
+    options: {
+      redisUrl: process.env.REDIS_URL,
+      namespace: `${lockingNamespace(process.env)}subscription-cache`,
+    },
+  })
+}
+
 // File module. Private uploads (order help photos) must never land in the
 // public static directory. With S3 configured they go to the bucket. Without
 // it, the local provider writes private files to a gitignored folder outside
@@ -99,28 +117,50 @@ if (process.env.S3_BUCKET && process.env.S3_ACCESS_KEY_ID && process.env.S3_SECR
   })
 }
 
-if (process.env.STRIPE_API_KEY) {
+const stripeProviders = [
+  {
+    id: "stripe",
+    apiKey: process.env.STRIPE_API_KEY,
+    webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+  },
+  {
+    id: "stripe-ca",
+    apiKey: process.env.STRIPE_CA_API_KEY,
+    webhookSecret: process.env.STRIPE_CA_WEBHOOK_SECRET,
+  },
+].filter(({ apiKey }) => apiKey)
+
+if (stripeProviders.length) {
+  const canadaStripeKey = process.env.STRIPE_CA_API_KEY
+  const canadaStripeMode = process.env.STRIPE_CA_MODE
+  if (canadaStripeKey && !process.env.STRIPE_CA_WEBHOOK_SECRET) {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "STRIPE_CA_WEBHOOK_SECRET is required when STRIPE_CA_API_KEY is configured."
+    )
+  }
+  if (canadaStripeKey && canadaStripeMode && !["sk", "rk"].some(
+    (prefix) => canadaStripeKey.startsWith(`${prefix}_${canadaStripeMode}_`),
+  )) {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "The Canadian Stripe API key must match the deployment's Stripe mode."
+    )
+  }
   modules.push({
     resolve: "@medusajs/medusa/payment",
     key: Modules.PAYMENT,
     options: {
-      providers: [
-        {
-          resolve: "@medusajs/payment-stripe",
-          id: "stripe",
-          options: {
-            apiKey: process.env.STRIPE_API_KEY,
-            webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
-            // Cards plus the wallets enabled in the Stripe Dashboard (Apple Pay,
-            // Google Pay, Link) in one Payment Element.
-            automaticPaymentMethods: true,
-            // Charge when the order is placed. Without this, payments are only
-            // authorized and must be captured in Medusa Admin before the
-            // authorization expires (7 days for cards).
-            capture: true,
-          },
+      providers: stripeProviders.map(({ id, apiKey, webhookSecret }) => ({
+        resolve: "@medusajs/payment-stripe",
+        id,
+        options: {
+          apiKey,
+          webhookSecret,
+          automaticPaymentMethods: true,
+          capture: true,
         },
-      ],
+      })),
     },
   })
 }
@@ -174,6 +214,23 @@ if (readSmtpConfig()) {
   })
 }
 
+// Hostnames the admin dev server (Vite) accepts, taken from ADMIN_CORS so a
+// Tailscale or LAN address listed there can open the dashboard.
+const adminAllowedHosts = Array.from(
+  new Set(
+    (process.env.ADMIN_CORS || "")
+      .split(",")
+      .map((origin) => {
+        try {
+          return new URL(origin.trim()).hostname
+        } catch {
+          return ""
+        }
+      })
+      .filter(Boolean)
+  )
+)
+
 module.exports = defineConfig({
   // Subscriptions (recurring refills). Open source, see docs.reorderjs.com.
   plugins: [{ resolve: "@reorderjs/reorder", options: {} }],
@@ -195,10 +252,17 @@ module.exports = defineConfig({
   admin: {
     disable: process.env.DISABLE_MEDUSA_ADMIN === "true",
     // The admin is compiled when the Docker image is built, before the
-    // container's runtime env (MEDUSA_BACKEND_URL) exists. Leaving it unset
-    // makes the dashboard call the origin it is served from, which is right
-    // locally (localhost:9000/app) and on staging/production (<api>/app).
-    backendUrl: process.env.MEDUSA_BACKEND_URL || undefined,
+    // container's runtime env exists. Leaving backendUrl unset makes the
+    // dashboard call the origin it is served from, which is right on localhost,
+    // a Tailscale or LAN address, staging and production (<api>/app).
+    // MEDUSA_BACKEND_URL stays in use for server-side links such as emails.
+    backendUrl: process.env.MEDUSA_ADMIN_BACKEND_URL || undefined,
+    // mergeConfig() adds this to the bundler's own config, so return only the
+    // override.
+    vite: () =>
+      adminAllowedHosts.length
+        ? { server: { allowedHosts: adminAllowedHosts } }
+        : {},
   },
   modules,
 })

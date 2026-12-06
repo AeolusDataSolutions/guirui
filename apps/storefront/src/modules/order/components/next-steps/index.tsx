@@ -4,7 +4,6 @@ import {
   shippingPolicy,
   supportEmail,
 } from "@lib/policies"
-import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 const steps = [
@@ -36,7 +35,6 @@ const NextSteps = () => (
     data-testid="next-steps"
     aria-labelledby="next-steps-heading"
   >
-    <Eyebrow>Next</Eyebrow>
     <h2 id="next-steps-heading" className="editorial-heading text-storefront-mobile-heading">
       What happens next
     </h2>

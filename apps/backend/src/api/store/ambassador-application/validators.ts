@@ -1,4 +1,5 @@
 import { z } from "@medusajs/framework/zod"
+import { LandingAttributionSchema } from "../../../utils/attribution"
 
 export const AMBASSADOR_COUNTRIES = ["US", "CA"] as const
 
@@ -12,6 +13,7 @@ export const StoreAmbassadorApplication = z.object({
   message: z.string().trim().max(2000).optional(),
   // Honeypot: real visitors never see this field, so any value means a bot.
   company_website: z.string().max(200).optional(),
+  attribution: LandingAttributionSchema.optional(),
 })
 
 export type StoreAmbassadorApplicationType = z.infer<typeof StoreAmbassadorApplication>

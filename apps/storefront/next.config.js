@@ -133,7 +133,7 @@ function getContentSecurityPolicy() {
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
     `connect-src 'self' ${getBackendOrigin()} https://api.stripe.com https://*.stripe.com https://*.stripe.network https://cloudflareinsights.com`,
-    "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://*.stripe.com https://*.stripe.network",
+    "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://*.stripe.com https://*.stripe.network https://www.google.com https://maps.google.com",
     "worker-src 'self' blob:",
     "manifest-src 'self'",
     "upgrade-insecure-requests",
@@ -151,6 +151,8 @@ const nextConfig = {
   output: "standalone",
   outputFileTracingRoot: REPO_ROOT,
   turbopack: { root: REPO_ROOT },
+  htmlLimitedBots: /.*/,
+  skipTrailingSlashRedirect: true,
   poweredByHeader: false,
   reactStrictMode: true,
   logging: {
@@ -181,11 +183,26 @@ const nextConfig = {
     ]
   },
   async rewrites() {
+    const posthogRewrites = [
+      {
+        source: "/ingest/static/:path*",
+        destination: "https://us-assets.i.posthog.com/static/:path*",
+      },
+      {
+        source: "/ingest/decide",
+        destination: "https://us.i.posthog.com/decide",
+      },
+      {
+        source: "/ingest/:path*",
+        destination: "https://us.i.posthog.com/:path*",
+      },
+    ]
+
     const baseUrl = new URL(
       process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:8000"
     )
     if (!["localhost", "127.0.0.1"].includes(baseUrl.hostname)) {
-      return []
+      return posthogRewrites
     }
 
     // Local previews can use a backend whose browser CORS allowlist excludes localhost.
@@ -193,6 +210,7 @@ const nextConfig = {
       process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
     )
     return [
+      ...posthogRewrites,
       {
         source: "/api/local-catalog-search",
         destination: `${backend.origin}${backend.pathname.replace(/\/$/, "")}/store/search`,

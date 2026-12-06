@@ -1,12 +1,22 @@
 import { Metadata } from "next"
 
 import { brand } from "@lib/brand"
+import { buildAlternates } from "@lib/util/seo"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import AmbassadorForm from "@modules/marketing/components/ambassador-form"
 
-export const metadata: Metadata = {
-  title: `Ambassadors | ${brand.name}`,
-  description: `Our ambassador pilot is small and hand-picked. Share ${brand.name} with friends, give them 15% off and earn 15% of what they spend, paid in cash. Ask to join.`,
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await params
+  return {
+    title: `Ambassadors | ${brand.name}`,
+    description: `Share ${brand.name} with your community. Give friends 15% off their first order and earn 15% in cash. Join us today.`,
+    alternates: buildAlternates("/ambassadors", countryCode),
+  }
 }
 
 const listClass = "flex list-disc flex-col gap-3 pl-5"
@@ -15,179 +25,100 @@ export default function AmbassadorsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Ambassadors"
         title="It takes a village to raise a tea farm"
         intro={
           <>
             <p>
               Our matcha is grown and made by one family on Fanjing Mountain,
-              in Guizhou. Most people hear about it from someone they trust.
-              Ambassadors are those people: customers, baristas, cooks and
-              writers who already pour our tea for friends and want to share
-              it a little further.
+              in Guizhou. Most people discover it through someone they trust —
+              customers, baristas, cooks and writers who already pour our tea
+              and love sharing it.
             </p>
             <p className="mt-4">
-              The pilot is small and hand-picked. The form below is a way to
-              ask, not an automatic sign-up, and a person on our team replies
-              to everyone. These are the whole terms, in plain words.
+              We are building our founding group of ambassadors across the
+              United States and Canada, and we would love to hear from you.
             </p>
-            <p className="mt-4">
-              <a href="#ask-to-join" className="underline underline-offset-4">
-                Ask to join the pilot
+            <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+              <a href="#join" className="underline underline-offset-4">
+                Join us today
               </a>
+              <LocalizedClientLink
+                href="/ambassadors/status"
+                className="underline underline-offset-4 text-ink-soft hover:text-ink"
+              >
+                Already an ambassador? Check your referrals and payouts
+              </LocalizedClientLink>
             </p>
           </>
         }
       />
 
-      <ContentRow label="The offer" title="What you get">
+      <ContentRow title="How it works">
         <ul className={listClass}>
           <li>
-            <strong>Your own code and link.</strong> A code such as{" "}
-            <code>MEIQI15</code> and a link such as{" "}
-            <code>{brand.domain}/us?ref=MEIQI15</code>. The link applies the
-            code for your friends. It stays with them for 30 days, so they
-            don&apos;t have to buy right away.
+            <strong>Your own code and link.</strong> Share a personal code and a
+            30-day link (such as <code>{brand.domain}/us?ref=MEIQI15</code>)
+            that applies your discount automatically, so friends can come back
+            whenever they are ready.
           </li>
           <li>
-            <strong>15% off for the people you share with.</strong> The code
-            takes 15% off their first ambassador order at checkout. It works
-            once per person: one ambassador discount per email address.
+            <strong>15% off for your friends.</strong> Every friend you refer
+            gets 15% off their first retail order on {brand.domain}.
           </li>
           <li>
-            <strong>15% of what they spend, paid in cash.</strong> You earn
-            15% of the net order value. Net means the product subtotal after
-            the discount. It does not include shipping, tax, or anything that
-            is returned or refunded. Cash, not store credit.
+            <strong>15% in cash on every first order.</strong> Earn 15% of the
+            net product subtotal on qualifying first orders, paid in cash rather
+            than store credit.
           </li>
           <li>
-            <strong>A starter kit.</strong> A tin or a Flight to taste and
-            photograph, plus photos and stories from the garden that you can
-            use.
+            <strong>Monthly payouts.</strong> Commissions are totaled each month
+            once orders clear the 30-day return window, and balances roll over
+            with no expiration.
           </li>
         </ul>
       </ContentRow>
 
-      <ContentRow label="Payouts" title="How you get paid">
+      <ContentRow title="Sharing with care">
         <ul className={listClass}>
-          <li>We count your orders once a month.</li>
           <li>
-            An order earns commission once its 30-day return window has
-            closed. An order delivered on 10 March is counted in the payout
-            after 9 April.
+            <strong>Start from genuine love for the tea.</strong> You do not
+            need a huge following — just an honest voice and people who trust
+            your taste.
           </li>
           <li>
-            We pay when you have earned <strong>US$25 / C$35 or more</strong>.
-            Smaller balances roll over to the next month and never expire
-            while the programme runs.
+            <strong>Keep it transparent.</strong> Let your audience know you are
+            an ambassador (such as &ldquo;#ad&rdquo; or
+            &ldquo;#GuiruiAmbassador&rdquo;) wherever you share, in line with US
+            and Canadian guidelines.
           </li>
           <li>
-            <strong>United States:</strong> we pay by PayPal. Before your
-            first payout we need a completed W-9. If what we pay you in a year
-            reaches the IRS reporting threshold, we send you a 1099. You
-            handle your own taxes. The payer is Easterlies Trading LLC, the
-            importer and seller of {brand.name} in the US.
-          </li>
-          <li>
-            <strong>Canada:</strong> we pay by Interac e-Transfer. You report
-            the income yourself. The payer is Easterlies Consulting until
-            Easterlies Trading Corp. takes over the Canadian business. We
-            will tell you when that happens.
+            <strong>Share in your own words.</strong> Talk about the flavor, the
+            mountain and how you make your cup. Once you are welcomed in, we
+            will send your starter tin, garden photos, copy notes and the full
+            program details.
           </li>
         </ul>
       </ContentRow>
 
-      <ContentRow label="Commission" title="What doesn't earn commission">
-        <ul className={listClass}>
-          <li>Your own orders, or orders for your household.</li>
-          <li>
-            Wholesale orders. Café staff are welcome as ambassadors, but only
-            retail orders on {brand.domain} count.
-          </li>
-          <li>
-            Orders that are cancelled, returned or refunded, in whole or in
-            part. Only the part that is kept counts.
-          </li>
-          <li>Orders that used another discount code instead of yours.</li>
-        </ul>
-      </ContentRow>
-
-      <ContentRow label="Honesty" title="Sharing honestly">
-        <ul className={listClass}>
-          <li>
-            <strong>Always say you are an ambassador.</strong> Use
-            &ldquo;#ad&rdquo;, &ldquo;#GuiruiAmbassador&rdquo; or &ldquo;I&apos;m
-            a Guirui ambassador&rdquo; where people will see it before they
-            click: in the caption or on the video, not hidden in the comments.
-            US and Canadian advertising law require this, and it&apos;s the
-            honest thing to do.
-          </li>
-          <li>
-            <strong>Talk about taste, origin and how you make it.</strong>{" "}
-            Don&apos;t say our matcha treats, cures, prevents or detoxes
-            anything, or makes anyone healthier. Don&apos;t call it organic,
-            lab-tested, stone-ground or &ldquo;the only UNESCO matcha&rdquo;.
-            If you&apos;re unsure, ask us, or use our wording from the starter
-            kit.
-          </li>
-          <li>
-            <strong>Only say what you&apos;ve seen or tasted.</strong> No
-            made-up reviews, no posing as a customer who isn&apos;t you.
-          </li>
-          <li>
-            <strong>Places your code doesn&apos;t go:</strong> coupon and deal
-            sites, paid search ads on &ldquo;Guirui&rdquo; or &ldquo;Guirui
-            Matcha&rdquo;, spam or bulk messages, and Guirui&apos;s own pages
-            or reviews.
-          </li>
-          <li>
-            Use our name and photos only to talk about Guirui, and don&apos;t
-            change our logo.
-          </li>
-        </ul>
-      </ContentRow>
-
-      <ContentRow label="The small print" title="Leaving, or changing the terms">
-        <ul className={listClass}>
-          <li>
-            You can stop at any time by telling us. We pay what you&apos;ve
-            earned on orders whose return window has closed, even if it&apos;s
-            under US$25 / C$35.
-          </li>
-          <li>
-            We can end the pilot, or one ambassador&apos;s place in it, with
-            30 days&apos; notice. If we end someone&apos;s place because they
-            broke the rules above, we can withhold the commission on the
-            orders involved.
-          </li>
-          <li>
-            If we change these terms, we tell you first. The change applies
-            only to orders placed after it.
-          </li>
-        </ul>
-      </ContentRow>
-
-      <div id="ask-to-join" className="scroll-mt-24">
-        <ContentRow label="Ask to join" title="Ask to join the pilot">
+      <div id="join" className="scroll-mt-24">
+        <ContentRow title="Join us today">
           <p>
-            Tell us a little about yourself and where you share. We read every
-            request and reply personally. Asking doesn&apos;t make you an
-            ambassador, and we can&apos;t take everyone in this first group.
+            Tell us a little about yourself and where you share. A real person
+            on our team reads every note and replies personally.
           </p>
           <AmbassadorForm />
         </ContentRow>
       </div>
 
-      <ContentRow label="Questions" title="Questions">
+      <ContentRow title="Questions">
         <p>
           Write to{" "}
           <a href={`mailto:${brand.email}`} className="underline underline-offset-4">
             {brand.email}
           </a>
-          . A person in our team replies, usually within one business day.
+          . A person on our team replies, usually within one business day.
         </p>
       </ContentRow>
-
     </>
   )
 }

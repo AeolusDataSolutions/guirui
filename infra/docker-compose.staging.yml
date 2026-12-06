@@ -72,7 +72,10 @@ services:
       # images point at the storefront, and a new database gets the publishable
       # key the storefront was built with.
       STRIPE_API_KEY: ${STRIPE_API_KEY:-}
+      STRIPE_CA_API_KEY: ${STRIPE_CA_API_KEY:-}
+      STRIPE_CA_MODE: test
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_CA_WEBHOOK_SECRET: ${STRIPE_CA_WEBHOOK_SECRET:-}
       STOREFRONT_URL: ${NEXT_PUBLIC_BASE_URL:-https://staging.guiruimatcha.com}
       MEDUSA_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY:?NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY must be set (any new pk_ value)}
       WHOLESALE_PUBLISHABLE_KEY: ${WHOLESALE_PUBLISHABLE_KEY:?WHOLESALE_PUBLISHABLE_KEY must be set (any new pk_ value)}
@@ -104,6 +107,10 @@ services:
       ADMIN_CORS: ${ADMIN_CORS:-https://staging-api.guiruimatcha.com}
       AUTH_CORS: ${AUTH_CORS:-https://staging-api.guiruimatcha.com,https://staging.guiruimatcha.com,https://staging-wholesale.guiruimatcha.com}
       DISABLE_MEDUSA_ADMIN: ${DISABLE_MEDUSA_ADMIN:-false}
+      SUBSCRIPTION_ENROLLMENT_ENABLED: ${SUBSCRIPTION_ENROLLMENT_ENABLED:-false}
+      SUBSCRIPTION_EMAIL_SIGN_IN_ENABLED: ${SUBSCRIPTION_EMAIL_SIGN_IN_ENABLED:-false}
+      SUBSCRIPTION_ENROLLMENT_COUNTRIES: ${SUBSCRIPTION_ENROLLMENT_COUNTRIES:-}
+      NEXT_PUBLIC_POSTHOG_KEY: ${NEXT_PUBLIC_POSTHOG_KEY:-}
       # S3 / Cloudflare R2 object storage
       S3_FILE_URL: ${S3_FILE_URL:-https://media.guiruimatcha.com}
       S3_ACCESS_KEY_ID: ""
@@ -113,7 +120,10 @@ services:
       S3_ENDPOINT: ${S3_ENDPOINT:-https://61ecdebdf79feeed43b7e74f65bf1ae8.r2.cloudflarestorage.com}
       # Stripe Payment Provider (test mode initially)
       STRIPE_API_KEY: ${STRIPE_API_KEY:-}
+      STRIPE_CA_API_KEY: ${STRIPE_CA_API_KEY:-}
+      STRIPE_CA_MODE: test
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_CA_WEBHOOK_SECRET: ${STRIPE_CA_WEBHOOK_SECRET:-}
       # US sales tax from Stripe Tax. Empty means off. See apps/backend/src/modules/us-sales-tax/README.md.
       STRIPE_TAX_ENABLED: ${STRIPE_TAX_ENABLED:-}
       # Newsletter signup uses the environment-specific Listmonk Docker network.
@@ -130,11 +140,14 @@ services:
       SMTP_REPLY_TO: ${SMTP_REPLY_TO:-}
       # Keep staging fail-closed even when an empty value is supplied.
       SMTP_ALLOWED_RECIPIENTS: ${SMTP_ALLOWED_RECIPIENTS:-blocked@example.invalid}
+      SMTP_ALLOWED_RECIPIENT_DOMAINS: ${SMTP_ALLOWED_RECIPIENT_DOMAINS:-}
       STOREFRONT_URL: ${NEXT_PUBLIC_BASE_URL:-https://staging.guiruimatcha.com}
       WHOLESALE_URL: ${WHOLESALE_URL:-https://staging-wholesale.guiruimatcha.com}
       WHOLESALE_NOTIFY_EMAIL: ${WHOLESALE_NOTIFY_EMAIL:-cafes@guiruimatcha.com}
       PARTNERSHIP_NOTIFY_EMAIL: ${PARTNERSHIP_NOTIFY_EMAIL:-}
       AMBASSADOR_NOTIFY_EMAIL: ${AMBASSADOR_NOTIFY_EMAIL:-}
+      POSTHOG_API_KEY: ${POSTHOG_API_KEY:-}
+      POSTHOG_HOST: ${POSTHOG_HOST:-https://us.i.posthog.com}
       STANDING_ORDERS_ENABLED: ${STANDING_ORDERS_ENABLED:-false}
       STANDING_ORDERS_PERCENT_OFF: ${STANDING_ORDERS_PERCENT_OFF:-0}
       FAIRE_DIRECT_URL: ${FAIRE_DIRECT_URL:-}
@@ -183,6 +196,8 @@ services:
     environment:
       NODE_ENV: production
       MEDUSA_WORKER_MODE: worker
+      RETAIL_SUBSCRIPTION_EMAIL_ENABLED: ${RETAIL_SUBSCRIPTION_EMAIL_ENABLED:-false}
+      RETAIL_SUBSCRIPTION_EMAIL_START_AT: ${RETAIL_SUBSCRIPTION_EMAIL_START_AT:-}
       MEDUSA_BACKEND_URL: ${MEDUSA_BACKEND_URL:-https://staging-api.guiruimatcha.com}
       DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@dtc-staging-postgres:5432/${POSTGRES_DB:-dtc_store_staging}?sslmode=disable
       REDIS_URL: redis://dtc-staging-redis:6379
@@ -198,7 +213,10 @@ services:
       S3_BUCKET: ${S3_BUCKET:-guirui-media}
       S3_ENDPOINT: ${S3_ENDPOINT:-https://61ecdebdf79feeed43b7e74f65bf1ae8.r2.cloudflarestorage.com}
       STRIPE_API_KEY: ${STRIPE_API_KEY:-}
+      STRIPE_CA_API_KEY: ${STRIPE_CA_API_KEY:-}
+      STRIPE_CA_MODE: test
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_CA_WEBHOOK_SECRET: ${STRIPE_CA_WEBHOOK_SECRET:-}
       # US sales tax from Stripe Tax. Empty means off. See apps/backend/src/modules/us-sales-tax/README.md.
       STRIPE_TAX_ENABLED: ${STRIPE_TAX_ENABLED:-}
       # Service mail. The server and worker use the same sender.
@@ -212,11 +230,14 @@ services:
       SMTP_REPLY_TO: ${SMTP_REPLY_TO:-}
       # Keep staging fail-closed even when an empty value is supplied.
       SMTP_ALLOWED_RECIPIENTS: ${SMTP_ALLOWED_RECIPIENTS:-blocked@example.invalid}
+      SMTP_ALLOWED_RECIPIENT_DOMAINS: ${SMTP_ALLOWED_RECIPIENT_DOMAINS:-}
       STOREFRONT_URL: ${NEXT_PUBLIC_BASE_URL:-https://staging.guiruimatcha.com}
       WHOLESALE_URL: ${WHOLESALE_URL:-https://staging-wholesale.guiruimatcha.com}
       WHOLESALE_NOTIFY_EMAIL: ${WHOLESALE_NOTIFY_EMAIL:-cafes@guiruimatcha.com}
       PARTNERSHIP_NOTIFY_EMAIL: ${PARTNERSHIP_NOTIFY_EMAIL:-}
       AMBASSADOR_NOTIFY_EMAIL: ${AMBASSADOR_NOTIFY_EMAIL:-}
+      POSTHOG_API_KEY: ${POSTHOG_API_KEY:-}
+      POSTHOG_HOST: ${POSTHOG_HOST:-https://us.i.posthog.com}
       STANDING_ORDERS_ENABLED: ${STANDING_ORDERS_ENABLED:-false}
       STANDING_ORDERS_PERCENT_OFF: ${STANDING_ORDERS_PERCENT_OFF:-0}
       FAIRE_DIRECT_URL: ${FAIRE_DIRECT_URL:-}
@@ -249,11 +270,15 @@ services:
         NEXT_PUBLIC_DEFAULT_REGION: ${NEXT_PUBLIC_DEFAULT_REGION:-us}
         NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY:?NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY must be set (any new pk_ value)}
         NEXT_PUBLIC_STRIPE_KEY: ${NEXT_PUBLIC_STRIPE_KEY:-}
+        NEXT_PUBLIC_STRIPE_CA_KEY: ${NEXT_PUBLIC_STRIPE_CA_KEY:-}
         NEXT_PUBLIC_ORGANIC_CERTIFIED: ${NEXT_PUBLIC_ORGANIC_CERTIFIED:-false}
         NEXT_PUBLIC_ORGANIC_CERTIFIER: ${NEXT_PUBLIC_ORGANIC_CERTIFIER:-}
         NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID: ${NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID:-}
         NEXT_PUBLIC_WHOLESALE_URL: ${WHOLESALE_URL:-https://staging-wholesale.guiruimatcha.com}
         NEXT_PUBLIC_DEPLOY_ENV: staging
+        NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED: ${NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED:-false}
+        NEXT_PUBLIC_SUBSCRIPTION_ENROLLMENT_ENABLED: ${NEXT_PUBLIC_SUBSCRIPTION_ENROLLMENT_ENABLED:-false}
+        NEXT_PUBLIC_POSTHOG_KEY: ${NEXT_PUBLIC_POSTHOG_KEY:-}
     container_name: dtc-staging-storefront
     restart: unless-stopped
     environment:
@@ -265,11 +290,15 @@ services:
       NEXT_PUBLIC_DEFAULT_REGION: ${NEXT_PUBLIC_DEFAULT_REGION:-us}
       NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY:?NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY must be set (any new pk_ value)}
       NEXT_PUBLIC_STRIPE_KEY: ${NEXT_PUBLIC_STRIPE_KEY:-}
+      NEXT_PUBLIC_STRIPE_CA_KEY: ${NEXT_PUBLIC_STRIPE_CA_KEY:-}
       NEXT_PUBLIC_ORGANIC_CERTIFIED: ${NEXT_PUBLIC_ORGANIC_CERTIFIED:-false}
       NEXT_PUBLIC_ORGANIC_CERTIFIER: ${NEXT_PUBLIC_ORGANIC_CERTIFIER:-}
       NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID: ${NEXT_PUBLIC_ORGANIC_CERTIFICATE_ID:-}
       NEXT_PUBLIC_WHOLESALE_URL: ${WHOLESALE_URL:-https://staging-wholesale.guiruimatcha.com}
       NEXT_PUBLIC_DEPLOY_ENV: staging
+      SUBSCRIPTION_EMAIL_SIGN_IN_ENABLED: ${SUBSCRIPTION_EMAIL_SIGN_IN_ENABLED:-false}
+      SUBSCRIPTION_ENROLLMENT_COUNTRIES: ${SUBSCRIPTION_ENROLLMENT_COUNTRIES:-}
+      NEXT_PUBLIC_POSTHOG_KEY: ${NEXT_PUBLIC_POSTHOG_KEY:-}
     depends_on:
       staging-backend:
         condition: service_healthy
@@ -307,11 +336,13 @@ services:
         NEXT_PUBLIC_DEFAULT_REGION: ${NEXT_PUBLIC_DEFAULT_REGION:-us}
         WHOLESALE_PUBLISHABLE_KEY: ${WHOLESALE_PUBLISHABLE_KEY:?WHOLESALE_PUBLISHABLE_KEY must be set (any new pk_ value)}
         NEXT_PUBLIC_STRIPE_KEY: ${NEXT_PUBLIC_STRIPE_KEY:-}
+        NEXT_PUBLIC_STRIPE_CA_KEY: ${NEXT_PUBLIC_STRIPE_CA_KEY:-}
         NEXT_PUBLIC_FAIRE_DIRECT_URL: ${NEXT_PUBLIC_FAIRE_DIRECT_URL:-}
         NEXT_PUBLIC_FAIRE_DIRECT_URL_CA: ${NEXT_PUBLIC_FAIRE_DIRECT_URL_CA:-}
         NEXT_PUBLIC_STANDING_ORDERS_ENABLED: ${NEXT_PUBLIC_STANDING_ORDERS_ENABLED:-false}
         NEXT_PUBLIC_RETAIL_URL: ${NEXT_PUBLIC_RETAIL_URL:-https://staging.guiruimatcha.com}
         NEXT_PUBLIC_DEPLOY_ENV: staging
+        NEXT_PUBLIC_POSTHOG_KEY: ${NEXT_PUBLIC_POSTHOG_KEY:-}
     container_name: dtc-staging-wholesale
     restart: unless-stopped
     environment:
@@ -323,11 +354,13 @@ services:
       NEXT_PUBLIC_DEFAULT_REGION: ${NEXT_PUBLIC_DEFAULT_REGION:-us}
       NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${WHOLESALE_PUBLISHABLE_KEY:?WHOLESALE_PUBLISHABLE_KEY must be set (any new pk_ value)}
       NEXT_PUBLIC_STRIPE_KEY: ${NEXT_PUBLIC_STRIPE_KEY:-}
+      NEXT_PUBLIC_STRIPE_CA_KEY: ${NEXT_PUBLIC_STRIPE_CA_KEY:-}
       NEXT_PUBLIC_FAIRE_DIRECT_URL: ${NEXT_PUBLIC_FAIRE_DIRECT_URL:-}
       NEXT_PUBLIC_FAIRE_DIRECT_URL_CA: ${NEXT_PUBLIC_FAIRE_DIRECT_URL_CA:-}
       NEXT_PUBLIC_STANDING_ORDERS_ENABLED: ${NEXT_PUBLIC_STANDING_ORDERS_ENABLED:-false}
       NEXT_PUBLIC_RETAIL_URL: ${NEXT_PUBLIC_RETAIL_URL:-https://staging.guiruimatcha.com}
       NEXT_PUBLIC_DEPLOY_ENV: staging
+      NEXT_PUBLIC_POSTHOG_KEY: ${NEXT_PUBLIC_POSTHOG_KEY:-}
     depends_on:
       staging-backend:
         condition: service_healthy

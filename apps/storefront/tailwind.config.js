@@ -1,5 +1,5 @@
 const sans = [
-  "Montserrat Variable",
+  "var(--font-montserrat)",
   "system-ui",
   "sans-serif",
 ]
@@ -107,7 +107,7 @@ module.exports = {
       },
       fontFamily: {
         serif: [
-          "Baskervville",
+          "var(--font-baskervville)",
           "Georgia",
           "Cambria",
           "Times New Roman",

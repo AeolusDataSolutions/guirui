@@ -1,6 +1,5 @@
 import type { OrderLinkView } from "@lib/data/order-help"
 import { supportEmail } from "@lib/policies"
-import { Eyebrow } from "@modules/common/components/label"
 import FulfillmentTracking, { formatOrderDate } from "../fulfillment-tracking"
 import ReportProblem from "../report-problem"
 import StartReturn, { type StartReturnItem } from "../start-return"
@@ -73,7 +72,6 @@ const GuestOrderView = ({ token, view }: GuestOrderViewProps) => {
       data-testid="guest-order-view"
     >
       <header className="border-t border-mist pt-6 flex flex-col gap-y-2">
-        <Eyebrow>Order help</Eyebrow>
         <h1
           className="display mt-1 text-storefront-section small:text-storefront-display"
           data-testid="guest-order-number"
@@ -92,7 +90,7 @@ const GuestOrderView = ({ token, view }: GuestOrderViewProps) => {
       </header>
 
       <section className="flex flex-col gap-y-3">
-        <Eyebrow>Items</Eyebrow>
+        <h2 className="editorial-heading text-storefront-mobile-heading">Items</h2>
         <ul className="flex flex-col divide-y divide-mist border-y border-mist">
           {order.items.map((item) => (
             <li

@@ -12,9 +12,8 @@ describe("ArticleCard", () => {
     expect(screen.getByRole("link")).toHaveAttribute("href", `/us/journal/${article.slug}`)
   })
 
-  it("shows eyebrow, title and dek", () => {
+  it("shows title and dek", () => {
     render(<ArticleCard article={article} />)
-    expect(screen.getByText(article.eyebrow)).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: article.title })).toBeInTheDocument()
     expect(screen.getByText(article.dek)).toBeInTheDocument()
   })

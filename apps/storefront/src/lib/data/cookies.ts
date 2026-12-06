@@ -1,6 +1,11 @@
 import "server-only"
 import { cookies as nextCookies } from "next/headers"
 
+import {
+  ATTRIBUTION_COOKIE,
+  decodeAttribution,
+  type LandingAttribution,
+} from "@lib/util/attribution"
 import { REF_COOKIE, REF_MAX_AGE_SECONDS } from "@lib/util/referral"
 import { COUNTRY_COOKIE } from "@lib/util/visitor-country"
 
@@ -75,11 +80,25 @@ export const removeAuthToken = async () => {
   })
 }
 
+export type PendingCustomerAddress = {
+  first_name?: string
+  last_name?: string
+  company?: string
+  address_1: string
+  address_2?: string
+  city: string
+  postal_code?: string
+  province?: string
+  country_code: string
+  phone?: string
+}
+
 export type PendingCustomer = {
   email: string
   first_name?: string
   last_name?: string
   phone?: string
+  address?: PendingCustomerAddress
 }
 
 // During the email verification flow the customer record isn't created until
@@ -178,4 +197,13 @@ export const clearReferralCode = async () => {
     path: "/",
     maxAge: -1,
   })
+}
+
+export const getLandingAttribution = async (): Promise<LandingAttribution | null> => {
+  try {
+    const cookies = await nextCookies()
+    return decodeAttribution(cookies.get(ATTRIBUTION_COOKIE)?.value)
+  } catch {
+    return null
+  }
 }

@@ -8,27 +8,33 @@ import {
   TOOL_SUBSTITUTES,
   WHISK_CARE,
 } from "@lib/preparation/tools"
-import { canonicalUrl } from "@lib/util/seo"
+import { buildAlternates } from "@lib/util/seo"
 import PrepToolsRow from "@modules/brew/components/prep-tools-row"
 import ToolsList from "@modules/brew/components/tools-list"
 import WhiskCare from "@modules/brew/components/whisk-care"
 import AiImageCaption from "@modules/common/components/ai-image-caption"
-import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
-export const metadata: Metadata = {
-  title: `Matcha tools and whisk care | ${brand.name}`,
-  description:
-    "The five tools for whisking matcha, what to use if you are missing one, and how to rinse and dry a bamboo whisk.",
-  alternates: { canonical: canonicalUrl("/brew/tools") },
-  openGraph: {
-    images: [
-      {
-        url: PREP_ILLUSTRATIONS.tools.src,
-        alt: PREP_ILLUSTRATIONS.tools.alt,
-      },
-    ],
-  },
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await params
+  return {
+    title: `Matcha tools and whisk care | ${brand.name}`,
+    description:
+      "The five tools for whisking matcha, what to use if you are missing one, and how to rinse and dry a bamboo whisk.",
+    alternates: buildAlternates("/brew/tools", countryCode),
+    openGraph: {
+      images: [
+        {
+          url: PREP_ILLUSTRATIONS.tools.src,
+          alt: PREP_ILLUSTRATIONS.tools.alt,
+        },
+      ],
+    },
+  }
 }
 
 const SECTION = "border-b border-mist"
@@ -43,7 +49,6 @@ export default function BrewToolsPage() {
           <LocalizedClientLink href="/brew" className={LINK}>
             How to brew
           </LocalizedClientLink>
-          <Eyebrow>Tools</Eyebrow>
           <h1 className="display text-storefront-section small:text-storefront-display">The tools</h1>
           <p className="leading-relaxed text-ink-soft">
             Five simple tools. A bowl, a whisk and a sieve are the ones that
@@ -61,6 +66,7 @@ export default function BrewToolsPage() {
                 alt={PREP_ILLUSTRATIONS.tools.alt}
                 fill
                 priority
+                fetchPriority="high"
                 sizes="(min-width: 1024px) 50vw, 100vw"
                 className="object-cover"
               />

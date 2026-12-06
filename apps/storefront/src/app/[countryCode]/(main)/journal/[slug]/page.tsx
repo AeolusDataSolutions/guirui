@@ -5,24 +5,23 @@ import { notFound } from "next/navigation"
 import { brand } from "@lib/brand"
 import { JOURNAL_ARTICLES, getArticle } from "@lib/journal/articles"
 import { articleJsonLd } from "@lib/journal/structured-data"
-import { canonicalUrl, getCanonicalBase, serializeJsonLd } from "@lib/util/seo"
-import { Eyebrow } from "@modules/common/components/label"
+import { buildAlternates, canonicalUrl, getCanonicalBase, serializeJsonLd } from "@lib/util/seo"
 import AiImageCaption from "@modules/common/components/ai-image-caption"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import ArticleBody from "@modules/journal/components/article-body"
 import ArticleCard from "@modules/journal/components/article-card"
 
-type Props = { params: Promise<{ slug: string }> }
+type Props = { params: Promise<{ countryCode: string; slug: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params
+  const { countryCode, slug } = await params
   const article = getArticle(slug)
   if (!article) notFound()
 
   return {
     title: `${article.title} | ${brand.name}`,
     description: article.dek,
-    alternates: { canonical: canonicalUrl(`/journal/${slug}`) },
+    alternates: buildAlternates(`/journal/${slug}`, countryCode),
     openGraph: {
       type: "article",
       title: article.title,
@@ -42,13 +41,13 @@ const formatDate = (iso: string): string =>
   })
 
 export default async function JournalArticlePage({ params }: Props) {
-  const { slug } = await params
+  const { countryCode, slug } = await params
   const article = getArticle(slug)
   if (!article) notFound()
 
   const others = JOURNAL_ARTICLES.filter((a) => a.slug !== slug)
   const jsonLd = articleJsonLd(article, {
-    pageUrl: canonicalUrl(`/journal/${slug}`),
+    pageUrl: canonicalUrl(`/journal/${slug}`, countryCode),
     siteUrl: getCanonicalBase(),
     brandName: brand.name,
   })
@@ -62,7 +61,6 @@ export default async function JournalArticlePage({ params }: Props) {
       />
       <article>
         <header className="content-container flex max-w-reading flex-col gap-4 py-12 small:py-16">
-          <Eyebrow>{article.eyebrow}</Eyebrow>
           <h1 className="display text-storefront-section small:text-storefront-display">{article.title}</h1>
           <p className="text-lg leading-relaxed text-ink-soft">{article.dek}</p>
           <p className="label-eyebrow">
@@ -78,6 +76,7 @@ export default async function JournalArticlePage({ params }: Props) {
               alt={article.hero.alt}
               fill
               priority
+              fetchPriority="high"
               sizes="(min-width: 1440px) 1280px, 100vw"
               className="object-cover"
             />

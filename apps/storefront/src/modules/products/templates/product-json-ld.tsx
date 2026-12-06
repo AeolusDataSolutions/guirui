@@ -11,10 +11,12 @@ const MAX_REVIEWS_IN_SCHEMA = 5
 /** schema.org Product + Offer data for rich results. */
 export default function ProductJsonLd({
   product,
+  countryCode,
   summary,
   reviews = [],
 }: {
   product: HttpTypes.StoreProduct
+  countryCode?: string
   summary?: ReviewSummary
   reviews?: StoreReview[]
 }) {
@@ -24,7 +26,7 @@ export default function ProductJsonLd({
       // serializeJsonLd escapes "<" so the payload cannot close the tag.
       dangerouslySetInnerHTML={{
         __html: serializeJsonLd({
-          ...buildProductJsonLd(product),
+          ...buildProductJsonLd(product, countryCode),
           ...reviewSchema(summary, reviews),
         }),
       }}

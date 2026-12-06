@@ -1,5 +1,4 @@
 import { declineTransferRequest } from "@lib/data/orders"
-import { Eyebrow } from "@modules/common/components/label"
 import { Text } from "@modules/common/components/ui"
 import TransferImage from "@modules/order/components/transfer-image"
 
@@ -18,7 +17,6 @@ export default async function TransferPage({
         <div className="flex flex-col gap-y-6 items-start">
           <TransferImage />
           <div className="flex flex-col gap-y-4 w-full">
-            <Eyebrow>Order Transfer</Eyebrow>
             {success && (
               <>
                 <h1 className="display text-storefront-section small:text-storefront-display">

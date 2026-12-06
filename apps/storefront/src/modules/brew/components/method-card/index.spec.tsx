@@ -12,9 +12,8 @@ describe("MethodCard", () => {
     expect(screen.getByRole("link")).toHaveAttribute("href", "/us/brew/iced-matcha")
   })
 
-  it("shows eyebrow, name, gloss, summary and best with", () => {
+  it("shows name, gloss, summary and best with", () => {
     render(<MethodCard method={m} />)
-    expect(screen.getByText("Iced")).toBeInTheDocument()
     expect(screen.getByText(m.name)).toBeInTheDocument()
     expect(screen.getByText(m.gloss)).toBeInTheDocument()
     expect(screen.getByText(m.summary)).toBeInTheDocument()
@@ -24,10 +23,5 @@ describe("MethodCard", () => {
   it("renders the illustration", () => {
     render(<MethodCard method={m} />)
     expect(screen.getByRole("img")).toHaveAttribute("alt", m.illustration.alt)
-  })
-
-  it("labels evening methods", () => {
-    render(<MethodCard method={PREP_METHODS["hojicha-latte"]} />)
-    expect(screen.getByText("Evening")).toBeInTheDocument()
   })
 })

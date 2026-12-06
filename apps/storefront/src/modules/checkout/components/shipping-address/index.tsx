@@ -1,10 +1,31 @@
+import { type MedusaAddressFields } from "@lib/util/stripe-address"
 import { HttpTypes } from "@medusajs/types"
 import { EditorialCheckbox } from "@modules/checkout/components/editorial-controls"
 import Input from "@modules/common/components/input"
 import { mapKeys } from "lodash"
-import React, { useEffect, useMemo, useState } from "react"
+import React, { useEffect, useMemo, useRef, useState } from "react"
 import AddressSelect from "../address-select"
 import CountrySelect from "../country-select"
+import StripeAddressField from "../stripe-address-field"
+
+function serializeCartShipping(
+  address?: HttpTypes.StoreCartAddress | null,
+  email?: string | null
+): string {
+  return JSON.stringify([
+    address?.first_name || "",
+    address?.last_name || "",
+    address?.address_1 || "",
+    address?.address_2 || "",
+    address?.company || "",
+    address?.postal_code || "",
+    address?.city || "",
+    address?.country_code || "",
+    address?.province || "",
+    address?.phone || "",
+    email || "",
+  ])
+}
 
 const ShippingAddress = ({
   customer,
@@ -21,6 +42,7 @@ const ShippingAddress = ({
     "shipping_address.first_name": cart?.shipping_address?.first_name || "",
     "shipping_address.last_name": cart?.shipping_address?.last_name || "",
     "shipping_address.address_1": cart?.shipping_address?.address_1 || "",
+    "shipping_address.address_2": cart?.shipping_address?.address_2 || "",
     "shipping_address.company": cart?.shipping_address?.company || "",
     "shipping_address.postal_code": cart?.shipping_address?.postal_code || "",
     "shipping_address.city": cart?.shipping_address?.city || "",
@@ -29,6 +51,10 @@ const ShippingAddress = ({
     "shipping_address.phone": cart?.shipping_address?.phone || "",
     email: cart?.email || "",
   })
+  const [resetKey, setResetKey] = useState(0)
+  const lastSyncedCartKey = useRef(
+    serializeCartShipping(cart?.shipping_address, cart?.email)
+  )
 
   const countriesInRegion = useMemo(
     () => cart?.region?.countries?.map((c) => c.iso_2),
@@ -46,7 +72,8 @@ const ShippingAddress = ({
 
   const setFormAddress = (
     address?: HttpTypes.StoreCartAddress,
-    email?: string
+    email?: string,
+    bumpReset: boolean = false
   ) => {
     if (address) {
       setFormData((prevState: Record<string, string>) => ({
@@ -54,6 +81,7 @@ const ShippingAddress = ({
         "shipping_address.first_name": address?.first_name || "",
         "shipping_address.last_name": address?.last_name || "",
         "shipping_address.address_1": address?.address_1 || "",
+        "shipping_address.address_2": address?.address_2 || "",
         "shipping_address.company": address?.company || "",
         "shipping_address.postal_code": address?.postal_code || "",
         "shipping_address.city": address?.city || "",
@@ -61,6 +89,9 @@ const ShippingAddress = ({
         "shipping_address.province": address?.province || "",
         "shipping_address.phone": address?.phone || "",
       }))
+      if (bumpReset) {
+        setResetKey((k) => k + 1)
+      }
     }
 
     if (email) {
@@ -72,15 +103,21 @@ const ShippingAddress = ({
   }
 
   useEffect(() => {
-    // Ensure cart is not null and has a shipping_address before setting form data
-    if (cart && cart.shipping_address) {
-      setFormAddress(cart?.shipping_address, cart?.email)
+    const nextKey = serializeCartShipping(cart?.shipping_address, cart?.email)
+    // Only resync when the server-saved shipping address or email values
+    // actually change — never on unrelated cart refetches (e.g. applying a coupon).
+    if (cart?.shipping_address && nextKey !== lastSyncedCartKey.current) {
+      lastSyncedCartKey.current = nextKey
+      setFormAddress(cart.shipping_address, cart.email, true)
     }
 
     if (cart && !cart.email && customer?.email) {
-      setFormAddress(undefined, customer.email)
+      const fallbackEmail = customer.email
+      setFormData((prev) =>
+        prev.email ? prev : { ...prev, email: fallbackEmail }
+      )
     }
-  }, [cart]) // Add cart as a dependency
+  }, [cart, customer?.email])
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -92,6 +129,107 @@ const ShippingAddress = ({
       [e.target.name]: e.target.value,
     })
   }
+
+  const handleStripeChange = (next: MedusaAddressFields) => {
+    setFormData((prev) => ({
+      ...prev,
+      "shipping_address.first_name": next.first_name,
+      "shipping_address.last_name": next.last_name,
+      "shipping_address.address_1": next.address_1,
+      "shipping_address.address_2": next.address_2,
+      "shipping_address.city": next.city,
+      "shipping_address.province": next.province,
+      "shipping_address.postal_code": next.postal_code,
+      "shipping_address.country_code": next.country_code,
+    }))
+  }
+
+  const addressFields: MedusaAddressFields = {
+    first_name: formData["shipping_address.first_name"],
+    last_name: formData["shipping_address.last_name"],
+    address_1: formData["shipping_address.address_1"],
+    address_2: formData["shipping_address.address_2"],
+    city: formData["shipping_address.city"],
+    province: formData["shipping_address.province"],
+    postal_code: formData["shipping_address.postal_code"],
+    country_code: formData["shipping_address.country_code"],
+  }
+
+  const manualAddressInputs = (
+    <div className="grid grid-cols-1 xsmall:grid-cols-2 gap-4">
+      <Input
+        label="First name"
+        name="shipping_address.first_name"
+        autoComplete="given-name"
+        value={formData["shipping_address.first_name"]}
+        onChange={handleChange}
+        required
+        data-testid="shipping-first-name-input"
+      />
+      <Input
+        label="Last name"
+        name="shipping_address.last_name"
+        autoComplete="family-name"
+        value={formData["shipping_address.last_name"]}
+        onChange={handleChange}
+        required
+        data-testid="shipping-last-name-input"
+      />
+      <Input
+        label="Address"
+        name="shipping_address.address_1"
+        autoComplete="address-line1"
+        value={formData["shipping_address.address_1"]}
+        onChange={handleChange}
+        required
+        data-testid="shipping-address-input"
+      />
+      <Input
+        label="Apartment, suite, etc."
+        name="shipping_address.address_2"
+        autoComplete="address-line2"
+        value={formData["shipping_address.address_2"]}
+        onChange={handleChange}
+        data-testid="shipping-address-2-input"
+      />
+      <Input
+        label="Postal code"
+        name="shipping_address.postal_code"
+        autoComplete="postal-code"
+        value={formData["shipping_address.postal_code"]}
+        onChange={handleChange}
+        required
+        data-testid="shipping-postal-code-input"
+      />
+      <Input
+        label="City"
+        name="shipping_address.city"
+        autoComplete="address-level2"
+        value={formData["shipping_address.city"]}
+        onChange={handleChange}
+        required
+        data-testid="shipping-city-input"
+      />
+      <CountrySelect
+        label="Country"
+        name="shipping_address.country_code"
+        autoComplete="country"
+        region={cart?.region}
+        value={formData["shipping_address.country_code"]}
+        onChange={handleChange}
+        required
+        data-testid="shipping-country-select"
+      />
+      <Input
+        label="State / Province"
+        name="shipping_address.province"
+        autoComplete="address-level1"
+        value={formData["shipping_address.province"]}
+        onChange={handleChange}
+        data-testid="shipping-province-input"
+      />
+    </div>
+  )
 
   return (
     <>
@@ -107,37 +245,19 @@ const ShippingAddress = ({
                 key.replace("shipping_address.", "")
               ) as unknown as HttpTypes.StoreCartAddress
             }
-            onSelect={setFormAddress}
+            onSelect={(address, email) => setFormAddress(address, email, true)}
           />
         </div>
       )}
-      <div className="grid grid-cols-1 xsmall:grid-cols-2 gap-4">
-        <Input
-          label="First name"
-          name="shipping_address.first_name"
-          autoComplete="given-name"
-          value={formData["shipping_address.first_name"]}
-          onChange={handleChange}
-          required
-          data-testid="shipping-first-name-input"
-        />
-        <Input
-          label="Last name"
-          name="shipping_address.last_name"
-          autoComplete="family-name"
-          value={formData["shipping_address.last_name"]}
-          onChange={handleChange}
-          required
-          data-testid="shipping-last-name-input"
-        />
-        <Input
-          label="Address"
-          name="shipping_address.address_1"
-          autoComplete="address-line1"
-          value={formData["shipping_address.address_1"]}
-          onChange={handleChange}
-          required
-          data-testid="shipping-address-input"
+      <div className="flex flex-col gap-4">
+        <StripeAddressField
+          mode="shipping"
+          prefix="shipping_address"
+          cart={cart}
+          fields={addressFields}
+          resetKey={resetKey}
+          onChange={handleStripeChange}
+          fallback={manualAddressInputs}
         />
         <Input
           label="Company"
@@ -146,42 +266,6 @@ const ShippingAddress = ({
           onChange={handleChange}
           autoComplete="organization"
           data-testid="shipping-company-input"
-        />
-        <Input
-          label="Postal code"
-          name="shipping_address.postal_code"
-          autoComplete="postal-code"
-          value={formData["shipping_address.postal_code"]}
-          onChange={handleChange}
-          required
-          data-testid="shipping-postal-code-input"
-        />
-        <Input
-          label="City"
-          name="shipping_address.city"
-          autoComplete="address-level2"
-          value={formData["shipping_address.city"]}
-          onChange={handleChange}
-          required
-          data-testid="shipping-city-input"
-        />
-        <CountrySelect
-          label="Country"
-          name="shipping_address.country_code"
-          autoComplete="country"
-          region={cart?.region}
-          value={formData["shipping_address.country_code"]}
-          onChange={handleChange}
-          required
-          data-testid="shipping-country-select"
-        />
-        <Input
-          label="State / Province"
-          name="shipping_address.province"
-          autoComplete="address-level1"
-          value={formData["shipping_address.province"]}
-          onChange={handleChange}
-          data-testid="shipping-province-input"
         />
       </div>
       <div className="my-6">

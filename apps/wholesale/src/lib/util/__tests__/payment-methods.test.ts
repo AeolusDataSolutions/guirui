@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { it } from "node:test"
 import ts from "typescript"
 
-it("offers only the Stripe provider", () => {
+it("offers only the two Stripe card providers", () => {
   const source = readFileSync(new URL("../../constants.tsx", import.meta.url), "utf8")
   // Node's test runner strips TypeScript types but does not transform JSX.
   const { outputText } = ts.transpileModule(source, {
@@ -16,7 +16,7 @@ it("offers only the Stripe provider", () => {
   new Function("require", "exports", outputText)(createRequire(import.meta.url), exports)
 
   assert.ok(exports.paymentInfoMap, "constants must export paymentInfoMap")
-  assert.deepEqual(Object.keys(exports.paymentInfoMap), ["pp_stripe_stripe"])
+  assert.deepEqual(Object.keys(exports.paymentInfoMap), ["pp_stripe_stripe", "pp_stripe_stripe-ca"])
 })
 
 it("leaves no references to the removed providers in the app source", () => {

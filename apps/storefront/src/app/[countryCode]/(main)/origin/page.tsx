@@ -2,17 +2,23 @@ import { Metadata } from "next"
 import Image from "next/image"
 
 import { brand, fanjingshan, photos } from "@lib/brand"
-import { canonicalUrl } from "@lib/util/seo"
+import { buildAlternates } from "@lib/util/seo"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { Eyebrow } from "@modules/common/components/label"
 import { EditorialFacts } from "@modules/editorial/editorial-facts"
 import { EditorialTitleHeader } from "@modules/editorial/editorial-header"
 import { EditorialSpread } from "@modules/editorial/editorial-spread"
 
-export const metadata: Metadata = {
-  title: `Our origin: Fanjing Mountain | ${brand.name}`,
-  description: `We are a Tujia and Miao family growing tea on Fanjing Mountain, a UNESCO World Heritage Site in Guizhou, China. Grown on our mountain, by our family.`,
-  alternates: { canonical: canonicalUrl("/origin") },
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await params
+  return {
+    title: `Our origin: Fanjing Mountain | ${brand.name}`,
+    description: `We are a Tujia and Miao family growing tea on Fanjing Mountain, a UNESCO World Heritage Site in Guizhou, China. Grown on our mountain, by our family.`,
+    alternates: buildAlternates("/origin", countryCode),
+  }
 }
 
 // Story copy comes from docs/brand/soul.md and must pass docs/brand-claims.md.
@@ -139,7 +145,6 @@ export default function OriginPage() {
   return (
     <>
       <EditorialTitleHeader
-        eyebrow={`Our origin · ${fanjingshan.province}`}
         title="The mountains are our home"
         image={photos.teaGardenAerial}
         imageAlt="Aerial view of terraced green tea rows and winding roads across the slopes of Fanjing Mountain"
@@ -152,7 +157,6 @@ export default function OriginPage() {
       />
 
       <EditorialSpread
-        eyebrow="Growing up"
         title="The tea trees were our playground"
         image={photos.handsAmongTea}
         imageAlt="A picker's hands gathering shoots among tea bushes and other native plants"
@@ -170,7 +174,6 @@ export default function OriginPage() {
       </EditorialSpread>
 
       <EditorialSpread
-        eyebrow="The village"
         title="It takes a village to raise a tea farm"
         image={photos.harvestPickers}
         imageAlt="Tea pickers gathering leaves among the rows in the Guirui garden"
@@ -195,7 +198,6 @@ export default function OriginPage() {
         <div className="content-container flex flex-col gap-10 py-16 small:gap-14 small:py-24">
           <div className="grid items-center gap-8 small:grid-cols-12 small:gap-12">
             <div className="flex max-w-prose flex-col gap-4 small:col-span-5">
-              <Eyebrow>Our name</Eyebrow>
               <h2 id="three-hearts" className="editorial-heading">
                 Made with three hearts
               </h2>
@@ -239,7 +241,6 @@ export default function OriginPage() {
           {/* Stacked, the columns dissolve so this reads heading, photo, text too. */}
           <div className="contents small:col-span-6 small:flex small:flex-col small:gap-6">
             <div className="order-1 flex flex-col gap-2.5">
-              <Eyebrow>The garden</Eyebrow>
               <h2 id="garden" className="editorial-heading">
                 The craft begins with the tree
               </h2>
@@ -264,7 +265,6 @@ export default function OriginPage() {
       </section>
 
       <EditorialSpread
-        eyebrow="Shading & picking"
         title="Shaded and picked by hand"
         image={photos.harvestLeaves}
         imageAlt="A picker's hands holding freshly picked tea leaves"
@@ -294,7 +294,6 @@ export default function OriginPage() {
       </EditorialSpread>
 
       <EditorialSpread
-        eyebrow="The mountain"
         title="An island in the clouds"
         image={photos.caveOverlook}
         imageAlt="A temple-topped peak of Fanjing Mountain rising above the clouds, framed by a rock overhang"
@@ -332,7 +331,6 @@ export default function OriginPage() {
       </EditorialSpread>
 
       <EditorialSpread
-        eyebrow="The tradition"
         title="Carrying it forward"
         image={photos.whiskInFoam}
         imageAlt="The tines of a bamboo whisk in bright green matcha foam"
@@ -351,7 +349,6 @@ export default function OriginPage() {
       </EditorialSpread>
 
       <EditorialSpread
-        eyebrow="The taste"
         title="The first clear morning"
         image={photos.redClouds}
         imageAlt="The twin peaks of the Red Clouds Golden Summit on Fanjing Mountain under a clear sky"

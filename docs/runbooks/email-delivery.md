@@ -168,11 +168,15 @@ excluded from subsequent sends. [Listmonk bounce handling](https://listmonk.app/
    `/api/public/subscription` are rejected by Traefik over public HTTPS. Confirm that the
    SSH tunnel still serves the admin and Medusa can post to the internal signup
    endpoint. Keep link tokens and recipient data out of copied test logs.
-5. **Verify Stalwart delivery separately.** Switch staging to isolated
-   Stalwart credentials for Medusa and Listmonk. Enforce the same small
-   destination allowlist in Stalwart for both credentials before switching.
-   Listmonk has an email domain allowlist for signup, which is insufficient as
-   an exact-address limit on SMTP recipients. Send only to the test list and
+5. **Verify Stalwart delivery separately.** Configure the isolated staging
+   Medusa SMTP identity in Stalwart with a per-recipient rule before switching.
+   Set `SMTP_ALLOWED_RECIPIENT_DOMAINS` in staging from the approved Cloudflare
+   zones and use the same exact domains in the Stalwart rule. Domains here do
+   not include subdomains. The separate `SMTP_ALLOWED_RECIPIENTS` setting
+   continues to authorize individual test addresses. Verify Stalwart rejects a
+   recipient outside the allowlist after authenticating as staging Medusa.
+   For a dedicated Listmonk delivery test, use its separate Stalwart
+   credential with an exact-address recipient rule. Send only to the test list and
    run the bounce check using a controlled test address. Verify external inbox
    receipt, SMTP TLS, From and Reply-To, actual Return-Path, SPF/DKIM/DMARC
    alignment, PTR, and continued inbound delivery to Guirui mailboxes.

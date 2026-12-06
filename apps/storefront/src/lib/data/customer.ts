@@ -13,6 +13,8 @@ import {
   getCacheTag,
   getCartId,
   getPendingCustomer,
+  type PendingCustomer,
+  type PendingCustomerAddress,
   removeAuthToken,
   removeCartId,
   removePendingCustomer,
@@ -90,11 +92,41 @@ export async function signup(
   formData: FormData
 ): Promise<CustomerAuthState> {
   const password = formData.get("password") as string
-  const customerForm = {
+  const customerForm: PendingCustomer = {
     email: formData.get("email") as string,
     first_name: formData.get("first_name") as string,
     last_name: formData.get("last_name") as string,
     phone: formData.get("phone") as string,
+  }
+
+  const address1 = (formData.get("address_1") as string | null)?.trim()
+  const city = (formData.get("address_city") as string | null)?.trim()
+  const countryCode = (
+    formData.get("address_country_code") as string | null
+  )?.trim()
+
+  if (address1 && city && countryCode) {
+    const address: PendingCustomerAddress = {
+      first_name:
+        (formData.get("address_first_name") as string | null)?.trim() ||
+        customerForm.first_name,
+      last_name:
+        (formData.get("address_last_name") as string | null)?.trim() ||
+        customerForm.last_name,
+      company: (formData.get("address_company") as string | null)?.trim(),
+      address_1: address1,
+      address_2: (formData.get("address_2") as string | null)?.trim(),
+      city,
+      postal_code: (
+        formData.get("address_postal_code") as string | null
+      )?.trim(),
+      province: (formData.get("address_province") as string | null)?.trim(),
+      country_code: countryCode.toLowerCase(),
+      phone:
+        (formData.get("address_phone") as string | null)?.trim() ||
+        customerForm.phone,
+    }
+    customerForm.address = address
   }
 
   try {
@@ -212,6 +244,33 @@ async function completeLogin(
         email,
         password,
       })) as string
+
+      if (
+        pending?.address?.address_1 &&
+        pending.address.city &&
+        pending.address.country_code
+      ) {
+        await sdk.store.customer
+          .createAddress(
+            {
+              first_name: pending.address.first_name || pending.first_name || "",
+              last_name: pending.address.last_name || pending.last_name || "",
+              company: pending.address.company || "",
+              address_1: pending.address.address_1,
+              address_2: pending.address.address_2 || "",
+              city: pending.address.city,
+              postal_code: pending.address.postal_code || "",
+              province: pending.address.province || "",
+              country_code: pending.address.country_code,
+              phone: pending.address.phone || pending.phone || "",
+              is_default_shipping: true,
+              is_default_billing: true,
+            },
+            {},
+            { authorization: `Bearer ${token}` }
+          )
+          .catch(() => undefined)
+      }
     } catch (error) {
       return { state: "error", error: String(error) }
     }
@@ -276,10 +335,14 @@ export async function transferCart() {
   const { cart } = await sdk.store.cart.transferCart(cartId, {}, headers)
 
   // Medusa puts the customer's email on the cart as it was registered. Save it
-  // in the same lowercase form as the checkout email.
+  // in the same lowercase form as the checkout email. The cart is already
+  // attached at this point, so a failed normalization must not turn a
+  // successful transfer into a retryable failure.
   const email = normalizeEmail(cart?.email)
   if (email && email !== cart?.email) {
-    await sdk.store.cart.update(cartId, { email }, {}, headers)
+    await sdk.store.cart
+      .update(cartId, { email }, {}, headers)
+      .catch(() => undefined)
   }
 
   const cartCacheTag = await getCacheTag("carts")

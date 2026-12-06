@@ -11,6 +11,7 @@ const Hero = () => {
           alt="Terraced green tea rows on the slopes of Fanjing Mountain"
           fill
           priority
+          fetchPriority="high"
           sizes="100vw"
           className="object-cover object-[42%_40%] small:object-[50%_46%]"
         />

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 
 import { listProductReviews } from "@lib/data/reviews"
 import { getSubscriptionOffer } from "@lib/data/subscriptions"
+import { isSubscriptionEnrollmentEnabled } from "@lib/data/subscription-enrollment"
 import { initialVariant, isTea, teaForRefill } from "@lib/retail-catalog"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -49,16 +50,22 @@ const ProductTemplate = async ({
   const isRitualSet = product.handle === "ritual-preparation-set"
   const imageNote = product.metadata?.image_note
   const resolvedInitialVariantId = initialVariant(product, selectedVariantId)?.id
+  const sticksVariantId = tea
+    ? product.variants?.find((variant) => variant.metadata?.format === "sticks")?.id
+    : undefined
+  const subscriptionVariantId = tinHandle ? resolvedInitialVariantId : sticksVariantId
 
   const [reviews, offer] = await Promise.all([
     listProductReviews(product.id),
-    tea && !tinHandle ? getSubscriptionOffer(product.id) : null,
+    subscriptionVariantId && isSubscriptionEnrollmentEnabled(countryCode)
+      ? getSubscriptionOffer(product.id, subscriptionVariantId) : null,
   ])
 
   return (
     <div className="bg-paper">
       <ProductJsonLd
         product={product}
+        countryCode={countryCode}
         summary={reviews.summary}
         reviews={reviews.reviews}
       />

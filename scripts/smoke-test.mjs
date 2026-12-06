@@ -8,8 +8,12 @@
  *   STOREFRONT_URL             Optional storefront URL; its pages are checked when set
  *   WHOLESALE_URL              Optional wholesale portal URL; checked when set with WHOLESALE_PUBLISHABLE_KEY
  *   WHOLESALE_PUBLISHABLE_KEY  Optional wholesale publishable API key
- *   BASIC_AUTH_USER            Optional HTTP Basic username for private storefronts
- *   BASIC_AUTH_PASSWORD        Optional HTTP Basic password for private storefronts
+ *   CF_ACCESS_CLIENT_ID        Optional Cloudflare Access service token ID, for staging
+ *   CF_ACCESS_CLIENT_SECRET    Optional Cloudflare Access service token secret. Set both
+ *                              or neither. Sent as CF-Access-Client-Id/-Secret on the
+ *                              storefront and wholesale page requests only, never to
+ *                              BACKEND_URL. A 401/403 or an Access login page fails
+ *                              fast instead of being retried as a warm-up.
  *   SMOKE_MODE                 "full" (default) also builds a cart and checks the
  *                              catalog, promotion and free shipping. "readonly" only
  *                              reads, for production.
@@ -25,12 +29,15 @@ const WHOLESALE_PUBLISHABLE_KEY = process.env.WHOLESALE_PUBLISHABLE_KEY || ""
 const MODE = process.env.SMOKE_MODE || "full"
 const WAIT_SECONDS = Number(process.env.WAIT_SECONDS || 180)
 const STOREFRONT_RETRY_MS = Number(process.env.STOREFRONT_RETRY_MS || 5000)
-const BASIC_AUTH_USER = process.env.BASIC_AUTH_USER || ""
-const BASIC_AUTH_PASSWORD = process.env.BASIC_AUTH_PASSWORD || ""
-const BASIC_AUTH_HEADER =
-  BASIC_AUTH_USER && BASIC_AUTH_PASSWORD
-    ? `Basic ${Buffer.from(`${BASIC_AUTH_USER}:${BASIC_AUTH_PASSWORD}`).toString("base64")}`
-    : ""
+const CF_ACCESS_CLIENT_ID = process.env.CF_ACCESS_CLIENT_ID || ""
+const CF_ACCESS_CLIENT_SECRET = process.env.CF_ACCESS_CLIENT_SECRET || ""
+const ACCESS_HEADERS =
+  CF_ACCESS_CLIENT_ID && CF_ACCESS_CLIENT_SECRET
+    ? {
+        "cf-access-client-id": CF_ACCESS_CLIENT_ID,
+        "cf-access-client-secret": CF_ACCESS_CLIENT_SECRET,
+      }
+    : undefined
 
 const RETAIL_CATALOG = {
   "ceremonial-matcha": {
@@ -233,9 +240,18 @@ async function storefrontChecks() {
       )
     }
   }
+  let homeHtml = ""
   for (const [path, ...texts] of MODE === "readonly" ? pages.slice(0, 1) : pages) {
-    const { ok, detail } = await waitForPage(path, texts)
+    const { ok, detail, html } = await waitForPage(path, texts)
     check(ok, `${path} renders (${detail})`)
+    if (ok && path === "/us" && !homeHtml) homeHtml = html
+  }
+
+  // Loading the files directly is not enough: the page can point its images at a
+  // URL that is refused (for example /cdn-cgi/image behind Cloudflare Access).
+  for (const src of extractImageSources(homeHtml).slice(0, MAX_RENDERED_IMAGES)) {
+    const { ok, detail } = await checkRenderedImage(src)
+    check(ok, `${src} loads (${detail})`)
   }
 }
 
@@ -264,6 +280,53 @@ async function wholesaleChecks() {
   }
 }
 
+const MAX_RENDERED_IMAGES = 6
+
+/** The distinct `<img src>` values in a page, without inline data or blob images. */
+function extractImageSources(html) {
+  const sources = new Set()
+  for (const match of String(html ?? "").matchAll(/<img\b[^>]*?\bsrc="([^"]+)"/g)) {
+    const src = match[1].replace(/&amp;/g, "&")
+    if (!src.startsWith("data:") && !src.startsWith("blob:")) sources.add(src)
+  }
+  return [...sources]
+}
+
+/**
+ * Fetch an image URL the way the browser would. Access headers go only to the
+ * storefront's own origin, never to a third-party image host.
+ */
+async function checkRenderedImage(src, baseUrl = STOREFRONT_URL) {
+  try {
+    const resolved = new URL(src, baseUrl)
+    const sameOrigin = resolved.origin === new URL(baseUrl).origin
+    const res = await fetch(resolved, {
+      redirect: "follow",
+      headers: sameOrigin ? ACCESS_HEADERS : undefined,
+    })
+    const type = (res.headers.get("content-type") || "").toLowerCase()
+    await res.arrayBuffer()
+    if (sameOrigin && isAccessRefusal(res)) {
+      return { ok: false, detail: `${res.status}, Cloudflare Access refused the image request` }
+    }
+    if (!res.ok) return { ok: false, detail: String(res.status) }
+    if (!type.startsWith("image/")) return { ok: false, detail: `${res.status}, not an image (${type || "no type"})` }
+    return { ok: true, detail: `${res.status} ${type}` }
+  } catch (error) {
+    return { ok: false, detail: `unreachable: ${error.message}` }
+  }
+}
+
+function isAccessRefusal(res) {
+  let host = ""
+  try {
+    host = new URL(res.url).hostname
+  } catch {
+    // no usable final URL
+  }
+  return host.endsWith("cloudflareaccess.com") || res.status === 401 || res.status === 403
+}
+
 /**
  * Coolify reports a deploy finished while the storefront container is still
  * warming up behind the proxy, so a first request can return 502/503. Retry
@@ -276,14 +339,19 @@ async function waitForPage(path, texts, baseUrl = STOREFRONT_URL) {
     try {
       const res = await fetch(`${baseUrl}${path}`, {
         redirect: "follow",
-        headers: BASIC_AUTH_HEADER
-          ? { authorization: BASIC_AUTH_HEADER }
-          : undefined,
+        headers: ACCESS_HEADERS,
       })
       const html = await res.text()
+      // Access refusals are not a warm-up: retrying cannot fix them.
+      if (isAccessRefusal(res)) {
+        return {
+          ok: false,
+          detail: `${res.status}, Cloudflare Access refused the request: check CF_ACCESS_CLIENT_ID/SECRET`,
+        }
+      }
       const missing = texts.find((text) => !html.includes(text))
       detail = String(res.status)
-      if (res.ok && !missing) return { ok: true, detail }
+      if (res.ok && !missing) return { ok: true, detail, html }
       if (res.ok) detail = `${res.status}, missing "${missing}"`
     } catch (error) {
       detail = `unreachable: ${error.message}`
@@ -291,6 +359,11 @@ async function waitForPage(path, texts, baseUrl = STOREFRONT_URL) {
     if (Date.now() + STOREFRONT_RETRY_MS > deadline) return { ok: false, detail }
     await sleep(STOREFRONT_RETRY_MS)
   }
+}
+
+if (Boolean(CF_ACCESS_CLIENT_ID) !== Boolean(CF_ACCESS_CLIENT_SECRET)) {
+  console.error("CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET must be set together")
+  process.exit(2)
 }
 
 if (!BACKEND_URL || !PUBLISHABLE_KEY) {

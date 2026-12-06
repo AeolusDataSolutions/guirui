@@ -5,7 +5,6 @@ import {
   type OrderLinkFailure,
 } from "@lib/data/order-help"
 import { supportEmail } from "@lib/policies"
-import { Eyebrow } from "@modules/common/components/label"
 import GuestOrderView from "@modules/order/components/guest-order-view"
 
 type Props = {
@@ -44,7 +43,6 @@ const InvalidLink = ({ reason }: { reason: OrderLinkFailure }) => {
           data-testid="order-help-invalid"
           data-reason={reason}
         >
-          <Eyebrow>Order Help</Eyebrow>
           <h1 className="display text-storefront-section small:text-storefront-display">{copy.heading}</h1>
           <p className="font-sans text-sm text-ink-soft leading-relaxed">
             {copy.body}

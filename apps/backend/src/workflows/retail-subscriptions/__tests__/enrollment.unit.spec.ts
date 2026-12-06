@@ -1,0 +1,65 @@
+import { assertEnrollment, assertInitializedSubscriptionProvider, assertSubscriptionProvider, hasSubscription } from "../enrollment"
+
+const cart = {
+  id: "cart_1", customer_id: "cus_1", region_id: "reg_1",
+  shipping_address: { country_code: "CA" },
+  items: [{ metadata: { is_subscription: true, frequency_interval: "week", frequency_value: 4 }, variant: { id: "var_1", sku: "GR-CM-R30", product: { id: "prod_1" } } }],
+}
+const graph = jest.fn(async ({ entity }: { entity: string }) => ({ data: entity === "region" ? [{ countries: [{ iso_2: "ca" }] }] : [{ allowed_frequencies: [{ interval: "week", value: 4 }] }] }))
+const container = { resolve: () => ({ graph }) } as never
+
+describe("retail subscription enrollment", () => {
+  beforeEach(() => {
+    process.env.SUBSCRIPTION_ENROLLMENT_ENABLED = "true"
+    process.env.SUBSCRIPTION_ENROLLMENT_COUNTRIES = "ca, US"
+    graph.mockClear()
+  })
+  afterAll(() => {
+    delete process.env.SUBSCRIPTION_ENROLLMENT_ENABLED
+    delete process.env.SUBSCRIPTION_ENROLLMENT_COUNTRIES
+  })
+  it("accepts an owned pilot variant with matching country and cadence", async () => {
+    expect(hasSubscription(cart)).toBe(true)
+    await expect(assertEnrollment(container, cart, "cus_1", true)).resolves.toBeUndefined()
+  })
+  it.each(["GR-CM-S12", "GR-HJ-S12"])("accepts the eligible 12-stick SKU %s", async (sku) => {
+    const [item] = cart.items
+    const sticksCart = { ...cart, items: [{ ...item, variant: { ...item.variant, sku } }] }
+    await expect(assertEnrollment(container, sticksCart, "cus_1", true)).resolves.toBeUndefined()
+  })
+  it("fails closed when disabled and rejects another customer", async () => {
+    process.env.SUBSCRIPTION_ENROLLMENT_ENABLED = "false"
+    await expect(assertEnrollment(container, cart, "cus_1", true)).rejects.toThrow()
+    await expect(assertEnrollment(container, cart, "cus_2", true)).rejects.toThrow()
+  })
+  it("rejects missing shipping, an outside country, and unapproved SKUs", async () => {
+    await expect(assertEnrollment(container, { ...cart, shipping_address: {} }, "cus_1", true)).rejects.toThrow()
+    await expect(assertEnrollment(container, { ...cart, shipping_address: { country_code: "gb" } }, "cus_1", true)).rejects.toThrow()
+    await expect(assertEnrollment(container, { ...cart, items: [{ ...cart.items[0], variant: { ...cart.items[0].variant, sku: "OTHER" } }] }, "cus_1", true)).rejects.toThrow()
+  })
+  it("rejects a cadence absent from the active variant offer", async () => {
+    const item = { ...cart.items[0], metadata: { ...cart.items[0].metadata, frequency_value: 8 } }
+    await expect(assertEnrollment(container, { ...cart, items: [item] }, "cus_1", true)).rejects.toThrow()
+  })
+})
+
+describe("subscription payment providers", () => {
+  it("restricts each market to its Stripe account", () => {
+    expect(() => assertSubscriptionProvider(cart, "pp_stripe_stripe-ca")).not.toThrow()
+    expect(() => assertSubscriptionProvider(cart, "pp_stripe_stripe")).toThrow()
+    const us = { ...cart, shipping_address: { country_code: "us" } }
+    expect(() => assertSubscriptionProvider(us, "pp_stripe_stripe")).not.toThrow()
+    expect(() => assertSubscriptionProvider(us, "pp_stripe_stripe-ca")).toThrow()
+    expect(() => assertSubscriptionProvider(us, "pp_system_default")).toThrow()
+  })
+  it("validates the same selected session as subscription creation", () => {
+    const sessions = [
+      { id: "first", provider_id: "pp_stripe_stripe-ca", data: {} },
+      { id: "selected", provider_id: "pp_system_default", data: { payment_method: "pm_1" } },
+    ]
+    expect(() => assertInitializedSubscriptionProvider({ ...cart, payment_collection: { payment_sessions: sessions } })).toThrow()
+    sessions[1].provider_id = "pp_stripe_stripe-ca"
+    expect(() => assertInitializedSubscriptionProvider({ ...cart, payment_collection: { payment_sessions: sessions } })).not.toThrow()
+    expect(() => assertInitializedSubscriptionProvider(cart)).toThrow()
+  })
+})

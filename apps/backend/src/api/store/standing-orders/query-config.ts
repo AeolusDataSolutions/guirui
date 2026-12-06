@@ -7,6 +7,7 @@ import type {
   StandingOrderRun,
 } from "../../../modules/standing-order/models"
 import type StandingOrderModuleService from "../../../modules/standing-order/service"
+import { CANADA_STRIPE_CARD_PROVIDER } from "../../../scripts/payment-providers"
 import { chargeOn } from "../../../utils/standing-order/dates"
 import { OPEN_STATUSES } from "../../../utils/standing-order/run-status"
 
@@ -39,7 +40,7 @@ const storeRun = (run: Run) => ({
 
 /**
  * What a buyer sees of a standing order: the card only as brand and last four,
- * and no ids of the payment provider.
+ * and whether the card form should use the Canadian account.
  */
 export const storeStandingOrder = (
   order: Order,
@@ -68,7 +69,10 @@ export const storeStandingOrder = (
     held_amount: amount(item.held_amount),
     held_until: item.held_until,
   })),
-  ...(runs ? { runs: runs.map(storeRun) } : {}),
+  ...(runs ? {
+    runs: runs.map(storeRun),
+    uses_canadian_stripe: order.provider_id === CANADA_STRIPE_CARD_PROVIDER,
+  } : {}),
   ...(upcomingRun !== undefined ? { upcoming_run: upcomingRun ? storeUpcomingRun(upcomingRun) : null } : {}),
 })
 

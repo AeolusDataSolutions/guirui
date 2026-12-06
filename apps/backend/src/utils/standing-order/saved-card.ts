@@ -1,6 +1,6 @@
 import {
   MANUAL_PROVIDER,
-  STRIPE_CARD_PROVIDER,
+  isStripeCardProvider,
 } from "../../scripts/payment-providers"
 
 export type PaymentLike = { provider_id?: string | null; data?: unknown }
@@ -18,7 +18,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const text = (value: unknown): string | null =>
   typeof value === "string" && value !== "" ? value : null
 
-const stripeCard = (data: unknown): SavedCard | null => {
+const stripeCard = (providerId: string, data: unknown): SavedCard | null => {
   if (!isRecord(data) || data.setup_future_usage !== "off_session") {
     return null
   }
@@ -30,7 +30,7 @@ const stripeCard = (data: unknown): SavedCard | null => {
   }
   const card = isRecord(method) && isRecord(method.card) ? method.card : {}
   return {
-    provider_id: STRIPE_CARD_PROVIDER,
+    provider_id: providerId,
     payment_method_id: id,
     card_brand: text(card.brand),
     card_last4: text(card.last4),
@@ -49,8 +49,8 @@ export function savedCardFrom(
   { allowManual }: { allowManual: boolean },
 ): SavedCard | null {
   for (const payment of payments) {
-    if (payment?.provider_id === STRIPE_CARD_PROVIDER) {
-      const card = stripeCard(payment.data)
+    if (isStripeCardProvider(payment?.provider_id)) {
+      const card = stripeCard(payment.provider_id, payment.data)
       if (card) {
         return card
       }

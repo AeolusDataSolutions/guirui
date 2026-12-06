@@ -55,8 +55,10 @@ visit or a conversation. Never send a generic compliment.
 > - We send you a tin to taste and photograph, plus photos and stories from
 >   the garden.
 >
-> The full terms are short and in plain words:
-> https://guiruimatcha.com/us/ambassadors
+> The short overview is here: https://guiruimatcha.com/us/ambassadors
+>
+> [PASTE THE FULL TERMS FROM docs/marketing/ambassador-terms.md BELOW, OR
+> ATTACH THEM.] They are short and in plain words.
 >
 > If you'd like to join, just reply with:
 >
@@ -88,7 +90,9 @@ visit or a conversation. Never send a generic compliment.
 >    e-Transfer in Canada.
 > 3. The address for your starter tin.
 >
-> The terms you read on the page are the whole deal:
+> The page shows the short version. Here are the full terms, which are the
+> whole deal: [PASTE OR ATTACH docs/marketing/ambassador-terms.md]. Please read
+> them before you start.
 > https://guiruimatcha.com/us/ambassadors
 >
 > Leon
@@ -113,7 +117,7 @@ visit or a conversation. Never send a generic compliment.
 > Leon
 > Guirui Matcha, Fanjingshan
 
-Only send 2b if we will really write again when the programme opens. Keep
+Only send 2b if we will really write again when the program opens. Keep
 these people on a list in Medusa Admin: their applications stay *declined*.
 
 ## 3. Welcome, with code and link

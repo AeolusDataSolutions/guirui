@@ -16,6 +16,7 @@ type EditorialProductCardProps = {
   priceNode?: ReactNode
   priority?: boolean
   sizes?: string
+  headingAs?: "h2" | "h3"
 }
 
 export default function EditorialProductCard({
@@ -28,7 +29,9 @@ export default function EditorialProductCard({
   priceNode,
   priority = false,
   sizes = "(min-width: 1024px) 30vw, 46vw",
+  headingAs = "h3",
 }: EditorialProductCardProps) {
+  const Heading = headingAs
   const imageSrc = resolveProductImage(
     thumbnail || images?.find((image) => image?.url)?.url
   )
@@ -36,13 +39,14 @@ export default function EditorialProductCard({
   return (
     <article data-testid="product-wrapper" className="h-full">
       <LocalizedClientLink href={href} className="group block h-full">
-        <div className="relative aspect-square w-full overflow-hidden bg-paper-deep">
+        <div className="relative aspect-square w-full overflow-hidden bg-paper">
           {imageSrc ? (
             <Image
               src={imageSrc}
               alt={title || "Product photograph"}
               fill
               priority={priority}
+              fetchPriority={priority ? "high" : undefined}
               sizes={sizes}
               className={isCutoutImage(imageSrc) ? "object-contain object-center p-[12%]" : "object-contain object-center"}
               draggable={false}
@@ -60,12 +64,12 @@ export default function EditorialProductCard({
           )}
         </div>
         <div className="space-y-1 pt-3">
-          <h3
+          <Heading
             className="font-serif text-storefront-card font-normal tracking-[-0.02em] text-ink underline-offset-4 group-hover:underline small:text-storefront-card-lg"
             data-testid="product-title"
           >
             {title}
-          </h3>
+          </Heading>
           {meta && <p className="text-storefront-small leading-snug text-ink-muted">{meta}</p>}
           {priceNode && <p className="text-storefront-small tabular-nums">{priceNode}</p>}
         </div>

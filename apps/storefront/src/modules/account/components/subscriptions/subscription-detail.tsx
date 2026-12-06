@@ -1,3 +1,6 @@
+"use client"
+
+import { useCallback, useState } from "react"
 import { resumeSubscription, skipNextDelivery } from "@lib/data/subscriptions"
 import type {
   SubscriptionDetail as SubscriptionDetailData,
@@ -35,8 +38,11 @@ export default function SubscriptionDetail({
   savedAddresses,
   region,
 }: SubscriptionDetailProps) {
-  const state = getSubscriptionDisplayState(subscription)
-  const actions = getAvailableActions(subscription)
+  const [confirmation, setConfirmation] = useState<string | null>(null)
+  const onCancelled = useCallback((message: string) => setConfirmation(message), [])
+  const current = confirmation ? { ...subscription, status: "cancelled", active_cancellation_case: null } : subscription
+  const state = getSubscriptionDisplayState(current)
+  const actions = getAvailableActions(current)
   const nextRenewal = formatRenewalDate(
     subscription.effective_next_renewal_at ?? subscription.next_renewal_at
   )
@@ -69,7 +75,7 @@ export default function SubscriptionDetail({
               </p>
             )}
           </div>
-          <StateBadge subscription={subscription} />
+          <StateBadge subscription={current} />
         </div>
         <dl className="grid grid-cols-1 small:grid-cols-3 gap-4 text-sm">
           <div>
@@ -100,6 +106,10 @@ export default function SubscriptionDetail({
         )}
       </header>
 
+      {confirmation && (
+        <p className="bg-paper-deep p-5 font-sans text-sm text-ink" role="status">{confirmation}</p>
+      )}
+
       {cancellationRequested && (
         <div
           className="bg-paper-deep p-5 flex flex-col gap-2"
@@ -108,8 +118,7 @@ export default function SubscriptionDetail({
         >
           <p className="editorial-heading text-storefront-mobile-heading">Cancellation requested</p>
           <p className="font-sans text-sm text-ink-soft leading-relaxed">
-            We have your request and will confirm it by email. Until we do, your
-            next renewal stays scheduled.
+            Your earlier request is still open. Confirm cancellation below to stop future renewals.
           </p>
         </div>
       )}
@@ -171,10 +180,11 @@ export default function SubscriptionDetail({
 
       <PastOrders orders={orders} />
 
-      {actions.cancel && !cancellationRequested && (
+      {actions.cancel && (
         <CancelSubscription
           subscriptionId={subscription.id}
           canPause={actions.pause}
+          onCancelled={onCancelled}
         />
       )}
     </div>

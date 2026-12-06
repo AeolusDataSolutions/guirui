@@ -2,6 +2,7 @@ import { createHash } from "crypto"
 import { MathBN } from "@medusajs/framework/utils"
 import type { EmailEventPayload, EmailEventsProfile } from "../email/payload"
 import { flightItems } from "./flight-credit"
+import { brewGuidePath, brewMethodFor } from "./brew-guide"
 import { estimateDelivery } from "./delivery-estimate"
 import { trackingUrl } from "./tracking"
 import {
@@ -43,6 +44,8 @@ export type LineItem = {
   variant_title?: string | null
   product_handle?: string | null
   thumbnail?: string | null
+  metadata?: Record<string, unknown> | null
+  product?: { metadata?: Record<string, unknown> | null } | null
   quantity: number | string
   unit_price: number | string | null
 }
@@ -74,6 +77,7 @@ export type OrderInput = {
   currency_code?: string | null
   total?: number | string | null
   subtotal?: number | string | null
+  item_subtotal?: number | string | null
   shipping_total?: number | string | null
   tax_total?: number | string | null
   discount_total?: number | string | null
@@ -122,6 +126,7 @@ export type StorefrontItem = {
   ImageURL?: string
   ProductURL?: string
   ReviewURL?: string
+  BrewGuideURL?: string
 }
 
 export const RESET_TOKEN_TTL_MINUTES = 15
@@ -307,12 +312,32 @@ function itemsOf(order: OrderInput): Record<string, unknown>[] {
   return linesOf(order).map((line) => orderLine(line, base, countryCode))
 }
 
+function subscriptionCadence(item: LineItem): string | undefined {
+  const metadata = item.metadata
+  if (metadata?.is_subscription !== true && metadata?.is_subscription !== "true") return
+
+  const interval = metadata.frequency_interval
+  const raw = metadata.frequency_value
+  const frequency = typeof raw === "string" ? Number(raw) : raw
+  if (interval !== "week" && interval !== "month" && interval !== "year") return
+  if (typeof frequency !== "number" || !Number.isSafeInteger(frequency) || frequency < 1) return
+
+  return frequency === 1 ? `Every ${interval}` : `Every ${frequency} ${interval}s`
+}
+
 export function buildPlacedOrder(
   order: OrderInput,
   options: { isFirstOrder: boolean; flightCreditCode?: string | null }
 ): EmailEventPayload {
-  const items = itemsOf(order)
   const countryCode = countryOf(order)
+  const base = storefrontBase()
+  const items = linesOf(order).map<Record<string, unknown>>((item) => compact({
+    ...orderLine(item, base, countryCode),
+    SubscriptionCadence: subscriptionCadence(item),
+  }))
+  const subscriptionUrl = items.some((item) => item.SubscriptionCadence)
+    ? pageUrl("/account/subscriptions", countryCode, "SubscriptionManagementURL")
+    : undefined
   const returnsPolicy = pageUrl("/policies/returns", countryCode, "ReturnsPolicyURL")
   const brewGuide = pageUrl("/brew", countryCode, "BrewGuideURL")
 
@@ -326,7 +351,7 @@ export function buildPlacedOrder(
       SKUs: items.map((item) => item.SKU),
       ItemCount: items.reduce<number>((sum, item) => sum + ((item.Quantity as number) || 1), 0),
       TotalValue: toMoney(order.total),
-      Subtotal: toMoney(order.subtotal),
+      Subtotal: toMoney(order.item_subtotal ?? order.subtotal),
       ShippingTotal: toMoney(order.shipping_total),
       TaxTotal: toMoney(order.tax_total),
       DiscountTotal: toMoney(order.discount_total),
@@ -335,6 +360,7 @@ export function buildPlacedOrder(
       FlightCreditCode: options.flightCreditCode || undefined,
       ReturnsPolicyURL: returnsPolicy,
       BrewGuideURL: brewGuide,
+      SubscriptionManagementURL: subscriptionUrl,
     }),
     value: toMoney(order.total),
     uniqueId: order.id,
@@ -438,8 +464,15 @@ function storefrontItems(order: OrderInput, lines: LineItem[]): StorefrontItem[]
       ImageURL: item.ImageURL as string | undefined,
       ProductURL: item.ProductURL as string | undefined,
       ReviewURL: reviewLink,
+      BrewGuideURL: pageUrl(brewGuidePath(line.product?.metadata), countryCode, "BrewGuideURL"),
     }) as StorefrontItem
   })
+}
+
+/** The first item whose product maps to a brewing method, else the /brew hub. */
+function orderBrewGuideUrl(order: OrderInput, lines: LineItem[]): string | undefined {
+  const match = lines.find((line) => brewMethodFor(line.product?.metadata) !== null)
+  return pageUrl(brewGuidePath(match?.product?.metadata), countryOf(order), "BrewGuideURL")
 }
 
 function productFlags(lines: LineItem[]): Record<string, unknown> {
@@ -481,6 +514,7 @@ export function buildShippedOrder(
       EstimatedDeliveryFrom: isoDay(window.from),
       EstimatedDeliveryTo: isoDay(window.to),
       Items: storefrontItems(order, lines),
+      BrewGuideURL: orderBrewGuideUrl(order, lines),
       ...flags,
       ReviewDelayDays: flags.IsFlight ? FLIGHT_REVIEW_DELAY_DAYS : DEFAULT_REVIEW_DELAY_DAYS,
     }),
@@ -503,6 +537,7 @@ export function buildDeliveredOrder(
       FulfillmentId: fulfillment.id,
       DeliveredAt: deliveredAt.toISOString(),
       Items: storefrontItems(order, lines),
+      BrewGuideURL: orderBrewGuideUrl(order, lines),
       ...productFlags(lines),
     }),
     uniqueId: `delivered-${fulfillment.id}`,
@@ -720,6 +755,7 @@ export const orderQueryFields = [
   "currency_code",
   "total",
   "subtotal",
+  "item_subtotal",
   "shipping_total",
   "tax_total",
   "discount_total",
@@ -727,6 +763,7 @@ export const orderQueryFields = [
   "sales_channel.id",
   "sales_channel.metadata",
   "items.*",
+  "items.product.metadata",
   "shipping_address.*",
   "billing_address.*",
   "fulfillments.*",

@@ -1,5 +1,6 @@
 "use client"
 
+import { captureEvent } from "@lib/analytics/posthog"
 import { publishCart } from "@lib/cart-store"
 import { addToCart } from "@lib/data/cart"
 import { useIntersection } from "@lib/hooks/use-in-view"
@@ -103,8 +104,9 @@ export default function ProductActions({
     }))
   }
 
+  const eligibleOffer = offer?.product_id === product.id && offer.variant_id === selectedVariant?.id ? offer : null
   const selectedFrequency =
-    offer?.allowed_frequencies.find((f) => cadenceKey(f) === purchaseKey) ??
+    eligibleOffer?.allowed_frequencies.find((f) => cadenceKey(f) === purchaseKey) ??
     null
   const grossAmount = selectedVariant?.calculated_price?.calculated_amount ?? null
   const currencyCode = selectedVariant?.calculated_price?.currency_code ?? null
@@ -113,6 +115,11 @@ export default function ProductActions({
   useEffect(() => {
     setFeedback(null)
   }, [purchaseKey, selectedVariant?.id])
+
+  useEffect(() => {
+    setPurchaseKey(ONE_TIME_KEY)
+    setSubscriptionOpen(false)
+  }, [selectedVariant?.id])
 
   useEffect(() => {
     const value = selectedVariant?.id ?? null
@@ -193,6 +200,12 @@ export default function ProductActions({
 
       setFeedback(null)
       publishCart(result.cart)
+      captureEvent("add_to_cart", {
+        product_handle: product.handle,
+        variant_id: selectedVariant.id,
+        quantity: selectedQuantity,
+        is_subscription: subscribing,
+      })
       const itemName = [product.title, selectedVariant.title].filter(Boolean).join(", ")
       const amount = selectedQuantity > 1 ? `${selectedQuantity} × ` : ""
       setAddStatus(`${amount}${itemName} added to cart.`)
@@ -315,7 +328,7 @@ export default function ProductActions({
         </button>
       </div>
 
-      {!!offer?.allowed_frequencies.length && (
+      {!!eligibleOffer?.allowed_frequencies.length && (
         <>
           <button
             type="button"
@@ -333,7 +346,7 @@ export default function ProductActions({
           <div id={subscriptionId} hidden={!subscriptionOpen}>
             {subscriptionOpen && (
               <PurchaseMode
-                offer={offer}
+                offer={eligibleOffer}
                 grossAmount={grossAmount}
                 currencyCode={currencyCode}
                 selected={purchaseKey}

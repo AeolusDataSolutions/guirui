@@ -64,7 +64,7 @@ export default async function emailPasswordResetHandler({
   const issuedAt = metadata?.created_at ? new Date(metadata.created_at).getTime() : Date.now()
   const expiresAt = issuedAt + RESET_TOKEN_TTL_MINUTES * 60_000
   const expire = Math.ceil((expiresAt - Date.now()) / 1000)
-  const rendered = renderServiceEmail(payload)
+  const rendered = await renderServiceEmail(payload)
   const smtp = readSmtpConfig()
   if (expire <= 0 || !rendered || !smtp || !payload.uniqueId) return
 

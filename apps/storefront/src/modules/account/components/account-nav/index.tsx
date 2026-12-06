@@ -7,7 +7,6 @@ import { useParams, usePathname } from "next/navigation"
 import { signout } from "@lib/data/customer"
 import { isSubscriptionsEnabled } from "@lib/util/subscriptions"
 import { HttpTypes } from "@medusajs/types"
-import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import ChevronDown from "@modules/common/icons/chevron-down"
 import MapPin from "@modules/common/icons/map-pin"
@@ -46,7 +45,6 @@ const AccountNav = ({
         ) : (
           <>
             <div className="mb-5">
-              <Eyebrow>Account</Eyebrow>
               <h1 className="display mt-1 text-storefront-section">
                 Hello {customer?.first_name}
               </h1>
@@ -146,7 +144,6 @@ const AccountNav = ({
       <div className="hidden small:block" data-testid="account-nav">
         <div className="border-t border-mist py-5">
           <div className="pb-4 mb-4 border-b border-mist">
-            <Eyebrow>Member</Eyebrow>
             <p className="editorial-heading mt-1 text-storefront-mobile-heading">Account</p>
           </div>
           <nav aria-label="Account navigation">

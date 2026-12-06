@@ -1,4 +1,3 @@
-import { Eyebrow } from "@modules/common/components/label"
 import { clx } from "@modules/common/components/ui"
 
 export type TrackingFulfillment = {
@@ -43,7 +42,6 @@ const FulfillmentTracking = ({
       data-testid="fulfillment-tracking"
       aria-labelledby="tracking-heading"
     >
-      <Eyebrow>Shipping</Eyebrow>
       <h2 id="tracking-heading" className="editorial-heading text-storefront-mobile-heading">
         Tracking
       </h2>

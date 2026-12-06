@@ -3,21 +3,27 @@ import { notFound } from "next/navigation"
 
 import { brand, fanjingshan, isStaging, photos } from "@lib/brand"
 import { family, isFamilyPageReady } from "@lib/family"
-import { canonicalUrl } from "@lib/util/seo"
+import { buildAlternates } from "@lib/util/seo"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { Eyebrow } from "@modules/common/components/label"
 import { EditorialFacts, EditorialMetaStrip } from "@modules/editorial/editorial-facts"
 import { EditorialSplitHeader } from "@modules/editorial/editorial-header"
 import { EditorialSpread } from "@modules/editorial/editorial-spread"
 
 const ready = isFamilyPageReady(family)
 
-export const metadata: Metadata = {
-  title: `Meet the family behind Guirui matcha | ${brand.name}`,
-  description: `Guirui matcha is grown and made by one family in a tea garden inside the ${fanjingshan.name} World Heritage Site. Meet the people who pick, steam and mill every batch.`,
-  alternates: { canonical: canonicalUrl("/family") },
-  // Hidden from search until the family has supplied their own content.
-  robots: ready ? undefined : { index: false, follow: false },
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await params
+  return {
+    title: `Meet the family behind Guirui matcha | ${brand.name}`,
+    description: `Guirui matcha is grown and made by one family in a tea garden inside the ${fanjingshan.name} World Heritage Site. Meet the people who pick, steam and mill every batch.`,
+    alternates: buildAlternates("/family", countryCode),
+    // Hidden from search until the family has supplied their own content.
+    robots: ready ? undefined : { index: false, follow: false },
+  }
 }
 
 export default function FamilyPage() {
@@ -39,7 +45,6 @@ export default function FamilyPage() {
       )}
 
       <EditorialSplitHeader
-        eyebrow="Our family"
         title={family.familyName ?? "The family who grows your matcha"}
         image={photo?.src ?? photos.teaGarden}
         imageAlt={
@@ -76,7 +81,6 @@ export default function FamilyPage() {
 
       {family.story && (
         <EditorialSpread
-          eyebrow="Who we are"
           title="The people and the garden"
           image={photos.sifting}
           imageAlt="Fine green matcha powder falling through a sieve into a white bowl"
@@ -114,7 +118,6 @@ export default function FamilyPage() {
       )}
 
       <EditorialSpread
-        eyebrow="How we work"
         title="What the work looks like"
         image={photos.whisking}
         imageAlt="A bamboo whisk frothing bright green matcha in a dark bowl"
@@ -151,7 +154,6 @@ export default function FamilyPage() {
       </EditorialSpread>
 
       <EditorialSpread
-        eyebrow="Where we are"
         title="A garden inside a World Heritage Site"
         image={photos.caveOverlook}
         imageAlt="A temple-topped peak of Fanjing Mountain rising above the clouds, framed by a rock overhang"
@@ -189,7 +191,6 @@ export default function FamilyPage() {
 
       {family.whySelling && (
         <EditorialSpread
-          eyebrow="Why Guirui"
           title="Why we sell directly"
           image={photos.cliffPavilion}
           imageAlt="A red temple pavilion on a green mountainside below misty cliffs"
@@ -216,7 +217,6 @@ export default function FamilyPage() {
       <section className="border-b border-mist bg-paper-light">
         <div className="content-container py-12 small:py-16 grid small:grid-cols-12 gap-8 items-center">
           <div className="small:col-span-6 flex flex-col gap-3 max-w-[480px]">
-            <Eyebrow>Taste it</Eyebrow>
             <h2 className="editorial-heading">
               Taste what the family makes
             </h2>

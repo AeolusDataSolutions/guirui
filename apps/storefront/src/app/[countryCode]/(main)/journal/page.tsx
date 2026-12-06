@@ -2,34 +2,39 @@ import { Metadata } from "next"
 
 import { brand } from "@lib/brand"
 import { JOURNAL_ARTICLES, UPCOMING } from "@lib/journal/articles"
-import { canonicalUrl } from "@lib/util/seo"
-import { Eyebrow } from "@modules/common/components/label"
+import { buildAlternates } from "@lib/util/seo"
 import AiImageCaption from "@modules/common/components/ai-image-caption"
 import { EditorialTitleHeader } from "@modules/editorial/editorial-header"
 import ArticleCard from "@modules/journal/components/article-card"
 import NewsletterForm from "@modules/marketing/components/newsletter-form"
 
-export const metadata: Metadata = {
-  title: `Journal | ${brand.name}`,
-  description:
-    "Notes from Fanjing Mountain: matcha, hojicha, brewing, Guizhou tea history and the harvest calendar.",
-  alternates: { canonical: canonicalUrl("/journal") },
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await params
+  return {
+    title: `Journal | ${brand.name}`,
+    description:
+      "Notes from Fanjing Mountain: matcha, hojicha, brewing, Guizhou tea history and the harvest calendar.",
+    alternates: buildAlternates("/journal", countryCode),
+  }
 }
 
 export default function JournalPage() {
   return (
     <>
       <EditorialTitleHeader
-        eyebrow="Journal"
         title="Notes from the mountain"
         intro={<p>Stories about the farm, the teas and how to brew them.</p>}
       />
       <section aria-label="Articles" className="border-b border-mist bg-paper">
         <div className="content-container py-12 small:py-24">
           <ul className="grid gap-6 small:grid-cols-3">
-            {JOURNAL_ARTICLES.map((article) => (
+            {JOURNAL_ARTICLES.map((article, index) => (
               <li key={article.slug}>
-                <ArticleCard article={article} />
+                <ArticleCard article={article} priority={index === 0} />
               </li>
             ))}
           </ul>
@@ -37,21 +42,22 @@ export default function JournalPage() {
         </div>
       </section>
       <section aria-label="Coming soon" className="border-b border-mist bg-paper">
-        <ul className="content-container grid gap-6 py-12 small:grid-cols-2 small:py-16">
-          {UPCOMING.map((post) => (
-            <li key={post.title} className="flex flex-col gap-3 border-t border-mist pt-6">
-              <Eyebrow>Coming soon</Eyebrow>
-              <h2 className="editorial-heading text-storefront-mobile-heading">{post.title}</h2>
-              <p className="text-sm text-ink-soft">{post.blurb}</p>
-            </li>
-          ))}
-        </ul>
+        <div className="content-container flex flex-col gap-6 py-12 small:py-16">
+          <h2 className="editorial-heading">Coming soon</h2>
+          <ul className="grid gap-6 small:grid-cols-2">
+            {UPCOMING.map((post) => (
+              <li key={post.title} className="flex flex-col gap-3 border-t border-mist pt-6">
+                <h3 className="editorial-heading text-storefront-mobile-heading">{post.title}</h3>
+                <p className="text-sm text-ink-soft">{post.blurb}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
 
       <section className="border-b border-mist bg-paper-deep">
         <div className="content-container py-12 small:py-16 grid small:grid-cols-12 gap-8 items-center">
           <div className="small:col-span-5 flex flex-col gap-3 max-w-[440px]">
-            <Eyebrow>Harvest diary</Eyebrow>
             <h2 className="editorial-heading">
               Get new stories by email
             </h2>

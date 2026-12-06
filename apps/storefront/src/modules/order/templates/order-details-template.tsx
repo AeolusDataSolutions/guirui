@@ -2,7 +2,6 @@
 
 import { XMark } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
-import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Help from "@modules/order/components/help"
 import Items from "@modules/order/components/items"
@@ -86,7 +85,6 @@ const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
     <div className="flex flex-col justify-center gap-y-10 small:gap-y-12">
       <div className="flex flex-wrap gap-3 justify-between items-end pb-5 border-b border-mist">
         <div>
-          <Eyebrow>Order</Eyebrow>
           <h1 className="display mt-1 text-storefront-section small:text-storefront-display">
             Order details
           </h1>

@@ -1,6 +1,5 @@
 import { PREP_ILLUSTRATIONS } from "@lib/preparation"
 import AiImageCaption from "@modules/common/components/ai-image-caption"
-import { Eyebrow } from "@modules/common/components/label"
 import Image from "next/image"
 
 const INTRO =
@@ -21,6 +20,7 @@ export default function BrewHero() {
           alt={alt}
           fill
           priority
+          fetchPriority="high"
           sizes="100vw"
           className="object-cover"
         />
@@ -30,7 +30,6 @@ export default function BrewHero() {
       </div>
       <div className="content-container py-12 small:absolute small:inset-x-0 small:top-0 small:py-16">
         <div className="flex max-w-md flex-col gap-3 small:bg-paper small:p-6">
-          <Eyebrow>Brew</Eyebrow>
           <h1 className="display text-storefront-section small:text-storefront-display">
             Sift. Pour. Whisk.
           </h1>

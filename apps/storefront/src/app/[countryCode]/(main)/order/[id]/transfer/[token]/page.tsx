@@ -1,4 +1,3 @@
-import { Eyebrow } from "@modules/common/components/label"
 import { Text } from "@modules/common/components/ui"
 import TransferActions from "@modules/order/components/transfer-actions"
 import TransferImage from "@modules/order/components/transfer-image"
@@ -16,7 +15,6 @@ export default async function TransferPage({
         <div className="flex flex-col gap-y-6 items-start">
           <TransferImage />
           <div className="flex flex-col gap-y-4 w-full">
-            <Eyebrow>Order Transfer</Eyebrow>
             <h1 className="display text-storefront-section small:text-storefront-display">
               Transfer request for order {id}
             </h1>

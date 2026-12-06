@@ -3,15 +3,20 @@ import { Metadata } from "next"
 import { brand } from "@lib/brand"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
-import { canonicalUrl } from "@lib/util/seo"
+import { buildAlternates } from "@lib/util/seo"
 import Hero from "@modules/home/components/hero"
 import Lineup from "@modules/home/components/lineup"
 import HomeStories from "@modules/home/components/sections/home-stories"
 
-export const metadata: Metadata = {
-  title: `${brand.name} | Matcha from a UNESCO World Heritage mountain`,
-  description: `${brand.position} ${brand.farming}`,
-  alternates: { canonical: canonicalUrl() },
+export async function generateMetadata(props: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await props.params
+  return {
+    title: `${brand.name} | Matcha from a UNESCO World Heritage mountain`,
+    description: `${brand.position} ${brand.farming}`,
+    alternates: buildAlternates("", countryCode),
+  }
 }
 
 export default async function Home(props: {
@@ -35,7 +40,7 @@ export default async function Home(props: {
   return (
     <>
       <Hero />
-      <div className="space-y-16 py-16 small:space-y-28 small:py-28">
+      <div className="pt-14 pb-12 small:pt-20 small:pb-20">
         <Lineup products={products} region={region} />
         <HomeStories />
       </div>

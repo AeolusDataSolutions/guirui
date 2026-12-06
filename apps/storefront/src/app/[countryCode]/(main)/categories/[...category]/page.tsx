@@ -2,7 +2,7 @@ import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { getCategoryByHandle } from "@lib/data/categories"
-import { canonicalUrl } from "@lib/util/seo"
+import { buildAlternates } from "@lib/util/seo"
 import CategoryTemplate from "@modules/categories/templates"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 import { parseOptionValueIds } from "@lib/util/product-option-filters"
@@ -25,16 +25,17 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
     const title = `${productCategory.name} | Guirui Matcha`
 
-    const description = productCategory.description ?? `${productCategory.name} - Single-origin artisanal tea from Guirui.`
+    const description =
+      productCategory.description?.trim() ||
+      `${productCategory.name} - Single-origin artisanal tea from Guirui.`
 
     return {
       title,
       description,
-      alternates: {
-        canonical: canonicalUrl(
-          `/categories/${params.category.map(encodeURIComponent).join("/")}`
-        ),
-      },
+      alternates: buildAlternates(
+        `/categories/${params.category.map(encodeURIComponent).join("/")}`,
+        params.countryCode
+      ),
     }
   } catch {
     notFound()

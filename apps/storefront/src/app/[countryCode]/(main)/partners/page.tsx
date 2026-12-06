@@ -1,21 +1,29 @@
 import { Metadata } from "next"
 
 import { brand } from "@lib/brand"
+import { buildAlternates } from "@lib/util/seo"
 import { wholesaleUrl } from "@lib/wholesale-url"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
 import PartnershipForm from "@modules/marketing/components/partnership-form"
 
-export const metadata: Metadata = {
-  title: `Partner with us | ${brand.name}`,
-  description: `Cafés, studios, makers and creators: tell ${brand.name} how you would like to work together, from tastings and sampling to collaborations and gifting.`,
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await params
+  return {
+    title: `Partner with us | ${brand.name}`,
+    description: `Cafés, studios, makers and creators: tell ${brand.name} how you would like to work together, from tastings and sampling to collaborations and gifting.`,
+    alternates: buildAlternates("/partners", countryCode),
+  }
 }
 
 export default function PartnersPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Partnerships"
         title="Grow something with us"
         intro={
           <p>
@@ -26,7 +34,7 @@ export default function PartnersPage() {
         }
       />
 
-      <ContentRow label="Cafés" title="On your menu">
+      <ContentRow title="On your café menu">
         <p>
           Pour {brand.name} at your counter and we will help you tell guests
           where the leaf was grown and who picked it. If you would like to
@@ -38,14 +46,14 @@ export default function PartnersPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Tastings" title="Tastings and pop-ups">
+      <ContentRow title="Tastings and pop-ups">
         <p>
           Hosting a market, a supper or a shop day? We would love to pour
           matcha alongside you and talk about the mountain it comes from.
         </p>
       </ContentRow>
 
-      <ContentRow label="Sampling" title="Share a first cup">
+      <ContentRow title="Share a first cup">
         <p>
           Our single-serve 2 g sticks suit yoga studios, run clubs, coworking
           spaces and events, anywhere people might try matcha for the first
@@ -53,32 +61,32 @@ export default function PartnersPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Collaborations" title="Make something together">
+      <ContentRow title="Make something together">
         <p>
           Bakeries, food makers and kitchens: if you want to cook or bake with
           our matcha, we would like to hear what you are planning.
         </p>
       </ContentRow>
 
-      <ContentRow label="Gifting" title="Corporate gifting">
+      <ContentRow title="Corporate gifting">
         <p>
           The Ritual Set and our tins make a considered gift for a team or a
           client. Tell us who it is for and when you need it.
         </p>
       </ContentRow>
 
-      <ContentRow label="Creators" title="Writers, makers and tea people">
+      <ContentRow title="Writers, makers and tea people">
         <p>
-          Our small, hand-picked ambassador pilot is open to people who already
-          love our matcha. Read the terms and{" "}
+          Our founding ambassador program is open to people who already love our
+          matcha. See how it works and{" "}
           <LocalizedClientLink href="/ambassadors" className="underline underline-offset-4">
-            ask to join
+            join us today
           </LocalizedClientLink>
           .
         </p>
       </ContentRow>
 
-      <ContentRow label="Write to us" title="Tell us your idea">
+      <ContentRow title="Tell us your idea">
         <PartnershipForm />
       </ContentRow>
     </>

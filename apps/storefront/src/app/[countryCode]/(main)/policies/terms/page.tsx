@@ -23,17 +23,21 @@ export default function TermsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Terms"
         title="Terms of sale"
         intro={
-          <p>
-            These terms apply when you place an order with {brand.name} or use this
-            website. By placing an order you agree to them.
-          </p>
+          <>
+            <p>
+              These terms apply when you place an order with {brand.name} or use
+              this website. By placing an order you agree to them.
+            </p>
+            <p className="mt-3 text-storefront-small text-ink-muted">
+              Effective {policiesUpdated}.
+            </p>
+          </>
         }
       />
 
-      <ContentRow label={`Effective ${policiesUpdated}`} title="Who you buy from">
+      <ContentRow title="Who you buy from">
         <p>
           You are buying from {sellerLine}, which sells {brand.name}. Email{" "}
           <a href={`mailto:${supportEmail}`} className="underline underline-offset-4">
@@ -43,7 +47,7 @@ export default function TermsPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Ordering" title="Placing an order">
+      <ContentRow title="Placing an order">
         <p>
           You need to be 18 or older to order, or have a parent or guardian order
           for you.
@@ -56,7 +60,7 @@ export default function TermsPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Prices and taxes" title="What you pay">
+      <ContentRow title="What you pay">
         <p>
           Prices are shown in US dollars or Canadian dollars at checkout. Sales tax
           and any duties or taxes are shown at checkout where we can calculate them.
@@ -66,7 +70,7 @@ export default function TermsPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Shipping and risk" title="Delivery">
+      <ContentRow title="Delivery">
         <p>{shippingPolicy.processing}</p>
         <p>{shippingPolicy.freeShippingLine}</p>
         <p>
@@ -75,7 +79,7 @@ export default function TermsPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Returns" title="Returns and refunds">
+      <ContentRow title="Returns and refunds">
         <p>
           How returns and refunds work is on our{" "}
           <LocalizedClientLink href={policyPaths.returns} className="underline underline-offset-4">
@@ -85,7 +89,7 @@ export default function TermsPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Reviews" title="What you give us">
+      <ContentRow title="Reviews you write">
         <p>
           When you submit a review, you give us a non-exclusive license to publish,
           display and share it on our site and in our marketing, and to shorten it
@@ -99,7 +103,7 @@ export default function TermsPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Our tea" title="Before you drink it">
+      <ContentRow title="Before you drink it">
         <p>
           Matcha and hojicha contain caffeine. Read the label if you have
           allergies, and ask a doctor if you have a health question. Tea is a
@@ -107,7 +111,7 @@ export default function TermsPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Acceptable use" title="Using this site">
+      <ContentRow title="Using this site">
         <p>
           Do not use this site to commit fraud, to submit false orders or reviews,
           to harass our team or other customers, or to copy or scrape our content
@@ -115,7 +119,7 @@ export default function TermsPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Problems" title="If something goes wrong">
+      <ContentRow title="If something goes wrong">
         <p>
           Write to us first and we&apos;ll try to put it right. These terms are
           governed by the laws of California, USA. You keep every right your own
@@ -129,7 +133,7 @@ export default function TermsPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Contact" title="Questions and changes">
+      <ContentRow title="Questions and changes">
         <p>
           The terms in place when you order apply to that order. When we change
           them, we post the new version here with a new effective date.

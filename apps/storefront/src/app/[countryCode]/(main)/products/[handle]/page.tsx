@@ -3,7 +3,7 @@ import { notFound } from "next/navigation"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { refillProduct, teaForRefill } from "@lib/retail-catalog"
-import { canonicalUrl } from "@lib/util/seo"
+import { buildAlternates } from "@lib/util/seo"
 import ProductTemplate from "@modules/products/templates"
 
 type Props = {
@@ -39,9 +39,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return {
     title: `${product.title} | Guirui Matcha`,
     description: product.description || `${product.title} from Fanjing Mountain, Guizhou.`,
-    alternates: {
-      canonical: canonicalUrl(`/products/${encodeURIComponent(handle)}`),
-    },
+    alternates: buildAlternates(
+      `/products/${encodeURIComponent(handle)}`,
+      params.countryCode
+    ),
     openGraph: {
       title: `${product.title} | Guirui Matcha`,
       description: product.description || `${product.title} from Fanjing Mountain, Guizhou.`,

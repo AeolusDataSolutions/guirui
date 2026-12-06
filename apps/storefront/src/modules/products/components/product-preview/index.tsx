@@ -10,20 +10,24 @@ export default function ProductPreview({
   region: _region,
   priority = false,
   sizes,
+  headingAs = "h3",
 }: {
   product: HttpTypes.StoreProduct
   region: HttpTypes.StoreRegion
   priority?: boolean
   sizes?: string
+  headingAs?: "h2" | "h3"
 }) {
   const { cheapestPrice } = getProductPrice({ product })
   const variants = product.variants ?? []
   const tin = variants.find(({ metadata }) => metadata?.format === "tin")
+  const refill = variants.find(({ metadata }) => metadata?.format === "refill")
   const sticks = variants.find(({ metadata }) => metadata?.format === "sticks")
   const tinGrams = positiveNumber(tin?.metadata?.net_grams)
   const stickCount = positiveNumber(sticks?.metadata?.servings)
   const formats = isTea(product) ? [
     tinGrams ? `${tinGrams}g tin` : tin?.title,
+    refill ? "refill" : null,
     stickCount ? `${stickCount} sticks` : sticks?.title,
   ].filter(Boolean).join(", ") : null
   const meta = [product.subtitle, formats].filter(Boolean).join(" · ")
@@ -41,6 +45,7 @@ export default function ProductPreview({
       )}
       priority={priority}
       sizes={sizes}
+      headingAs={headingAs}
     />
   )
 }

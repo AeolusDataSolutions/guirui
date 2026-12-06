@@ -85,13 +85,116 @@
     "standingOrders": "Standing orders"
   },
   "Home": {
-    "description": "We grow our matcha in our family’s tea garden on Fanjing Mountain, Guizhou. Apply for a wholesale account for your café or shop.",
-    "sampleOffer": "We offer 1 free sample box per account.",
+    "description": "Direct from our family’s tea garden on Fanjing Mountain, Guizhou: 1 kg wholesale matcha and roasted hojicha for cafés, bakeries and kitchens across the United States and Canada.",
+    "sampleOffer": "Approved accounts can order one free 6 × 20 g sample box (you pay shipping).",
     "shop": "Browse the catalog",
     "apply": "Apply for wholesale",
     "rangeTitle": "Our teas",
     "rangeNote": "Wholesale prices, stock and full specifications are in the catalog, which is open to wholesale accounts.",
-    "samplesNote": "Approved accounts can order one free sample box: all six teas, 20 g of each."
+    "samplesNote": "Approved accounts can order one free sample box: all six teas, 20 g of each.",
+    "guide": {
+      "columns": {
+        "tea": "Tea",
+        "grade": "Grade",
+        "bestFor": "Best for",
+        "harvest": "Harvest",
+        "milling": "Milling"
+      },
+      "bestFor": {
+        "mistBestFor": "Baking, desserts and sauces",
+        "dewBestFor": "Iced and hot lattes, blended drinks",
+        "groveBestFor": "Signature lattes",
+        "ridgeBestFor": "Whisked bowls (usucha and koicha)",
+        "summitBestFor": "Thick koicha and tasting menus",
+        "emberBestFor": "Hojicha lattes, ice cream and baking"
+      },
+      "harvest": {
+        "firstOrSecond": "First or second",
+        "first": "First harvest",
+        "notStated": "—"
+      },
+      "millingNote": "All teas are finely milled and packed in 1 kg foil bags."
+    },
+    "yield": {
+      "columns": {
+        "dose": "Dose",
+        "use": "Menu use",
+        "drinks": "1 kg bag yield"
+      },
+      "rows": {
+        "twoGram": {
+          "dose": "{grams} g",
+          "use": "Usucha or single-shot latte",
+          "drinks": "{count} drinks"
+        },
+        "threeGram": {
+          "dose": "{grams} g",
+          "use": "Standard iced latte",
+          "drinks": "~{count} drinks"
+        },
+        "fourGram": {
+          "dose": "{grams} g",
+          "use": "Strong iced latte or koicha",
+          "drinks": "{count} drinks"
+        }
+      },
+      "sampleNote": "The {count} × {pouches} g sample box holds {total} g in total — about 60 tastings at 2 g so your bar team can dial in every grade side by side."
+    },
+    "terms": {
+      "items": {
+        "markets": {
+          "label": "Markets and warehouses",
+          "body": "We hold stock in both the United States and Canada, so orders ship domestically and are billed in US or Canadian dollars."
+        },
+        "firstAndStanding": {
+          "label": "First paid order and standing orders",
+          "body": "Your first paid wholesale order ships free. Approved accounts can also set up repeating standing orders with free shipping, email notice 4 days before each shipment, and the option to edit, skip, pause or cancel anytime."
+        },
+        "standard": {
+          "label": "Minimums, shipping and 25+ kg quotes",
+          "body": "Order individual 1 kg bags with no multi-case minimum. Standard orders ship at a flat rate, with free shipping above the order threshold shown at checkout. Orders of 25 or more bags of one tea are quoted directly."
+        }
+      }
+    },
+    "questions": {
+      "heading": "Questions and details",
+      "intro": "Compare grades, bag yields, sample boxes and shipping before you apply.",
+      "items": {
+        "menu": {
+          "q": "Which tea fits our menu?",
+          "a": "02 Dew is built for everyday house lattes and blended drinks, and 03 Grove (first harvest) gives a creamier finish for signature lattes. Use 01 Mist for baking, 04 Ridge or 05 Summit for whisked bowls, and 07 Ember for hojicha lattes."
+        },
+        "yield": {
+          "q": "How many drinks come out of a 1 kg bag?",
+          "a": "Every wholesale tea ships in a 1 kg (1,000 g) foil bag. Actual bar yield depends on recipe dose and prep waste."
+        },
+        "sampleShipping": {
+          "q": "How does the free sample box work?",
+          "a": "Approved accounts can order one free sample box per business: six 20 g foil pouches covering all five matchas and roasted hojicha (120 g total, about 60 tastings at 2 g). You pay shipping on a sample-only order, and taking a sample does not use up free shipping on your first paid order."
+        },
+        "shippingTerms": {
+          "q": "Where do you ship, and what are the ordering terms?"
+        },
+        "pricing": {
+          "q": "How do approval, pricing and payment terms work?",
+          "a": "Apply with your name and email, and we review applications within 1 business day. Once approved, sign in to see wholesale pricing, volume breaks, live inventory and standing orders. Direct orders are paid by card upfront; eligible businesses that prefer net 60 payment terms can order through Faire."
+        },
+        "storageReturns": {
+          "q": "How should we store 1 kg bags, and what is your returns policy?",
+          "a": "Sealed foil bags ship at room temperature (no cold shipping needed) and should be stored sealed in a cool, dry, dark place. If an order arrives damaged, leaking, wrong or is lost in transit, report it within 14 days for a reshipment or full refund with no return needed. Unopened sealed bags can be returned within 30 days (buyer pays return postage); opened tea cannot be returned."
+        },
+        "milling": {
+          "q": "How are Guirui teas grown and milled?",
+          "a": "We grow our tea in our family’s garden inside the Fanjing Mountain World Heritage Site in Guizhou, China. All five matchas are single origin and single cultivar, hand-picked, steamed, dried and finely milled."
+        }
+      }
+    },
+    "cta": {
+      "heading": "Ready to taste the range?",
+      "body": "Apply for a wholesale account to see pricing, stock and order your 6 × 20 g sample box.",
+      "approvedHeading": "Your wholesale account is active",
+      "approvedBody": "Open the catalog to view wholesale pricing, volume breaks and order 1 kg bags or your sample box."
+    }
   },
   "NotFound": {
     "title": "Page not found",

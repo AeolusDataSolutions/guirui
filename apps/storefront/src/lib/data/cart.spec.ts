@@ -174,3 +174,30 @@ it("setAddresses saves the checkout email lowercased and trimmed", async () => {
     {}
   )
 })
+
+it("setAddresses preserves shipping and billing address_2", async () => {
+  const form = new FormData()
+  form.set("email", "buyer@example.com")
+  form.set("shipping_address.address_1", "100 Main St")
+  form.set("shipping_address.address_2", "Suite 4B")
+  form.set("shipping_address.country_code", "us")
+  form.set("billing_address.address_1", "200 Oak Ave")
+  form.set("billing_address.address_2", "Unit 9")
+  form.set("billing_address.country_code", "us")
+  await setAddresses(null, form)
+  expect(update).toHaveBeenCalledWith(
+    "cart_1",
+    expect.objectContaining({
+      shipping_address: expect.objectContaining({
+        address_1: "100 Main St",
+        address_2: "Suite 4B",
+      }),
+      billing_address: expect.objectContaining({
+        address_1: "200 Oak Ave",
+        address_2: "Unit 9",
+      }),
+    }),
+    {},
+    {}
+  )
+})

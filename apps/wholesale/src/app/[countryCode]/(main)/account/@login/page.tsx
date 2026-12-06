@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server"
 
 export async function generateMetadata() {
   const t = await getTranslations("Login")
-  return { title: t("title") }
+  return { title: t("title"), description: t("catalogNote") }
 }
 
 export default async function Login({

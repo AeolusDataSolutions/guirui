@@ -2,22 +2,31 @@ import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import cloudflareImageLoader from "../../cloudflare-image-loader.ts"
 
-function withBaseUrl(url: string | undefined, fn: () => void) {
-  const prev = process.env.NEXT_PUBLIC_BASE_URL
-  if (url === undefined) {
-    delete process.env.NEXT_PUBLIC_BASE_URL
-  } else {
-    process.env.NEXT_PUBLIC_BASE_URL = url
+function withEnv(vars: Record<string, string | undefined>, fn: () => void) {
+  const prev: Record<string, string | undefined> = {}
+  for (const [key, value] of Object.entries(vars)) {
+    prev[key] = process.env[key]
+    if (value === undefined) {
+      delete process.env[key]
+    } else {
+      process.env[key] = value
+    }
   }
   try {
     fn()
   } finally {
-    if (prev === undefined) {
-      delete process.env.NEXT_PUBLIC_BASE_URL
-    } else {
-      process.env.NEXT_PUBLIC_BASE_URL = prev
+    for (const [key, value] of Object.entries(prev)) {
+      if (value === undefined) {
+        delete process.env[key]
+      } else {
+        process.env[key] = value
+      }
     }
   }
+}
+
+function withBaseUrl(url: string | undefined, fn: () => void) {
+  withEnv({ NEXT_PUBLIC_BASE_URL: url, NEXT_PUBLIC_DEPLOY_ENV: undefined }, fn)
 }
 
 describe("cloudflareImageLoader", () => {
@@ -44,7 +53,7 @@ describe("cloudflareImageLoader", () => {
   })
 
   it("rewrites same-zone media URLs and skips SVGs and third-party URLs", () => {
-    withBaseUrl("https://staging.guiruimatcha.com", () => {
+    withBaseUrl("https://guiruimatcha.com", () => {
       assert.equal(
         cloudflareImageLoader({
           src: "https://media.guiruimatcha.com/tin.webp",
@@ -61,5 +70,54 @@ describe("cloudflareImageLoader", () => {
         "https://example-bucket.s3.amazonaws.com/a.jpg"
       )
     })
+  })
+
+  it("passes through directly on staging hosts, which sit behind Cloudflare Access", () => {
+    withBaseUrl("https://staging.guiruimatcha.com", () => {
+      assert.equal(
+        cloudflareImageLoader({
+          src: "/images/products/guirui-tin-cutout.webp?finish=matte-white-studio-v2",
+          width: 640,
+        }),
+        "/images/products/guirui-tin-cutout.webp?finish=matte-white-studio-v2"
+      )
+      assert.equal(
+        cloudflareImageLoader({
+          src: "https://media.guiruimatcha.com/tin.webp",
+          width: 640,
+        }),
+        "https://media.guiruimatcha.com/tin.webp"
+      )
+    })
+  })
+
+  it("passes through directly when the deploy env is staging", () => {
+    withEnv(
+      {
+        NEXT_PUBLIC_BASE_URL: "https://preview.guiruimatcha.com",
+        NEXT_PUBLIC_DEPLOY_ENV: "staging",
+      },
+      () => {
+        assert.equal(
+          cloudflareImageLoader({ src: "/images/guirui/tea-garden.webp", width: 800 }),
+          "/images/guirui/tea-garden.webp"
+        )
+      }
+    )
+  })
+
+  it("still rewrites on production when the deploy env is production", () => {
+    withEnv(
+      {
+        NEXT_PUBLIC_BASE_URL: "https://guiruimatcha.com",
+        NEXT_PUBLIC_DEPLOY_ENV: "production",
+      },
+      () => {
+        assert.equal(
+          cloudflareImageLoader({ src: "/images/guirui/tea-garden.webp", width: 800 }),
+          "/cdn-cgi/image/width=800,quality=75,format=auto/images/guirui/tea-garden.webp"
+        )
+      }
+    )
   })
 })

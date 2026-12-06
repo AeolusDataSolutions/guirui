@@ -2,6 +2,7 @@
 
 import { features } from "@/lib/features"
 import { setShippingAddress } from "@/lib/data/cart"
+import { isAddressFieldsComplete } from "@/lib/util/stripe-address"
 import ErrorMessage from "@/modules/checkout/components/error-message"
 import ShippingAddressForm from "@/modules/checkout/components/shipping-address-form"
 import { SubmitButton } from "@/modules/checkout/components/submit-button"
@@ -50,10 +51,32 @@ const ShippingAddress = ({
   }
 
   const handleSubmit = async (formData: FormData) => {
-    await setShippingAddress(formData).catch((e) => {
-      setError(e.message)
+    const read = (key: string) => {
+      const value = formData.get(key)
+      return typeof value === "string" ? value : ""
+    }
+
+    if (
+      !isAddressFieldsComplete({
+        first_name: read("shipping_address.first_name"),
+        last_name: read("shipping_address.last_name"),
+        address_1: read("shipping_address.address_1"),
+        city: read("shipping_address.city"),
+        postal_code: read("shipping_address.postal_code"),
+        country_code: read("shipping_address.country_code"),
+      })
+    ) {
+      setError("Please complete your shipping address before continuing.")
       return
-    })
+    }
+
+    setError(null)
+    try {
+      await setShippingAddress(formData)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save shipping address.")
+      return
+    }
 
     router.push(pathname + "?" + createQueryString("step", "billing-address"), {
       scroll: false,

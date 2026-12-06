@@ -1,6 +1,7 @@
 import { Metadata } from "next"
 
 import { brand, fanjingshan } from "@lib/brand"
+import { buildAlternates } from "@lib/util/seo"
 import { wholesaleUrl } from "@lib/wholesale-url"
 import {
   policyPaths,
@@ -10,21 +11,28 @@ import {
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
 
-export const metadata: Metadata = {
-  title: `Contact | ${brand.name}`,
-  description: `Write to ${brand.name} about your order, brewing, or wholesale for your café.`,
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await params
+  return {
+    title: `Contact | ${brand.name}`,
+    description: `Write to ${brand.name} about your order, brewing, or wholesale for your café.`,
+    alternates: buildAlternates("/contact", countryCode),
+  }
 }
 
 export default function ContactPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Contact"
         title="Write to us"
         intro={<p>Questions about an order, brewing or wholesale? Start here.</p>}
       />
 
-      <ContentRow label="Email" title="The fastest way">
+      <ContentRow title="Email us">
         <p>
           <a
             href={`mailto:${supportEmail}`}
@@ -39,7 +47,7 @@ export default function ContactPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Orders" title="Problem with an order?">
+      <ContentRow title="Problem with an order?">
         <p>
           Sign in and open the order from{" "}
           <LocalizedClientLink href="/account/orders" className="underline underline-offset-4">
@@ -50,7 +58,7 @@ export default function ContactPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Cafés" title="Wholesale">
+      <ContentRow title="Wholesale for cafés">
         <p>
           Running a café or a tea bar and want to stock {fanjingshan.name} matcha?
           Write to{" "}
@@ -68,7 +76,7 @@ export default function ContactPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Partners" title="Pop-ups, sampling and collaborations">
+      <ContentRow title="Pop-ups, sampling and collaborations">
         <p>
           Want to host a tasting, share samples or make something together?{" "}
           <LocalizedClientLink href="/partners" className="underline underline-offset-4">
@@ -78,7 +86,7 @@ export default function ContactPage() {
         </p>
       </ContentRow>
 
-      <ContentRow label="Before you write" title="Answers you may already have">
+      <ContentRow title="Answers you may already have">
         <p>
           Our{" "}
           <LocalizedClientLink href={policyPaths.faq} className="underline underline-offset-4">

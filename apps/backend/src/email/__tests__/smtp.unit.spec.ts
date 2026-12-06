@@ -72,6 +72,10 @@ describe("SMTP configuration", () => {
     ["SMTP_REPLY_TO", "unsafe reply address"],
     ["SMTP_ALLOWED_RECIPIENTS", "buyer@example.test,*@example.test"],
     ["SMTP_ALLOWED_RECIPIENTS", "   "],
+    ["SMTP_ALLOWED_RECIPIENT_DOMAINS", "*.example.test"],
+    ["SMTP_ALLOWED_RECIPIENT_DOMAINS", "example.test,"],
+    ["SMTP_ALLOWED_RECIPIENT_DOMAINS", "127.0.0.1"],
+    ["SMTP_ALLOWED_RECIPIENT_DOMAINS", "example.test\n,other.test"],
   ])("rejects invalid %s when SMTP is enabled", (setting, value) => {
     const read = () => readSmtpConfig({ ...smtpEnv, [setting]: value })
     expect(read).toThrow(SmtpConfigError)
@@ -121,6 +125,22 @@ describe("SMTP sender", () => {
       messageId,
       signal: expect.any(AbortSignal),
     }))
+  })
+
+  it("allows exact domains alongside individual addresses and rejects mixed recipient lists", async () => {
+    const send = createSmtpSender(readSmtpConfig({
+      ...smtpEnv,
+      SMTP_ALLOWED_RECIPIENT_DOMAINS: " Example.ORG ",
+    })!)
+
+    await expect(send({ ...sampleMessage, to: "test+alias@EXAMPLE.ORG, staff@example.test" }))
+      .resolves.toBeDefined()
+    sendMail.mockClear()
+
+    for (const to of ["test@sub.example.org", "test@example.org.evil", "test@example.org, test@evil.org"]) {
+      await expect(send({ ...sampleMessage, to })).rejects.toMatchObject({ code: "recipient_not_allowed" })
+    }
+    expect(sendMail).not.toHaveBeenCalled()
   })
 
   it.each([

@@ -2,6 +2,7 @@
 
 import { brand } from "@lib/brand"
 import { sdk } from "@lib/config"
+import { getLandingAttribution } from "./cookies"
 
 export type FormState = {
   status: "idle" | "success" | "error"
@@ -56,6 +57,7 @@ export async function submitPartnershipInquiry(
   const get = (key: string) => String(formData.get(key) ?? "").trim()
 
   try {
+    const attribution = await getLandingAttribution()
     const response = await sdk.client.fetch<{ newsletter_accepted?: boolean }>("/store/partnership-inquiry", {
       method: "POST",
       body: {
@@ -71,6 +73,7 @@ export async function submitPartnershipInquiry(
         message: get("message") || undefined,
         marketing_consent: formData.get("marketing_consent") === "on",
         company_website: get("company_website") || undefined,
+        ...(attribution ? { attribution } : {}),
       },
     })
     return {
@@ -100,6 +103,7 @@ export async function submitAmbassadorApplication(
   const get = (key: string) => String(formData.get(key) ?? "").trim()
 
   try {
+    const attribution = await getLandingAttribution()
     await sdk.client.fetch("/store/ambassador-application", {
       method: "POST",
       body: {
@@ -109,6 +113,7 @@ export async function submitAmbassadorApplication(
         where_you_share: get("where_you_share"),
         message: get("message") || undefined,
         company_website: get("company_website") || undefined,
+        ...(attribution ? { attribution } : {}),
       },
     })
     return { status: "success", email: get("email") }

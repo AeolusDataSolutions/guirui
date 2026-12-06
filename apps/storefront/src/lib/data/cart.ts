@@ -17,6 +17,7 @@ import {
   getCacheOptions,
   getCacheTag,
   getCartId,
+  getLandingAttribution,
   removeCartId,
   setCartId,
   setCountryChoice,
@@ -76,16 +77,23 @@ export async function getOrSetCart(countryCode: string) {
     throw new Error(`Region not found for country code: ${countryCode}`)
   }
 
-  let cart = await retrieveCart(undefined, "id,region_id")
+  let cart = await retrieveCart(undefined, "id,region_id,metadata")
 
   const headers = {
     ...(await getAuthHeaders()),
   }
 
   if (!cart) {
-    const locale = await getLocale()
+    const [locale, attribution] = await Promise.all([
+      getLocale(),
+      getLandingAttribution(),
+    ])
     const cartResp = await sdk.store.cart.create(
-      { region_id: region.id, locale: locale || undefined },
+      {
+        region_id: region.id,
+        locale: locale || undefined,
+        ...(attribution ? { metadata: { attribution } } : {}),
+      },
       {},
       headers
     )
@@ -95,6 +103,18 @@ export async function getOrSetCart(countryCode: string) {
 
     const cartCacheTag = await getCacheTag("carts")
     revalidateTag(cartCacheTag)
+  } else if (!cart.metadata?.attribution) {
+    const attribution = await getLandingAttribution()
+    if (attribution) {
+      await sdk.store.cart
+        .update(
+          cart.id,
+          { metadata: { ...(cart.metadata ?? {}), attribution } },
+          {},
+          headers
+        )
+        .catch(() => null)
+    }
   }
 
   if (cart && cart?.region_id !== region.id) {
@@ -622,7 +642,7 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
         first_name: formData.get("shipping_address.first_name"),
         last_name: formData.get("shipping_address.last_name"),
         address_1: formData.get("shipping_address.address_1"),
-        address_2: "",
+        address_2: formData.get("shipping_address.address_2") || "",
         company: formData.get("shipping_address.company"),
         postal_code: formData.get("shipping_address.postal_code"),
         city: formData.get("shipping_address.city"),
@@ -641,7 +661,7 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
         first_name: formData.get("billing_address.first_name"),
         last_name: formData.get("billing_address.last_name"),
         address_1: formData.get("billing_address.address_1"),
-        address_2: "",
+        address_2: formData.get("billing_address.address_2") || "",
         company: formData.get("billing_address.company"),
         postal_code: formData.get("billing_address.postal_code"),
         city: formData.get("billing_address.city"),

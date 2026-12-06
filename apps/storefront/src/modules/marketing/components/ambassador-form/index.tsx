@@ -38,8 +38,8 @@ export default function AmbassadorForm() {
   if (state.status === "success") {
     return (
       <p role="status" data-testid="ambassador-success" className="text-ink">
-        Thank you. We have your request, and a person on our team will write to{" "}
-        {state.email}. {supportPromise.responseTime}
+        Thank you for reaching out. We have your note, and a person on our team
+        will write to {state.email}. {supportPromise.responseTime}
       </p>
     )
   }
@@ -110,7 +110,7 @@ export default function AmbassadorForm() {
           ))}
         </select>
         <p id="ambassador-country-hint" className="text-storefront-small text-ink-muted">
-          The pilot pays ambassadors in the United States and Canada only.
+          Open to ambassadors in the United States and Canada.
         </p>
       </div>
 
@@ -169,7 +169,7 @@ export default function AmbassadorForm() {
           className="btn-ink"
           data-testid="ambassador-submit"
         >
-          {pending ? "Sending..." : "Ask to join"}
+          {pending ? "Sending..." : "Join us today"}
         </button>
       </div>
     </form>

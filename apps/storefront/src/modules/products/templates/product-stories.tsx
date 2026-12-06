@@ -27,27 +27,22 @@ function OriginStory() {
 function GardenStory({ hojicha }: { hojicha: boolean }) {
   return (
     <>
-      {/* Stacked, this sentence joins the story below instead of floating between two photos. */}
-      <section className="content-container hidden py-16 text-center small:block">
-        <div className="mx-auto flex max-w-[640px] flex-col gap-3">
-          <h2 className="editorial-heading text-storefront-mobile-heading">
-            The craft begins with the tree
-          </h2>
-          <p className="text-storefront-body text-ink-muted">
-            Our trees rest in rotation, so each one can recover after picking.
-          </p>
-        </div>
-      </section>
+      <ProductStory
+        title="The craft begins with the tree"
+        image={photos.teaTreesInMist}
+        imageAlt="Terraced green tea rows winding up a misty forested slope framed by native trees on Fanjing Mountain"
+        imagePosition="right"
+        imageAspect="portrait"
+      >
+        <p>Our trees rest in rotation, so each one can recover after picking.</p>
+      </ProductStory>
       <ProductStory
         title="Picked by hand"
         image={hojicha ? photos.basketLeaves : photos.basketYoungLeaves}
         imageAlt="Freshly picked tea leaves in a woven basket"
-        imagePosition="right"
+        imagePosition="left"
         imageAspect="landscape"
       >
-        <p className="small:hidden">
-          Our trees rest in rotation, so each one can recover after picking.
-        </p>
         <p>
           We pick in spring and summer, take only what is needed, and leave the
           rest on the tree.
@@ -57,13 +52,23 @@ function GardenStory({ hojicha }: { hojicha: boolean }) {
   )
 }
 
-function BrewStory({ hojicha, tea }: { hojicha: boolean; tea: boolean }) {
+function BrewStory({
+  hojicha,
+  tea,
+  showTin,
+}: {
+  hojicha: boolean
+  tea: boolean
+  showTin: boolean
+}) {
+  const imagePosition = tea && showTin ? "left" : "right"
+
   return hojicha ? (
     <ProductStory
       title="Make a latte"
       image={photos.hojichaPowder}
       imageAlt="Finely milled hojicha powder"
-      imagePosition="left"
+      imagePosition={imagePosition}
     >
       <p>
         Whisk the hojicha with hot water into a smooth paste, then top with
@@ -78,7 +83,7 @@ function BrewStory({ hojicha, tea }: { hojicha: boolean; tea: boolean }) {
       title="Whisk a bowl"
       image={photos.whiskInFoam}
       imageAlt="The tines of a bamboo whisk in bright green matcha foam"
-      imagePosition={tea ? "left" : "right"}
+      imagePosition={imagePosition}
     >
       <p>Whisk briskly from the wrist in a W motion until a fine foam forms.</p>
       <LocalizedClientLink href="/brew" className={linkClass}>
@@ -115,7 +120,7 @@ export default function ProductStories({
           <p>Sift the tea into a wide bowl so the powder blends smoothly with the water.</p>
         </ProductStory>
       )}
-      <BrewStory hojicha={hojicha} tea={tea} />
+      <BrewStory hojicha={hojicha} tea={tea} showTin={showTin} />
     </div>
   )
 }

@@ -1,0 +1,81 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+const mockEntries = vi.hoisted(() => ({
+  listSitemapCountryCodes: vi.fn(),
+  listSitemapProducts: vi.fn(),
+  listSitemapCollections: vi.fn(),
+  listSitemapCategories: vi.fn(),
+}))
+
+vi.mock("@lib/data/sitemap-entries", () => mockEntries)
+
+import sitemap from "./sitemap"
+
+describe("storefront sitemap", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_BASE_URL", "https://guiruimatcha.com")
+    mockEntries.listSitemapCountryCodes.mockResolvedValue(["us", "ca"])
+    mockEntries.listSitemapProducts.mockResolvedValue([
+      { handle: "ceremonial-matcha", hasRefill: true },
+      { handle: "roasted-hojicha", hasRefill: true },
+      { handle: "ritual-preparation-set" },
+    ])
+    mockEntries.listSitemapCollections.mockResolvedValue([
+      { handle: "tea" },
+      { handle: "the-ladder" },
+      { handle: "sets" },
+    ])
+    mockEntries.listSitemapCategories.mockResolvedValue([
+      { handle: "matcha" },
+    ])
+  })
+
+  it("emits regional URLs with hreflang alternates, faq, contact, and refill pages", async () => {
+    const entries = await sitemap()
+    const urls = entries.map((entry) => entry.url)
+
+    expect(urls).toContain("https://guiruimatcha.com/us")
+    expect(urls).toContain("https://guiruimatcha.com/ca")
+    expect(urls).toContain("https://guiruimatcha.com/us/faq")
+    expect(urls).toContain("https://guiruimatcha.com/ca/faq")
+    expect(urls).toContain("https://guiruimatcha.com/us/contact")
+    expect(urls).toContain("https://guiruimatcha.com/ca/contact")
+    expect(urls).toContain(
+      "https://guiruimatcha.com/us/products/ceremonial-matcha"
+    )
+    expect(urls).toContain(
+      "https://guiruimatcha.com/ca/products/ceremonial-matcha"
+    )
+    expect(urls).toContain(
+      "https://guiruimatcha.com/us/products/ceremonial-matcha-refill"
+    )
+    expect(urls).toContain(
+      "https://guiruimatcha.com/ca/products/ceremonial-matcha-refill"
+    )
+    expect(urls).toContain(
+      "https://guiruimatcha.com/us/products/roasted-hojicha-refill"
+    )
+    expect(urls).toContain(
+      "https://guiruimatcha.com/ca/products/roasted-hojicha-refill"
+    )
+    expect(urls).toContain("https://guiruimatcha.com/us/collections/tea")
+    expect(urls).toContain("https://guiruimatcha.com/ca/collections/tea")
+    expect(urls).toContain("https://guiruimatcha.com/us/categories/matcha")
+    expect(urls).toContain("https://guiruimatcha.com/ca/categories/matcha")
+
+    expect(urls).not.toContain(
+      "https://guiruimatcha.com/us/collections/the-ladder"
+    )
+    expect(urls).not.toContain("https://guiruimatcha.com/us/collections/sets")
+
+    const caMatcha = entries.find(
+      (entry) =>
+        entry.url === "https://guiruimatcha.com/ca/products/ceremonial-matcha"
+    )
+    expect(caMatcha?.alternates?.languages).toEqual({
+      "en-US": "https://guiruimatcha.com/us/products/ceremonial-matcha",
+      "en-CA": "https://guiruimatcha.com/ca/products/ceremonial-matcha",
+      "x-default": "https://guiruimatcha.com/us/products/ceremonial-matcha",
+    })
+  })
+})

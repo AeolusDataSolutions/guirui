@@ -46,9 +46,10 @@ const product = {
 } as unknown as HttpTypes.StoreProduct
 const region = { id: "reg_us" } as HttpTypes.StoreRegion
 
+// Synthetic offer exercises cart quantity and cadence controls.
 const offer: SubscriptionOffer = {
   product_id: product.id,
-  variant_id: null,
+  variant_id: "tin",
   allowed_frequencies: [{
     label: "Monthly",
     frequency_value: 1,
@@ -111,6 +112,34 @@ describe("retail product actions", () => {
     await user.click(screen.getByRole("button", { name: "Subscribe" }))
     expect(addToCart).toHaveBeenCalledWith(expect.objectContaining({
       variantId: "tin",
+      quantity: 1,
+      subscription: { frequency_interval: "month", frequency_value: 1 },
+    }))
+  })
+
+  it("does not carry a subscription to another variant", async () => {
+    const user = userEvent.setup()
+    renderActions(offer)
+    await user.click(screen.getByRole("button", { name: "Subscribe & save" }))
+    await user.click(screen.getByRole("radio", { name: /Subscribe & save/ }))
+    await user.click(screen.getByRole("button", { name: sticks.title }))
+    expect(screen.queryByRole("button", { name: "Subscribe & save" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Add to cart" }))
+    expect(addToCart).toHaveBeenCalledWith(expect.objectContaining({ variantId: "sticks", subscription: undefined }))
+  })
+
+  it("shows Subscribe & save after choosing the 12-stick variant with an offer", async () => {
+    const user = userEvent.setup()
+    renderActions({ ...offer, variant_id: sticks.id })
+
+    expect(screen.queryByRole("button", { name: "Subscribe & save" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: sticks.title }))
+    await user.click(screen.getByRole("button", { name: "Subscribe & save" }))
+    await user.click(screen.getByRole("radio", { name: /Subscribe & save/ }))
+    await user.click(screen.getByRole("button", { name: "Subscribe" }))
+
+    expect(addToCart).toHaveBeenCalledWith(expect.objectContaining({
+      variantId: "sticks",
       quantity: 1,
       subscription: { frequency_interval: "month", frequency_value: 1 },
     }))

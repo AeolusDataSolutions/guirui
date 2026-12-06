@@ -1,4 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { flattenAttribution } from "../../../utils/attribution"
+import { captureServerEvent, pseudonymousDistinctId } from "../../../utils/posthog"
 import { createPartnershipInquiryWorkflow } from "../../../workflows/partnership/create-partnership-inquiry"
 import { subscribeToNewsletterWorkflow } from "../../../workflows/subscribe-to-newsletter"
 import type { StorePartnershipInquiryType } from "./validators"
@@ -30,6 +32,17 @@ export const POST = async (
       audience_reach: body.audience_reach,
       timeline: body.timeline || undefined,
       message: body.message || undefined,
+    },
+  })
+
+  await captureServerEvent({
+    distinctId: pseudonymousDistinctId("partnership", body.email),
+    event: "partnership_inquiry_submitted",
+    properties: {
+      country: body.country,
+      partnership_types: body.partnership_types,
+      audience_reach: body.audience_reach,
+      ...flattenAttribution(body.attribution),
     },
   })
 

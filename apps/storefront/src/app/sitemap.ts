@@ -4,13 +4,14 @@ import { isStaging } from "@lib/brand"
 import {
   listSitemapCategories,
   listSitemapCollections,
+  listSitemapCountryCodes,
   listSitemapProducts,
-  SitemapEntry,
 } from "@lib/data/sitemap-entries"
 import { family, isFamilyPageReady } from "@lib/family"
 import { JOURNAL_ARTICLES } from "@lib/journal/articles"
 import { methodPath, PREP_METHOD_ORDER } from "@lib/preparation"
-import { canonicalUrl } from "@lib/util/seo"
+import { refillForTea } from "@lib/retail-catalog"
+import { buildAlternates, canonicalUrl } from "@lib/util/seo"
 
 export const revalidate = 3600
 
@@ -22,6 +23,8 @@ const STATIC_PATHS = [
   "/brew/tools",
   "/partners",
   "/ambassadors",
+  "/faq",
+  "/contact",
   ...PREP_METHOD_ORDER.map(methodPath),
   "/journal",
   ...JOURNAL_ARTICLES.map((article) => `/journal/${article.slug}`),
@@ -29,13 +32,18 @@ const STATIC_PATHS = [
   ...(isFamilyPageReady(family) ? ["/family"] : []),
 ] as const
 
-const toSitemapItem = (
-  prefix: string,
-  entry: SitemapEntry
-): MetadataRoute.Sitemap[number] => ({
-  url: canonicalUrl(`${prefix}/${encodeURIComponent(entry.handle)}`),
-  ...(entry.updatedAt ? { lastModified: entry.updatedAt } : {}),
-})
+const toRegionalItems = (
+  path: string,
+  countries: readonly string[],
+  updatedAt?: Date
+): MetadataRoute.Sitemap =>
+  countries.map((countryCode) => ({
+    url: canonicalUrl(path, countryCode),
+    ...(updatedAt ? { lastModified: updatedAt } : {}),
+    alternates: {
+      languages: buildAlternates(path, countryCode, countries).languages,
+    },
+  }))
 
 /** Collections that now redirect to /store (see next.config.js). */
 const RETIRED_COLLECTIONS = new Set(["the-ladder", "sets"])
@@ -45,22 +53,55 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return []
   }
 
-  const staticPages: MetadataRoute.Sitemap = STATIC_PATHS.map((path) => ({
-    url: canonicalUrl(path),
-  }))
-
-  const [products, collections, categories] = await Promise.all([
+  const [countries, products, collections, categories] = await Promise.all([
+    listSitemapCountryCodes(),
     listSitemapProducts(),
     listSitemapCollections(),
     listSitemapCategories(),
   ])
 
+  const staticPages: MetadataRoute.Sitemap = STATIC_PATHS.flatMap((path) =>
+    toRegionalItems(path, countries)
+  )
+
+  const productPages: MetadataRoute.Sitemap = products.flatMap((entry) => {
+    const items = toRegionalItems(
+      `/products/${encodeURIComponent(entry.handle)}`,
+      countries,
+      entry.updatedAt
+    )
+    const refillHandle = entry.hasRefill ? refillForTea[entry.handle] : undefined
+    if (!refillHandle) {
+      return items
+    }
+    return [
+      ...items,
+      ...toRegionalItems(
+        `/products/${encodeURIComponent(refillHandle)}`,
+        countries,
+        entry.updatedAt
+      ),
+    ]
+  })
+
   return [
     ...staticPages,
-    ...products.map((entry) => toSitemapItem("/products", entry)),
+    ...productPages,
     ...collections
       .filter(({ handle }) => !RETIRED_COLLECTIONS.has(handle))
-      .map((entry) => toSitemapItem("/collections", entry)),
-    ...categories.map((entry) => toSitemapItem("/categories", entry)),
+      .flatMap((entry) =>
+        toRegionalItems(
+          `/collections/${encodeURIComponent(entry.handle)}`,
+          countries,
+          entry.updatedAt
+        )
+      ),
+    ...categories.flatMap((entry) =>
+      toRegionalItems(
+        `/categories/${encodeURIComponent(entry.handle)}`,
+        countries,
+        entry.updatedAt
+      )
+    ),
   ]
 }

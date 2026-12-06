@@ -1,11 +1,8 @@
 import { notFound } from "next/navigation"
-import { Suspense } from "react"
 
 import { OptionValueIds } from "@lib/util/product-option-filters"
 import { HttpTypes } from "@medusajs/types"
-import { Eyebrow } from "@modules/common/components/label"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import SkeletonProductGrid from "@modules/skeletons/templates/skeleton-product-grid"
 import RefinementList from "@modules/store/components/refinement-list"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 import PaginatedProducts from "@modules/store/templates/paginated-products"
@@ -44,7 +41,7 @@ export default function CategoryTemplate({
     <div className="bg-paper" data-testid="category-container">
       <div className="content-container py-12 small:py-16">
         <header className="mb-10 pb-8 border-b border-mist flex flex-col gap-3">
-          {orderedParents.length > 0 ? (
+          {orderedParents.length > 0 && (
             <nav
               aria-label="Category hierarchy"
               className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted"
@@ -70,8 +67,6 @@ export default function CategoryTemplate({
                 </span>
               ))}
             </nav>
-          ) : (
-            <Eyebrow>Category</Eyebrow>
           )}
 
           <div className="flex flex-col small:flex-row small:items-end justify-between gap-6">
@@ -121,21 +116,14 @@ export default function CategoryTemplate({
             hideOptionsPicker
           />
           <div className="w-full min-w-0">
-            <Suspense
-              fallback={
-                <SkeletonProductGrid
-                  numberOfProducts={category.products?.length ?? 8}
-                />
-              }
-            >
-              <PaginatedProducts
-                sortBy={sort}
-                page={pageNumber}
-                categoryId={category.id}
-                countryCode={countryCode}
-                optionValueIds={optionValueIds}
-              />
-            </Suspense>
+            <PaginatedProducts
+              sortBy={sort}
+              page={pageNumber}
+              categoryId={category.id}
+              countryCode={countryCode}
+              optionValueIds={optionValueIds}
+              headingAs="h2"
+            />
           </div>
         </div>
       </div>
