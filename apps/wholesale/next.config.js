@@ -36,6 +36,7 @@ const nextConfig = {
   output: "standalone",
   outputFileTracingRoot: REPO_ROOT,
   turbopack: { root: REPO_ROOT },
+  htmlLimitedBots: /.*/,
   poweredByHeader: false,
   reactStrictMode: true,
   experimental: {

@@ -32,3 +32,11 @@ vi.mock("next/navigation", () => ({
     prefetch: vi.fn(),
   }),
 }))
+
+vi.mock("next/font/local", () => ({
+  default: (options?: { variable?: string }) => ({
+    className: "mock-font",
+    variable: options?.variable ?? "--mock-font",
+    style: { fontFamily: "mock-font" },
+  }),
+}))

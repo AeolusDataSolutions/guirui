@@ -10,11 +10,13 @@ export default function ProductPreview({
   region: _region,
   priority = false,
   sizes,
+  headingAs = "h3",
 }: {
   product: HttpTypes.StoreProduct
   region: HttpTypes.StoreRegion
   priority?: boolean
   sizes?: string
+  headingAs?: "h2" | "h3"
 }) {
   const { cheapestPrice } = getProductPrice({ product })
   const variants = product.variants ?? []
@@ -43,6 +45,7 @@ export default function ProductPreview({
       )}
       priority={priority}
       sizes={sizes}
+      headingAs={headingAs}
     />
   )
 }

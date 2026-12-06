@@ -32,9 +32,9 @@ export default function JournalPage() {
       <section aria-label="Articles" className="border-b border-mist bg-paper">
         <div className="content-container py-12 small:py-24">
           <ul className="grid gap-6 small:grid-cols-3">
-            {JOURNAL_ARTICLES.map((article) => (
+            {JOURNAL_ARTICLES.map((article, index) => (
               <li key={article.slug}>
-                <ArticleCard article={article} />
+                <ArticleCard article={article} priority={index === 0} />
               </li>
             ))}
           </ul>

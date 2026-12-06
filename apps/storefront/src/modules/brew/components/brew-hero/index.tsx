@@ -20,6 +20,7 @@ export default function BrewHero() {
           alt={alt}
           fill
           priority
+          fetchPriority="high"
           sizes="100vw"
           className="object-cover"
         />

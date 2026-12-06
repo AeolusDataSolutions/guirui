@@ -9,6 +9,7 @@ type AccordionItemProps = AccordionPrimitive.AccordionItemProps & {
   required?: boolean
   tooltip?: string
   forceMountContent?: true
+  headingAs?: "h2" | "h3"
   headingSize?: "small" | "medium" | "large"
   customTrigger?: React.ReactNode
   indicator?: "chevron" | "plus"
@@ -38,6 +39,7 @@ const Item: React.FC<AccordionItemProps> = ({
   description,
   children,
   className,
+  headingAs = "h2",
   headingSize: _headingSize = "large",
   customTrigger = undefined,
   indicator = "chevron",
@@ -45,6 +47,7 @@ const Item: React.FC<AccordionItemProps> = ({
   triggerable: _triggerable,
   ...props
 }) => {
+  const Heading = headingAs
   return (
     <AccordionPrimitive.Item
       {...props}
@@ -53,15 +56,17 @@ const Item: React.FC<AccordionItemProps> = ({
         className
       )}
     >
-      <AccordionPrimitive.Header>
-        <AccordionPrimitive.Trigger className="flex w-full items-center gap-2.5 text-left py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-          {customTrigger || (indicator === "plus" ? <PlusTrigger /> : <ChevronTrigger />)}
-          <span className="font-sans text-sm font-medium text-ink">{title}</span>
-        </AccordionPrimitive.Trigger>
-        {subtitle && (
-          <span className="mt-1 block text-sm text-ink-soft">{subtitle}</span>
-        )}
+      <AccordionPrimitive.Header asChild>
+        <Heading className="m-0">
+          <AccordionPrimitive.Trigger className="flex w-full items-center gap-2.5 text-left py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+            {customTrigger || (indicator === "plus" ? <PlusTrigger /> : <ChevronTrigger />)}
+            <span className="font-sans text-sm font-medium text-ink">{title}</span>
+          </AccordionPrimitive.Trigger>
+        </Heading>
       </AccordionPrimitive.Header>
+      {subtitle && (
+        <span className="mt-1 block text-sm text-ink-soft">{subtitle}</span>
+      )}
       <AccordionPrimitive.Content
         forceMount={forceMountContent}
         className={clx(

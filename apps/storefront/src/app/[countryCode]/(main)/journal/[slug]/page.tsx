@@ -76,6 +76,7 @@ export default async function JournalArticlePage({ params }: Props) {
               alt={article.hero.alt}
               fill
               priority
+              fetchPriority="high"
               sizes="(min-width: 1440px) 1280px, 100vw"
               className="object-cover"
             />

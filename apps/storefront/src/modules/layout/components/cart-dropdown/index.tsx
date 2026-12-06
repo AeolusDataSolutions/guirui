@@ -24,10 +24,11 @@ export function CartLink({ count }: { count: number }) {
       className="nav-icon gap-1 px-1"
       href="/cart"
       data-testid="nav-cart-link"
-      aria-label={`Cart (${count} ${count === 1 ? "item" : "items"})`}
     >
       <ShoppingBag className="h-5 w-5" aria-hidden="true" />
-      <span className="text-xs tabular-nums" aria-hidden="true">{count}</span>
+      <span className="sr-only">Cart, </span>
+      <span className="text-xs tabular-nums">{count}</span>
+      <span className="sr-only"> {count === 1 ? "item" : "items"}</span>
     </LocalizedClientLink>
   )
 }
