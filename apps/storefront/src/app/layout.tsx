@@ -12,8 +12,13 @@ import { Suspense } from "react"
 import { baskervville, montserrat } from "./fonts"
 import "styles/globals.css"
 
-/** Google Search Console HTML-tag verification token; unset means no tag. */
-const GOOGLE_SITE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+const DEFAULT_GOOGLE_SITE_VERIFICATION =
+  "KDmh3sKPtl7WlhuDS54nCB0TNZKdQbYcTjtn3K9kRAQ"
+
+/** Google Search Console / Merchant Center HTML-tag verification token. */
+const GOOGLE_SITE_VERIFICATION =
+  process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim() ||
+  DEFAULT_GOOGLE_SITE_VERIFICATION
 
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseURL()),
