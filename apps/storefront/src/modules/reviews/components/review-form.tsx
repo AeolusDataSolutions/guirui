@@ -1,6 +1,7 @@
 "use client"
 
-import { useActionState } from "react"
+import { useActionState, useEffect } from "react"
+import { captureEvent } from "@lib/analytics/posthog"
 import { submitReview, type ReviewFormState } from "@lib/data/reviews"
 import Input from "@modules/common/components/input"
 import { clx } from "@modules/common/components/ui"
@@ -34,6 +35,12 @@ export default function ReviewForm({
   className,
 }: ReviewFormProps) {
   const [state, formAction] = useActionState(submitReview, initial)
+
+  useEffect(() => {
+    if (state.status === "success") {
+      captureEvent("review_submitted", { product_id: productId })
+    }
+  }, [state.status, productId])
 
   if (state.status === "success") {
     return (

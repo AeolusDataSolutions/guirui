@@ -1,9 +1,10 @@
 "use client"
 
+import { captureEvent } from "@lib/analytics/posthog"
 import type { FormState } from "@lib/data/marketing"
 import { subscribeNewsletter } from "@lib/newsletter-client"
 import { clx } from "@modules/common/components/ui"
-import { useActionState } from "react"
+import { useActionState, useEffect } from "react"
 
 const initial: FormState = { status: "idle" }
 
@@ -21,6 +22,12 @@ export default function NewsletterForm({
   className,
 }: NewsletterFormProps) {
   const [state, action, pending] = useActionState(subscribeNewsletter, initial)
+
+  useEffect(() => {
+    if (state.status === "success") {
+      captureEvent("newsletter_subscription_requested", { source })
+    }
+  }, [state.status, source])
 
   if (state.status === "success") {
     return (
