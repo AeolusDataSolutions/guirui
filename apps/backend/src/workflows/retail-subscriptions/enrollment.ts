@@ -1,5 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
+import { retailSubscriptionSkus } from "../../utils/retail-subscription-skus"
 
 type CartItem = { metadata?: Record<string, unknown>; variant?: { id?: string; sku?: string; product?: { id?: string } } }
 type Cart = { id: string; customer_id?: string; completed_at?: string; region_id?: string; shipping_address?: { country_code?: string }; payment_collection?: { payment_sessions?: { id?: string; provider_id?: string; data?: Record<string, unknown> }[] }; items?: CartItem[] }
@@ -29,7 +30,7 @@ export async function assertEnrollment(container: MedusaContainer, cart: Cart, c
   const items = (cart.items ?? []).filter((item) => item.metadata?.is_subscription === true || item.metadata?.is_subscription === "true")
   if (items.length !== 1 || cart.items?.length !== 1) invalid("Subscription checkout requires one eligible item")
   const variant = items[0].variant
-  if (!variant?.id || !variant.product?.id || !["GR-CM-R30", "GR-HJ-R30"].includes(variant.sku ?? "")) invalid("Subscription product is unavailable")
+  if (!variant?.id || !variant.product?.id || !retailSubscriptionSkus.has(variant.sku ?? "")) invalid("Subscription product is unavailable")
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   if (country) {
     const { data: regions } = await query.graph({ entity: "region", fields: ["id", "countries.iso_2"], filters: { id: cart.region_id } })

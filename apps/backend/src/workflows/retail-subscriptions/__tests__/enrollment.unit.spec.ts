@@ -22,6 +22,11 @@ describe("retail subscription enrollment", () => {
     expect(hasSubscription(cart)).toBe(true)
     await expect(assertEnrollment(container, cart, "cus_1", true)).resolves.toBeUndefined()
   })
+  it.each(["GR-CM-S12", "GR-HJ-S12"])("accepts the eligible 12-stick SKU %s", async (sku) => {
+    const [item] = cart.items
+    const sticksCart = { ...cart, items: [{ ...item, variant: { ...item.variant, sku } }] }
+    await expect(assertEnrollment(container, sticksCart, "cus_1", true)).resolves.toBeUndefined()
+  })
   it("fails closed when disabled and rejects another customer", async () => {
     process.env.SUBSCRIPTION_ENROLLMENT_ENABLED = "false"
     await expect(assertEnrollment(container, cart, "cus_1", true)).rejects.toThrow()
