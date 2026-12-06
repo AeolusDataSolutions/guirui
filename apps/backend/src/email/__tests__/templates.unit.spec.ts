@@ -1,7 +1,37 @@
 import { renderServiceEmail } from "../templates"
+import { buildPlacedOrder } from "../../utils/lifecycle-payloads"
 
 const render = async (metricName: string, properties: Record<string, unknown> = {}) =>
   (await renderServiceEmail({ metricName, properties, profile: { email: "buyer@example.com" } }))!.text
+
+it("shows the saved subscription cadence and account link in the receipt", async () => {
+  const previousStorefront = process.env.STOREFRONT_URL
+  process.env.STOREFRONT_URL = "https://example.com"
+  try {
+    const refill = { title: "Ceremonial Matcha", variant_title: "30 g Refill", quantity: 1, unit_price: 28 }
+    const order = {
+      id: "order_test", email: "buyer@example.com", currency_code: "cad",
+      shipping_address: { country_code: "ca" },
+    }
+    const subscribed = await renderServiceEmail(buildPlacedOrder({
+      ...order,
+      items: [{ ...refill, metadata: { is_subscription: true, frequency_interval: "week", frequency_value: "8" } }],
+    }, { isFirstOrder: true }))
+
+    expect(subscribed?.text).toContain("30 g Refill · Subscription · Every 8 weeks")
+    expect(subscribed?.text).toContain("Manage your subscription: https://example.com/ca/account/subscriptions")
+    expect(subscribed?.html).toContain('href="https://example.com/ca/account/subscriptions"')
+
+    const oneTime = await renderServiceEmail(buildPlacedOrder({
+      ...order,
+      items: [refill, { ...refill, metadata: { is_subscription: true, frequency_interval: "week", frequency_value: 0 } }],
+    }, { isFirstOrder: true }))
+    expect(oneTime?.text).not.toMatch(/Subscription ·|Manage your subscription/)
+  } finally {
+    if (previousStorefront === undefined) delete process.env.STOREFRONT_URL
+    else process.env.STOREFRONT_URL = previousStorefront
+  }
+})
 
 it("includes the available receipt details, including zero tax", async () => {
   const email = await render("Placed Order", {
