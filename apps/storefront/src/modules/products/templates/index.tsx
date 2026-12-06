@@ -50,11 +50,15 @@ const ProductTemplate = async ({
   const isRitualSet = product.handle === "ritual-preparation-set"
   const imageNote = product.metadata?.image_note
   const resolvedInitialVariantId = initialVariant(product, selectedVariantId)?.id
+  const sticksVariantId = tea
+    ? product.variants?.find((variant) => variant.metadata?.format === "sticks")?.id
+    : undefined
+  const subscriptionVariantId = tinHandle ? resolvedInitialVariantId : sticksVariantId
 
   const [reviews, offer] = await Promise.all([
     listProductReviews(product.id),
-    tinHandle && resolvedInitialVariantId && isSubscriptionEnrollmentEnabled(countryCode)
-      ? getSubscriptionOffer(product.id, resolvedInitialVariantId) : null,
+    subscriptionVariantId && isSubscriptionEnrollmentEnabled(countryCode)
+      ? getSubscriptionOffer(product.id, subscriptionVariantId) : null,
   ])
 
   return (

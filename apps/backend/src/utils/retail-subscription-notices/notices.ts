@@ -1,5 +1,6 @@
 import type { EmailEventPayload } from "../../email/payload"
 import { storefrontUrl } from "../order-links"
+import { retailSubscriptionSkus } from "../retail-subscription-skus"
 
 export type Subscription = {
   id: string
@@ -22,7 +23,7 @@ export type Cycle = { id: string; subscription_id: string; scheduled_for: string
 export type Activity = { id: string; subscription_id: string; event_type: string; created_at: string | Date; metadata?: Record<string, unknown> | null; new_state?: Record<string, unknown> | null }
 const DAY = 86_400_000
 const time = (value: string | Date | null | undefined) => value ? new Date(value).getTime() : NaN
-export const isPilot = (s: Subscription) => ["GR-CM-R30", "GR-HJ-R30"].includes(s.product_snapshot?.sku ?? "")
+export const isPilot = (s: Subscription) => retailSubscriptionSkus.has(s.product_snapshot?.sku ?? "")
 
 // Staging default: send within three days, but never after the charge is due.
 export function reminderEligible(s: Subscription, c: Cycle, now: Date): boolean {
