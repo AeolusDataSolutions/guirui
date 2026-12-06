@@ -205,8 +205,12 @@ async function resolveOrderCountry(
  * the caller can show the message and the cart is kept for a retry.
  */
 export async function placeSubscriptionOrder(
-  cartId?: string
-): Promise<Extract<SubscriptionCartResult, { ok: false }>> {
+  cartId?: string,
+  options?: { redirectOnSuccess?: boolean }
+): Promise<
+  | Extract<SubscriptionCartResult, { ok: false }>
+  | { ok: true; confirmationPath: string }
+> {
   const id = cartId || (await getCartId())
 
   if (!id || !isValidId(id)) {
@@ -250,9 +254,13 @@ export async function placeSubscriptionOrder(
   revalidateTag(await getCacheTag("orders"))
   await removeCartId()
 
-  redirect(
-    `/${countryCode}/order/${result.order_id}/confirmed?subscription=${result.subscription_id}`
-  )
+  const confirmationPath = `/${countryCode}/order/${result.order_id}/confirmed?subscription=${result.subscription_id}`
+
+  if (options?.redirectOnSuccess === false) {
+    return { ok: true, confirmationPath }
+  }
+
+  redirect(confirmationPath)
 }
 
 // Customer reads (never cached) ----------------------------------------------

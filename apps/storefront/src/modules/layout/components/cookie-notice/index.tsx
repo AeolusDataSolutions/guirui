@@ -7,6 +7,36 @@ import {
 import { clx } from "@modules/common/components/ui"
 import { usePathname } from "next/navigation"
 import { useEffect, useState, useSyncExternalStore } from "react"
+import posthog from "posthog-js"
+
+export type PostHogPerson = {
+  id: string
+  email?: string
+  firstName?: string
+  lastName?: string
+}
+
+export const isPostHogConfigured = () =>
+  Boolean(
+    process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim() &&
+      process.env.NEXT_PUBLIC_POSTHOG_HOST?.trim()
+  )
+
+export const PostHogIdentify = ({ person }: { person: PostHogPerson }) => {
+  useEffect(() => {
+    if (!isPostHogConfigured()) {
+      return
+    }
+
+    posthog.identify(person.id, {
+      email: person.email,
+      first_name: person.firstName,
+      last_name: person.lastName,
+    })
+  }, [person.email, person.firstName, person.id, person.lastName])
+
+  return null
+}
 
 const STORAGE_KEY = "guirui-cookie-notice"
 

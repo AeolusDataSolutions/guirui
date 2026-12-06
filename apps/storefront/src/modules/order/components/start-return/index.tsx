@@ -11,6 +11,8 @@ import {
 import { returnsPolicy, supportEmail } from "@lib/policies"
 import { Eyebrow } from "@modules/common/components/label"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
+import { isPostHogConfigured } from "@modules/layout/components/cookie-notice"
+import posthog from "posthog-js"
 import { returnWindow, type ReturnFulfillment } from "./return-rules"
 
 /** One line the customer can still return. `returnable` is the count left. */
@@ -53,10 +55,22 @@ const StartReturn = (props: StartReturnProps) => {
   const guestAction = async (_prev: ReturnFormState, formData: FormData) =>
     createGuestReturn(guestToken ?? "", formData)
 
-  const [state, formAction] = useActionState(
-    props.mode === "guest" ? guestAction : createReturn,
-    initialState
-  )
+  const submitReturn = async (
+    previousState: ReturnFormState,
+    formData: FormData
+  ) => {
+    const action = props.mode === "guest" ? guestAction : createReturn
+    const nextState = await action(previousState, formData)
+    if (nextState.status === "success" && isPostHogConfigured()) {
+      posthog.capture("return_requested", {
+        item_count: formData.getAll("item_id").length,
+        customer_type: props.mode,
+      })
+    }
+    return nextState
+  }
+
+  const [state, formAction] = useActionState(submitReturn, initialState)
 
   const win = returnWindow(fulfillments)
   const returnable = items.filter((item) => item.returnable > 0)

@@ -13,6 +13,7 @@ import type {
 import { cadenceKey } from "@lib/util/subscriptions"
 import { HttpTypes } from "@medusajs/types"
 import { clx } from "@modules/common/components/ui"
+import { isPostHogConfigured } from "@modules/layout/components/cookie-notice"
 import OptionSelect from "@modules/products/components/product-actions/option-select"
 import PurchaseMode, {
   ONE_TIME_KEY,
@@ -23,6 +24,7 @@ import { useSelectedVariant } from "@modules/products/context/selected-variant"
 import { isEqual } from "lodash"
 import { useParams, useSearchParams } from "next/navigation"
 import { useEffect, useId, useMemo, useRef, useState } from "react"
+import posthog from "posthog-js"
 import ProductPrice from "../product-price"
 import MobileActions from "./mobile-actions"
 
@@ -193,6 +195,15 @@ export default function ProductActions({
 
       setFeedback(null)
       publishCart(result.cart)
+      if (isPostHogConfigured()) {
+        posthog.capture("product_added_to_cart", {
+          product_id: product.id,
+          product_handle: product.handle,
+          variant_id: selectedVariant.id,
+          quantity: selectedQuantity,
+          purchase_mode: subscribing ? "subscription" : "one_time",
+        })
+      }
       const itemName = [product.title, selectedVariant.title].filter(Boolean).join(", ")
       const amount = selectedQuantity > 1 ? `${selectedQuantity} × ` : ""
       setAddStatus(`${amount}${itemName} added to cart.`)

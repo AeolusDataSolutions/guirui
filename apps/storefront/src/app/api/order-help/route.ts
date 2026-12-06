@@ -1,4 +1,9 @@
-import { NextResponse } from "next/server"
+import { after, NextResponse } from "next/server"
+import { SeverityNumber } from "@opentelemetry/api-logs"
+import {
+  loggerProvider,
+  posthogOrderHelpLogger,
+} from "../../../../instrumentation"
 import { getAuthHeaders } from "@lib/data/cookies"
 import {
   HELP_PHOTO_TYPES,
@@ -108,6 +113,15 @@ export async function POST(request: Request) {
     })
   } catch (error) {
     console.error("order-help upstream unreachable", error instanceof Error ? error.name : "unknown")
+    posthogOrderHelpLogger?.emit({
+      body: "order-help submission completed",
+      severityNumber: SeverityNumber.ERROR,
+      attributes: {
+        outcome: "upstream_unreachable",
+        photo_count: files.length,
+      },
+    })
+    after(() => loggerProvider?.forceFlush().catch(() => {}))
     return fail(503, "We could not send your report just now. Please try again in a moment.")
   }
 
@@ -127,8 +141,28 @@ export async function POST(request: Request) {
     }
 
     console.error("order-help upstream failed", status)
+    posthogOrderHelpLogger?.emit({
+      body: "order-help submission completed",
+      severityNumber: SeverityNumber.ERROR,
+      attributes: {
+        outcome: "upstream_failed",
+        upstream_status: status,
+        photo_count: files.length,
+      },
+    })
+    after(() => loggerProvider?.forceFlush().catch(() => {}))
     return fail(502, "We could not send your report just now. Please try again in a moment.")
   }
+
+  posthogOrderHelpLogger?.emit({
+    body: "order-help submission completed",
+    severityNumber: SeverityNumber.INFO,
+    attributes: {
+      outcome: "accepted",
+      photo_count: files.length,
+    },
+  })
+  after(() => loggerProvider?.forceFlush().catch(() => {}))
 
   return NextResponse.json({ ok: true, reference: data?.reference ?? null })
 }

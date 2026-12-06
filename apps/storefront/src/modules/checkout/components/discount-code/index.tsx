@@ -5,6 +5,8 @@ import { applyPromoCode, removePromoCode } from "@lib/data/cart"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import Trash from "@modules/common/icons/trash"
+import { isPostHogConfigured } from "@modules/layout/components/cookie-notice"
+import posthog from "posthog-js"
 
 type DiscountCodeProps = {
   cart: HttpTypes.StoreCart
@@ -42,6 +44,11 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({
         }
 
         setCode("")
+        if (isPostHogConfigured()) {
+          posthog.capture("promotion_applied", {
+            application_state: res.pending ? "pending" : "applied",
+          })
+        }
         if (res.pending) {
           const message = res.message || `${trimmed} will be applied at checkout.`
           setNote(message)

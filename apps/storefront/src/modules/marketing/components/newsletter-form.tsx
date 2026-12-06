@@ -3,6 +3,8 @@
 import type { FormState } from "@lib/data/marketing"
 import { subscribeNewsletter } from "@lib/newsletter-client"
 import { clx } from "@modules/common/components/ui"
+import { isPostHogConfigured } from "@modules/layout/components/cookie-notice"
+import posthog from "posthog-js"
 import { useActionState } from "react"
 
 const initial: FormState = { status: "idle" }
@@ -20,7 +22,14 @@ export default function NewsletterForm({
   tone = "light",
   className,
 }: NewsletterFormProps) {
-  const [state, action, pending] = useActionState(subscribeNewsletter, initial)
+  const subscribe = async (previousState: FormState, formData: FormData) => {
+    const nextState = await subscribeNewsletter(previousState, formData)
+    if (nextState.status === "success" && isPostHogConfigured()) {
+      posthog.capture("newsletter_subscription_requested", { source })
+    }
+    return nextState
+  }
+  const [state, action, pending] = useActionState(subscribe, initial)
 
   if (state.status === "success") {
     return (

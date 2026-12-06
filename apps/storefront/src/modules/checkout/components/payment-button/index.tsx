@@ -6,9 +6,11 @@ import { placeSubscriptionOrder } from "@lib/data/subscriptions"
 import { isSubscriptionCart } from "@lib/util/subscriptions"
 import { HttpTypes } from "@medusajs/types"
 import { EditorialButton } from "@modules/checkout/components/editorial-controls"
+import { isPostHogConfigured } from "@modules/layout/components/cookie-notice"
 import { useElements, useStripe } from "@stripe/react-stripe-js"
-import { useParams } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import React, { useState } from "react"
+import posthog from "posthog-js"
 import ErrorMessage from "../error-message"
 
 type PaymentButtonProps = {
@@ -18,25 +20,41 @@ type PaymentButtonProps = {
   "data-testid": string
 }
 
-/**
- * Completes the cart. A subscription cart goes through the subscribe route,
- * which places the order and creates the subscription; any other cart is
- * completed as before. Returns an error message, or null when the call
- * redirected to the confirmation page.
- */
+type CheckoutResult =
+  | { error: string }
+  | { confirmationPath: string }
+
 async function completeCheckout(
   cart: HttpTypes.StoreCart
-): Promise<string | null> {
+): Promise<CheckoutResult> {
   if (isSubscriptionCart(cart)) {
-    const result = await placeSubscriptionOrder(cart.id)
-    return result.error
+    const result = await placeSubscriptionOrder(cart.id, {
+      redirectOnSuccess: false,
+    })
+    return result.ok
+      ? { confirmationPath: result.confirmationPath }
+      : { error: result.error }
   }
 
   try {
-    await placeOrder()
-    return null
+    const result = await placeOrder(undefined, { redirectOnSuccess: false })
+    if (result && "confirmationPath" in result) {
+      return { confirmationPath: result.confirmationPath }
+    }
+    return { error: "We could not confirm your order. Please try again." }
   } catch (err) {
-    return err instanceof Error ? err.message : String(err)
+    return { error: err instanceof Error ? err.message : String(err) }
+  }
+}
+
+const captureOrderPlaced = (cart: HttpTypes.StoreCart) => {
+  if (isPostHogConfigured()) {
+    posthog.capture("checkout_order_placed", {
+      currency: cart.currency_code,
+      item_count: cart.items?.length ?? 0,
+      order_total: cart.total,
+      purchase_mode: isSubscriptionCart(cart) ? "subscription" : "one_time",
+    })
   }
 }
 
@@ -92,13 +110,18 @@ const StripePaymentButton = ({
 }) => {
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const router = useRouter()
 
   const onPaymentCompleted = async () => {
-    const error = await completeCheckout(cart)
-    if (error) {
-      setErrorMessage(error)
+    const result = await completeCheckout(cart)
+    if ("error" in result) {
+      setErrorMessage(result.error)
+      setSubmitting(false)
+      return
     }
-    setSubmitting(false)
+
+    captureOrderPlaced(cart)
+    router.push(result.confirmationPath)
   }
 
   const stripe = useStripe()
@@ -200,13 +223,18 @@ const ManualTestPaymentButton = ({
 }) => {
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const router = useRouter()
 
   const onPaymentCompleted = async () => {
-    const error = await completeCheckout(cart)
-    if (error) {
-      setErrorMessage(error)
+    const result = await completeCheckout(cart)
+    if ("error" in result) {
+      setErrorMessage(result.error)
+      setSubmitting(false)
+      return
     }
-    setSubmitting(false)
+
+    captureOrderPlaced(cart)
+    router.push(result.confirmationPath)
   }
 
   const handlePayment = () => {
