@@ -14,6 +14,7 @@ import {
   getAuthHeaders,
   getCacheTag,
   getCartId,
+  getLandingAttribution,
   removeCartId,
   setCartId,
 } from "./cookies"
@@ -92,10 +93,12 @@ export async function getOrSetCart(countryCode: string) {
   }
 
   if (!cart) {
+    const attribution = await getLandingAttribution()
     const body = {
       region_id: region.id,
       metadata: {
         company_id: customer?.employee?.company_id,
+        ...(attribution ? { attribution } : {}),
       },
     }
 

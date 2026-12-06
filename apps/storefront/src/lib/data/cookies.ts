@@ -1,6 +1,11 @@
 import "server-only"
 import { cookies as nextCookies } from "next/headers"
 
+import {
+  ATTRIBUTION_COOKIE,
+  decodeAttribution,
+  type LandingAttribution,
+} from "@lib/util/attribution"
 import { REF_COOKIE, REF_MAX_AGE_SECONDS } from "@lib/util/referral"
 import { COUNTRY_COOKIE } from "@lib/util/visitor-country"
 
@@ -192,4 +197,13 @@ export const clearReferralCode = async () => {
     path: "/",
     maxAge: -1,
   })
+}
+
+export const getLandingAttribution = async (): Promise<LandingAttribution | null> => {
+  try {
+    const cookies = await nextCookies()
+    return decodeAttribution(cookies.get(ATTRIBUTION_COOKIE)?.value)
+  } catch {
+    return null
+  }
 }

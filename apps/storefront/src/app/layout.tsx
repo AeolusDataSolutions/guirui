@@ -6,7 +6,9 @@ import {
   serializeJsonLd,
 } from "@lib/util/seo"
 import CookieNotice from "@modules/layout/components/cookie-notice"
+import PostHogProvider from "@modules/layout/components/posthog-provider"
 import { Metadata } from "next"
+import { Suspense } from "react"
 import { baskervville, montserrat } from "./fonts"
 import "styles/globals.css"
 
@@ -45,6 +47,9 @@ export default function RootLayout(props: { children: React.ReactNode }) {
         </a>
         {props.children}
         <CookieNotice />
+        <Suspense fallback={null}>
+          <PostHogProvider />
+        </Suspense>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

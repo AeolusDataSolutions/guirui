@@ -5,7 +5,7 @@ import { validateApplication } from "@/lib/util/application-input"
 import { companyAccess } from "@/lib/util/company-status"
 import { FetchError } from "@medusajs/js-sdk"
 import { redirect } from "next/navigation"
-import { getAuthHeaders, setAuthToken } from "./cookies"
+import { getAuthHeaders, getLandingAttribution, setAuthToken } from "./cookies"
 import { retrieveCustomer, revalidateAccountSession } from "./customer"
 
 export type ApplicationState =
@@ -89,6 +89,7 @@ export async function submitApplication(
       headers = { authorization: `Bearer ${token}` }
     }
 
+    const attribution = await getLandingAttribution()
     const response = await sdk.client.fetch<{ company: { country?: string } }>(
       "/store/wholesale/applications",
       {
@@ -107,6 +108,7 @@ export async function submitApplication(
                 ).toString("base64"),
               }
             : undefined,
+          ...(attribution ? { attribution } : {}),
         },
       }
     )

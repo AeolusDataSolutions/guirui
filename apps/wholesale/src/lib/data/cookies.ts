@@ -2,6 +2,11 @@
 
 import "server-only"
 
+import {
+  ATTRIBUTION_COOKIE,
+  decodeAttribution,
+  type LandingAttribution,
+} from "@/lib/util/attribution"
 import { cookies as nextCookies } from "next/headers"
 
 export const getAuthHeaders = async (): Promise<
@@ -95,4 +100,13 @@ export const removeCartId = async () => {
   cookies.set("_medusa_cart_id", "", {
     maxAge: -1,
   })
+}
+
+export const getLandingAttribution = async (): Promise<LandingAttribution | null> => {
+  try {
+    const cookies = await nextCookies()
+    return decodeAttribution(cookies.get(ATTRIBUTION_COOKIE)?.value)
+  } catch {
+    return null
+  }
 }

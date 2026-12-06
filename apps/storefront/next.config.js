@@ -152,6 +152,7 @@ const nextConfig = {
   outputFileTracingRoot: REPO_ROOT,
   turbopack: { root: REPO_ROOT },
   htmlLimitedBots: /.*/,
+  skipTrailingSlashRedirect: true,
   poweredByHeader: false,
   reactStrictMode: true,
   logging: {
@@ -182,11 +183,26 @@ const nextConfig = {
     ]
   },
   async rewrites() {
+    const posthogRewrites = [
+      {
+        source: "/ingest/static/:path*",
+        destination: "https://us-assets.i.posthog.com/static/:path*",
+      },
+      {
+        source: "/ingest/decide",
+        destination: "https://us.i.posthog.com/decide",
+      },
+      {
+        source: "/ingest/:path*",
+        destination: "https://us.i.posthog.com/:path*",
+      },
+    ]
+
     const baseUrl = new URL(
       process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:8000"
     )
     if (!["localhost", "127.0.0.1"].includes(baseUrl.hostname)) {
-      return []
+      return posthogRewrites
     }
 
     // Local previews can use a backend whose browser CORS allowlist excludes localhost.
@@ -194,6 +210,7 @@ const nextConfig = {
       process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
     )
     return [
+      ...posthogRewrites,
       {
         source: "/api/local-catalog-search",
         destination: `${backend.origin}${backend.pathname.replace(/\/$/, "")}/store/search`,
