@@ -4,6 +4,8 @@ import { useActionState } from "react"
 import { submitReview, type ReviewFormState } from "@lib/data/reviews"
 import Input from "@modules/common/components/input"
 import { clx } from "@modules/common/components/ui"
+import { isPostHogConfigured } from "@modules/layout/components/cookie-notice"
+import posthog from "posthog-js"
 import StarInput from "./star-input"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
 
@@ -33,7 +35,17 @@ export default function ReviewForm({
   defaultRating,
   className,
 }: ReviewFormProps) {
-  const [state, formAction] = useActionState(submitReview, initial)
+  const submit = async (previousState: ReviewFormState, formData: FormData) => {
+    const nextState = await submitReview(previousState, formData)
+    if (nextState.status === "success" && isPostHogConfigured()) {
+      posthog.capture("review_submitted", {
+        product_id: productId,
+        rating: Number(formData.get("rating")),
+      })
+    }
+    return nextState
+  }
+  const [state, formAction] = useActionState(submit, initial)
 
   if (state.status === "success") {
     return (

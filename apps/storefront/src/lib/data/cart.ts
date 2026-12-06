@@ -674,7 +674,10 @@ function usedCodeFromError(error: unknown): string | null {
   return message.match(/^The code (\S+) has already been used with /)?.[1] ?? null
 }
 
-export async function placeOrder(cartId?: string) {
+export async function placeOrder(
+  cartId?: string,
+  options?: { redirectOnSuccess?: boolean }
+) {
   const id = cartId || (await getCartId())
 
   if (!id) {
@@ -710,7 +713,13 @@ export async function placeOrder(cartId?: string) {
     revalidateTag(orderCacheTag)
 
     removeCartId()
-    redirect(`/${countryCode}/order/${cartRes?.order.id}/confirmed`)
+    const confirmationPath = `/${countryCode}/order/${cartRes?.order.id}/confirmed`
+
+    if (options?.redirectOnSuccess === false) {
+      return { confirmationPath }
+    }
+
+    redirect(confirmationPath)
   }
 
   return cartRes.cart

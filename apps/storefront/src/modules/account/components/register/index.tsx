@@ -9,6 +9,7 @@ import { SubmitButton } from "@modules/checkout/components/submit-button"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { signup } from "@lib/data/customer"
 import { policyPaths } from "@lib/policies"
+import { PostHogIdentify } from "@modules/layout/components/cookie-notice"
 
 type Props = {
   setCurrentView: (view: LOGIN_VIEW) => void
@@ -22,6 +23,9 @@ const Register = ({ setCurrentView }: Props) => {
       className="max-w-md w-full flex flex-col"
       data-testid="register-page"
     >
+      {message?.state === "success" && message.customer && (
+        <PostHogIdentify person={message.customer} />
+      )}
       <Eyebrow>Tea Circle</Eyebrow>
       <h1 className="display mt-2 mb-2 text-storefront-section small:text-storefront-display">
         Join the Guirui Tea Circle

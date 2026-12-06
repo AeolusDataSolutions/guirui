@@ -8,6 +8,8 @@ import { resolveProductImage } from "@lib/editorial-images"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PlaceholderImage from "@modules/common/icons/placeholder-image"
 import { Text } from "@modules/common/components/ui"
+import { isPostHogConfigured } from "@modules/layout/components/cookie-notice"
+import posthog from "posthog-js"
 
 export type ProductHit = HitType<{
   title: string | null
@@ -27,11 +29,20 @@ const SearchHit = ({ hit, onNavigate }: SearchHitProps) => {
 
   const image = resolveProductImage(hit.thumbnail)
 
+  const handleNavigate = () => {
+    if (isPostHogConfigured()) {
+      posthog.capture("product_search_result_selected", {
+        product_handle: hit.handle,
+      })
+    }
+    onNavigate?.()
+  }
+
   return (
     <li>
       <LocalizedClientLink
         href={`/products/${hit.handle}`}
-        onClick={onNavigate}
+        onClick={handleNavigate}
         className="flex items-center gap-x-4 px-5 py-3 hover:bg-paper transition-colors"
         data-testid="search-hit-link"
       >

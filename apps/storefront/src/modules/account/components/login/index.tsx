@@ -1,5 +1,6 @@
 import { login } from "@lib/data/customer"
 import { LOGIN_VIEW } from "@modules/account/templates/login-template"
+import { PostHogIdentify } from "@modules/layout/components/cookie-notice"
 import ErrorMessage from "@modules/checkout/components/error-message"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
 import Input from "@modules/common/components/input"
@@ -19,6 +20,9 @@ const Login = ({ setCurrentView }: Props) => {
       className="max-w-md w-full flex flex-col"
       data-testid="login-page"
     >
+      {message?.state === "success" && message.customer && (
+        <PostHogIdentify person={message.customer} />
+      )}
       <Eyebrow>Member Access</Eyebrow>
       <h1 className="display mt-2 mb-2 text-storefront-section small:text-storefront-display">
         Welcome back

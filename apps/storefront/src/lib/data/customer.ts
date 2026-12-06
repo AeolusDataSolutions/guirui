@@ -23,7 +23,15 @@ import {
 export type CustomerAuthState =
   | { state: "error"; error: string }
   | { state: "verification_required"; email: string }
-  | { state: "success" }
+  | {
+      state: "success"
+      customer?: {
+        id: string
+        email?: string
+        firstName?: string
+        lastName?: string
+      }
+    }
   | null
 
 // Requests a verification email for the given customer. The request must be
@@ -230,7 +238,19 @@ async function completeLogin(
     return { state: "error", error: String(error) }
   }
 
-  return { state: "success" }
+  const customer = await retrieveCustomer()
+
+  return {
+    state: "success",
+    customer: customer?.id
+      ? {
+          id: customer.id,
+          email: customer.email || undefined,
+          firstName: customer.first_name || undefined,
+          lastName: customer.last_name || undefined,
+        }
+      : undefined,
+  }
 }
 
 // Confirms a customer's email using the token from the verification link.

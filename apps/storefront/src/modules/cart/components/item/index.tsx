@@ -1,6 +1,7 @@
 "use client"
 
 import { Table, Text, clx } from "@modules/common/components/ui"
+import { isPostHogConfigured } from "@modules/layout/components/cookie-notice"
 import { updateLineItem } from "@lib/data/cart"
 import { HttpTypes } from "@medusajs/types"
 import { canChangeQuantity } from "@lib/util/subscriptions"
@@ -17,6 +18,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import Spinner from "@modules/common/icons/spinner"
 import Thumbnail from "@modules/products/components/thumbnail"
 import { useState } from "react"
+import posthog from "posthog-js"
 
 type ItemProps = {
   item: HttpTypes.StoreCartLineItem
@@ -40,6 +42,14 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
         lineId: item.id,
         quantity,
       })
+      if (isPostHogConfigured()) {
+        posthog.capture("cart_item_quantity_updated", {
+          product_id: item.product_id,
+          variant_id: item.variant_id,
+          previous_quantity: item.quantity,
+          quantity,
+        })
+      }
       announce(`Quantity for ${itemName} updated to ${quantity}.`)
     } catch {
       setError("Couldn’t change the quantity. Please try again.")

@@ -1,6 +1,8 @@
+import { retrieveCustomer } from "@lib/data/customer"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Wordmark from "@modules/common/components/wordmark"
 import ChevronDown from "@modules/common/icons/chevron-down"
+import { PostHogIdentify } from "@modules/layout/components/cookie-notice"
 import { brand } from "@lib/brand"
 import { Metadata } from "next"
 
@@ -8,13 +10,25 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-export default function CheckoutLayout({
+export default async function CheckoutLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  const customer = await retrieveCustomer()
+
   return (
     <div className="w-full bg-paper relative min-h-screen text-ink">
+      {customer?.id && (
+        <PostHogIdentify
+          person={{
+            id: customer.id,
+            email: customer.email || undefined,
+            firstName: customer.first_name || undefined,
+            lastName: customer.last_name || undefined,
+          }}
+        />
+      )}
       <header className="h-16 bg-paper border-b border-mist">
         <nav
           aria-label="Checkout"

@@ -1,6 +1,7 @@
 "use client"
 
 import { ArrowRightOnRectangle } from "@medusajs/icons"
+import posthog from "posthog-js"
 import { clx } from "@modules/common/components/ui"
 import { useParams, usePathname } from "next/navigation"
 
@@ -14,6 +15,7 @@ import MapPin from "@modules/common/icons/map-pin"
 import Package from "@modules/common/icons/package"
 import Refresh from "@modules/common/icons/refresh"
 import User from "@modules/common/icons/user"
+import { isPostHogConfigured } from "@modules/layout/components/cookie-notice"
 
 const AccountNav = ({
   customer,
@@ -26,6 +28,10 @@ const AccountNav = ({
   const subscriptionsEnabled = isSubscriptionsEnabled()
 
   const handleLogout = async () => {
+    if (isPostHogConfigured()) {
+      posthog.reset()
+    }
+
     await signout(countryCode)
   }
 
