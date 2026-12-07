@@ -1,4 +1,6 @@
 export const businessTypes = ["cafe", "shop", "other"] as const
+export const inquiryTypes = ["wholesale", "white_label"] as const
+export type InquiryType = (typeof inquiryTypes)[number]
 export const applicationCountries = ["us", "ca"] as const
 export const certificateTypes = [
   "application/pdf",
@@ -36,11 +38,21 @@ export type ApplicationInput = Record<
   Partial<Record<keyof typeof optionalApplicationFields, string>> & {
     country: (typeof applicationCountries)[number]
     business_type?: (typeof businessTypes)[number]
+    inquiry_types?: InquiryType[]
     company_phone?: string
     us_ein?: string
     ca_gst_hst_number?: string
     resale_certificate?: File
   }
+
+export function isEmptyFileSelection(file: File): boolean {
+  if (file.size > 0) return false
+  if (!file.name.trim()) return true
+  return (
+    (file.name === "undefined" || file.name === "blob") &&
+    (!file.type || file.type === "application/octet-stream")
+  )
+}
 
 export function getCertificateError(file: File) {
   if (file.size > certificateMaxBytes) return "fileSize"
@@ -49,7 +61,7 @@ export function getCertificateError(file: File) {
 }
 
 export function validateApplication(
-  raw: Record<string, FormDataEntryValue | null>
+  raw: Record<string, FormDataEntryValue | FormDataEntryValue[] | null>
 ):
   | { ok: true; value: ApplicationInput }
   | { ok: false; errors: Record<string, string> } {
@@ -98,6 +110,25 @@ export function validateApplication(
   if (!country) errors.country = "country"
   if (rawBusinessType && !businessType) errors.business_type = "businessType"
 
+  const rawInquiryEntry = raw.inquiry_types
+  const rawInquiryList = Array.isArray(rawInquiryEntry)
+    ? rawInquiryEntry
+    : rawInquiryEntry !== null && rawInquiryEntry !== undefined
+      ? [rawInquiryEntry]
+      : []
+  const parsedInquiryTypes: InquiryType[] = []
+  for (const item of rawInquiryList) {
+    if (typeof item !== "string") continue
+    const trimmed = item.trim()
+    if (!trimmed) continue
+    const matched = inquiryTypes.find((type) => type === trimmed)
+    if (!matched) {
+      errors.inquiry_types = "inquiryTypes"
+    } else if (!parsedInquiryTypes.includes(matched)) {
+      parsedInquiryTypes.push(matched)
+    }
+  }
+
   const usEin = read("us_ein")
   const caGstHstNumber = read("ca_gst_hst_number")
   const companyPhone = read("company_phone")
@@ -112,7 +143,7 @@ export function validateApplication(
     country === "us" &&
     businessType === "shop" &&
     file instanceof File &&
-    file.name
+    !isEmptyFileSelection(file)
       ? file
       : undefined
 
@@ -130,6 +161,7 @@ export function validateApplication(
       ...optional,
       country,
       business_type: businessType,
+      inquiry_types: parsedInquiryTypes.length ? parsedInquiryTypes : undefined,
       company_phone: companyPhone || undefined,
       us_ein: country === "us" && usEin ? usEin : undefined,
       ca_gst_hst_number:

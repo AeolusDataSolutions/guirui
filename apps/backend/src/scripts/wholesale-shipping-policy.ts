@@ -1,7 +1,10 @@
 import { FREE_SHIPPING_ATTRIBUTE } from "../utils/retail-free-shipping"
 import {
+  ALL_WHOLESALE_KINDS,
   SHIPPING_KIND_ATTRIBUTE,
   SHIPPING_KINDS,
+  WHOLESALE_CARRIER_OPTIONS,
+  WHOLESALE_COUNTRY_ATTRIBUTE,
   WHOLESALE_SHIPPING,
   type ShippingCurrency,
 } from "../utils/wholesale-shipping"
@@ -9,11 +12,13 @@ import {
 const CHANNEL_RULE = "sales_channel_id"
 const THRESHOLD_RULE = "item_total"
 const STANDARD_CODE = "standard"
+const EXPRESS_CODE = "express"
 const OLD_SAMPLE_PROMISE = "One free box per business, with free shipping."
 export const SAMPLE_SHIPPING_NOTE = "One free box per business; you pay shipping."
 
 /** The cases that ship free whatever the cart totals; see wholesale-shipping.ts. */
 const FREE_KINDS = [SHIPPING_KINDS.firstOrder, SHIPPING_KINDS.standingOrder]
+const PAID_KINDS = [SHIPPING_KINDS.sampleOnly, SHIPPING_KINDS.standard]
 
 export const FREE_OPTION = {
   name: "Free Shipping",
@@ -24,7 +29,12 @@ export const FREE_OPTION = {
   },
 } as const
 
-type Rule = { attribute?: string | null; operator?: string | null; value?: unknown }
+type Rule = {
+  id?: string | null
+  attribute?: string | null
+  operator?: string | null
+  value?: unknown
+}
 type Price = {
   id?: string | null
   currency_code?: string | null
@@ -34,6 +44,7 @@ type Price = {
 
 export type ShippingOptionFacts = {
   id: string
+  name?: string | null
   service_zone_id?: string | null
   shipping_profile_id?: string | null
   provider_id?: string | null
@@ -54,15 +65,34 @@ type NewRule = {
   value: string | string[]
 }
 
-export type WholesaleShippingPlan = {
-  /** The standard option: retail's option, which wholesale carts also use. */
-  standardOptionId: string
+export type PriceAdjustment = {
   priceSetId: string
   remove: string[]
   add: NewPrice[]
-  /** Rules to add to the standard option so it stays out of the free cases. */
+}
+
+export type NewCarrierOption = {
+  name: string
+  price_type: "flat"
+  provider_id: string
+  service_zone_id: string
+  shipping_profile_id: string
+  type: { label: string; description: string; code: string }
+  prices: { currency_code: string; amount: number }[]
+  rules: NewRule[]
+  currency: ShippingCurrency
+}
+
+export type WholesaleShippingPlan = {
+  /** The standard retail option whose service zone hosts wholesale options. */
+  standardOptionId: string
+  /** Price adjustments on existing options (cleaning retail standard + updating existing carriers). */
+  priceAdjustments: PriceAdjustment[]
+  /** Stale rule IDs to delete (e.g. old partial wholesale_shipping_kind nin rule). */
+  removeRuleIds: string[]
+  /** Rules to add to retail options so they stay hidden from all wholesale carts. */
   addRules: (NewRule & { shipping_option_id: string })[]
-  /** The option for the free cases, when it doesn't exist yet. */
+  /** The wholesale Free Shipping option, when it doesn't exist yet. */
   createFree: {
     name: string
     price_type: "flat"
@@ -73,6 +103,8 @@ export type WholesaleShippingPlan = {
     prices: { currency_code: string; amount: number }[]
     rules: NewRule[]
   } | null
+  /** Dedicated US / CA wholesale carrier options to create when absent. */
+  createCarrierOptions: NewCarrierOption[]
 }
 
 const isCurrency = (code: string): code is ShippingCurrency =>
@@ -119,13 +151,9 @@ const desiredSignature = ({ currency_code, amount, rules }: NewPrice) =>
   )
 
 /**
- * The wholesale prices of the standard option in one currency. They name the
- * wholesale channel and cover the item total without overlap: nothing (the
- * sample box), under the free threshold, and the threshold and above. Each has
- * at least two rules, more than the option's base prices (none), so it wins
- * over them; Medusa ranks matching prices by their number of rules, then by the
- * lowest amount. (Before release 2026-12-10 retail had a one-rule "free over"
- * price too, which these also outranked.)
+ * The wholesale prices of a carrier option in one currency. They name the
+ * wholesale channel and cover the item total without overlap: sample-only,
+ * under the free threshold, and the threshold and above.
  */
 export function wholesalePrices(currency: ShippingCurrency, channelId: string): NewPrice[] {
   const threshold = WHOLESALE_SHIPPING.freeOver[currency]
@@ -169,25 +197,44 @@ const isPolicyPrice = (price: Price, channelId: string) =>
   hasRule(price, THRESHOLD_RULE) &&
   Boolean(price.price_rules?.some((rule) => rule?.attribute === CHANNEL_RULE && rule.value === channelId))
 
+const normalizeRuleValues = (value: unknown): string[] => {
+  if (Array.isArray(value)) return value.map(String).sort()
+  if (typeof value === "string") {
+    try {
+      const parsed = JSON.parse(value)
+      if (Array.isArray(parsed)) return parsed.map(String).sort()
+    } catch {
+      return [value]
+    }
+    return [value]
+  }
+  return []
+}
+
+const hasAllWholesaleKindsExcluded = (rule: Rule | null | undefined): boolean => {
+  if (!rule || rule.attribute !== SHIPPING_KIND_ATTRIBUTE || rule.operator !== "nin") {
+    return false
+  }
+  const actual = normalizeRuleValues(rule.value)
+  const expected = [...ALL_WHOLESALE_KINDS].sort()
+  return actual.length === expected.length && actual.every((val, i) => val === expected[i])
+}
+
 /**
- * Plans the wholesale shipping policy. Standard shipping is retail's option:
- * the one with a retail free-over price, or once release 2026-12-10 has taken
- * that price away, the one with code "standard"; express and return options are
- * left alone. The standard option gets the tiered wholesale prices and a rule
- * that hides it from the cases that ship free; a second option, free, is shown
- * in their place. Removes the channel-wide free price from release 2026-12-05
- * and any policy price that no longer matches the amounts, and adds what is
- * missing, so it reaches the same end state from either starting point and on
- * a rerun. Returns null when there is no standard option.
+ * Plans the wholesale shipping policy:
+ * 1. Hides retail Standard & Express options from all wholesale carts via
+ *    `wholesale_shipping_kind nin ALL_WHOLESALE_KINDS` and removes any old
+ *    wholesale channel prices from retail Standard.
+ * 2. Keeps or creates the wholesale `Free Shipping` option for first paid
+ *    orders and standing orders.
+ * 3. Creates or updates dedicated regional wholesale carrier options:
+ *    - US: `USPS Ground Advantage` ($13.65 USD flat, free >= $250)
+ *    - CA: `Canada Post Standard Parcel` ($15.95 CAD flat, free >= $350)
  */
 export function planWholesaleShipping(
   options: readonly ShippingOptionFacts[],
   channelId: string,
 ): WholesaleShippingPlan | null {
-  // Several zones can each have a standard option; the one retail prices (and
-  // so wholesale carts use) is the one with a retail free-over price, or once
-  // that is gone, the one this policy already priced, or else the first coded
-  // "standard".
   const hasRetailFree = ({ price_set }: ShippingOptionFacts) =>
     price_set?.prices?.some((p) => p && Number(p.amount) === 0 && hasRule(p, THRESHOLD_RULE) && !isPolicyPrice(p, channelId))
   const hasPolicyPrice = ({ price_set }: ShippingOptionFacts) =>
@@ -199,35 +246,63 @@ export function planWholesaleShipping(
   if (!standard?.price_set) {
     return null
   }
-  const { price_set } = standard
-  const prices = (price_set.prices ?? []).flatMap((price) => (price ? [price] : []))
 
+  const priceAdjustments: PriceAdjustment[] = []
+  const removeRuleIds: string[] = []
+  const addRules: (NewRule & { shipping_option_id: string })[] = []
+
+  // Clean old wholesale prices off retail's standard option.
+  const standardPrices = (standard.price_set.prices ?? []).flatMap((p) => (p ? [p] : []))
   const currencies = [
-    ...new Set(prices.flatMap((p) => (p.currency_code ? [p.currency_code] : []))),
+    ...new Set(standardPrices.flatMap((p) => (p.currency_code ? [p.currency_code] : []))),
   ].filter(isCurrency)
-  const desired = currencies.flatMap((currency) => wholesalePrices(currency, channelId))
-  const wanted = new Set(desired.map(desiredSignature))
-  const ours = prices.filter((p) => isPolicyPrice(p, channelId))
-  const kept = new Set(ours.filter((p) => wanted.has(existingSignature(p))).map(existingSignature))
-  const remove = [
-    ...ours.filter((p) => !wanted.has(existingSignature(p))),
-    ...prices.filter((p) => isChannelWideFree(p, channelId)),
-  ].flatMap((p) => (p.id ? [p.id] : []))
-  const add = desired.filter((price) => !kept.has(desiredSignature(price)))
+  const staleStandardPriceIds = standardPrices
+    .filter((p) => isPolicyPrice(p, channelId) || isChannelWideFree(p, channelId))
+    .flatMap((p) => (p.id ? [p.id] : []))
+  if (staleStandardPriceIds.length) {
+    priceAdjustments.push({
+      priceSetId: standard.price_set.id,
+      remove: staleStandardPriceIds,
+      add: [],
+    })
+  }
 
-  const rules = (standard.rules ?? []).flatMap((rule) =>
+  // Hide retail standard + express options in the same zone from all wholesale carts.
+  const retailOptionsToHide = options.filter(
+    (opt) =>
+      opt.service_zone_id === standard.service_zone_id &&
+      (opt.id === standard.id || opt.type?.code === EXPRESS_CODE),
+  )
+  for (const opt of retailOptionsToHide) {
+    const existingKindRules = (opt.rules ?? []).filter(
+      (r): r is Rule => Boolean(r && r.attribute === SHIPPING_KIND_ATTRIBUTE),
+    )
+    const alreadyValid =
+      existingKindRules.length === 1 && hasAllWholesaleKindsExcluded(existingKindRules[0])
+    if (!alreadyValid) {
+      for (const r of existingKindRules) {
+        if (r.id) removeRuleIds.push(r.id)
+      }
+      addRules.push({
+        attribute: SHIPPING_KIND_ATTRIBUTE,
+        operator: "nin",
+        value: [...ALL_WHOLESALE_KINDS],
+        shipping_option_id: opt.id,
+      })
+    }
+  }
+
+  const baseRules = (standard.rules ?? []).flatMap((rule) =>
     rule?.attribute && rule.operator
       ? [{ attribute: rule.attribute, operator: rule.operator as NewRule["operator"], value: rule.value as string | string[] }]
       : [],
   )
-  const addRules = rules.some(({ attribute }) => attribute === SHIPPING_KIND_ATTRIBUTE)
-    ? []
-    : [{
-        attribute: SHIPPING_KIND_ATTRIBUTE,
-        operator: "nin" as const,
-        value: [...FREE_KINDS],
-        shipping_option_id: standard.id,
-      }]
+  const cleanRetailBaseRules = baseRules.filter(
+    ({ attribute }) =>
+      attribute !== FREE_SHIPPING_ATTRIBUTE &&
+      attribute !== SHIPPING_KIND_ATTRIBUTE &&
+      attribute !== WHOLESALE_COUNTRY_ATTRIBUTE,
+  )
 
   const freeExists = options.some(
     ({ type, service_zone_id }) =>
@@ -246,14 +321,73 @@ export function planWholesaleShipping(
           type: { ...FREE_OPTION.type },
           prices: currencies.map((currency_code) => ({ currency_code, amount: 0 })),
           rules: [
-            // Not retail's free shipping rule: it would need the attribute wholesale carts lack.
-            ...rules.filter(({ attribute }) => attribute !== FREE_SHIPPING_ATTRIBUTE),
+            ...cleanRetailBaseRules,
             { attribute: SHIPPING_KIND_ATTRIBUTE, operator: "in" as const, value: [...FREE_KINDS] },
           ],
         }
 
-  return remove.length || add.length || addRules.length || createFree
-    ? { standardOptionId: standard.id, priceSetId: price_set.id, remove, add, addRules, createFree }
+  const createCarrierOptions: NewCarrierOption[] = []
+  const carrierList = Object.values(WHOLESALE_CARRIER_OPTIONS).filter((c) =>
+    currencies.includes(c.currency),
+  )
+
+  for (const carrier of carrierList) {
+    const existing = options.find(
+      ({ type, service_zone_id: zoneId }) =>
+        type?.code === carrier.type.code && zoneId === standard.service_zone_id,
+    )
+    if (!existing) {
+      if (provider_id && service_zone_id && shipping_profile_id) {
+        createCarrierOptions.push({
+          name: carrier.name,
+          price_type: "flat",
+          provider_id,
+          service_zone_id,
+          shipping_profile_id,
+          type: { ...carrier.type },
+          prices: [{ currency_code: carrier.currency, amount: WHOLESALE_SHIPPING.standard[carrier.currency] }],
+          rules: [
+            ...cleanRetailBaseRules,
+            { attribute: SHIPPING_KIND_ATTRIBUTE, operator: "in", value: [...PAID_KINDS] },
+            { attribute: WHOLESALE_COUNTRY_ATTRIBUTE, operator: "eq", value: carrier.country },
+          ],
+          currency: carrier.currency,
+        })
+      }
+      continue
+    }
+
+    if (existing.price_set) {
+      const existingPrices = (existing.price_set.prices ?? []).flatMap((p) => (p ? [p] : []))
+      const desired = wholesalePrices(carrier.currency, channelId)
+      const wanted = new Set(desired.map(desiredSignature))
+      const ours = existingPrices.filter((p) => isPolicyPrice(p, channelId))
+      const kept = new Set(
+        ours.filter((p) => wanted.has(existingSignature(p))).map(existingSignature),
+      )
+      const remove = ours
+        .filter((p) => !wanted.has(existingSignature(p)))
+        .flatMap((p) => (p.id ? [p.id] : []))
+      const add = desired.filter((p) => !kept.has(desiredSignature(p)))
+      if (remove.length || add.length) {
+        priceAdjustments.push({ priceSetId: existing.price_set.id, remove, add })
+      }
+    }
+  }
+
+  return priceAdjustments.length ||
+    removeRuleIds.length ||
+    addRules.length ||
+    createFree ||
+    createCarrierOptions.length
+    ? {
+        standardOptionId: standard.id,
+        priceAdjustments,
+        removeRuleIds,
+        addRules,
+        createFree,
+        createCarrierOptions,
+      }
     : null
 }
 

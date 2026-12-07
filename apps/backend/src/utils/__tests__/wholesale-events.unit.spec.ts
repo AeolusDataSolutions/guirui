@@ -10,6 +10,7 @@ const company = {
   id: "comp_01",
   name: "Test Cafe",
   business_type: "cafe",
+  inquiry_types: ["wholesale", "white_label"],
   country: "US",
   website_or_social: "https://testcafe.example.com",
   expected_monthly_volume: "5 kg",
@@ -53,6 +54,7 @@ describe("buildApplicationReceived", () => {
     expect(event.properties).toMatchObject({
       CompanyName: "Test Cafe",
       BusinessType: "cafe",
+      InquiryTypes: "Wholesale, White label",
       Country: "US",
     })
   })
@@ -79,6 +81,7 @@ describe("buildApplicationInternalNotice", () => {
       ApplicantEmail: customer.email,
       ApplicantName: "Ada Buyer",
       BusinessType: "cafe",
+      InquiryTypes: "Wholesale, White label",
     })
     expect(String(event.properties.AdminURL)).toBe(
       "https://admin.example.com/app/companies/comp_01",

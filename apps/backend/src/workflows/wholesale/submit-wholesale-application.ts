@@ -1,6 +1,7 @@
 import {
   acquireLockStep,
   createCustomerAccountWorkflow,
+  createCustomerAddressesWorkflow,
   emitEventStep,
   releaseLockStep,
 } from "@medusajs/medusa/core-flows"
@@ -17,7 +18,9 @@ import {
   currencyForCountry,
   WholesaleEvents,
   type BusinessType,
+  type InquiryType,
 } from "../../utils/wholesale"
+import { buildCompanyShippingAddress } from "../../utils/company-shipping-address"
 import { registerCompanyWorkflow } from "../company/workflows/register-company"
 import { resolveApplicantStep } from "./steps/resolve-applicant"
 import { uploadResaleCertificateStep } from "./steps/upload-resale-certificate"
@@ -34,6 +37,7 @@ export type WholesaleApplicationInput = {
   company: {
     name?: string | null
     business_type?: BusinessType | null
+    inquiry_types?: InquiryType[] | null
     country?: "us" | "ca"
     address?: string | null
     city?: string | null
@@ -109,7 +113,12 @@ export const submitWholesaleApplicationWorkflow = createWorkflow(
             first_name: input.customer.first_name,
             last_name: input.customer.last_name || undefined,
             phone: input.customer.phone ?? undefined,
-            metadata: { signup_channel: "wholesale" },
+            metadata: {
+              signup_channel: "wholesale",
+              ...(input.company.address?.trim()
+                ? { company_address_seeded: true }
+                : {}),
+            },
           },
         })),
       }),
@@ -144,6 +153,9 @@ export const submitWholesaleApplicationWorkflow = createWorkflow(
               spending_limit_reset_frequency:
                 ModuleCompanySpendingLimitResetFrequency.NEVER,
               business_type: company.business_type ?? null,
+              inquiry_types: company.inquiry_types?.length
+                ? company.inquiry_types
+                : null,
               website_or_social: company.website_or_social ?? null,
               expected_monthly_volume: company.expected_monthly_volume ?? null,
               us_ein: company.us_ein ?? null,
@@ -173,6 +185,33 @@ export const submitWholesaleApplicationWorkflow = createWorkflow(
         }),
       )
     })
+
+    when(
+      "applicant-has-company-address",
+      { applicant, input },
+      ({ applicant, input }) =>
+        !applicant.company && Boolean(input.company.address?.trim()),
+    ).then(() =>
+      createCustomerAddressesWorkflow.runAsStep({
+        input: transform(
+          { input, applicant, newCustomer, created },
+          (data) => {
+            const customerId = (data.created?.customer_id ??
+              data.applicant.customer_id ??
+              data.newCustomer?.id) as string
+            const addr = buildCompanyShippingAddress({
+              customerId,
+              customer: data.input.customer,
+              company: {
+                ...data.input.company,
+                name: data.created?.company.name ?? data.input.company.name,
+              },
+            })
+            return { addresses: addr ? [addr] : [] }
+          },
+        ),
+      }),
+    )
 
     releaseLockStep({ key: lockKey })
 

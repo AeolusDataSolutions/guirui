@@ -10,7 +10,7 @@
     "lint": "eslint .",
     "clean": "rm -rf .next node_modules",
     "analyze": "ANALYZE=true next build",
-    "test": "node --test src/i18n/__tests__/*.test.ts src/lib/__tests__/*.test.ts src/lib/util/__tests__/*.test.ts src/lib/data/__tests__/*.test.ts",
+    "test": "node --test src/i18n/__tests__/*.test.ts src/lib/__tests__/*.test.ts src/lib/guides/__tests__/*.test.ts src/lib/util/__tests__/*.test.ts src/lib/data/__tests__/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

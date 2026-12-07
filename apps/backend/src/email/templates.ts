@@ -134,14 +134,15 @@ function buildServiceEmail(payload: EmailEventPayload) {
       return message("New wholesale application", "A business has applied for a Guirui wholesale account.",
         summary("Application details", [
           line("Business", p.CompanyName), line("Applicant", p.ApplicantName), line("Email", p.ApplicantEmail),
+          line("Interested in", p.InquiryTypes),
           line("Business type", p.BusinessType), line("Country", p.Country), line("Expected monthly volume", p.ExpectedMonthlyVolume),
         ]),
         action("Review in Medusa Admin", p.AdminURL))
     case "Wholesale Application Approved":
       return message("Your wholesale account is ready", greeting,
         company ? `We’ve approved the wholesale account for ${company}.` : "We’ve approved your Guirui wholesale account.",
-        "Sign in to see wholesale pricing and place your first order.", signIn,
-        "If you’re choosing matcha for your menu, reply and tell us what you’re serving. We can help you pick a grade.")
+        "Sign in to see wholesale pricing and receive your free samples.", signIn,
+        "Reply to this email with any questions regarding matcha selection, pricing, shipping or just say hi. We'd love to hear from you!")
     case "Wholesale Application Rejected":
       return message("An update on your wholesale application", greeting,
         "Thank you for telling us about your business. We can’t approve your wholesale application at this time.",

@@ -4,6 +4,7 @@
     "hidePassword": "Hide password",
     "brand": "Guirui Matcha Wholesale",
     "products": "Products",
+    "guides": "Guides",
     "categories": "Categories",
     "collections": "Collections",
     "copyright": "© {year} Guirui Matcha. All rights reserved.",
@@ -85,8 +86,8 @@
     "standingOrders": "Standing orders"
   },
   "Home": {
-    "description": "Direct from our family’s Fanjing Mountain tea garden: 1 kg wholesale matcha and roasted hojicha for cafés, bakeries and kitchens in the US and Canada.",
-    "sampleOffer": "Approved accounts can order one free 6 × 20 g sample box (you pay shipping).",
+    "description": "Direct from our family’s Fanjing Mountain tea garden.",
+    "sampleOffer": "Free sampling box when signed up",
     "shop": "Browse the catalog",
     "apply": "Apply for wholesale",
     "rangeTitle": "Our teas",
@@ -226,13 +227,18 @@
   },
   "Application": {
     "title": "Apply for a wholesale account",
-    "description": "Tell us about your business and who we should contact about your application.",
+    "description": "Tell us a little about your café, shop or kitchen and how to reach you. A real person on our team reads every note personally.",
     "metaDescription": "Apply for a Guirui Matcha wholesale account. Tell us about your café, bakery or kitchen to unlock 1 kg single-origin matcha and hojicha trade pricing.",
     "existingAccount": "Already have a Guirui account?",
     "signIn": "Sign in",
     "contact": "Contact details",
     "business": "Business details",
     "selectBusiness": "Select a business type",
+    "inquiryTypesHelp": "Select one or both.",
+    "inquiryTypes": {
+      "wholesale": "Wholesale",
+      "white_label": "White label"
+    },
     "passwordHelp": "Use at least 8 characters to create your account.",
     "websiteHelp": "Share your website or a business social profile.",
     "volumeHelp": "An estimate is fine. Include the unit, such as kg per month.",
@@ -245,8 +251,10 @@
     "submitFailed": "We couldn’t submit your application. Please try again.",
     "submit": "Submit application",
     "submitting": "Submitting…",
-    "receivedTitle": "Application received",
-    "reviewTimeline": "We’ll review your application and email you when we’ve made a decision.",
+    "receivedTitle": "Thank you for writing to us",
+    "receivedTitleNamed": "Thank you for writing to us, {name}",
+    "reviewTimeline": "We’re glad to hear from you. A real person on our team reads every wholesale note personally, and we’ll email you as soon as your account is ready.",
+    "receivedWhileWaiting": "While you wait, feel free to read our <guides>café and kitchen guides</guides>, or <contact>write to us</contact> anytime if you have a question about our teas.",
     "countries": {
       "us": "United States",
       "ca": "Canada"
@@ -264,6 +272,7 @@
       "password": "Password",
       "name": "Business name",
       "business_type": "Business type",
+      "inquiry_types": "What are you interested in?",
       "country": "Country",
       "company_phone": "Business phone (optional)",
       "address": "Street address",
@@ -282,6 +291,7 @@
       "email": "Enter a valid email address.",
       "country": "Choose the United States or Canada.",
       "businessType": "Choose a business type.",
+      "inquiryTypes": "Choose wholesale, white label, or both.",
       "ein": "Enter a valid EIN, such as 12-3456789.",
       "gstHst": "Enter a valid GST/HST number, such as 123456789 RT 0001.",
       "fileType": "Choose a PDF, PNG or JPEG file.",
@@ -291,21 +301,23 @@
     }
   },
   "ApplicationStatus": {
+    "writeToUs": "Write to us",
+    "browseGuides": "Read our café and kitchen guides",
     "pending": {
-      "title": "Application under review",
-      "description": "We’ll review your application and email you when we’ve made a decision."
+      "title": "Your note is with our team",
+      "description": "A real person on our team is looking over your details and will email you as soon as your account is ready. Once it’s open, you’ll be able to see 1 kg wholesale prices and order a free 6 × 20 g sample box (you pay shipping)."
     },
     "approved": {
-      "title": "Wholesale account approved",
-      "description": "You can now see wholesale prices and place orders."
+      "title": "Welcome — your wholesale account is open",
+      "description": "Thank you for joining our village. You can now see 1 kg wholesale prices, order a free 6 × 20 g sample box (you pay shipping), and place orders whenever you’re ready. Write to us anytime if you have questions about any of our teas."
     },
     "rejected": {
-      "title": "Application decision",
-      "description": "Thank you for applying. We’re unable to approve your wholesale application at this time."
+      "title": "A note about your wholesale request",
+      "description": "Thank you for thinking of our tea. We aren’t able to open a wholesale account right now, though you’re always welcome to write to us if you’d like to talk or have any questions."
     },
     "suspended": {
-      "title": "Wholesale account suspended",
-      "description": "Please contact us if you have questions about your account."
+      "title": "Your wholesale account is paused",
+      "description": "Ordering is on hold for now. Write to us and someone on our team will be glad to look into it with you."
     }
   },
   "AccountOverview": {
@@ -323,8 +335,8 @@
     "signIn": "Sign in",
     "signInToOrder": "Sign in to order from the wholesale site.",
     "apply": "Apply to see wholesale prices",
-    "under_review": "Application under review",
-    "inactive": "Wholesale ordering is unavailable for your account.",
+    "under_review": "With our team for review",
+    "inactive": "Wholesale ordering is currently paused for your account.",
     "on_request": "Contact us for a price",
     "free": "Free"
   },

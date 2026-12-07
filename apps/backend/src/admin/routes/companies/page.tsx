@@ -14,7 +14,10 @@ import { useState } from "react"
 import { Link } from "react-router-dom"
 import type { CompanyStatus } from "../../../utils/wholesale"
 import { useCompanies } from "../../hooks/api/companies"
-import { statusBadgeColor } from "../../lib/company-status"
+import {
+  formatInquiryTypes,
+  statusBadgeColor,
+} from "../../lib/company-status"
 import { CompanyActionsMenu } from "./components/company-actions-menu"
 
 const pageSize = 50
@@ -77,6 +80,7 @@ const Companies = () => {
               <Table.Row>
                 <Table.HeaderCell>Company</Table.HeaderCell>
                 <Table.HeaderCell>Status</Table.HeaderCell>
+                <Table.HeaderCell>Interest</Table.HeaderCell>
                 <Table.HeaderCell>Phone</Table.HeaderCell>
                 <Table.HeaderCell>Email</Table.HeaderCell>
                 <Table.HeaderCell>Address</Table.HeaderCell>
@@ -107,6 +111,9 @@ const Companies = () => {
                     >
                       {company.status}
                     </Badge>
+                  </Table.Cell>
+                  <Table.Cell>
+                    {formatInquiryTypes(company.inquiry_types) || "—"}
                   </Table.Cell>
                   <Table.Cell>{company.phone || "—"}</Table.Cell>
                   <Table.Cell>{company.email}</Table.Cell>

@@ -1,3 +1,4 @@
+import { WHOLESALE_GUIDES } from "@/lib/guides/guides"
 import { listRegions } from "@/lib/data/regions"
 import {
   DEFAULT_COUNTRY_CODE,
@@ -10,7 +11,12 @@ import type { MetadataRoute } from "next"
 export const dynamic = "force-dynamic"
 
 // The catalog needs a wholesale account, so it stays out of the sitemap.
-const PUBLIC_PATHS = ["", "/apply"]
+const PUBLIC_PATHS = [
+  "",
+  "/apply",
+  "/guides",
+  ...WHOLESALE_GUIDES.map((guide) => `/guides/${guide.slug}`),
+]
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [origin, regions] = await Promise.all([getSiteOrigin(), listRegions()])

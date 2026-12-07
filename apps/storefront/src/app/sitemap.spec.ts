@@ -38,6 +38,8 @@ describe("storefront sitemap", () => {
     expect(urls).toContain("https://guiruimatcha.com/ca")
     expect(urls).toContain("https://guiruimatcha.com/us/faq")
     expect(urls).toContain("https://guiruimatcha.com/ca/faq")
+    expect(urls).toContain("https://guiruimatcha.com/us/glossary")
+    expect(urls).toContain("https://guiruimatcha.com/ca/glossary")
     expect(urls).toContain("https://guiruimatcha.com/us/contact")
     expect(urls).toContain("https://guiruimatcha.com/ca/contact")
     expect(urls).toContain("https://guiruimatcha.com/us/policies/privacy")

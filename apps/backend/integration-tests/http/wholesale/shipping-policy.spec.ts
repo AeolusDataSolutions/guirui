@@ -90,17 +90,29 @@ medusaIntegrationTestRunner({
       buyer = await approved("ships@example.com")
     })
 
-    it("replaced the free-for-all price with the tiers and added the free option, once", async () => {
+    it("replaced standard-option prices with regional carrier options and the free option, once", async () => {
       const options = (
         await api.get(
           "/admin/shipping-options?fields=*prices,*prices.price_rules,*rules,*type",
           adminHeaders,
         )
       ).data.shipping_options
-      expect(options.map(({ type }) => type.code).sort()).toEqual(["flat", "free"])
+      expect(options.map(({ type }) => type.code).sort()).toEqual([
+        "flat",
+        "free",
+        "wholesale-ca-standard",
+        "wholesale-us-standard",
+      ])
 
       const standard = options.find(({ id }) => id === w.wholesale.shippingOptionId)
-      const tiers = standard.prices
+      expect(standard.prices).toHaveLength(4)
+      expect(standard.rules.map(({ attribute, operator }) => [attribute, operator])).toEqual([
+        ["wholesale_shipping_kind", "nin"],
+      ])
+
+      const usCarrier = options.find(({ type }) => type.code === "wholesale-us-standard")
+      expect(usCarrier.name).toBe("USPS Ground Advantage")
+      const usTiers = usCarrier.prices
         .filter(({ price_rules }) => price_rules.some(({ attribute }) => attribute === "sales_channel_id"))
         .map(({ currency_code, amount, price_rules }) => [
           currency_code,
@@ -108,18 +120,26 @@ medusaIntegrationTestRunner({
           price_rules.filter(({ attribute }) => attribute === "item_total").map(({ operator, value }) => `${operator} ${value}`).sort(),
         ])
         .sort()
-      expect(tiers).toEqual([
-        ["cad", 0, ["gte 350"]],
-        ["cad", 12, ["lte 0"]],
-        ["cad", 18, ["gt 0", "lt 350"]],
+      expect(usTiers).toEqual([
         ["usd", 0, ["gte 250"]],
-        ["usd", 10, ["lte 0"]],
-        ["usd", 15, ["gt 0", "lt 250"]],
+        ["usd", 13.65, ["gt 0", "lt 250"]],
+        ["usd", 13.65, ["lte 0"]],
       ])
-      // The old channel-wide free price is gone: 4 retail-like prices + 6 tiers.
-      expect(standard.prices).toHaveLength(10)
-      expect(standard.rules.map(({ attribute, operator }) => [attribute, operator])).toEqual([
-        ["wholesale_shipping_kind", "nin"],
+
+      const caCarrier = options.find(({ type }) => type.code === "wholesale-ca-standard")
+      expect(caCarrier.name).toBe("Canada Post Standard Parcel")
+      const caTiers = caCarrier.prices
+        .filter(({ price_rules }) => price_rules.some(({ attribute }) => attribute === "sales_channel_id"))
+        .map(({ currency_code, amount, price_rules }) => [
+          currency_code,
+          Number(amount),
+          price_rules.filter(({ attribute }) => attribute === "item_total").map(({ operator, value }) => `${operator} ${value}`).sort(),
+        ])
+        .sort()
+      expect(caTiers).toEqual([
+        ["cad", 0, ["gte 350"]],
+        ["cad", 15.95, ["gt 0", "lt 350"]],
+        ["cad", 15.95, ["lte 0"]],
       ])
 
       const free = options.find(({ type }) => type.code === "free")
@@ -152,11 +172,11 @@ medusaIntegrationTestRunner({
     /** A paid order, which ends the business's free first order. */
     const firstPaidOrder = async (who: Who = buyer) => place(await cartOf(who, [[unit(), 1]]), who)
 
-    it("charges US$10 for a cart with only the sample box, even for a first order", async () => {
+    it("charges US$13.65 via USPS Ground Advantage for a cart with only the sample box, even for a first order", async () => {
       const cartId = await cartOf(buyer, [[boxId, 1]])
-      expect(await names(cartId)).toEqual([["Flat rate", 10]])
-      expect(await shippingOf(cartId)).toBe(10)
-      expect(Number((await place(cartId)).shipping_total)).toBe(10)
+      expect(await names(cartId)).toEqual([["USPS Ground Advantage", 13.65]])
+      expect(await shippingOf(cartId)).toBe(13.65)
+      expect(Number((await place(cartId)).shipping_total)).toBe(13.65)
     })
 
     it("ships a first paid order free, though a sample order came before it", async () => {
@@ -174,43 +194,43 @@ medusaIntegrationTestRunner({
       expect(await names(big)).toEqual([["Free Shipping", 0]])
     })
 
-    it("charges US$15 for a second order below US$250, and US$10 for a sample cart", async () => {
+    it("charges US$13.65 for a second order below US$250, and US$13.65 for a sample cart", async () => {
       await firstPaidOrder()
       for (const quantity of [1, 3]) {
         const cartId = await cartOf(buyer, [[unit(), quantity]])
-        expect(await names(cartId)).toEqual([["Flat rate", 15]])
-        expect(await shippingOf(cartId)).toBe(15)
+        expect(await names(cartId)).toEqual([["USPS Ground Advantage", 13.65]])
+        expect(await shippingOf(cartId)).toBe(13.65)
       }
-      expect(await shippingOf(await cartOf(buyer, [[boxId, 1]]))).toBe(10)
+      expect(await shippingOf(await cartOf(buyer, [[boxId, 1]]))).toBe(13.65)
     })
 
     it("ships a second order free from US$250", async () => {
       await firstPaidOrder()
       const cartId = await cartOf(buyer, [[unit(), 4]])
-      expect(await names(cartId)).toEqual([["Flat rate", 0]])
+      expect(await names(cartId)).toEqual([["USPS Ground Advantage", 0]])
       expect(await shippingOf(cartId)).toBe(0)
     })
 
     it("reprices the shipping method when the cart changes", async () => {
       await firstPaidOrder()
       const cartId = await cartOf(buyer, [[unit(), 1]])
-      expect(await shippingOf(cartId)).toBe(15)
+      expect(await shippingOf(cartId)).toBe(13.65)
       const cart = (await api.get(`/store/carts/${cartId}`, buyer.headers)).data.cart
       const lineUrl = `/store/carts/${cartId}/line-items/${cart.items[0].id}`
       expect((await api.post(lineUrl, { quantity: 4 }, buyer.headers)).data.cart.shipping_total).toBe(0)
-      expect((await api.post(lineUrl, { quantity: 1 }, buyer.headers)).data.cart.shipping_total).toBe(15)
+      expect((await api.post(lineUrl, { quantity: 1 }, buyer.headers)).data.cart.shipping_total).toBe(13.65)
     })
 
     it("gives another company its own first free order", async () => {
       await firstPaidOrder()
       const other = await approved("second-company@example.com")
       expect(await shippingOf(await cartOf(other, [[unit(), 1]]), other)).toBe(0)
-      expect(await shippingOf(await cartOf(buyer, [[unit(), 1]]))).toBe(15)
+      expect(await shippingOf(await cartOf(buyer, [[unit(), 1]]))).toBe(13.65)
     })
 
     it("does not count a canceled order as a first order placed", async () => {
       const order = await firstPaidOrder()
-      expect(await shippingOf(await cartOf(buyer, [[unit(), 1]]))).toBe(15)
+      expect(await shippingOf(await cartOf(buyer, [[unit(), 1]]))).toBe(13.65)
       await api.post(`/admin/orders/${order.id}/cancel`, {}, adminHeaders)
       expect(await shippingOf(await cartOf(buyer, [[unit(), 1]]))).toBe(0)
     })

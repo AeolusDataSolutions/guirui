@@ -294,3 +294,34 @@ it("formats the Placed Order summary as a two-column table with line prices and 
   expect(email?.html).toContain("USD 101.00")
   expect(email?.html).toContain("font-weight:600")
 })
+
+it("includes Interested in only on wholesale application internal notice email", async () => {
+  const received = await render("Wholesale Application Received", {
+    CompanyName: "Corner Cafe",
+    InquiryTypes: "Wholesale, White label",
+  })
+  expect(received).not.toContain("Interested in")
+
+  const internal = await render("Wholesale Application Internal Notice", {
+    CompanyName: "Corner Cafe",
+    ApplicantName: "Mei Lin",
+    ApplicantEmail: "mei@example.com",
+    InquiryTypes: "Wholesale, White label",
+    BusinessType: "cafe",
+    Country: "CA",
+    ExpectedMonthlyVolume: "5 kg",
+    AdminURL: "https://api.example.com/app/companies/comp_1",
+  })
+  expect(internal).toContain("Interested in: Wholesale, White label")
+})
+
+it("uses updated welcome copy on Wholesale Application Approved", async () => {
+  const approved = await render("Wholesale Application Approved", {
+    CompanyName: "Corner Cafe",
+    LoginURL: "https://wholesale.example.com/us/account",
+  })
+  expect(approved).toContain("Sign in to see wholesale pricing and receive your free samples.")
+  expect(approved).toContain(
+    "Reply to this email with any questions regarding matcha selection, pricing, shipping or just say hi. We'd love to hear from you!"
+  )
+})

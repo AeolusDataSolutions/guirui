@@ -19,6 +19,7 @@ export const storeSafeCompanyColumns = [
   "currency_code",
   "status",
   "business_type",
+  "inquiry_types",
   "tax_exempt",
 ]
 

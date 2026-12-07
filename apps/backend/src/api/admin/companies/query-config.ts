@@ -13,6 +13,7 @@ export const adminCompanyFields = [
   "currency_code",
   "status",
   "business_type",
+  "inquiry_types",
   "website_or_social",
   "expected_monthly_volume",
   "us_ein",

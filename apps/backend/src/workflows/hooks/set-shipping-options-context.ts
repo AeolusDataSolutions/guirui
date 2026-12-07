@@ -12,6 +12,8 @@ import {
   hasPaidWholesaleOrder,
   isStandingOrderCart,
   SHIPPING_KIND_ATTRIBUTE,
+  WHOLESALE_COUNTRY_ATTRIBUTE,
+  wholesaleShippingCountry,
   wholesaleShippingKind,
 } from "../../utils/wholesale-shipping"
 
@@ -57,7 +59,7 @@ async function shippingOptionsContext(
     data: [stored],
   } = await query.graph({
     entity: "cart",
-    fields: ["id", "metadata", "customer_id"],
+    fields: ["id", "metadata", "customer_id", "currency_code", "shipping_address.country_code"],
     filters: { id: cart.id },
   })
   const standingOrder = isStandingOrderCart(stored?.metadata)
@@ -71,6 +73,10 @@ async function shippingOptionsContext(
 
   return new StepResponse({
     [SHIPPING_KIND_ATTRIBUTE]: wholesaleShippingKind({ standingOrder, itemTotal, hasPaidOrder }),
+    [WHOLESALE_COUNTRY_ATTRIBUTE]: wholesaleShippingCountry({
+      countryCode: stored?.shipping_address?.country_code,
+      currencyCode: stored?.currency_code,
+    }),
   })
 }
 

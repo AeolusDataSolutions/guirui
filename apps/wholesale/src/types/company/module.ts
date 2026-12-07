@@ -19,6 +19,7 @@ export type ModuleCompany = {
   country: string | null
   logo_url: string | null
   currency_code: string | null
+  inquiry_types?: ("wholesale" | "white_label")[] | null
   spending_limit_reset_frequency: ModuleCompanySpendingLimitResetFrequency
   created_at: string
   updated_at: string

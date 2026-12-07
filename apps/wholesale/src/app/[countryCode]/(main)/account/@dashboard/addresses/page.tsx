@@ -1,4 +1,7 @@
-import { retrieveCustomer } from "@/lib/data/customer"
+import {
+  ensureCompanyShippingAddress,
+  retrieveCustomer,
+} from "@/lib/data/customer"
 import { getRegion } from "@/lib/data/regions"
 import AddressBook from "@/modules/account/components/address-book"
 import { Metadata } from "next"
@@ -21,6 +24,8 @@ export default async function Addresses(props: {
     notFound()
   }
 
+  const resolvedCustomer = await ensureCompanyShippingAddress(customer)
+
   return (
     <div className="w-full" data-testid="addresses-page-wrapper">
       <div className="mb-8 flex flex-col gap-y-4">
@@ -30,7 +35,7 @@ export default async function Addresses(props: {
           like. Saving your addresses will make them available during checkout.
         </p>
       </div>
-      <AddressBook customer={customer} region={region} />
+      <AddressBook customer={resolvedCustomer} region={region} />
     </div>
   )
 }

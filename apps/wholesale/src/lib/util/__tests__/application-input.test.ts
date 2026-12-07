@@ -22,7 +22,9 @@ const fourMb = 4 * 1024 * 1024
 const certificate = (size: number, type: string) =>
   new File([new Uint8Array(size)], "certificate", { type })
 
-function errors(overrides: Record<string, FormDataEntryValue | null>) {
+function errors(
+  overrides: Record<string, FormDataEntryValue | FormDataEntryValue[] | null>
+) {
   const result = validateApplication({ ...fields, ...overrides })
   assert.equal(result.ok, false)
   return result.errors
@@ -111,4 +113,60 @@ it("omits a certificate for an ineligible business", () => {
   })
   assert.equal(result.ok, true)
   assert.equal(result.value.resale_certificate, undefined)
+})
+
+it("ignores empty file placeholders from unselected browser file inputs", () => {
+  for (const empty of [
+    new File([], "", { type: "application/octet-stream" }),
+    new File([], "undefined", { type: "application/octet-stream" }),
+    new File([], "blob", { type: "application/octet-stream" }),
+  ]) {
+    const result = validateApplication({
+      ...fields,
+      resale_certificate: empty,
+    })
+    assert.equal(result.ok, true)
+    if (result.ok) assert.equal(result.value.resale_certificate, undefined)
+  }
+
+  assert.equal(
+    errors({
+      resale_certificate: new File([], "empty.pdf", { type: "application/pdf" }),
+    }).resale_certificate,
+    "fileInvalid"
+  )
+})
+
+it("accepts wholesale, white_label, or both inquiry_types and rejects invalid choices", () => {
+  const both = validateApplication({
+    ...fields,
+    inquiry_types: ["wholesale", "white_label", "wholesale"],
+  })
+  assert.equal(both.ok, true)
+  if (both.ok) {
+    assert.deepEqual(both.value.inquiry_types, ["wholesale", "white_label"])
+  }
+
+  const single = validateApplication({
+    ...fields,
+    inquiry_types: "white_label",
+  })
+  assert.equal(single.ok, true)
+  if (single.ok) {
+    assert.deepEqual(single.value.inquiry_types, ["white_label"])
+  }
+
+  const none = validateApplication({
+    ...fields,
+    inquiry_types: [],
+  })
+  assert.equal(none.ok, true)
+  if (none.ok) {
+    assert.equal(none.value.inquiry_types, undefined)
+  }
+
+  assert.equal(
+    errors({ inquiry_types: ["wholesale", "private_club"] }).inquiry_types,
+    "inquiryTypes"
+  )
 })
