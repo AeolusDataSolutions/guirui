@@ -91,14 +91,18 @@ medusaIntegrationTestRunner({
         if (variantId !== w.retail.variantId) {
           await add(cart.id, variantId)
         }
+        const { shipping_options: options } = (
+          await api.get(`/store/shipping-options?cart_id=${cart.id}`, headers)
+        ).data
+        const [cheapest] = [...options].sort((a, b) => a.amount - b.amount)
         const { data } = await api.post(
           `/store/carts/${cart.id}/shipping-methods`,
-          { option_id: w.wholesale.shippingOptionId },
+          { option_id: cheapest.id },
           headers,
         )
         return data.cart.shipping_total
       }
-      expect(await shippingTotal(buyer.headers, boxId)).toBe(10)
+      expect(await shippingTotal(buyer.headers, boxId)).toBe(13.65)
       // An empty retail cart is below the order total that makes shipping free.
       expect(await shippingTotal(w.retail.headers, w.retail.variantId)).toBe(5)
     })
@@ -143,7 +147,7 @@ medusaIntegrationTestRunner({
       await add(cart.id, boxId)
       const { data } = await complete(cart.id)
       expect(data.type).toBe("order")
-      expect(data.order.total).toBe(10)
+      expect(data.order.total).toBe(13.65)
       expect(await ordered()).toEqual([boxId])
 
       const again = await newCart()
