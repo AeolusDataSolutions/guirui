@@ -20,6 +20,13 @@ const GOOGLE_SITE_VERIFICATION =
   process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim() ||
   DEFAULT_GOOGLE_SITE_VERIFICATION
 
+const DEFAULT_FACEBOOK_DOMAIN_VERIFICATION = "a4p7dtushwyvw5gonmlnoka9fzn58y"
+
+/** Meta Business Portfolio HTML-tag domain verification token. */
+const FACEBOOK_DOMAIN_VERIFICATION =
+  process.env.NEXT_PUBLIC_FACEBOOK_DOMAIN_VERIFICATION?.trim() ||
+  DEFAULT_FACEBOOK_DOMAIN_VERIFICATION
+
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseURL()),
   title: {
@@ -30,6 +37,13 @@ export const metadata: Metadata = {
   robots: isStaging ? { index: false, follow: false } : undefined,
   ...(GOOGLE_SITE_VERIFICATION
     ? { verification: { google: GOOGLE_SITE_VERIFICATION } }
+    : {}),
+  ...(FACEBOOK_DOMAIN_VERIFICATION
+    ? {
+        other: {
+          "facebook-domain-verification": FACEBOOK_DOMAIN_VERIFICATION,
+        },
+      }
     : {}),
   openGraph: {
     siteName: brand.name,
