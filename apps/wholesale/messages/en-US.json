@@ -86,8 +86,8 @@
     "standingOrders": "Standing orders"
   },
   "Home": {
-    "description": "Direct from our family’s Fanjing Mountain tea garden: 1 kg wholesale matcha and roasted hojicha for cafés, bakeries and kitchens in the US and Canada.",
-    "sampleOffer": "Approved accounts can order one free 6 × 20 g sample box (you pay shipping).",
+    "description": "Direct from our family’s Fanjing Mountain tea garden.",
+    "sampleOffer": "Free sampling box when signed up",
     "shop": "Browse the catalog",
     "apply": "Apply for wholesale",
     "rangeTitle": "Our teas",
@@ -234,6 +234,11 @@
     "contact": "Contact details",
     "business": "Business details",
     "selectBusiness": "Select a business type",
+    "inquiryTypesHelp": "Select one or both.",
+    "inquiryTypes": {
+      "wholesale": "Wholesale",
+      "white_label": "White label"
+    },
     "passwordHelp": "Use at least 8 characters to create your account.",
     "websiteHelp": "Share your website or a business social profile.",
     "volumeHelp": "An estimate is fine. Include the unit, such as kg per month.",
@@ -249,9 +254,7 @@
     "receivedTitle": "Thank you for writing to us",
     "receivedTitleNamed": "Thank you for writing to us, {name}",
     "reviewTimeline": "We’re glad to hear from you. A real person on our team reads every wholesale note personally, and we’ll email you as soon as your account is ready.",
-    "receivedWhatNext": "Once your account is open, you’ll see our 1 kg wholesale prices and be able to order a free 6 × 20 g sample box (you pay shipping) so you can taste all six teas for yourself.",
     "receivedWhileWaiting": "While you wait, feel free to read our <guides>café and kitchen guides</guides>, or <contact>write to us</contact> anytime if you have a question about our teas.",
-    "receivedSignOff": "From our family’s tea garden on Fanjing Mountain — thank you for thinking of our tea.",
     "countries": {
       "us": "United States",
       "ca": "Canada"
@@ -269,6 +272,7 @@
       "password": "Password",
       "name": "Business name",
       "business_type": "Business type",
+      "inquiry_types": "What are you interested in?",
       "country": "Country",
       "company_phone": "Business phone (optional)",
       "address": "Street address",
@@ -287,6 +291,7 @@
       "email": "Enter a valid email address.",
       "country": "Choose the United States or Canada.",
       "businessType": "Choose a business type.",
+      "inquiryTypes": "Choose wholesale, white label, or both.",
       "ein": "Enter a valid EIN, such as 12-3456789.",
       "gstHst": "Enter a valid GST/HST number, such as 123456789 RT 0001.",
       "fileType": "Choose a PDF, PNG or JPEG file.",

@@ -1,6 +1,7 @@
 import type { EmailEventPayload } from "../email/payload"
 import { adminBaseUrl } from "./admin-url"
 import { normalizeCountry, wholesalePageUrl } from "./lifecycle-payloads"
+import { formatInquiryTypes } from "./wholesale"
 
 /**
  * Pure builders for the wholesale email events. Each sets a stable uniqueId
@@ -17,6 +18,7 @@ export type CompanyInput = {
   notes?: string | null
   name?: string | null
   business_type?: string | null
+  inquiry_types?: string[] | null
   country?: string | null
   website_or_social?: string | null
   expected_monthly_volume?: string | null
@@ -79,6 +81,7 @@ export function buildApplicationReceived(
       CompanyId: company.id,
       CompanyName: company.name ?? undefined,
       BusinessType: company.business_type ?? undefined,
+      InquiryTypes: formatInquiryTypes(company.inquiry_types),
       Country: company.country ?? undefined,
     }),
     uniqueId: `wholesale-application-received-${company.id}`,
@@ -98,6 +101,7 @@ export function buildApplicationInternalNotice(
       CompanyId: company.id,
       CompanyName: company.name ?? undefined,
       BusinessType: company.business_type ?? undefined,
+      InquiryTypes: formatInquiryTypes(company.inquiry_types),
       Country: company.country ?? undefined,
       WebsiteOrSocial: company.website_or_social ?? undefined,
       ExpectedMonthlyVolume: company.expected_monthly_volume ?? undefined,

@@ -1,10 +1,21 @@
 import type { GuideBlock } from "@/lib/guides/guides"
+import { extractGuideHeadings } from "@/lib/guides/headings"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
 
-function Block({ block }: { block: GuideBlock }) {
+function Block({
+  block,
+  headingId,
+}: {
+  block: GuideBlock
+  headingId?: string
+}) {
   switch (block.type) {
     case "h2":
-      return <h2 className="editorial-heading pt-6">{block.text}</h2>
+      return (
+        <h2 id={headingId} className="editorial-heading pt-6 scroll-mt-24">
+          {block.text}
+        </h2>
+      )
     case "p":
       return <p className="leading-relaxed text-ink-soft">{block.text}</p>
     case "list":
@@ -87,12 +98,16 @@ function Block({ block }: { block: GuideBlock }) {
   }
 }
 
-/** Renders wholesale guide blocks in a readable column. */
+/** Renders wholesale guide blocks in a readable column with anchor ids on h2 headings. */
 export default function GuideBody({ blocks }: { blocks: readonly GuideBlock[] }) {
+  const headingByIndex = new Map(
+    extractGuideHeadings(blocks).map((h) => [h.blockIndex, h.id])
+  )
+
   return (
     <div className="flex max-w-prose flex-col gap-6">
       {blocks.map((block, i) => (
-        <Block key={i} block={block} />
+        <Block key={i} block={block} headingId={headingByIndex.get(i)} />
       ))}
     </div>
   )

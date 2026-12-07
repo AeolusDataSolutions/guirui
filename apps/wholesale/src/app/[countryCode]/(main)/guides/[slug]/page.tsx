@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { WHOLESALE_GUIDES, getWholesaleGuide } from "@/lib/guides/guides"
+import { extractGuideHeadings } from "@/lib/guides/headings"
 import {
   guideArticleJsonLd,
   guideBreadcrumbJsonLd,
@@ -20,6 +21,7 @@ import {
 import AiImageCaption from "@/modules/common/components/ai-image-caption"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
 import GuideBody from "@/modules/guides/components/guide-body"
+import GuideDirectory from "@/modules/guides/components/guide-directory"
 
 type Props = {
   params: Promise<{ countryCode: string; slug: string }>
@@ -97,6 +99,7 @@ export default async function WholesaleGuidePage({ params }: Props) {
     { name: "Guides", url: `${origin}/${countryCode}/guides` },
     { name: guide.title, url: pageUrl },
   ])
+  const sections = extractGuideHeadings(guide.blocks)
   const others = WHOLESALE_GUIDES.filter((g) => g.slug !== slug).slice(0, 3)
 
   return (
@@ -143,15 +146,23 @@ export default async function WholesaleGuidePage({ params }: Props) {
           <AiImageCaption />
         </div>
 
-        <div className="content-container max-w-3xl pb-16 small:pb-20">
-          <GuideBody blocks={guide.blocks} />
+        <div className="content-container grid gap-10 pb-16 small:grid-cols-[240px_minmax(0,1fr)] small:gap-14 small:pb-20">
+          <GuideDirectory
+            currentSlug={guide.slug}
+            sections={sections}
+            hasFaq={guide.faq.length > 0}
+            guides={WHOLESALE_GUIDES}
+          />
+          <div className="min-w-0 max-w-3xl">
+            <GuideBody blocks={guide.blocks} />
+          </div>
         </div>
       </article>
 
       {guide.faq.length > 0 ? (
         <section aria-labelledby="guide-faq-heading" className="border-t border-mist">
           <div className="content-container grid gap-8 py-12 small:grid-cols-[1fr_2fr] small:py-16">
-            <h2 id="guide-faq-heading" className="font-serif text-2xl text-ink">
+            <h2 id="guide-faq-heading" className="font-serif text-2xl text-ink scroll-mt-24">
               Common questions
             </h2>
             <div className="flex max-w-2xl flex-col divide-y divide-mist border-y border-mist">

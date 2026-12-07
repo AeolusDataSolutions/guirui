@@ -3,7 +3,7 @@
 import { CustomerGroupDTO } from "@medusajs/framework/types"
 import { CustomerDTO } from "@medusajs/framework/types"
 import { ModuleApprovalSettings } from "../approval/module"
-import type { BusinessType, CompanyStatus } from "../../utils/wholesale"
+import type { BusinessType, CompanyStatus, InquiryType } from "../../utils/wholesale"
 
 export enum ModuleCompanySpendingLimitResetFrequency {
   NEVER = "never",
@@ -28,6 +28,7 @@ export type ModuleCompany = {
   spending_limit_reset_frequency: ModuleCompanySpendingLimitResetFrequency
   status: CompanyStatus
   business_type: BusinessType | null
+  inquiry_types: InquiryType[] | null
   website_or_social: string | null
   expected_monthly_volume: string | null
   us_ein: string | null
@@ -58,6 +59,7 @@ export type ModuleCreateCompany = {
   spending_limit_reset_frequency: ModuleCompanySpendingLimitResetFrequency | null
   status?: CompanyStatus
   business_type?: BusinessType | null
+  inquiry_types?: InquiryType[] | null
   website_or_social?: string | null
   expected_monthly_volume?: string | null
   us_ein?: string | null

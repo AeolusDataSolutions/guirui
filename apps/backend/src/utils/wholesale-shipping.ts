@@ -1,15 +1,15 @@
 import { isSampleProduct } from "./wholesale-samples"
 
 /**
- * Standard shipping for wholesale carts, in dollars per currency. Placeholders
- * until the carrier quotes are in (owner, 2026-12-02); change them here and
- * rerun the release script.
+ * Standard shipping for wholesale carts, in dollars per currency:
+ * US USPS Ground Advantage ($13.65 flat) and Canada Post Standard Parcel
+ * ($15.95 CAD flat), free above the wholesale order threshold.
  */
 export const WHOLESALE_SHIPPING = {
   /** A cart with only the free sample box. */
-  sampleOnly: { usd: 10, cad: 12 },
+  sampleOnly: { usd: 13.65, cad: 15.95 },
   /** Any other cart below the free threshold. */
-  standard: { usd: 15, cad: 18 },
+  standard: { usd: 13.65, cad: 15.95 },
   /** Item total at or above which standard shipping is free. */
   freeOver: { usd: 250, cad: 350 },
 } as const
@@ -18,6 +18,9 @@ export type ShippingCurrency = keyof typeof WHOLESALE_SHIPPING.standard
 
 /** The pricing context attribute the shipping option's wholesale prices match on. */
 export const SHIPPING_KIND_ATTRIBUTE = "wholesale_shipping_kind"
+
+/** The shipping option rule attribute selecting US vs. Canada wholesale carrier. */
+export const WHOLESALE_COUNTRY_ATTRIBUTE = "wholesale_shipping_country"
 
 export const SHIPPING_KINDS = {
   /** A standing order run: always free. */
@@ -31,6 +34,44 @@ export const SHIPPING_KINDS = {
 } as const
 
 export type ShippingKind = (typeof SHIPPING_KINDS)[keyof typeof SHIPPING_KINDS]
+
+export const ALL_WHOLESALE_KINDS: readonly ShippingKind[] = Object.values(SHIPPING_KINDS)
+
+export const WHOLESALE_CARRIER_OPTIONS = {
+  us: {
+    country: "us",
+    currency: "usd" as ShippingCurrency,
+    name: "USPS Ground Advantage",
+    type: {
+      label: "USPS Ground Advantage",
+      description: "Flat-rate US wholesale ground parcel.",
+      code: "wholesale-us-standard",
+    },
+  },
+  ca: {
+    country: "ca",
+    currency: "cad" as ShippingCurrency,
+    name: "Canada Post Standard Parcel",
+    type: {
+      label: "Canada Post Standard Parcel",
+      description: "Flat-rate Canada wholesale standard parcel.",
+      code: "wholesale-ca-standard",
+    },
+  },
+} as const
+
+export const wholesaleShippingCountry = ({
+  countryCode,
+  currencyCode,
+}: {
+  countryCode?: string | null
+  currencyCode?: string | null
+}): "us" | "ca" => {
+  const code = countryCode?.trim().toLowerCase()
+  if (code === "ca") return "ca"
+  if (code === "us") return "us"
+  return currencyCode?.trim().toLowerCase() === "cad" ? "ca" : "us"
+}
 
 /**
  * Which wholesale shipping prices apply to a cart. The kinds exclude each

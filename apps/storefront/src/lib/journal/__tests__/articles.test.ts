@@ -86,6 +86,31 @@ const BANNED_COPY = [
   "the only unesco",
 ]
 
+const LLM_SMELL_PATTERNS: readonly RegExp[] = [
+  /\bat a glance\b/i,
+  /\bquick answer\b/i,
+  /\bquick comparison\b/i,
+  /\bkey takeaway\b/i,
+  /\bkey insight\b/i,
+  /\bone mountain\.\s+one\b/i,
+  /\belevate(d|s|ing)?\b/i,
+  /\bunlock(s|ed|ing)?\b/i,
+  /\bunleash(es|ed|ing)?\b/i,
+  /\bsupercharge(s|d|ing)?\b/i,
+  /\bmaster the\b/i,
+  /\bit['’]s not just\b/i,
+  /\bgame-changer\b/i,
+  /\bdelve(s|d|ing)?\b/i,
+  /\btapestry\b/i,
+]
+
+const wordCount = (texts: readonly string[]): number =>
+  texts
+    .join(" ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length
+
 describe("JOURNAL_ARTICLES", () => {
   it("has 40 articles with unique kebab-case slugs", () => {
     assert.equal(JOURNAL_ARTICLES.length, 40)
@@ -163,6 +188,30 @@ describe("JOURNAL_ARTICLES", () => {
           assert.ok(!text.includes(word), `contains "${word}"`)
         }
         assert.doesNotMatch(text, /\bmg\b/i)
+      })
+
+      it("avoids LLM smells and meets depth and directory heading requirements", () => {
+        assert.notEqual(
+          article.blocks[0]?.type,
+          "callout",
+          "article should open with prose rather than a top callout"
+        )
+        const h2Count = article.blocks.filter((b) => b.type === "h2").length
+        assert.ok(h2Count >= 2, `expected at least 2 h2 headings, got ${h2Count}`)
+
+        const allTexts = blockTexts(article)
+        const fullText = allTexts.join("\n")
+        for (const pattern of LLM_SMELL_PATTERNS) {
+          assert.doesNotMatch(fullText, pattern, `matched LLM smell ${pattern}`)
+        }
+
+        const bodyWords = wordCount(
+          allTexts.slice(5) // blocks + faq
+        )
+        assert.ok(
+          bodyWords >= 450,
+          `expected at least 450 body/FAQ words, got ${bodyWords}`
+        )
       })
     })
   }

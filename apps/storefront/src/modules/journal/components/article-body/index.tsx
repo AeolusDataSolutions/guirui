@@ -1,12 +1,23 @@
 import Image from "next/image"
 
+import { extractArticleHeadings } from "@lib/journal/headings"
 import type { ArticleBlock } from "@lib/journal/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
-function Block({ block }: { block: ArticleBlock }) {
+function Block({
+  block,
+  headingId,
+}: {
+  block: ArticleBlock
+  headingId?: string
+}) {
   switch (block.type) {
     case "h2":
-      return <h2 className="editorial-heading pt-6">{block.text}</h2>
+      return (
+        <h2 id={headingId} className="editorial-heading pt-6 scroll-mt-24">
+          {block.text}
+        </h2>
+      )
     case "h3":
       return (
         <h3 className="font-serif text-storefront-card-lg text-ink pt-2">
@@ -114,12 +125,16 @@ function Block({ block }: { block: ArticleBlock }) {
   }
 }
 
-/** Renders article blocks in a readable column. */
+/** Renders article blocks in a readable column with anchor ids on h2 headings. */
 export default function ArticleBody({ blocks }: { blocks: ArticleBlock[] }) {
+  const headingByIndex = new Map(
+    extractArticleHeadings(blocks).map((h) => [h.blockIndex, h.id])
+  )
+
   return (
     <div className="flex max-w-prose flex-col gap-6">
       {blocks.map((block, i) => (
-        <Block key={i} block={block} />
+        <Block key={i} block={block} headingId={headingByIndex.get(i)} />
       ))}
     </div>
   )

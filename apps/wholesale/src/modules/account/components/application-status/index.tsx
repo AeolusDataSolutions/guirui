@@ -41,9 +41,6 @@ export default async function ApplicationStatus({
               {t("Application.reviewTimeline")}
             </p>
             <p className="text-storefront-body text-ink-soft">
-              {t("Application.receivedWhatNext")}
-            </p>
-            <p className="text-storefront-body text-ink-soft">
               {t.rich("Application.receivedWhileWaiting", {
                 guides: (chunks) => (
                   <LocalizedClientLink href="/guides" className={linkClass}>
@@ -57,11 +54,6 @@ export default async function ApplicationStatus({
                 ),
               })}
             </p>
-            <div className="border-t border-mist pt-4">
-              <p className="font-serif italic text-sm text-ink-soft">
-                {t("Application.receivedSignOff")}
-              </p>
-            </div>
           </div>
         ) : (
           <div className="space-y-3">

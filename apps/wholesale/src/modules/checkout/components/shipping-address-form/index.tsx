@@ -34,8 +34,43 @@ const ShippingAddressForm = ({
   cart: B2BCart | null
 }) => {
   const shippingAddress = cart?.shipping_address
+  const countriesInRegion = useMemo(
+    () => cart?.region?.countries?.map((c) => c.iso_2),
+    [cart?.region]
+  )
+
+  // check if customer has saved addresses that are in the current region
+  const addressesInRegion = useMemo(
+    () =>
+      customer?.addresses.filter(
+        (a) => a.country_code && countriesInRegion?.includes(a.country_code)
+      ),
+    [customer?.addresses, countriesInRegion]
+  )
+
+  const initialAddress = useMemo(() => {
+    if (shippingAddress) return shippingAddress
+    const defaultSaved =
+      addressesInRegion?.find((a) => a.is_default_shipping) ??
+      addressesInRegion?.[0]
+    if (defaultSaved) return defaultSaved
+
+    const company = cart?.company ?? customer?.employee?.company
+    return {
+      first_name: customer?.first_name ?? "",
+      last_name: customer?.last_name ?? "",
+      company: company?.name ?? "",
+      address_1: company?.address ?? "",
+      city: company?.city ?? "",
+      province: company?.state ?? "",
+      postal_code: company?.zip ?? "",
+      country_code: company?.country?.toLowerCase() ?? "",
+      phone: company?.phone ?? customer?.phone ?? "",
+    }
+  }, [shippingAddress, addressesInRegion, cart?.company, customer])
+
   const [formData, setFormData] = useState(() => ({
-    ...getShippingFields(shippingAddress ?? { company: cart?.company?.name }),
+    ...getShippingFields(initialAddress),
     email: "",
   }))
   const shippingKey = shippingAddress
@@ -51,20 +86,6 @@ const ShippingAddressForm = ({
       setResetKey((k) => k + 1)
     }
   }
-
-  const countriesInRegion = useMemo(
-    () => cart?.region?.countries?.map((c) => c.iso_2),
-    [cart?.region]
-  )
-
-  // check if customer has saved addresses that are in the current region
-  const addressesInRegion = useMemo(
-    () =>
-      customer?.addresses.filter(
-        (a) => a.country_code && countriesInRegion?.includes(a.country_code)
-      ),
-    [customer?.addresses, countriesInRegion]
-  )
 
   const setFormAddress = (address?: HttpTypes.StoreCustomerAddress) => {
     if (address) {

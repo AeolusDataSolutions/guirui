@@ -1,7 +1,10 @@
 import { Avatar, Badge, Container, Heading, Table, Text } from "@medusajs/ui"
 import { Link, useParams } from "react-router-dom"
 import { useCompany } from "../../../hooks/api/companies"
-import { statusBadgeColor } from "../../../lib/company-status"
+import {
+  formatInquiryTypes,
+  statusBadgeColor,
+} from "../../../lib/company-status"
 import { CompanyActionsMenu, CompanyReviewActions } from "../components"
 
 const CompanyDetails = () => {
@@ -27,6 +30,7 @@ const CompanyDetails = () => {
     ["Country", company.country?.toUpperCase()],
     ["Currency", company.currency_code?.toUpperCase()],
     ["Business type", company.business_type],
+    ["Interested in", formatInquiryTypes(company.inquiry_types)],
     ["Website or social", company.website_or_social],
     ["Expected monthly volume", company.expected_monthly_volume],
     ["US EIN", company.us_ein],

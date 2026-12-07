@@ -7,7 +7,9 @@ import {
   businessTypes,
   certificateTypes,
   getCertificateError,
+  inquiryTypes,
   requiredApplicationFields,
+  type InquiryType,
 } from "@/lib/util/application-input"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
 import { useTranslations } from "next-intl"
@@ -24,6 +26,7 @@ type FieldName =
   | "password"
   | "country"
   | "business_type"
+  | "inquiry_types"
   | "company_phone"
   | "us_ein"
   | "ca_gst_hst_number"
@@ -35,6 +38,7 @@ type ErrorCode =
   | "email"
   | "country"
   | "businessType"
+  | "inquiryTypes"
   | "ein"
   | "gstHst"
   | "fileType"
@@ -59,6 +63,14 @@ export default function ApplicationForm({
   )
   const [country, setCountry] = useState(countryCode === "ca" ? "ca" : "us")
   const [businessType, setBusinessType] = useState("")
+  const [selectedInquiryTypes, setSelectedInquiryTypes] = useState<InquiryType[]>([
+    "wholesale",
+  ])
+  const toggleInquiryType = (type: InquiryType) => {
+    setSelectedInquiryTypes((prev) =>
+      prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]
+    )
+  }
   const errors = state && "errors" in state ? state.errors : {}
   const message = state && "message" in state ? state.message : null
 
@@ -70,14 +82,6 @@ export default function ApplicationForm({
       >
         <h2 className="display text-3xl text-ink">{t("receivedTitle")}</h2>
         <p className="text-storefront-body text-ink">{t("reviewTimeline")}</p>
-        <p className="text-storefront-body text-ink-soft">
-          {t("receivedWhatNext")}
-        </p>
-        <div className="border-t border-mist pt-4">
-          <p className="font-serif italic text-sm text-ink-soft">
-            {t("receivedSignOff")}
-          </p>
-        </div>
         <LocalizedClientLink
           href="/account"
           className="inline-block text-sm text-ink underline underline-offset-4 hover:text-matcha"
@@ -206,6 +210,49 @@ export default function ApplicationForm({
           {t("business")}
         </legend>
         <div className="grid gap-4 sm:grid-cols-2">
+          <div className="min-w-0 space-y-1.5 sm:col-span-2">
+            <span id="application-inquiry_types-label" className="block text-sm font-medium">
+              {t("fields.inquiry_types")}
+            </span>
+            <div
+              role="group"
+              aria-labelledby="application-inquiry_types-label"
+              aria-describedby={
+                errors.inquiry_types
+                  ? "application-inquiry_types-help application-inquiry_types-error"
+                  : "application-inquiry_types-help"
+              }
+              className="flex flex-wrap gap-6 pt-1"
+            >
+              {inquiryTypes.map((type) => {
+                const checked = selectedInquiryTypes.includes(type)
+                return (
+                  <label
+                    key={type}
+                    className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink"
+                  >
+                    <input
+                      type="checkbox"
+                      name="inquiry_types"
+                      value={type}
+                      checked={checked}
+                      onChange={() => toggleInquiryType(type)}
+                      className="h-4 w-4 border border-ink-muted"
+                    />
+                    <span>{t(`inquiryTypes.${type}`)}</span>
+                  </label>
+                )
+              })}
+            </div>
+            <p id="application-inquiry_types-help" className="text-xs text-ink-muted">
+              {t("inquiryTypesHelp")}
+            </p>
+            {errors.inquiry_types && (
+              <p id="application-inquiry_types-error" className="text-sm text-ember">
+                {t(`errors.${errors.inquiry_types as ErrorCode}`)}
+              </p>
+            )}
+          </div>
           {input("name", { autoComplete: "organization" })}
           {renderField("business_type", (props) => (
             <select

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 
 import { brand } from "@lib/brand"
 import { JOURNAL_ARTICLES, getArticle } from "@lib/journal/articles"
+import { extractArticleHeadings } from "@lib/journal/headings"
 import {
   articleJsonLd,
   breadcrumbJsonLd,
@@ -21,6 +22,7 @@ import AiImageCaption from "@modules/common/components/ai-image-caption"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import ArticleBody from "@modules/journal/components/article-body"
 import ArticleCard from "@modules/journal/components/article-card"
+import ArticleDirectory from "@modules/journal/components/article-directory"
 
 type Props = { params: Promise<{ countryCode: string; slug: string }> }
 
@@ -60,6 +62,7 @@ export default async function JournalArticlePage({ params }: Props) {
   const article = getArticle(slug)
   if (!article) notFound()
 
+  const sections = extractArticleHeadings(article.blocks)
   const related = article.relatedSlugs
     .map((s) => getArticle(s))
     .filter((a): a is NonNullable<typeof a> => Boolean(a && a.slug !== slug))
@@ -141,14 +144,23 @@ export default async function JournalArticlePage({ params }: Props) {
           </div>
           <AiImageCaption />
         </div>
-        <div className="content-container max-w-reading pb-16 small:pb-24">
-          <ArticleBody blocks={article.blocks} />
+        <div className="content-container grid gap-10 pb-16 small:grid-cols-[260px_minmax(0,1fr)] small:gap-16 small:pb-24">
+          <ArticleDirectory
+            currentSlug={article.slug}
+            currentCategory={article.category}
+            sections={sections}
+            hasFaq={Boolean(article.faq?.length)}
+            articles={JOURNAL_ARTICLES}
+          />
+          <div className="min-w-0 max-w-reading">
+            <ArticleBody blocks={article.blocks} />
+          </div>
         </div>
       </article>
       {article.faq && article.faq.length > 0 ? (
         <section aria-labelledby="article-faq-heading" className="border-t border-mist">
           <div className="content-container grid gap-8 py-12 small:grid-cols-[1fr_2fr] small:py-16">
-            <h2 id="article-faq-heading" className="editorial-heading">
+            <h2 id="article-faq-heading" className="editorial-heading scroll-mt-24">
               Common questions
             </h2>
             <div className="flex flex-col divide-y divide-mist border-y border-mist max-w-2xl">

@@ -3,6 +3,7 @@ import {
   isStandingOrderCart,
   SHIPPING_KINDS,
   WHOLESALE_SHIPPING,
+  wholesaleShippingCountry,
   wholesaleShippingKind,
 } from "../wholesale-shipping"
 
@@ -16,12 +17,21 @@ const order = (items: (typeof paid)[], extra = {}) => ({
 })
 
 describe("WHOLESALE_SHIPPING", () => {
-  it("holds the owner's placeholder amounts", () => {
+  it("holds the US ($13.65) and Canada ($15.95) flat carrier amounts", () => {
     expect(WHOLESALE_SHIPPING).toEqual({
-      sampleOnly: { usd: 10, cad: 12 },
-      standard: { usd: 15, cad: 18 },
+      sampleOnly: { usd: 13.65, cad: 15.95 },
+      standard: { usd: 13.65, cad: 15.95 },
       freeOver: { usd: 250, cad: 350 },
     })
+  })
+})
+
+describe("wholesaleShippingCountry", () => {
+  it("resolves us vs ca from shipping address or currency fallback", () => {
+    expect(wholesaleShippingCountry({ countryCode: "ca", currencyCode: "usd" })).toBe("ca")
+    expect(wholesaleShippingCountry({ countryCode: "US", currencyCode: "cad" })).toBe("us")
+    expect(wholesaleShippingCountry({ countryCode: null, currencyCode: "cad" })).toBe("ca")
+    expect(wholesaleShippingCountry({ countryCode: null, currencyCode: "usd" })).toBe("us")
   })
 })
 

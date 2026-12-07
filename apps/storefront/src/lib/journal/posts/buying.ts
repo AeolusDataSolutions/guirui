@@ -6,11 +6,11 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     title: "A whisked bowl or a latte?",
     category: "buying",
     eyebrow: "Choosing",
-    dek: "Two teas for a whisked bowl or a cup with milk.",
+    dek: "How to choose between Ceremonial Matcha and Roasted Hojicha for straight water, milk, and different hours of the day.",
     metaDescription:
-      "Choose between single-origin ceremonial matcha and roasted hojicha for your daily cup, whether you prefer a whisked bowl of usucha or a creamy latte.",
+      "Compare single-origin Ceremonial Matcha (Grade 03 Grove) and Roasted Hojicha for usucha, iced water, and creamy milk lattes with exact brewing specs.",
     publishedAt: "2026-11-16",
-    readMinutes: 4,
+    readMinutes: 5,
     hero: {
       src: "/images/brew/method-latte.webp",
       alt: "A matcha latte with a leaf pattern beside a whisked matcha shot and a small milk pitcher",
@@ -18,17 +18,50 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     blocks: [
       {
         type: "p",
-        text: "Start with the flavour you want in the cup. Ceremonial Matcha is creamy and rounded. Roasted Hojicha has a toasty, caramel-sweet finish.",
+        text: "When people first set up a morning tea shelf at home, the hardest part is rarely the whisking. It is deciding which tin actually fits the way you drink. Two teas sit at the centre of our own kitchen routine: Ceremonial Matcha (our Grade 03 Grove, picked in the first spring harvest and finely milled to 10–15 µm) and Roasted Hojicha.",
       },
-      { type: "h2", text: "Whisk a bowl of matcha" },
       {
         type: "p",
-        text: "Whisk Ceremonial Matcha with hot water for a frothy bowl of usucha. For a latte, whisk it with a little water first, then add milk.",
+        text: "They begin on the same mountain, yet they behave very differently in a bowl or a tall glass. Start with the flavour you want in the cup, whether you are pouring water or milk, and the hour of the day you reach for the kettle.",
       },
-      { type: "h2", text: "Try a roasted hojicha latte" },
+      { type: "h2", text: "When to reach for Ceremonial Matcha" },
       {
         type: "p",
-        text: "Whisk Roasted Hojicha into a smooth paste and top with steamed milk.",
+        text: "Grade 03 Grove is shaded before the spring pick, steamed, dried into clean tencha flakes, and milled slowly so the powder stays sweet, creamy, and rounded. Because first-harvest leaves carry natural amino acids without harsh bitterness, this tea holds up on its own with nothing but water.",
+      },
+      {
+        type: "p",
+        text: "For a traditional bowl of usucha, sift 2 g of Ceremonial Matcha into a warmed bowl, add 70 ml of 75–80°C water, and whisk briskly in tight M-and-W strokes for 15 to 20 seconds until a fine jade microfoam settles across the top. In warmer weather, whisk 2 g with 40 ml of cool room-temperature water first, then pour over ice and 120–150 ml of cold water for a crisp, clean iced cup.",
+      },
+      {
+        type: "p",
+        text: "If you prefer a matcha latte, Ceremonial Matcha works best unsweetened or only lightly sweetened so the spring leaf stays clear. Whisk 2–3 g with 40 ml of 75°C water into a concentrated, lump-free shot, then pour it over 150–180 ml of steamed or cold milk. Oat milk brings out its soft sweetness; whole dairy milk gives it a rounder, custard-like body.",
+      },
+      { type: "h2", text: "When to reach for Roasted Hojicha" },
+      {
+        type: "p",
+        text: "Roasted Hojicha takes green tea leaves and roasts them gently until the colour turns warm chestnut and the aroma shifts toward toasted grain, roasted hazelnut, and dark caramel. Roasting softens sharpness and lowers caffeine compared with unroasted green tea, which makes hojicha an easy cup after dinner or mid-afternoon.",
+      },
+      {
+        type: "p",
+        text: "Because hojicha carries toasted depth rather than delicate green sweetness, it stands up effortlessly to milk, ice, and baked goods. Whisk 2–3 g of Roasted Hojicha powder with 40–50 ml of 80–85°C water into a smooth paste, then pour over 150–180 ml of steamed dairy or oat milk. If you want it straight, whisk 2 g into 150 ml of 85°C water for a comforting, savoury-sweet cup alongside shortbread, roasted nuts, or chestnut pastries.",
+      },
+      { type: "h2", text: "Comparing both teas side by side" },
+      {
+        type: "table",
+        caption: "Ceremonial Matcha vs. Roasted Hojicha at home",
+        headers: ["Detail", "Ceremonial Matcha (Grade 03 Grove)", "Roasted Hojicha"],
+        rows: [
+          ["Flavour profile", "Creamy, sweet, fresh spring leaf", "Toasty, nutty, caramel-sweet finish"],
+          ["Best straight", "Usucha: 2 g + 70 ml water at 75–80°C", "Straight cup: 2 g + 150 ml water at 85°C"],
+          ["Iced water", "2 g + 40 ml cool water, over ice + 120–150 ml cold water", "2 g + 40 ml warm water, over ice + 120–150 ml cold water"],
+          ["Best with milk", "2–3 g + 40 ml (75°C) + 150–180 ml milk", "2–3 g + 40–50 ml (80–85°C) + 150–180 ml milk"],
+          ["Best time & pairing", "Morning ritual; light wagashi or fresh fruit", "Afternoon or evening; oat milk & pastries"],
+        ],
+      },
+      {
+        type: "p",
+        text: "Many households keep one tin of each: Ceremonial Matcha for five quiet minutes before the day starts, and Roasted Hojicha for late-day cups when you want warmth without brightness.",
       },
       { type: "cta", href: "/products/ceremonial-matcha", label: "Shop Ceremonial Matcha" },
       { type: "cta", href: "/products/roasted-hojicha", label: "Shop Roasted Hojicha" },
@@ -38,7 +71,15 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     faq: [
       {
         q: "Can I use Ceremonial Matcha for lattes?",
-        a: "Yes. Whisk 2–3 g with 40 ml of 75°C water into a smooth shot, then pour over steamed or iced milk.",
+        a: "Yes. Whisk 2–3 g with 40 ml of 75°C water into a smooth shot, then pour over 150–180 ml of steamed or iced milk. It shines with little or no added sugar.",
+      },
+      {
+        q: "Why does hojicha use slightly hotter water than matcha?",
+        a: "Roasted leaves are less prone to bitterness than shaded spring tencha, so 80–85°C water dissolves the powder cleanly and brings out its toasted caramel aroma.",
+      },
+      {
+        q: "Which milk pairs best with each tea?",
+        a: "Unflavoured oat milk and whole dairy milk both work well. Oat milk highlights the natural sweetness in Ceremonial Matcha and the toasted grain notes in Roasted Hojicha.",
       },
     ],
     relatedSlugs: [
@@ -63,21 +104,44 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     },
     blocks: [
       {
-        type: "callout",
-        title: "Storage rule",
-        text: "Keep opened matcha sealed tight in an opaque tin inside a cool, dry, dark cupboard, and enjoy it within about six weeks of opening. If you store unopened tins in the refrigerator, let a cold tin reach room temperature before breaking the seal.",
+        type: "p",
+        text: "Whole-leaf green tea can sit in a pantry for months and still brew a steady pot. Matcha is far more fragile. Once tencha leaves are finely milled into a 5–15 µm powder, their surface area multiplies thousands of times over. Every tiny particle sits exposed to the air around it, which is why sweetness, fresh aroma, and bright jade colour begin fading the moment a sealed pouch is opened.",
       },
       {
         type: "p",
-        text: "Because matcha is milled to micron-fine particles, its surface area reacts quickly with the world around it. Four enemies strip away sweetness and turn emerald powder olive-brown: light, oxygen, heat, and moisture.",
+        text: "To keep your daily bowl tasting like fresh spring leaf, you only need to guard the tin against four kitchen enemies and follow one simple rule about the refrigerator.",
       },
+      { type: "h2", text: "The four enemies of fresh matcha" },
       {
-        type: "h2",
-        text: "The refrigerator condensation trap",
+        type: "list",
+        items: [
+          "UV light: Daylight breaks down chlorophyll rapidly, turning vibrant jade powder dull yellow-brown within days—even through tinted glass.",
+          "Oxygen: Air oxidizes delicate aromatic compounds and flattens sweet umami into a dry, papery finish.",
+          "Heat: Storing a tin above a stove, beside a kettle, or next to a sunny window accelerates staleness.",
+          "Kitchen humidity: Steam from boiling water or dishwashers causes micro-clumping and dulls both texture and scent.",
+        ],
       },
       {
         type: "p",
-        text: "Many people keep their daily open tin in the fridge door. Every time cold powder meets warm kitchen air, tiny moisture droplets condense inside the tin—causing clumps, stale aroma, and absorbed food odours. Reserve the fridge only for unopened spare tins, and warm them to room temperature first before opening.",
+        text: "Because of those four enemies, an opaque, double-lidded tin or foil-lined barrier inside a cool, dark cupboard beats a decorative clear jar on the counter every single time. Press the inner lid down firmly after each scoop and close the outer lid right away so fresh air does not linger inside.",
+      },
+      { type: "h2", text: "The refrigerator condensation trap" },
+      {
+        type: "p",
+        text: "Many people assume the coldest spot in the kitchen is always best and keep their open daily tin in the fridge door. In practice, that habit ruins good matcha faster than room-temperature storage. Every time you pull a cold metal tin into a warm, humid kitchen and pop the lid, moisture in the air hits the chilled interior and condenses into microscopic water droplets—the exact same dew-point effect you see on a cold glass of water in summer.",
+      },
+      {
+        type: "p",
+        text: "Inside the tin, that trapped moisture clumps the powder, dulls the fresh grassy scent, and lets the tea absorb nearby food odours from onions, coffee, or leftovers. Even a tight lid cannot prevent dew-point condensation when a cold tin is opened repeatedly in warm kitchen air. Reserve cold storage strictly for unopened, factory-sealed tins or foil refill pouches.",
+      },
+      { type: "h2", text: "The six-week open window and thawing rule" },
+      {
+        type: "p",
+        text: "Once you break the seal on a tin, plan to finish it within about six weeks. It will not spoil after six weeks, but the bright top notes and creamy sweetness noticeably soften. Buying smaller 30 g tins helps you finish each batch naturally while it is still at its best.",
+      },
+      {
+        type: "p",
+        text: "If you keep spare unopened tins in the refrigerator, follow one strict thawing rule: take the sealed tin out and let it sit undisturbed on the counter for several hours—or overnight—until it reaches full room temperature before you break the seal. Once open, keep it in your cool dark cupboard until the last scoop.",
       },
       {
         type: "table",
@@ -85,6 +149,7 @@ export const BUYING_ARTICLES: JournalArticle[] = [
         headers: ["State", "Where to store", "Freshness window"],
         rows: [
           ["Unopened sealed tin or foil refill", "Cool dark pantry or fridge (sealed airtight)", "Best within 6–12 months of milling"],
+          ["Cold unopened tin moving to counter", "Leave sealed until fully at room temperature", "Prevents dew-point condensation inside"],
           ["Opened daily tin", "Cool, dark, dry cupboard away from stove & sun", "Best within ~6 weeks of opening"],
         ],
       },
@@ -94,7 +159,15 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     faq: [
       {
         q: "Can I store matcha in a clear glass jar on my counter?",
-        a: "No. Daylight breaks down chlorophyll rapidly and turns vibrant green powder dull yellow-brown within days.",
+        a: "No. Daylight breaks down chlorophyll rapidly and turns vibrant green powder dull yellow-brown within days. Always use an opaque tin or foil pouch.",
+      },
+      {
+        q: "How long should I wait before opening a tin taken from the fridge?",
+        a: "Leave the sealed tin on your counter for at least 3 to 4 hours—or overnight—until the metal feels completely room temperature before opening.",
+      },
+      {
+        q: "Is matcha still safe to drink after six weeks?",
+        a: "Yes. Provided it stayed dry and sealed, it remains safe to drink; it simply loses its peak sweet aroma and bright colour over time.",
       },
     ],
     relatedSlugs: [
@@ -108,7 +181,7 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     title: "The color myth: why neon green does not always mean better matcha",
     category: "buying",
     eyebrow: "Myths",
-    dek: "Why judging matcha solely against a colour card misleads—and how cultivars, lighting, and roasting change natural hues.",
+    dek: "Why judging matcha solely against a colour card misleads—and how cultivars, steaming, and lighting change natural hues.",
     metaDescription:
       "Uncover the matcha colour myth: why cultivar genetics and natural shading create varied jade tones, and why bright colour alone never proves cup quality.",
     publishedAt: "2026-07-12",
@@ -119,25 +192,48 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     },
     blocks: [
       {
-        type: "callout",
-        title: "Truth about colour",
-        text: "Freshly milled shaded matcha is vibrant jade green, never brownish or khaki—yet chasing an artificial neon-green hue on a colour chart misses half the story. Different Camellia sinensis cultivars naturally range from deep forest-jade to warm spring-green, while stale storage or unshaded leaves show dull olive-brown.",
+        type: "p",
+        text: "Freshly milled shaded matcha is vibrant green, never brownish or khaki—yet judging a tin solely against a neon-green colour card on your phone misses half the story. Over the past few years, social media has turned tea buying into a colour-swatch contest, as if every great tea ought to glow like paint.",
       },
       {
         type: "p",
-        text: "Social media has turned matcha buying into a colour-swatch contest. That pressure leads some processors to over-steam leaves or blend exclusively for pigment at the expense of creamy body and aroma.",
+        text: "In a real mountain garden, leaf colour shifts with genetics, spring weather, and how the leaf is steamed. Understanding what natural variation looks like helps you spot genuine quality instead of chasing a camera filter.",
+      },
+      { type: "h2", text: "Cultivars and spring weather shape the shade of green" },
+      {
+        type: "p",
+        text: "Different Camellia sinensis cultivars carry distinct natural pigments. Samidori often leans toward a deep, cool emerald; Okumidori tends toward a rich, balanced jade; Yabukita can show a warmer spring-green tone. None of those hues is 'wrong'—they are simply the natural signature of different tea bushes grown for different textures in the cup.",
       },
       {
-        type: "h2",
-        text: "What colour actually tells you—and what it hides",
+        type: "p",
+        text: "Spring weather plays a part too. A cool, mist-heavy spring on Fanjing Mountain produces leaves with a slightly different chlorophyll balance than a bright, dry week before harvest. Soil moisture, canopy shade, and elevation all nudge the exact tone of green from one season to the next. Treating one narrow Pantone shade as the sole mark of ceremonial quality ignores how living plants actually grow.",
+      },
+      { type: "h2", text: "How over-steaming and lighting cheat colour charts" },
+      {
+        type: "p",
+        text: "When buyers shop by colour alone, processors feel pressure to optimize for pigment at the expense of flavour. Over-steaming tencha leaves, for instance, breaks down cell walls further and can push surface green slightly brighter while washing out delicate aroma and leaving the whisked bowl thin. Blending purely for pigment can also mask flat, low-sweetness leaf.",
+      },
+      {
+        type: "p",
+        text: "Lighting adds another layer of distortion. Studio ring lights, white-balance edits, and phone saturation make even mediocre powder look electric online, whereas the same tea poured on a wooden kitchen table under morning daylight looks naturally deep jade. Colour is a useful baseline filter, not a final verdict.",
+      },
+      { type: "h2", text: "What colour tells you—and what beats a swatch" },
+      {
+        type: "p",
+        text: "Instead of comparing tins against a printed chart, trust three simple checks you can do with your own senses:",
       },
       {
         type: "list",
         items: [
-          "Dull olive, khaki, or tan powder usually signals unshaded leaf, too many stems, or old oxidized stock.",
-          "Deep emerald, jade, and bright mossy greens all appear in fine first-harvest single-cultivar teas.",
-          "Real proof is in the nose and bowl: fresh sweet-grassy aroma, smooth suspension, and clean finish without harsh bitterness.",
+          "Rule out the obvious warning signs: dull olive, khaki, or tan powder usually signals unshaded leaf, too many stems, or old oxidized stock.",
+          "Expect natural jade variation: deep emerald, rich jade, and bright mossy greens all appear in fine first-harvest single-cultivar teas.",
+          "Check the nose first: open the tin and look for a clean, sweet, creamy-grassy aroma rather than dry hay or stale dust.",
+          "Check the dry feel and bowl finish: fine 5–15 µm powder feels silky between dry fingers without grit, whisks into an even suspension, and finishes smooth without harsh bitterness.",
         ],
+      },
+      {
+        type: "p",
+        text: "A great bowl of matcha earns its place through sweetness, texture, and a clean finish—not how loudly it glows under a studio lamp.",
       },
       { type: "cta", href: "/journal/matcha-vs-green-tea-powder", label: "Matcha vs. green tea powder" },
       { type: "cta", href: "/journal/how-matcha-is-graded", label: "How matcha is graded" },
@@ -145,7 +241,15 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     faq: [
       {
         q: "Does brighter green always mean higher umami?",
-        a: "Shade-growing raises both chlorophyll and amino acids together, so vibrant green correlates with shading—but cultivar genetics and harvest freshness decide real sweetness.",
+        a: "Shade-growing raises both chlorophyll and amino acids together, so vibrant green correlates with shading—but cultivar genetics, steaming, and harvest freshness decide real sweetness.",
+      },
+      {
+        q: "Why did my matcha look greener in the tin than in milk?",
+        a: "Opaque white milk dilutes pigment visually. Whisking a slightly stronger shot—2.5 to 3 g in 40 ml water—keeps both flavour and jade colour clear in a latte.",
+      },
+      {
+        q: "Can two harvests from the same farm look slightly different?",
+        a: "Yes. Rainfall, cloud cover, and temperature during the spring flush naturally shift leaf hue slightly from year to year.",
       },
     ],
     relatedSlugs: [
@@ -170,29 +274,44 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     },
     blocks: [
       {
-        type: "callout",
-        title: "Why supply cannot scale overnight",
-        text: "Fine ceremonial matcha can only be picked during a brief spring flush once a year, after shading the bushes and before sorting out stems and veins—which removes roughly a third of the dried leaf weight before milling even starts.",
+        type: "p",
+        text: "A 30 g tin of ceremonial matcha often costs as much as a full 250 g bag of loose-leaf green tea. When you open that small tin for the first time, it is fair to wonder why thirty grams of powder carries that price—and why cafés and roasters keep running out of stock.",
       },
       {
         type: "p",
-        text: "Global matcha café demand has surged for several years straight, while authentic mountain tea gardens cannot simply double output without stripping bushes bare and exhausting the soil.",
+        text: "The short answer is that real matcha is not simply ground green tea. Every gram is the result of a narrow agricultural calendar, heavy hand labour, and deliberate yield loss that cannot be scaled up overnight.",
+      },
+      { type: "h2", text: "One spring window, shading labour, and 30–35% sorting loss" },
+      {
+        type: "p",
+        text: "First-harvest ceremonial matcha can only be picked during a brief spring flush once a year. Before a single bud is plucked, village workers cover the tea rows with shade netting to filter sunlight, softening the leaf and concentrating natural sweetness. On steep mountain terraces, rigging, tending, and removing shade cloth is slow, physical work.",
       },
       {
-        type: "h2",
-        text: "Where the cost comes from",
+        type: "p",
+        text: "Once hand-picked, the fresh leaves are steamed, dried, and sorted. Removing stems, twigs, and central veins to produce pure tencha flakes discards roughly 30–35% of the dried leaf weight before milling even begins. You throw away a third of the harvest so the final powder sits smooth on the palate rather than fibrous or bitter.",
+      },
+      { type: "h2", text: "Slow cool milling and sealed freight" },
+      {
+        type: "p",
+        text: "Turning crisp tencha flakes into 5–15 µm powder takes patience. Milling too fast generates friction heat, which scorches chlorophyll and flattens aroma. Keeping the mill slow and cool limits daily output, and once the powder is sealed into light-tight foil or tins, it travels by air or sealed freight to arrive fresh rather than sitting months in a warm cargo hold.",
       },
       {
         type: "list",
         items: [
-          "Shading & rotation: Bushes need weeks under shade netting and recovery time between harvests.",
-          "Low yield after deveining: Stems and midribs are discarded to keep tencha smooth.",
-          "Small-batch milling & air/sealed freight: Freshly milled powder must travel light-tight and well-packed.",
+          "Shading & rotation: Bushes need shade preparation before spring picking and recovery time between seasons.",
+          "30–35% sorting loss: Stems and midribs are removed so only tender leaf blade enters the mill.",
+          "Cool, small-batch milling: Slow grinding protects colour and sweet aroma from heat.",
+          "Air and sealed freight: Light-tight, airtight packing shipped promptly adds real logistics cost per gram.",
         ],
+      },
+      { type: "h2", text: "Protected mountain gardens and direct-from-farm pricing" },
+      {
+        type: "p",
+        text: "Global café demand for matcha has climbed for years while protected mountain gardens cannot simply double output. Inside the Fanjing Mountain World Heritage Site, growers cannot clear new forest or over-pick trees without exhausting the soil. In our family garden, we rest trees in rotation, let fallen leaves return to the roots, and feed the soil with local plant ash (草木灰) rather than forcing extra flushes to chase sudden orders.",
       },
       {
         type: "p",
-        text: "In our garden on Fanjing Mountain, we let the trees set the pace of the harvest rather than over-picking to chase sudden spikes—and we sell direct from the farm rather than stacking distributor markups.",
+        text: "Because we grow, process, and pack our own tea—and sell direct from the farm rather than stacking three layers of brokers and distributors—more of what you pay goes into the leaf and the village that picks it, instead of middleman markups.",
       },
       { type: "cta", href: "/origin", label: "Read how our garden works" },
       { type: "cta", href: "/products/ceremonial-matcha", label: "See direct-farm pricing" },
@@ -200,7 +319,15 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     faq: [
       {
         q: "Why is very cheap 'matcha' so much less expensive?",
-        a: "Inexpensive green powders are usually unshaded machine-harvested leaves milled stems-and-all rather than first-harvest tencha.",
+        a: "Inexpensive green powders are usually unshaded, machine-harvested later-season leaves milled stems-and-all rather than first-harvest tencha.",
+      },
+      {
+        q: "Why do matcha harvests sometimes sell out between seasons?",
+        a: "First-harvest ceremonial tea is only picked once each spring. Once a garden's spring lot is milled and sold, responsibly farmed estates wait for the next spring flush rather than over-picking.",
+      },
+      {
+        q: "Does direct-from-farm selling change the quality?",
+        a: "It shortens the route from mill to cup and removes broker markups, so the price reflects the farming and craft rather than middleman margins.",
       },
     ],
     relatedSlugs: [
@@ -214,9 +341,9 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     title: "How to buy quality matcha in the United States and Canada",
     category: "buying",
     eyebrow: "Buying Guide",
-    dek: "A practical five-point checklist—origin clarity, harvest season, opaque packaging, pure ingredients, and sensible tin size.",
+    dek: "A practical five-point guide—pure tencha, opaque packaging, origin transparency, 30–50 g pack sizes, and clear brewing specs.",
     metaDescription:
-      "A five-point checklist for buying real matcha in the US and Canada: look for harvest timing, opaque tins, single-ingredient tea, and realistic serving sizes.",
+      "A five-point guide for buying real matcha in the US and Canada: pure tencha, opaque tins, origin transparency, 30–50 g pack sizes, and clear brewing specs.",
     publishedAt: "2026-06-26",
     readMinutes: 5,
     hero: {
@@ -225,28 +352,45 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     },
     blocks: [
       {
-        type: "callout",
-        title: "5-point buying checklist",
-        text: "Before ordering matcha in North America, verify five things: 100% pure tea (no sugar or milk powder), opaque airtight packaging, transparent origin and harvest season, 30 g–50 g household tin sizes you can finish within six weeks, and clear brewing specs.",
+        type: "p",
+        text: "Shopping for matcha online in North America can feel like reading a wall of identical promises. Dozens of bags claim 'AAA ceremonial grade' while leaving out the basic facts you actually need: where the tea grew, when it was picked, and how long it has been sitting in a warehouse.",
       },
       {
         type: "p",
-        text: "Online tea listings often hide behind vague adjectives while omitting basic facts about harvest season and leaf origin. Checking these four signals takes thirty seconds and filters out stale or sweetened blends.",
+        text: "You do not need insider jargon to separate genuine tea from sweetened or oxidized blends. Checking these five clear signals on any product page or tin takes thirty seconds and filters out almost every disappointing purchase.",
       },
+      { type: "h2", text: "The five signals to check before ordering" },
       {
-        type: "h2",
-        text: "What to inspect on any matcha label",
+        type: "list",
+        items: [
+          "1. 100% pure tencha: The ingredient line should list only green tea (Camellia sinensis), with zero cane sugar, maltodextrin, milk powder, or added flavourings.",
+          "2. Opaque double-lidded tin or foil barrier: Look for light-tight metal tins or thick foil pouches—never clear glass jars or thin see-through plastic bags that let daylight dull the leaf.",
+          "3. Specific mountain and harvest transparency: Trust brands that name a real mountain or region and state the harvest season, rather than hiding behind vague 'premium ceremonial' adjectives.",
+          "4. 30–50 g household pack sizes: Smaller tins match the ~6-week freshness window after opening, whereas 200–500 g tubs go stale before one person can finish them.",
+          "5. Clear water and dose brewing specs: Honest sellers print exact grams, millilitres, and water temperature so you know how to whisk a balanced bowl on day one.",
+        ],
       },
+      { type: "h2", text: "Five-point label check: good signs vs. red flags" },
       {
         type: "table",
-        caption: "What to check before buying matcha online",
+        caption: "Five-point label check before buying matcha online",
         headers: ["Signal", "Good sign", "Red flag"],
         rows: [
-          ["Ingredients", "100% ground Camellia sinensis (tencha)", "Added cane sugar, maltodextrin, or flavours"],
-          ["Packaging", "Opaque double-lidded tin or foil pouch", "Clear glass jars or thin plastic bags"],
-          ["Origin & harvest", "Names specific mountain/region and harvest", "Vague 'premium AAA ceremonial' with zero specifics"],
-          ["Pack size", "30 g tins (15 bowls) or sealed refills", "Giant 500 g home tubs that oxidize before finished"],
+          ["Ingredients", "100% pure ground tencha (Camellia sinensis)", "Added cane sugar, maltodextrin, or flavours"],
+          ["Packaging", "Opaque double-lidded tin or foil barrier", "Clear glass jars or thin plastic bags"],
+          ["Origin & harvest", "Names specific mountain/region and harvest", "Vague 'AAA ceremonial' with zero specifics"],
+          ["Pack size", "30–50 g tins (15–25 bowls) or sealed refills", "Giant 500 g home tubs that oxidize mid-use"],
+          ["Brewing specs", "Exact grams, ml water, and °C temperature", "No recipe, or 'mix with boiling water'"],
         ],
+      },
+      { type: "h2", text: "What shipping and storage mean for US and Canadian buyers" },
+      {
+        type: "p",
+        text: "Because matcha loses aroma once milled, pay attention to how a seller handles inventory in North America. Smaller, frequent restocks in sealed tins or foil cartridges keep powder fresher than pallets sitting unsealed for a year. When your order arrives, check that the inner seal is intact and note the harvest or lot details printed on the label.",
+      },
+      {
+        type: "p",
+        text: "At home, keep your open 30 g tin in a cool dark cupboard away from stove steam, and save any spare sealed tins for later rather than opening two at once. One small tin at a time keeps every morning cup sweet and vibrant.",
       },
       { type: "cta", href: "/products/ceremonial-matcha", label: "Explore Ceremonial Matcha (30 g)" },
       { type: "cta", href: "/faq", label: "US & Canada shipping FAQ" },
@@ -255,6 +399,14 @@ export const BUYING_ARTICLES: JournalArticle[] = [
       {
         q: "How many bowls are in a 30 g tin of matcha?",
         a: "At 2 grams per bowl of usucha, one 30 g tin makes 15 bowls—right inside the ~6-week freshness window after opening.",
+      },
+      {
+        q: "Does 'ceremonial grade' have an official legal definition?",
+        a: "No. There is no regulated standard for the word 'ceremonial' in the US or Canada, which is why harvest season, origin, and pure tencha ingredients matter far more than grade adjectives.",
+      },
+      {
+        q: "Is matcha sold in the US and Canada always shipped from overseas?",
+        a: "Most quality sellers import sealed small lots and fulfil domestic orders from North American warehouses so your tin arrives in a few days rather than weeks.",
       },
     ],
     relatedSlugs: [
@@ -272,31 +424,56 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Learn why 30 g refillable matcha tins with foil-sealed refill cartridges keep powder fresher while reducing tin waste for daily matcha drinkers.",
     publishedAt: "2026-01-29",
-    readMinutes: 4,
+    readMinutes: 5,
     hero: {
       src: "/images/brew/tools-care.webp",
       alt: "A bamboo whisk drying upright on a porcelain whisk rest beside a bamboo scoop on linen",
     },
     blocks: [
       {
-        type: "callout",
-        title: "Small packs stay fresher",
-        text: "Opening a 30 g portion at a time limits how long powder sits exposed to oxygen and kitchen humidity—and reusing your sturdy outer tin with light-tight refill cartridges cuts packaging waste without sacrificing freshness.",
+        type: "p",
+        text: "Buying a massive 200 g or 500 g tub of matcha for home use feels economical on paper, until month three when the bottom half tastes flat and chalky. Every time you open a large container, fresh air and kitchen humidity rush over the entire batch, slowly muting the sweet spring notes you paid for.",
       },
       {
         type: "p",
-        text: "Buying a massive 200 g tub for home use feels economical on paper, until month three when the bottom half tastes flat and dull. Thirty grams gives you fifteen fresh morning bowls right inside the peak six-week window.",
+        text: "A 30 g refillable tin solves both problems at once: you keep a sturdy, light-tight tin on your shelf and open only 30 g at a time from a foil-sealed refill cartridge, cutting packaging waste without letting the rest of your tea oxidize.",
+      },
+      { type: "h2", text: "Why 30 g prevents bottom-of-tub staleness" },
+      {
+        type: "p",
+        text: "At a standard 2 g scoop per bowl of usucha, a 30 g portion makes 15 bowls. Even if you drink matcha only three times a week, you finish the tin in roughly five weeks—comfortably inside the six-week peak freshness window. Your fifteenth bowl tastes almost as bright and sweet as the first.",
       },
       {
-        type: "h2",
-        text: "How to refill without losing freshness",
+        type: "p",
+        text: "With a 200 g tub, the last 100 g has been exposed to oxygen dozens of times before it ever touches your whisk. Keeping unopened tea sealed in 30 g foil barriers means the next batch stays untouched until the day you need it, while sparing you from throwing away a fresh metal tin every month.",
+      },
+      { type: "h2", text: "Dry-cloth cleaning between foil refill cartridges" },
+      {
+        type: "p",
+        text: "Reusing your outer tin takes less than a minute, as long as you keep water away from it right before refilling. Never wet-wash a metal tin and immediately pour fresh powder inside: even tiny drops of trapped moisture around the rim will clump your next batch and dull the aroma.",
       },
       {
         type: "list",
         items: [
-          "Keep your first outer Guirui tin clean and completely dry on a pantry shelf.",
-          "When empty, wipe the interior with a dry linen cloth (never wash with water unless dried for 24 hours) and drop in a fresh 30 g sealed refill.",
-          "Subscribe only at the pace you actually drink—every 2, 4, or 8 weeks.",
+          "Keep your outer Guirui tin clean and dry on a cool pantry shelf away from stove steam.",
+          "When a batch finishes, wipe the inside of the tin and inner lid thoroughly with a clean, dry linen cloth.",
+          "If you ever wash the tin with water, leave it upside down to air-dry completely for at least 24 hours before refilling.",
+          "Open your fresh 30 g foil refill cartridge, pour or drop it in cleanly, and press the inner lid down snug.",
+        ],
+      },
+      { type: "h2", text: "Matching refill cadence to how you drink" },
+      {
+        type: "p",
+        text: "The simplest way to avoid stale tea is to match your refill schedule to your actual routine. One 30 g tin covers 15 bowls at 2 g each, or 10–12 lattes at 2.5–3 g each, so you can order or subscribe every 2, 4, or 8 weeks without extra tins piling up:",
+      },
+      {
+        type: "table",
+        caption: "Choosing a 30 g refill cadence",
+        headers: ["Your weekly habit", "Bowls per 30 g tin", "Suggested cadence"],
+        rows: [
+          ["Daily morning bowl (7x/week)", "~2 weeks (15 bowls)", "Every 2 weeks"],
+          ["3–4 bowls per week", "~4 weeks", "Every 4 weeks"],
+          ["Weekend ritual (1–2x/week)", "~7–8 weeks", "Every 8 weeks"],
         ],
       },
       { type: "cta", href: "/products/ceremonial-matcha-refill", label: "Shop Ceremonial Matcha Refill" },
@@ -305,7 +482,15 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     faq: [
       {
         q: "Should I wash my matcha tin between refills?",
-        a: "Only wipe it out with a dry, clean cloth. Any trapped moisture inside a metal tin will clump your next batch of powder.",
+        a: "Only wipe it out with a dry, clean cloth. Any trapped moisture inside a metal tin will clump your next batch of powder. If you do wash it, let it dry completely for 24 hours first.",
+      },
+      {
+        q: "Can I store spare foil refill cartridges in the fridge?",
+        a: "Yes, as long as they remain factory-sealed. Just let a cold pouch sit on the counter until it reaches room temperature before cutting it open.",
+      },
+      {
+        q: "How many lattes does one 30 g refill make?",
+        a: "At 2.5 to 3 g per latte, one 30 g refill makes 10 to 12 lattes—or 15 bowls of usucha at 2 g each.",
       },
     ],
     relatedSlugs: [

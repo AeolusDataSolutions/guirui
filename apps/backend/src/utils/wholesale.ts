@@ -11,6 +11,24 @@ export type CompanyStatus = (typeof COMPANY_STATUSES)[number]
 export const BUSINESS_TYPES = ["cafe", "shop", "other"] as const
 export type BusinessType = (typeof BUSINESS_TYPES)[number]
 
+export const INQUIRY_TYPES = ["wholesale", "white_label"] as const
+export type InquiryType = (typeof INQUIRY_TYPES)[number]
+
+export const INQUIRY_TYPE_LABELS: Readonly<Record<InquiryType, string>> = {
+  wholesale: "Wholesale",
+  white_label: "White label",
+}
+
+export function formatInquiryTypes(
+  types?: readonly string[] | null,
+): string | undefined {
+  if (!types?.length) return undefined
+  const labels = types
+    .map((type) => INQUIRY_TYPE_LABELS[type as InquiryType])
+    .filter((label): label is string => Boolean(label))
+  return labels.length ? labels.join(", ") : undefined
+}
+
 export const WHOLESALE_CHANNEL_HANDLE = "wholesale"
 export const WHOLESALE_GROUP_HANDLE = "wholesale-approved"
 export const WHOLESALE_CHANNEL_NAME = "Wholesale"

@@ -46,9 +46,7 @@ test("Application, ApplicationStatus, and Price copy are warm and pass brand-cla
     "receivedTitle",
     "receivedTitleNamed",
     "reviewTimeline",
-    "receivedWhatNext",
     "receivedWhileWaiting",
-    "receivedSignOff",
   ]
   for (const key of requiredApplicationKeys) {
     assert.equal(
