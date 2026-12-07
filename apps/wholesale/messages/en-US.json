@@ -234,6 +234,11 @@
     "contact": "Contact details",
     "business": "Business details",
     "selectBusiness": "Select a business type",
+    "inquiryTypesHelp": "Select one or both.",
+    "inquiryTypes": {
+      "wholesale": "Wholesale",
+      "white_label": "White label"
+    },
     "passwordHelp": "Use at least 8 characters to create your account.",
     "websiteHelp": "Share your website or a business social profile.",
     "volumeHelp": "An estimate is fine. Include the unit, such as kg per month.",
@@ -267,6 +272,7 @@
       "password": "Password",
       "name": "Business name",
       "business_type": "Business type",
+      "inquiry_types": "What are you interested in?",
       "country": "Country",
       "company_phone": "Business phone (optional)",
       "address": "Street address",
@@ -285,6 +291,7 @@
       "email": "Enter a valid email address.",
       "country": "Choose the United States or Canada.",
       "businessType": "Choose a business type.",
+      "inquiryTypes": "Choose wholesale, white label, or both.",
       "ein": "Enter a valid EIN, such as 12-3456789.",
       "gstHst": "Enter a valid GST/HST number, such as 123456789 RT 0001.",
       "fileType": "Choose a PDF, PNG or JPEG file.",

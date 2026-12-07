@@ -36,6 +36,7 @@ export async function loadCompanyWithApplicant(
       ...(includeNotes ? ["notes"] : []),
       "name",
       "business_type",
+      "inquiry_types",
       "country",
       "website_or_social",
       "expected_monthly_volume",

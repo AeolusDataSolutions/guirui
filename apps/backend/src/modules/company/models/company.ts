@@ -22,6 +22,7 @@ export const Company = model.define("company", {
     .default("monthly"),
   status: model.enum(["pending", "approved", "rejected", "suspended"]).default("pending"),
   business_type: model.enum(["cafe", "shop", "other"]).nullable(),
+  inquiry_types: model.json().nullable(),
   website_or_social: model.text().nullable(),
   expected_monthly_volume: model.text().nullable(),
   us_ein: model.text().nullable(),

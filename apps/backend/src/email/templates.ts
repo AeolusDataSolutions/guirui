@@ -129,11 +129,13 @@ function buildServiceEmail(payload: EmailEventPayload) {
     case "Wholesale Application Received":
       return message("We received your wholesale application", greeting,
         company ? `Thanks for applying for a wholesale account for ${company}.` : "Thanks for applying for a Guirui wholesale account.",
+        line("Interested in", p.InquiryTypes),
         "We’ll review your application and email you with our decision. If you’d like to add anything about your business or menu, just reply here.")
     case "Wholesale Application Internal Notice":
       return message("New wholesale application", "A business has applied for a Guirui wholesale account.",
         summary("Application details", [
           line("Business", p.CompanyName), line("Applicant", p.ApplicantName), line("Email", p.ApplicantEmail),
+          line("Interested in", p.InquiryTypes),
           line("Business type", p.BusinessType), line("Country", p.Country), line("Expected monthly volume", p.ExpectedMonthlyVolume),
         ]),
         action("Review in Medusa Admin", p.AdminURL))

@@ -294,3 +294,23 @@ it("formats the Placed Order summary as a two-column table with line prices and 
   expect(email?.html).toContain("USD 101.00")
   expect(email?.html).toContain("font-weight:600")
 })
+
+it("includes Interested in on wholesale application received and internal notice emails", async () => {
+  const received = await render("Wholesale Application Received", {
+    CompanyName: "Corner Cafe",
+    InquiryTypes: "Wholesale, White label",
+  })
+  expect(received).toContain("Interested in: Wholesale, White label")
+
+  const internal = await render("Wholesale Application Internal Notice", {
+    CompanyName: "Corner Cafe",
+    ApplicantName: "Mei Lin",
+    ApplicantEmail: "mei@example.com",
+    InquiryTypes: "Wholesale, White label",
+    BusinessType: "cafe",
+    Country: "CA",
+    ExpectedMonthlyVolume: "5 kg",
+    AdminURL: "https://api.example.com/app/companies/comp_1",
+  })
+  expect(internal).toContain("Interested in: Wholesale, White label")
+})

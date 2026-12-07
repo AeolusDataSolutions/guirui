@@ -42,6 +42,7 @@ export const POST = async (
     properties: {
       country: body.company.country,
       business_type: body.company.business_type ?? undefined,
+      inquiry_types: body.company.inquiry_types,
       ...flattenAttribution(body.attribution),
     },
   })

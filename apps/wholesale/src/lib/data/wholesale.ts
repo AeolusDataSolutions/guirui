@@ -59,6 +59,7 @@ export async function submitApplication(
 
   const result = validateApplication({
     ...Object.fromEntries(formData),
+    inquiry_types: formData.getAll("inquiry_types"),
     email: customer?.email ?? formData.get("email"),
   })
   if (!result.ok) return { errors: result.errors }

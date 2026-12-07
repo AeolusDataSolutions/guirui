@@ -18,6 +18,7 @@ import {
   currencyForCountry,
   WholesaleEvents,
   type BusinessType,
+  type InquiryType,
 } from "../../utils/wholesale"
 import { buildCompanyShippingAddress } from "../../utils/company-shipping-address"
 import { registerCompanyWorkflow } from "../company/workflows/register-company"
@@ -36,6 +37,7 @@ export type WholesaleApplicationInput = {
   company: {
     name?: string | null
     business_type?: BusinessType | null
+    inquiry_types?: InquiryType[] | null
     country?: "us" | "ca"
     address?: string | null
     city?: string | null
@@ -151,6 +153,9 @@ export const submitWholesaleApplicationWorkflow = createWorkflow(
               spending_limit_reset_frequency:
                 ModuleCompanySpendingLimitResetFrequency.NEVER,
               business_type: company.business_type ?? null,
+              inquiry_types: company.inquiry_types?.length
+                ? company.inquiry_types
+                : null,
               website_or_social: company.website_or_social ?? null,
               expected_monthly_volume: company.expected_monthly_volume ?? null,
               us_ein: company.us_ein ?? null,
