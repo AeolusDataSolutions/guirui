@@ -29,6 +29,30 @@ const BANNED_COPY = [
   "heavy-metal free",
 ]
 
+const LLM_SMELL_PATTERNS: readonly RegExp[] = [
+  /\bat a glance\b/i,
+  /\bquick answer\b/i,
+  /\bquick comparison\b/i,
+  /\bkey takeaway\b/i,
+  /\bkey insight\b/i,
+  /\bone mountain\.\s+one\b/i,
+  /\belevate(d|s|ing)?\b/i,
+  /\bunlock(s|ed|ing)?\b/i,
+  /\bunleash(es|ed|ing)?\b/i,
+  /\bsupercharge(s|d|ing)?\b/i,
+  /\bmaster the\b/i,
+  /\bit['’]s not just\b/i,
+  /\bgame-changer\b/i,
+  /\bdelve(s|d|ing)?\b/i,
+  /\btapestry\b/i,
+]
+
+const wordCount = (text: string): number =>
+  text
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length
+
 describe("WHOLESALE_GUIDES", () => {
   it("has 5 guides with unique kebab-case slugs and spaced dates <= 2026-12-07", () => {
     assert.equal(WHOLESALE_GUIDES.length, 5)
@@ -80,6 +104,21 @@ describe("WHOLESALE_GUIDES", () => {
         assert.ok(!allText.includes(word), `${guide.slug} contains "${word}"`)
       }
       assert.doesNotMatch(allText, /\bmg\b/i)
+
+      assert.notEqual(
+        guide.blocks[0]?.type,
+        "callout",
+        `${guide.slug} should open with prose rather than a top callout`
+      )
+      const h2Count = guide.blocks.filter((b) => b.type === "h2").length
+      assert.ok(h2Count >= 2, `${guide.slug} needs at least 2 h2 headings, got ${h2Count}`)
+
+      for (const pattern of LLM_SMELL_PATTERNS) {
+        assert.doesNotMatch(allText, pattern, `${guide.slug} matched LLM smell ${pattern}`)
+      }
+
+      const words = wordCount(allText)
+      assert.ok(words >= 350, `${guide.slug} expected >= 350 words, got ${words}`)
     })
   }
 
