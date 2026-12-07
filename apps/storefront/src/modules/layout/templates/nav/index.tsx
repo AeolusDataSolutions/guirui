@@ -6,6 +6,7 @@ import { getLocale } from "@lib/data/locale-actions"
 import { listRegions } from "@lib/data/regions"
 import { primaryNav } from "@lib/navigation"
 import { shippingPolicy } from "@lib/policies"
+import { normalizeCountryCode } from "@lib/util/seo"
 import { wholesaleUrl } from "@lib/wholesale-url"
 import { User } from "@medusajs/icons"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -16,7 +17,8 @@ import { CartLink } from "@modules/layout/components/cart-dropdown"
 import Search from "@modules/layout/components/search"
 import SideMenu from "@modules/layout/components/side-menu"
 
-export default async function Nav() {
+export default async function Nav({ countryCode }: { countryCode?: string } = {}) {
+  const resolvedCountry = normalizeCountryCode(countryCode)
   const [regions, locales, currentLocale] = await Promise.all([
     listRegions(),
     listLocales(),
@@ -30,7 +32,7 @@ export default async function Nav() {
       <div className="bg-ink text-paper">
         <div className="content-container flex h-8 items-center justify-between gap-3 text-xs small:grid small:grid-cols-[1fr_auto_1fr]">
           <a
-            href={wholesaleUrl("/account")}
+            href={wholesaleUrl("/account", resolvedCountry)}
             className="whitespace-nowrap underline-offset-4 hover:underline small:justify-self-start"
           >
             Wholesale login

@@ -5,14 +5,17 @@ import Layout from "@/modules/layout/templates"
 
 export default async function PageLayout({
   children,
+  params,
 }: {
   children: React.ReactNode
+  params?: Promise<{ countryCode: string }>
 }) {
+  const resolvedParams = params ? await params : undefined
   const session = await retrieveSession()
 
   return (
     <SessionProvider session={session}>
-      <Layout>
+      <Layout countryCode={resolvedParams?.countryCode}>
         <SessionCartMismatchBanner />
         {children}
       </Layout>

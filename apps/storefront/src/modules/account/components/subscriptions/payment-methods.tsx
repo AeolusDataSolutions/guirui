@@ -1,5 +1,6 @@
 import { retryPayment, selectPaymentMethod } from "@lib/data/subscriptions"
 import { supportEmail } from "@lib/policies"
+import { EmailLink } from "@modules/common/components/email-link"
 import type {
   PaymentRecovery,
   SubscriptionPaymentMethod,
@@ -141,12 +142,10 @@ export default function PaymentMethods({
 
       <p className="font-sans text-xs text-ink-muted">
         A new card is saved when you subscribe. To add one, email{" "}
-        <a
+        <EmailLink
+          email={supportEmail}
           className="underline underline-offset-4 text-ink hover:text-matcha transition-colors"
-          href={`mailto:${supportEmail}`}
-        >
-          {supportEmail}
-        </a>
+        />
         .
       </p>
     </section>

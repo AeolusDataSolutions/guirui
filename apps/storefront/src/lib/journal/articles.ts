@@ -10,6 +10,7 @@ export type JournalArticle = {
   title: string
   eyebrow: string
   dek: string
+  metaDescription: string
   /** YYYY-MM-DD */
   publishedAt: string
   readMinutes: number
@@ -24,6 +25,8 @@ export const JOURNAL_ARTICLES: JournalArticle[] = [
     title: "How to whisk matcha without lumps",
     eyebrow: "Brewing",
     dek: "Sifting, water temperature and the W-shaped whisk, step by step.",
+    metaDescription:
+      "Learn how to whisk matcha without lumps: sifting through a fine sieve, warming your bowl, 75°C water temperature, and brisk W-shaped strokes.",
     publishedAt: "2026-11-23",
     readMinutes: 4,
     hero: {
@@ -83,6 +86,8 @@ export const JOURNAL_ARTICLES: JournalArticle[] = [
     title: "A whisked bowl or a latte?",
     eyebrow: "Choosing",
     dek: "Two teas for a whisked bowl or a cup with milk.",
+    metaDescription:
+      "Choose between single-origin ceremonial matcha and roasted hojicha for your daily cup, whether you prefer a whisked bowl of usucha or a creamy latte.",
     publishedAt: "2026-11-23",
     readMinutes: 4,
     hero: {
@@ -115,6 +120,8 @@ export const JOURNAL_ARTICLES: JournalArticle[] = [
     title: "Whisked tea began in Song-dynasty China",
     eyebrow: "Origins",
     dek: "Before the Japanese tea ceremony, there was diancha: powdered tea whisked in a bowl.",
+    metaDescription:
+      "Explore the history of diancha in Song-dynasty China, how whisked powdered tea travelled to Japan in 1191, and how Guirui carries it forward.",
     publishedAt: "2026-11-23",
     readMinutes: 3,
     hero: {

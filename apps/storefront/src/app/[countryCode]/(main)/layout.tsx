@@ -13,7 +13,12 @@ export const metadata: Metadata = {
   metadataBase: new URL(getBaseURL()),
 }
 
-export default async function PageLayout(props: { children: React.ReactNode }) {
+export default async function PageLayout(props: {
+  children: React.ReactNode
+  params?: Promise<{ countryCode: string }>
+}) {
+  const resolvedParams = props.params ? await props.params : undefined
+  const countryCode = resolvedParams?.countryCode
   const customer = await retrieveCustomer()
   const cart = await retrieveCart()
   let shippingOptions: StoreCartShippingOption[] = []
@@ -26,7 +31,7 @@ export default async function PageLayout(props: { children: React.ReactNode }) {
 
   return (
     <>
-      <Nav />
+      <Nav countryCode={countryCode} />
       {customer && cart && (
         <CartMismatchBanner customer={customer} cart={cart} />
       )}
@@ -41,7 +46,7 @@ export default async function PageLayout(props: { children: React.ReactNode }) {
       <main id="main-content" tabIndex={-1} className="relative scroll-mt-24">
         {props.children}
       </main>
-      <Footer />
+      <Footer countryCode={countryCode} />
     </>
   )
 }

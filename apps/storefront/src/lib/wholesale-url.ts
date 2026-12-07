@@ -10,8 +10,11 @@ export function wholesaleUrl(path: string, countryCode?: string): string {
   const base = (rawBase?.trim() || DEFAULT_WHOLESALE_URL).replace(/\/+$/, "")
   const cleanCountry = countryCode?.trim().replace(/^\/+|\/+$/g, "")
   const prefix = cleanCountry ? `/${cleanCountry}` : ""
-  const cleanPath = path ? `/${path.replace(/^\/+/, "")}` : ""
-  return `${base}${prefix}${cleanPath}`
+  const trimmedPath = path.replace(/^\/+/, "")
+  if (!trimmedPath) {
+    return prefix ? `${base}${prefix}` : `${base}/`
+  }
+  return `${base}${prefix}/${trimmedPath}`
 }
 
 export function isExternalHref(href: string): boolean {

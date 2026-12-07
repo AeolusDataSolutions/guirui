@@ -40,6 +40,14 @@ describe("storefront sitemap", () => {
     expect(urls).toContain("https://guiruimatcha.com/ca/faq")
     expect(urls).toContain("https://guiruimatcha.com/us/contact")
     expect(urls).toContain("https://guiruimatcha.com/ca/contact")
+    expect(urls).toContain("https://guiruimatcha.com/us/policies/privacy")
+    expect(urls).toContain("https://guiruimatcha.com/ca/policies/privacy")
+    expect(urls).toContain("https://guiruimatcha.com/us/policies/returns")
+    expect(urls).toContain("https://guiruimatcha.com/ca/policies/returns")
+    expect(urls).toContain("https://guiruimatcha.com/us/policies/shipping")
+    expect(urls).toContain("https://guiruimatcha.com/ca/policies/shipping")
+    expect(urls).toContain("https://guiruimatcha.com/us/policies/terms")
+    expect(urls).toContain("https://guiruimatcha.com/ca/policies/terms")
     expect(urls).toContain(
       "https://guiruimatcha.com/us/products/ceremonial-matcha"
     )

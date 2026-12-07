@@ -3,15 +3,21 @@ import { it } from "node:test"
 
 import { faireDirectUrl, faireDirectUrlFor } from "../faire-direct.ts"
 
-it("returns an https url as-is", () => {
-  const url = "https://faire.com/direct/guirui"
-  assert.equal(faireDirectUrl(url), url)
+it("returns an https url as-is and normalizes bare faire.com to www.faire.com", () => {
+  assert.equal(
+    faireDirectUrl("https://www.faire.com/direct/guirui"),
+    "https://www.faire.com/direct/guirui"
+  )
+  assert.equal(
+    faireDirectUrl("https://faire.com/direct/guirui"),
+    "https://www.faire.com/direct/guirui"
+  )
 })
 
 it("trims whitespace and returns the normalized href", () => {
   assert.equal(
     faireDirectUrl("  https://faire.com/direct/guirui  "),
-    "https://faire.com/direct/guirui"
+    "https://www.faire.com/direct/guirui"
   )
 })
 
@@ -34,8 +40,8 @@ it("rejects non-https, embedded credentials, and malformed values", () => {
 
 it("picks the shop for the buyer's country", () => {
   const urls = {
-    us: "https://faire.com/direct/us-shop",
-    ca: "https://faire.com/direct/ca-shop",
+    us: "https://www.faire.com/direct/us-shop",
+    ca: "https://www.faire.com/direct/ca-shop",
   }
   assert.equal(faireDirectUrlFor("us", urls), urls.us)
   assert.equal(faireDirectUrlFor("CA", urls), urls.ca)

@@ -2,7 +2,7 @@ import { Metadata } from "next"
 
 import { brand } from "@lib/brand"
 import { JOURNAL_ARTICLES, UPCOMING } from "@lib/journal/articles"
-import { buildAlternates } from "@lib/util/seo"
+import { buildAlternates, buildOpenGraph } from "@lib/util/seo"
 import AiImageCaption from "@modules/common/components/ai-image-caption"
 import { EditorialTitleHeader } from "@modules/editorial/editorial-header"
 import ArticleCard from "@modules/journal/components/article-card"
@@ -14,11 +14,19 @@ export async function generateMetadata({
   params: Promise<{ countryCode: string }>
 }): Promise<Metadata> {
   const { countryCode } = await params
+  const title = `Journal | ${brand.name}`
+  const description =
+    "Field notes from Fanjing Mountain: matcha, roasted hojicha, brewing guides, Song-dynasty tea history and our harvest calendar."
   return {
-    title: `Journal | ${brand.name}`,
-    description:
-      "Notes from Fanjing Mountain: matcha, hojicha, brewing, Guizhou tea history and the harvest calendar.",
+    title,
+    description,
     alternates: buildAlternates("/journal", countryCode),
+    openGraph: buildOpenGraph({
+      title,
+      description,
+      path: "/journal",
+      countryCode,
+    }),
   }
 }
 

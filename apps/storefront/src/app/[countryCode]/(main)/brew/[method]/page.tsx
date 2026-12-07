@@ -8,8 +8,20 @@ import {
   isPrepMethodId,
   methodPath,
 } from "@lib/preparation"
-import { ingredientsFor, recipeJsonLd } from "@lib/preparation/structured-data"
-import { buildAlternates, canonicalUrl, getCanonicalBase, serializeJsonLd } from "@lib/util/seo"
+import {
+  BREW_MODIFIED_AT,
+  BREW_PUBLISHED_AT,
+  brewArticleJsonLd,
+  ingredientsFor,
+  recipeJsonLd,
+} from "@lib/preparation/structured-data"
+import {
+  buildAlternates,
+  buildOpenGraph,
+  canonicalUrl,
+  getCanonicalBase,
+  serializeJsonLd,
+} from "@lib/util/seo"
 import TeasForMethod from "@modules/brew/components/teas-for-method"
 import MethodCard from "@modules/brew/components/method-card"
 import AiImageCaption from "@modules/common/components/ai-image-caption"
@@ -25,13 +37,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!isPrepMethodId(id)) notFound()
   const method = PREP_METHODS[id]
 
+  const title = `How to make ${method.name} | ${brand.name}`
+
   return {
-    title: `How to make ${method.name} | ${brand.name}`,
-    description: method.summary,
+    title,
+    description: method.metaDescription,
     alternates: buildAlternates(methodPath(id), countryCode),
-    openGraph: {
+    openGraph: buildOpenGraph({
+      type: "article",
+      title,
+      description: method.metaDescription,
+      path: methodPath(id),
+      countryCode,
+      publishedTime: BREW_PUBLISHED_AT,
+      modifiedTime: BREW_MODIFIED_AT,
       images: [{ url: method.illustration.src, alt: method.illustration.alt }],
-    },
+    }),
   }
 }
 
@@ -45,9 +66,19 @@ export default async function BrewMethodPage({ params }: Props) {
 
   const method = PREP_METHODS[id]
   const related = method.related.map((r) => PREP_METHODS[r])
+  const pageUrl = canonicalUrl(methodPath(id), countryCode)
+  const siteUrl = getCanonicalBase()
   const jsonLd = recipeJsonLd(method, {
-    pageUrl: canonicalUrl(methodPath(id), countryCode),
-    siteUrl: getCanonicalBase(),
+    pageUrl,
+    siteUrl,
+    brandName: brand.name,
+  })
+  const articleLd = brewArticleJsonLd({
+    headline: `How to make ${method.name}`,
+    description: method.metaDescription,
+    imageSrc: method.illustration.src,
+    pageUrl,
+    siteUrl,
     brandName: brand.name,
   })
 
@@ -58,6 +89,15 @@ export default async function BrewMethodPage({ params }: Props) {
         // "<" is escaped by serializeJsonLd so the payload cannot close the tag.
         dangerouslySetInnerHTML={{
           __html: serializeJsonLd(jsonLd as Parameters<typeof serializeJsonLd>[0]),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        // "<" is escaped by serializeJsonLd so the payload cannot close the tag.
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd(
+            articleLd as Parameters<typeof serializeJsonLd>[0]
+          ),
         }}
       />
 

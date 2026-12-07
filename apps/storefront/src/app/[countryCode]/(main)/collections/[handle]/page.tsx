@@ -2,7 +2,7 @@ import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { getCollectionByHandle } from "@lib/data/collections"
-import { buildAlternates } from "@lib/util/seo"
+import { buildAlternates, buildOpenGraph } from "@lib/util/seo"
 import CollectionTemplate from "@modules/collections/templates"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 import { parseOptionValueIds } from "@lib/util/product-option-filters"
@@ -26,14 +26,21 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     notFound()
   }
 
-  const metadata = {
-    title: `${collection.title} | Guirui Matcha`,
-    description: `Explore the ${collection.title} from Guirui Agricultural Estate in Mount Fanjingshan.`,
-    alternates: buildAlternates(
-      `/collections/${encodeURIComponent(params.handle)}`,
-      params.countryCode
-    ),
-  } as Metadata
+  const title = `${collection.title} | Guirui Matcha`
+  const description = `Explore the ${collection.title} collection from Guirui Matcha on Fanjing Mountain, Guizhou — single-origin matcha and roasted hojicha.`
+  const path = `/collections/${encodeURIComponent(params.handle)}`
+
+  const metadata: Metadata = {
+    title,
+    description,
+    alternates: buildAlternates(path, params.countryCode),
+    openGraph: buildOpenGraph({
+      title,
+      description,
+      path,
+      countryCode: params.countryCode,
+    }),
+  }
 
   return metadata
 }

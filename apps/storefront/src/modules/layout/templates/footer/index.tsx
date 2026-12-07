@@ -1,22 +1,24 @@
 import { brand, organic } from "@lib/brand"
 import { listRegions } from "@lib/data/regions"
 import { helpNav, learnNav, shopNav } from "@lib/navigation"
+import { normalizeCountryCode } from "@lib/util/seo"
 import { isExternalHref, wholesaleUrl } from "@lib/wholesale-url"
+import { EmailLink } from "@modules/common/components/email-link"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Wordmark from "@modules/common/components/wordmark"
 import RegionSwitch from "@modules/layout/components/region-switch"
 import NewsletterForm from "@modules/marketing/components/newsletter-form"
 
 const linkClass = "inline-block py-1 underline-offset-4 hover:underline"
-const groups = [
+const buildFooterGroups = (countryCode: string) => [
   { title: "Shop", links: [{ label: "Shop all", href: "/#lineup" }, ...shopNav] },
   { title: "Help", links: [...helpNav, { label: brand.email, href: `mailto:${brand.email}` }] },
   { title: "About", links: learnNav },
   {
     title: "Work with us",
     links: [
-      { label: "Wholesale portal", href: wholesaleUrl("/") },
-      { label: "Apply for wholesale", href: wholesaleUrl("/apply") },
+      { label: "Wholesale portal", href: wholesaleUrl("/", countryCode) },
+      { label: "Apply for wholesale", href: wholesaleUrl("/apply", countryCode) },
       { label: "Partner with us", href: "/partners" },
       { label: "Ambassadors", href: "/ambassadors" },
     ],
@@ -41,8 +43,9 @@ async function getRegionOptions() {
     )
 }
 
-export default async function Footer() {
+export default async function Footer({ countryCode }: { countryCode?: string } = {}) {
   const regionOptions = await getRegionOptions()
+  const groups = buildFooterGroups(normalizeCountryCode(countryCode))
 
   return (
     <footer className="inverse-surface bg-footer text-paper">
@@ -64,7 +67,13 @@ export default async function Footer() {
               <ul className="text-storefront-small text-paper/85">
                 {links.map(({ href, label }) => (
                   <li key={href}>
-                    {isExternalHref(href) || href.startsWith("mailto:") ? (
+                    {href.startsWith("mailto:") ? (
+                      <EmailLink
+                        email={href.slice("mailto:".length)}
+                        label={label}
+                        className={`${linkClass} [overflow-wrap:anywhere]`}
+                      />
+                    ) : isExternalHref(href) ? (
                       <a href={href} className={`${linkClass} [overflow-wrap:anywhere]`}>
                         {label}
                       </a>

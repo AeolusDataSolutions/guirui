@@ -1,8 +1,9 @@
 import { brand, fanjingshan, organic } from "@lib/brand"
-import { initialVariant } from "@lib/retail-catalog"
+import { initialVariant, isTea } from "@lib/retail-catalog"
 import { getBaseURL } from "@lib/util/env"
 import { wholesaleUrl } from "@lib/wholesale-url"
 import { HttpTypes } from "@medusajs/types"
+import type { Metadata } from "next"
 
 /**
  * Pure SEO helpers: canonical URL building and schema.org JSON-LD builders.
@@ -76,6 +77,74 @@ export const buildAlternates = (
       "x-default": canonicalUrl(path, getDefaultCountry()),
     },
   }
+}
+
+export const HOME_META_DESCRIPTION = organic.certified
+  ? "Certified organic matcha from an independent farm inside Fanjing Mountain, a UNESCO World Heritage Site in Guizhou, China. Hand-picked in small batches."
+  : "Rare single-origin matcha from an independent farm inside Fanjing Mountain, a UNESCO World Heritage Site in Guizhou, China. Hand-picked in small batches."
+
+type OpenGraphImage = NonNullable<
+  NonNullable<Metadata["openGraph"]>["images"]
+>
+
+export type BuildOpenGraphOptions = {
+  title: string
+  description: string
+  path: string
+  countryCode?: string
+  type?: "website" | "article"
+  images?: OpenGraphImage
+  publishedTime?: string
+  modifiedTime?: string
+}
+
+export const buildOpenGraph = ({
+  title,
+  description,
+  path,
+  countryCode,
+  type = "website",
+  images,
+  publishedTime,
+  modifiedTime,
+}: BuildOpenGraphOptions): NonNullable<Metadata["openGraph"]> => ({
+  siteName: brand.name,
+  type,
+  title,
+  description,
+  url: canonicalUrl(path, countryCode),
+  images: images ?? [
+    {
+      url: "/opengraph-image.jpg",
+      width: 1200,
+      height: 630,
+      alt: brand.name,
+    },
+  ],
+  ...(type === "article" && publishedTime ? { publishedTime } : {}),
+  ...(type === "article" && modifiedTime ? { modifiedTime } : {}),
+})
+
+export const buildProductMetaDescription = (
+  product: Pick<HttpTypes.StoreProduct, "title" | "description" | "metadata">
+): string => {
+  const raw = product.description?.trim() ?? ""
+  if (!raw) {
+    return `Single-origin ${product.title} from ${brand.name} on ${fanjingshan.name}, Guizhou, crafted in small batches.`
+  }
+  if (raw.length < 110) {
+    const suffix = isTea(product)
+      ? `Grown on ${fanjingshan.name} in Guizhou and milled in small batches.`
+      : "Designed for whisking single-origin ceremonial matcha at home."
+    const combined = `${raw} ${suffix}`
+    if (combined.length <= 160) {
+      return combined
+    }
+  }
+  if (raw.length > 160) {
+    return `${raw.slice(0, 157).replace(/\s+\S*$/, "")}...`
+  }
+  return raw
 }
 
 export const parseSameAsEnv = (raw?: string): string[] =>

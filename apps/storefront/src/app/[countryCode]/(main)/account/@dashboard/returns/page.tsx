@@ -6,6 +6,7 @@ import {
   supportEmail,
   supportPromise,
 } from "@lib/policies"
+import { EmailLink } from "@modules/common/components/email-link"
 import Divider from "@modules/common/components/divider"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { formatOrderDate } from "@modules/order/components/fulfillment-tracking"
@@ -119,12 +120,10 @@ export default async function ReturnsPage() {
         </h2>
         <p>
           Write to{" "}
-          <a
+          <EmailLink
+            email={supportEmail}
             className="underline underline-offset-4 text-ink hover:text-matcha transition-colors"
-            href={`mailto:${supportEmail}`}
-          >
-            {supportEmail}
-          </a>{" "}
+          />{" "}
           with your order number. {supportPromise.responseTime}{" "}
           {supportPromise.hours}
         </p>

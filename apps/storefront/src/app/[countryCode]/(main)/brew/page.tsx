@@ -9,7 +9,18 @@ import {
 } from "@lib/preparation"
 import { PREP_TOOLS } from "@lib/preparation/tools"
 import { TROUBLESHOOTING } from "@lib/preparation/troubleshooting"
-import { buildAlternates } from "@lib/util/seo"
+import {
+  BREW_MODIFIED_AT,
+  BREW_PUBLISHED_AT,
+  brewArticleJsonLd,
+} from "@lib/preparation/structured-data"
+import {
+  buildAlternates,
+  buildOpenGraph,
+  canonicalUrl,
+  getCanonicalBase,
+  serializeJsonLd,
+} from "@lib/util/seo"
 import BrewHero from "@modules/brew/components/brew-hero"
 import MethodFilter from "@modules/brew/components/method-filter"
 import MethodSection from "@modules/brew/components/method-section"
@@ -18,25 +29,35 @@ import PrepToolsRow from "@modules/brew/components/prep-tools-row"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PreparationClip from "@modules/content/components/preparation-clip"
 
+const BREW_DESCRIPTION =
+  "How to whisk usucha and koicha, make a matcha latte and an evening hojicha latte, with the tea that suits each."
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ countryCode: string }>
 }): Promise<Metadata> {
   const { countryCode } = await params
+  const title = `How to brew matcha | ${brand.name}`
   return {
-    title: `How to brew matcha | ${brand.name}`,
-    description:
-      "How to whisk usucha and koicha, make a matcha latte and an evening hojicha latte, with the tea that suits each.",
+    title,
+    description: BREW_DESCRIPTION,
     alternates: buildAlternates("/brew", countryCode),
-    openGraph: {
+    openGraph: buildOpenGraph({
+      type: "article",
+      title,
+      description: BREW_DESCRIPTION,
+      path: "/brew",
+      countryCode,
+      publishedTime: BREW_PUBLISHED_AT,
+      modifiedTime: BREW_MODIFIED_AT,
       images: [
         {
           url: PREP_ILLUSTRATIONS.hero.src,
           alt: PREP_ILLUSTRATIONS.hero.alt,
         },
       ],
-    },
+    }),
   }
 }
 
@@ -45,9 +66,32 @@ const METHODS = PREP_METHOD_ORDER.map((id) => PREP_METHODS[id])
 const SECTION = "border-b border-mist"
 const INNER = "content-container flex flex-col gap-8 py-12 small:py-16"
 
-export default function BrewPage() {
+export default async function BrewPage({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}) {
+  const { countryCode } = await params
+  const articleLd = brewArticleJsonLd({
+    headline: "How to brew matcha",
+    description: BREW_DESCRIPTION,
+    imageSrc: PREP_ILLUSTRATIONS.hero.src,
+    pageUrl: canonicalUrl("/brew", countryCode),
+    siteUrl: getCanonicalBase(),
+    brandName: brand.name,
+  })
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        // "<" is escaped by serializeJsonLd so the payload cannot close the tag.
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd(
+            articleLd as Parameters<typeof serializeJsonLd>[0]
+          ),
+        }}
+      />
       <BrewHero />
 
       <section id="first-bowl" aria-labelledby="first-bowl-heading" className={`${SECTION} scroll-mt-24 small:scroll-mt-32`}>

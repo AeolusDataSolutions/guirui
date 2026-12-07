@@ -5,12 +5,30 @@ import { Metadata } from "next"
 
 import { brand } from "@lib/brand"
 import { policiesUpdated, policyPaths, sellerLine, supportEmail } from "@lib/policies"
+import { buildAlternates, buildOpenGraph } from "@lib/util/seo"
+import { EmailLink } from "@modules/common/components/email-link"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
 
-export const metadata: Metadata = {
-  title: `Privacy | ${brand.name}`,
-  description: `How ${brand.name} uses the information you give us when you shop, create an account, write a review or contact us.`,
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await params
+  const title = `Privacy | ${brand.name}`
+  const description = `How ${brand.name} uses the information you give us when you shop, create an account, write a review or contact us.`
+  return {
+    title,
+    description,
+    alternates: buildAlternates(policyPaths.privacy, countryCode),
+    openGraph: buildOpenGraph({
+      title,
+      description,
+      path: policyPaths.privacy,
+      countryCode,
+    }),
+  }
 }
 
 export default function PrivacyPolicyPage() {
@@ -24,9 +42,7 @@ export default function PrivacyPolicyPage() {
               This page explains what we collect when you shop with {brand.name},
               who helps us run the site, and what you can ask us to do with your
               data. Questions? Write to{" "}
-              <a href={`mailto:${supportEmail}`} className="underline underline-offset-4">
-                {supportEmail}
-              </a>
+              <EmailLink email={supportEmail} className="underline underline-offset-4" />
               .
             </p>
             <p className="mt-3 text-storefront-small text-ink-muted">
@@ -41,9 +57,7 @@ export default function PrivacyPolicyPage() {
           {brand.name} is sold by {sellerLine}. It decides how and why your
           information is used. Its owner is the person in charge of protecting
           personal information, and you can reach them at{" "}
-          <a href={`mailto:${supportEmail}`} className="underline underline-offset-4">
-            {supportEmail}
-          </a>
+          <EmailLink email={supportEmail} className="underline underline-offset-4" />
           .
         </p>
         <p>This page covers our retail shop and our wholesale site.</p>
@@ -176,9 +190,7 @@ export default function PrivacyPolicyPage() {
         <p>
           You can ask us what information we hold about you, ask for a copy, ask
           us to correct it or delete it, or withdraw a consent you gave us. Email{" "}
-          <a href={`mailto:${supportEmail}`} className="underline underline-offset-4">
-            {supportEmail}
-          </a>{" "}
+          <EmailLink email={supportEmail} className="underline underline-offset-4" />{" "}
           from the address on your account. We reply within 30 days. Some records,
           such as tax records, we have to keep. Depending on where you live you may
           have further rights, and we will explain how they apply to you.
