@@ -14,11 +14,14 @@ export async function generateMetadata() {
 }
 
 export default async function OverviewTemplate({
+  params,
   searchParams,
 }: {
+  params: Promise<{ countryCode: string }>
   searchParams: Promise<{ application?: string; next?: string | string[] }>
 }) {
-  const [customer, { application, next }] = await Promise.all([
+  const [{ countryCode }, customer, { application, next }] = await Promise.all([
+    params,
     retrieveCustomer(),
     searchParams,
   ])
@@ -36,6 +39,8 @@ export default async function OverviewTemplate({
       <ApplicationStatus
         access={access}
         received={application === "received"}
+        firstName={customer.first_name}
+        countryCode={countryCode}
       />
       <FaireDirectLink className="mb-4" />
       {access === "approved" && (
