@@ -122,8 +122,8 @@ medusaIntegrationTestRunner({
         .sort()
       expect(usTiers).toEqual([
         ["usd", 0, ["gte 250"]],
-        ["usd", 13.65, ["lte 0"]],
         ["usd", 13.65, ["gt 0", "lt 250"]],
+        ["usd", 13.65, ["lte 0"]],
       ])
 
       const caCarrier = options.find(({ type }) => type.code === "wholesale-ca-standard")
@@ -138,8 +138,8 @@ medusaIntegrationTestRunner({
         .sort()
       expect(caTiers).toEqual([
         ["cad", 0, ["gte 350"]],
-        ["cad", 15.95, ["lte 0"]],
         ["cad", 15.95, ["gt 0", "lt 350"]],
+        ["cad", 15.95, ["lte 0"]],
       ])
 
       const free = options.find(({ type }) => type.code === "free")
