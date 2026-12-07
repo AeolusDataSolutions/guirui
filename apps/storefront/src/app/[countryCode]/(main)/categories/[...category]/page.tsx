@@ -2,7 +2,7 @@ import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { getCategoryByHandle } from "@lib/data/categories"
-import { buildAlternates } from "@lib/util/seo"
+import { buildAlternates, buildOpenGraph } from "@lib/util/seo"
 import CategoryTemplate from "@modules/categories/templates"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 import { parseOptionValueIds } from "@lib/util/product-option-filters"
@@ -24,18 +24,23 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     const productCategory = await getCategoryByHandle(params.category)
 
     const title = `${productCategory.name} | Guirui Matcha`
-
+    const rawDesc = productCategory.description?.trim() ?? ""
     const description =
-      productCategory.description?.trim() ||
-      `${productCategory.name} - Single-origin artisanal tea from Guirui.`
+      rawDesc.length >= 110
+        ? rawDesc
+        : `Explore ${productCategory.name} from Guirui Matcha on Fanjing Mountain, Guizhou — single-origin, hand-picked and milled in small batches.`
+    const path = `/categories/${params.category.map(encodeURIComponent).join("/")}`
 
     return {
       title,
       description,
-      alternates: buildAlternates(
-        `/categories/${params.category.map(encodeURIComponent).join("/")}`,
-        params.countryCode
-      ),
+      alternates: buildAlternates(path, params.countryCode),
+      openGraph: buildOpenGraph({
+        title,
+        description,
+        path,
+        countryCode: params.countryCode,
+      }),
     }
   } catch {
     notFound()

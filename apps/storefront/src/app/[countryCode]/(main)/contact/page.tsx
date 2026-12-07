@@ -1,13 +1,14 @@
 import { Metadata } from "next"
 
 import { brand, fanjingshan } from "@lib/brand"
-import { buildAlternates } from "@lib/util/seo"
+import { buildAlternates, buildOpenGraph } from "@lib/util/seo"
 import { wholesaleUrl } from "@lib/wholesale-url"
 import {
   policyPaths,
   supportEmail,
   supportPromise,
 } from "@lib/policies"
+import { EmailLink } from "@modules/common/components/email-link"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
 
@@ -17,14 +18,27 @@ export async function generateMetadata({
   params: Promise<{ countryCode: string }>
 }): Promise<Metadata> {
   const { countryCode } = await params
+  const title = `Contact | ${brand.name}`
+  const description = `Write to ${brand.name} about your order, brewing questions, returns, or wholesale matcha and hojicha for your café. We reply within one business day.`
   return {
-    title: `Contact | ${brand.name}`,
-    description: `Write to ${brand.name} about your order, brewing, or wholesale for your café.`,
+    title,
+    description,
     alternates: buildAlternates("/contact", countryCode),
+    openGraph: buildOpenGraph({
+      title,
+      description,
+      path: "/contact",
+      countryCode,
+    }),
   }
 }
 
-export default function ContactPage() {
+export default async function ContactPage({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}) {
+  const { countryCode } = await params
   return (
     <>
       <PageHeader
@@ -34,12 +48,10 @@ export default function ContactPage() {
 
       <ContentRow title="Email us">
         <p>
-          <a
-            href={`mailto:${supportEmail}`}
+          <EmailLink
+            email={supportEmail}
             className="font-mono text-ink underline underline-offset-4"
-          >
-            {supportEmail}
-          </a>
+          />
         </p>
         <p>
           {supportPromise.responseTime} {supportPromise.hours} Include your order
@@ -62,14 +74,12 @@ export default function ContactPage() {
         <p>
           Running a café or a tea bar and want to stock {fanjingshan.name} matcha?
           Write to{" "}
-          <a
-            href={`mailto:${brand.wholesaleEmail}`}
+          <EmailLink
+            email={brand.wholesaleEmail}
             className="font-mono text-ink underline underline-offset-4"
-          >
-            {brand.wholesaleEmail}
-          </a>{" "}
+          />{" "}
           or{" "}
-          <a href={wholesaleUrl("/apply")} className="underline underline-offset-4">
+          <a href={wholesaleUrl("/apply", countryCode)} className="underline underline-offset-4">
             apply for a wholesale account
           </a>
           .

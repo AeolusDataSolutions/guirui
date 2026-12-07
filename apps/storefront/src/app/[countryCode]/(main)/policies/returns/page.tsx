@@ -2,12 +2,30 @@ import { Metadata } from "next"
 
 import { brand } from "@lib/brand"
 import { policyPaths, returnsPolicy } from "@lib/policies"
+import { buildAlternates, buildOpenGraph } from "@lib/util/seo"
+import { EmailOffText } from "@modules/common/components/email-link"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
 
-export const metadata: Metadata = {
-  title: `${returnsPolicy.name} | ${brand.name}`,
-  description: returnsPolicy.summary,
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await params
+  const title = `${returnsPolicy.name} | ${brand.name}`
+  const description = returnsPolicy.summary
+  return {
+    title,
+    description,
+    alternates: buildAlternates(policyPaths.returns, countryCode),
+    openGraph: buildOpenGraph({
+      title,
+      description,
+      path: policyPaths.returns,
+      countryCode,
+    }),
+  }
 }
 
 export default function ReturnsPolicyPage() {
@@ -29,7 +47,7 @@ export default function ReturnsPolicyPage() {
               <dd className="flex max-w-prose flex-col gap-2 text-ink-soft">
                 <p>{remedy}</p>
                 <p className="text-storefront-small text-ink-muted">
-                  {[window, action].filter(Boolean).join(" ")}
+                  <EmailOffText text={[window, action].filter(Boolean).join(" ")} />
                 </p>
               </dd>
             </div>

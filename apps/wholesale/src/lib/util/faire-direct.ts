@@ -9,6 +9,9 @@ export function faireDirectUrl(value: string | undefined): string | null {
     if (url.protocol !== "https:" || url.username || url.password) {
       return null
     }
+    if (url.hostname === "faire.com") {
+      url.hostname = "www.faire.com"
+    }
     return url.href
   } catch {
     return null

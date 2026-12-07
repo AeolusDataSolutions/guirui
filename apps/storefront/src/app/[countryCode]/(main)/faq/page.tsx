@@ -2,7 +2,8 @@ import { Metadata } from "next"
 
 import { brand } from "@lib/brand"
 import { faq } from "@lib/policies"
-import { buildAlternates } from "@lib/util/seo"
+import { buildAlternates, buildOpenGraph } from "@lib/util/seo"
+import { EmailOffText } from "@modules/common/components/email-link"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
 
 export async function generateMetadata({
@@ -11,10 +12,18 @@ export async function generateMetadata({
   params: Promise<{ countryCode: string }>
 }): Promise<Metadata> {
   const { countryCode } = await params
+  const title = `FAQ | ${brand.name}`
+  const description = `Answers to common questions about US and Canada shipping, returns, storing matcha, and managing your ${brand.name} account.`
   return {
-    title: `FAQ | ${brand.name}`,
-    description: `Answers to common questions about shipping, returns, storing matcha and your account at ${brand.name}.`,
+    title,
+    description,
     alternates: buildAlternates("/faq", countryCode),
+    openGraph: buildOpenGraph({
+      title,
+      description,
+      path: "/faq",
+      countryCode,
+    }),
   }
 }
 
@@ -53,7 +62,9 @@ export default function FaqPage() {
                   +
                 </span>
               </summary>
-              <p className="pb-5 text-storefront-small text-ink-soft">{item.answer}</p>
+              <p className="pb-5 text-storefront-small text-ink-soft">
+                <EmailOffText text={item.answer} />
+              </p>
             </details>
           ))}
         </div>

@@ -1,9 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { HttpTypes } from "@medusajs/types"
+import { JOURNAL_ARTICLES } from "@lib/journal/articles"
+import { PREP_METHOD_ORDER, PREP_METHODS } from "@lib/preparation"
 import {
+  HOME_META_DESCRIPTION,
   buildAlternates,
+  buildOpenGraph,
   buildOrganizationJsonLd,
   buildProductJsonLd,
+  buildProductMetaDescription,
   canonicalUrl,
 } from "../seo"
 
@@ -187,5 +192,70 @@ describe("buildOrganizationJsonLd", () => {
       "https://instagram.com/guiruimatcha",
       "https://www.youtube.com/@guiruimatcha",
     ])
+  })
+})
+
+describe("buildOpenGraph and meta descriptions", () => {
+  it("builds complete Open Graph tags with absolute URL and default image", () => {
+    vi.stubEnv("NEXT_PUBLIC_BASE_URL", "https://guiruimatcha.com")
+
+    const og = buildOpenGraph({
+      title: "Contact | Guirui Matcha",
+      description: "Test description for contact page.",
+      path: "/contact",
+      countryCode: "ca",
+    })
+
+    expect(og).toEqual({
+      siteName: "Guirui Matcha",
+      type: "website",
+      title: "Contact | Guirui Matcha",
+      description: "Test description for contact page.",
+      url: "https://guiruimatcha.com/ca/contact",
+      images: [
+        {
+          url: "/opengraph-image.jpg",
+          width: 1200,
+          height: 630,
+          alt: "Guirui Matcha",
+        },
+      ],
+    })
+  })
+
+  it("keeps short product descriptions inside 110-160 characters", () => {
+    const hojicha = buildProductMetaDescription({
+      title: "Roasted Hojicha",
+      description: "Slow-roasted green tea with a toasty, caramel-sweet finish.",
+      metadata: { kind: "hojicha" },
+    })
+    const ritualSet = buildProductMetaDescription({
+      title: "Ritual Preparation Set",
+      description:
+        "A pouring chawan, bamboo whisk, ceramic whisk stand, and bamboo spoon for preparing matcha.",
+      metadata: {},
+    })
+
+    expect(hojicha.length).toBeGreaterThanOrEqual(110)
+    expect(hojicha.length).toBeLessThanOrEqual(160)
+    expect(ritualSet.length).toBeGreaterThanOrEqual(110)
+    expect(ritualSet.length).toBeLessThanOrEqual(160)
+  })
+
+  it("keeps home, brew, and journal meta descriptions inside 110-160 characters", () => {
+    expect(HOME_META_DESCRIPTION.length).toBeGreaterThanOrEqual(110)
+    expect(HOME_META_DESCRIPTION.length).toBeLessThanOrEqual(160)
+
+    for (const id of PREP_METHOD_ORDER) {
+      const desc = PREP_METHODS[id].metaDescription
+      expect(desc.length, id).toBeGreaterThanOrEqual(110)
+      expect(desc.length, id).toBeLessThanOrEqual(160)
+    }
+
+    for (const article of JOURNAL_ARTICLES) {
+      const desc = article.metaDescription
+      expect(desc.length, article.slug).toBeGreaterThanOrEqual(110)
+      expect(desc.length, article.slug).toBeLessThanOrEqual(160)
+    }
   })
 })

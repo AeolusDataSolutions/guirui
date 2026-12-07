@@ -85,7 +85,7 @@
     "standingOrders": "Standing orders"
   },
   "Home": {
-    "description": "Direct from our family’s tea garden on Fanjing Mountain, Guizhou: 1 kg wholesale matcha and roasted hojicha for cafés, bakeries and kitchens across the United States and Canada.",
+    "description": "Direct from our family’s Fanjing Mountain tea garden: 1 kg wholesale matcha and roasted hojicha for cafés, bakeries and kitchens in the US and Canada.",
     "sampleOffer": "Approved accounts can order one free 6 × 20 g sample box (you pay shipping).",
     "shop": "Browse the catalog",
     "apply": "Apply for wholesale",
@@ -227,6 +227,7 @@
   "Application": {
     "title": "Apply for a wholesale account",
     "description": "Tell us about your business and who we should contact about your application.",
+    "metaDescription": "Apply for a Guirui Matcha wholesale account. Tell us about your café, bakery or kitchen to unlock 1 kg single-origin matcha and hojicha trade pricing.",
     "existingAccount": "Already have a Guirui account?",
     "signIn": "Sign in",
     "contact": "Contact details",

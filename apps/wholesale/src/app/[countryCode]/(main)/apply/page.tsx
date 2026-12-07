@@ -3,6 +3,7 @@ import { listRegions } from "@/lib/data/regions"
 import { companyAccess } from "@/lib/util/company-status"
 import {
   DEFAULT_COUNTRY_CODE,
+  buildWholesaleOpenGraph,
   getDefaultCountryCode,
   getSiteOrigin,
   listCountryCodes,
@@ -25,10 +26,12 @@ export async function generateMetadata({
     getTranslations("Application"),
   ])
   const defaultCountry = getDefaultCountryCode(regions) || DEFAULT_COUNTRY_CODE
+  const title = t("title")
+  const description = t("metaDescription")
 
   return {
-    title: t("title"),
-    description: t("description"),
+    title,
+    description,
     alternates: {
       canonical: `${origin}/${countryCode}/apply`,
       languages: {
@@ -41,6 +44,13 @@ export async function generateMetadata({
         "x-default": `${origin}/${defaultCountry}/apply`,
       },
     },
+    openGraph: buildWholesaleOpenGraph({
+      origin,
+      countryCode,
+      path: "/apply",
+      title,
+      description,
+    }),
   }
 }
 

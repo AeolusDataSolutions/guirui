@@ -1,4 +1,4 @@
-const DISALLOW_PATHS = ["/*/cart", "/*/checkout", "/*/account", "/*/order/"]
+const DISALLOW_PATHS = ["/cdn-cgi/", "/*/cart", "/*/checkout", "/*/account", "/*/order/"]
 
 export const STAGING_CONTENT_SIGNAL = "ai-train=no, search=no, ai-input=no"
 export const PRODUCTION_CONTENT_SIGNAL = "ai-train=no, search=yes, ai-input=yes"

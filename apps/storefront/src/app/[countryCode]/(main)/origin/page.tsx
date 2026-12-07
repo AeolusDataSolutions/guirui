@@ -2,7 +2,7 @@ import { Metadata } from "next"
 import Image from "next/image"
 
 import { brand, fanjingshan, photos } from "@lib/brand"
-import { buildAlternates } from "@lib/util/seo"
+import { buildAlternates, buildOpenGraph } from "@lib/util/seo"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { EditorialFacts } from "@modules/editorial/editorial-facts"
 import { EditorialTitleHeader } from "@modules/editorial/editorial-header"
@@ -14,10 +14,18 @@ export async function generateMetadata({
   params: Promise<{ countryCode: string }>
 }): Promise<Metadata> {
   const { countryCode } = await params
+  const title = `Our origin: Fanjing Mountain | ${brand.name}`
+  const description = `We are a Tujia and Miao family growing tea on Fanjing Mountain, a UNESCO World Heritage Site in Guizhou, China. Grown on our mountain, by our family.`
   return {
-    title: `Our origin: Fanjing Mountain | ${brand.name}`,
-    description: `We are a Tujia and Miao family growing tea on Fanjing Mountain, a UNESCO World Heritage Site in Guizhou, China. Grown on our mountain, by our family.`,
+    title,
+    description,
     alternates: buildAlternates("/origin", countryCode),
+    openGraph: buildOpenGraph({
+      title,
+      description,
+      path: "/origin",
+      countryCode,
+    }),
   }
 }
 

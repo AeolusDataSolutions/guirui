@@ -8,9 +8,11 @@ import {
   parseSameAsEnv,
   toJsonLd,
 } from "@/lib/util/json-ld"
-import { retailLinks } from "@/lib/util/retail-links"
+import { retailOrigin } from "@/lib/util/retail-links"
 import {
   DEFAULT_COUNTRY_CODE,
+  HOME_META_DESCRIPTION,
+  buildWholesaleOpenGraph,
   getDefaultCountryCode,
   getSiteOrigin,
   listCountryCodes,
@@ -34,10 +36,12 @@ export async function generateMetadata(props: {
   ])
 
   const defaultCountry = getDefaultCountryCode(regions) || DEFAULT_COUNTRY_CODE
+  const title = t("Layout.brand")
+  const description = HOME_META_DESCRIPTION
 
   return {
-    title: t("Layout.brand"),
-    description: t("Home.description"),
+    title,
+    description,
     alternates: {
       canonical: `${origin}/${countryCode}`,
       languages: {
@@ -50,6 +54,13 @@ export async function generateMetadata(props: {
         "x-default": `${origin}/${defaultCountry}`,
       },
     },
+    openGraph: buildWholesaleOpenGraph({
+      origin,
+      countryCode,
+      path: "",
+      title,
+      description,
+    }),
   }
 }
 
@@ -68,7 +79,7 @@ export default async function Home(props: {
   const homeUrl = `${origin}/${countryCode}`
   const sameAs = buildSameAs(
     [
-      retailLinks.home,
+      retailOrigin,
       faireDirectUrl(process.env.NEXT_PUBLIC_FAIRE_DIRECT_URL),
       faireDirectUrl(process.env.NEXT_PUBLIC_FAIRE_DIRECT_URL_CA),
       ...parseSameAsEnv(process.env.NEXT_PUBLIC_SAME_AS_URLS),

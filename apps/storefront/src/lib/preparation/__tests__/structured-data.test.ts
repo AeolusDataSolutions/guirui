@@ -2,7 +2,15 @@ import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
 import { PREP_METHODS } from "../methods.ts"
-import { ingredientsFor, recipeJsonLd } from "../structured-data.ts"
+import { PREP_TOOLS } from "../tools.ts"
+import {
+  BREW_MODIFIED_AT,
+  BREW_PUBLISHED_AT,
+  brewArticleJsonLd,
+  ingredientsFor,
+  recipeJsonLd,
+  toolsItemListJsonLd,
+} from "../structured-data.ts"
 
 const opts = {
   pageUrl: "https://example.com/us/brew/usucha",
@@ -87,5 +95,48 @@ describe("recipeJsonLd", () => {
   it("works without a trailing slash on siteUrl", () => {
     const ld = recipeJsonLd(PREP_METHODS.usucha, { ...opts, siteUrl: "https://example.com" }) as Record<string, any>
     assert.equal(ld.image[0], "https://example.com/images/brew/method-usucha.webp")
+  })
+})
+
+describe("brewArticleJsonLd", () => {
+  it("builds Article JSON-LD with publish and modified dates", () => {
+    const ld = brewArticleJsonLd({
+      headline: "How to make Usucha",
+      description: PREP_METHODS.usucha.metaDescription,
+      imageSrc: PREP_METHODS.usucha.illustration.src,
+      pageUrl: "https://example.com/us/brew/usucha",
+      siteUrl: "https://example.com/",
+      brandName: "Guirui Matcha",
+    }) as Record<string, any>
+
+    assert.equal(ld["@context"], "https://schema.org")
+    assert.equal(ld["@type"], "Article")
+    assert.equal(ld.headline, "How to make Usucha")
+    assert.equal(ld.datePublished, BREW_PUBLISHED_AT)
+    assert.equal(ld.dateModified, BREW_MODIFIED_AT)
+    assert.deepEqual(ld.image, ["https://example.com/images/brew/method-usucha.webp"])
+    assert.deepEqual(ld.mainEntityOfPage, {
+      "@type": "WebPage",
+      "@id": "https://example.com/us/brew/usucha",
+    })
+  })
+})
+
+describe("toolsItemListJsonLd", () => {
+  it("builds ItemList JSON-LD for tools and the Ritual Preparation Set", () => {
+    const ld = toolsItemListJsonLd({
+      tools: PREP_TOOLS,
+      pageUrl: "https://example.com/us/brew/tools",
+      setUrl: "https://example.com/us/products/ritual-preparation-set",
+    }) as Record<string, any>
+
+    assert.equal(ld["@context"], "https://schema.org")
+    assert.equal(ld["@type"], "ItemList")
+    assert.equal(ld.numberOfItems, PREP_TOOLS.length + 1)
+    assert.equal(ld.itemListElement[0].url, "https://example.com/us/brew/tools#chasen")
+    assert.equal(
+      ld.itemListElement[PREP_TOOLS.length].url,
+      "https://example.com/us/products/ritual-preparation-set"
+    )
   })
 })

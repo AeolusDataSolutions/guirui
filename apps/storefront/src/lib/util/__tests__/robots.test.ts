@@ -28,6 +28,7 @@ test("buildRobotsTxt returns production rules with Content-Signal and sitemap", 
   assert.match(txt, new RegExp(`Content-Signal: ${PRODUCTION_CONTENT_SIGNAL}`))
   assert.match(txt, /^Allow: \/$/m)
   assert.match(txt, /^Disallow: \/api$/m)
+  assert.match(txt, /^Disallow: \/cdn-cgi\/$/m)
   assert.match(txt, /^Disallow: \/cart$/m)
   assert.match(txt, /^Disallow: \/\*\/checkout$/m)
   assert.match(txt, /^Sitemap: https:\/\/guiruimatcha\.com\/sitemap\.xml$/m)

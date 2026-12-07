@@ -1,5 +1,6 @@
 import type { OrderLinkView } from "@lib/data/order-help"
 import { supportEmail } from "@lib/policies"
+import { EmailLink } from "@modules/common/components/email-link"
 import FulfillmentTracking, { formatOrderDate } from "../fulfillment-tracking"
 import ReportProblem from "../report-problem"
 import StartReturn, { type StartReturnItem } from "../start-return"
@@ -129,12 +130,10 @@ const GuestOrderView = ({ token, view }: GuestOrderViewProps) => {
 
       <p className="font-sans text-sm text-ink-muted">
         Questions about this order? Write to{" "}
-        <a
+        <EmailLink
+          email={supportEmail}
           className="underline underline-offset-4 text-ink hover:text-matcha transition-colors"
-          href={`mailto:${supportEmail}`}
-        >
-          {supportEmail}
-        </a>{" "}
+        />{" "}
         with your order number.
       </p>
     </div>

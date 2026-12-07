@@ -3,7 +3,11 @@ import { Metadata } from "next"
 import { brand } from "@lib/brand"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
-import { buildAlternates } from "@lib/util/seo"
+import {
+  HOME_META_DESCRIPTION,
+  buildAlternates,
+  buildOpenGraph,
+} from "@lib/util/seo"
 import Hero from "@modules/home/components/hero"
 import Lineup from "@modules/home/components/lineup"
 import HomeStories from "@modules/home/components/sections/home-stories"
@@ -12,10 +16,17 @@ export async function generateMetadata(props: {
   params: Promise<{ countryCode: string }>
 }): Promise<Metadata> {
   const { countryCode } = await props.params
+  const title = `${brand.name} | Matcha from a UNESCO World Heritage mountain`
   return {
-    title: `${brand.name} | Matcha from a UNESCO World Heritage mountain`,
-    description: `${brand.position} ${brand.farming}`,
+    title,
+    description: HOME_META_DESCRIPTION,
     alternates: buildAlternates("", countryCode),
+    openGraph: buildOpenGraph({
+      title,
+      description: HOME_META_DESCRIPTION,
+      path: "",
+      countryCode,
+    }),
   }
 }
 

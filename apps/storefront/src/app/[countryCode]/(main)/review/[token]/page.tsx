@@ -1,5 +1,6 @@
 import { resolveReviewLink, type ReviewLinkFailure } from "@lib/data/reviews"
 import { supportEmail } from "@lib/policies"
+import { EmailLink } from "@modules/common/components/email-link"
 import ReviewForm from "@modules/reviews/components/review-form"
 import { Metadata } from "next"
 import Image from "next/image"
@@ -77,12 +78,10 @@ export default async function ReviewPage(props: Props) {
             </h1>
             <p className="font-sans text-sm leading-relaxed text-ink-soft">
               This product is not part of the order in this link. Email{" "}
-              <a
-                href={`mailto:${supportEmail}`}
+              <EmailLink
+                email={supportEmail}
                 className="underline underline-offset-4 text-ink hover:text-matcha transition-colors"
-              >
-                {supportEmail}
-              </a>{" "}
+              />{" "}
               if you think this is a mistake.
             </p>
           </div>

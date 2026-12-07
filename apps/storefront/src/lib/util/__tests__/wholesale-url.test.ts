@@ -53,6 +53,14 @@ describe("wholesaleUrl", () => {
         wholesaleUrl("//apply", "/us/"),
         "https://staging-wholesale.guiruimatcha.com/us/apply"
       )
+      assert.equal(
+        wholesaleUrl("/", "us"),
+        "https://staging-wholesale.guiruimatcha.com/us"
+      )
+      assert.equal(
+        wholesaleUrl("", "ca"),
+        "https://staging-wholesale.guiruimatcha.com/ca"
+      )
     })
   })
 })

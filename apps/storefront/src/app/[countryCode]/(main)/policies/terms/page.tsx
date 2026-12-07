@@ -11,12 +11,30 @@ import {
   shippingPolicy,
   supportEmail,
 } from "@lib/policies"
+import { EmailLink } from "@modules/common/components/email-link"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
+import { buildAlternates, buildOpenGraph } from "@lib/util/seo"
 
-export const metadata: Metadata = {
-  title: `Terms | ${brand.name}`,
-  description: `The terms for ordering from ${brand.name}, including prices, shipping, our returns promise and how we handle reviews.`,
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}): Promise<Metadata> {
+  const { countryCode } = await params
+  const title = `Terms | ${brand.name}`
+  const description = `The terms for ordering from ${brand.name}, including prices, shipping, our returns promise and how we handle reviews.`
+  return {
+    title,
+    description,
+    alternates: buildAlternates(policyPaths.terms, countryCode),
+    openGraph: buildOpenGraph({
+      title,
+      description,
+      path: policyPaths.terms,
+      countryCode,
+    }),
+  }
 }
 
 export default function TermsPage() {
@@ -40,9 +58,7 @@ export default function TermsPage() {
       <ContentRow title="Who you buy from">
         <p>
           You are buying from {sellerLine}, which sells {brand.name}. Email{" "}
-          <a href={`mailto:${supportEmail}`} className="underline underline-offset-4">
-            {supportEmail}
-          </a>{" "}
+          <EmailLink email={supportEmail} className="underline underline-offset-4" />{" "}
           and we&apos;ll send you our legal name, address and returns policy.
         </p>
       </ContentRow>
@@ -140,9 +156,7 @@ export default function TermsPage() {
         </p>
         <p>
           Questions about these terms: write to{" "}
-          <a href={`mailto:${supportEmail}`} className="underline underline-offset-4">
-            {supportEmail}
-          </a>
+          <EmailLink email={supportEmail} className="underline underline-offset-4" />
           .
         </p>
       </ContentRow>

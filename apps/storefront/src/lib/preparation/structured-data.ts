@@ -4,6 +4,10 @@ import {
   type PrepMethod,
   type PrepStep,
 } from "./methods.ts"
+import type { PrepTool } from "./tools.ts"
+
+export const BREW_PUBLISHED_AT = "2026-11-23"
+export const BREW_MODIFIED_AT = "2026-12-06"
 
 function stepIngredients(step: PrepStep, powder: string): string[] {
   const out: string[] = []
@@ -49,5 +53,64 @@ export function recipeJsonLd(
       url: `${opts.pageUrl}#step-${i + 1}`,
       ...(step.illustration ? { image: abs(step.illustration.src) } : {}),
     })),
+  }
+}
+
+export function brewArticleJsonLd(opts: {
+  headline: string
+  description: string
+  imageSrc: string
+  pageUrl: string
+  siteUrl: string
+  brandName: string
+  datePublished?: string
+  dateModified?: string
+}): Record<string, unknown> {
+  const base = opts.siteUrl.replace(/\/+$/, "")
+  const imagePath = opts.imageSrc.startsWith("/") ? opts.imageSrc : `/${opts.imageSrc}`
+  const org = { "@type": "Organization", name: opts.brandName }
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: opts.headline,
+    description: opts.description,
+    image: [`${base}${imagePath}`],
+    datePublished: opts.datePublished ?? BREW_PUBLISHED_AT,
+    dateModified: opts.dateModified ?? BREW_MODIFIED_AT,
+    author: org,
+    publisher: org,
+    mainEntityOfPage: { "@type": "WebPage", "@id": opts.pageUrl },
+  }
+}
+
+export function toolsItemListJsonLd(opts: {
+  tools: readonly PrepTool[]
+  setUrl: string
+  pageUrl: string
+}): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Matcha preparation tools",
+    url: opts.pageUrl,
+    numberOfItems: opts.tools.length + 1,
+    itemListElement: [
+      ...opts.tools.map((tool, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: tool.name,
+        description: tool.purpose,
+        url: `${opts.pageUrl}#${tool.id}`,
+      })),
+      {
+        "@type": "ListItem",
+        position: opts.tools.length + 1,
+        name: "Ritual Preparation Set",
+        description:
+          "A pouring chawan, bamboo whisk, ceramic whisk stand, and bamboo spoon for preparing matcha.",
+        url: opts.setUrl,
+      },
+    ],
   }
 }
