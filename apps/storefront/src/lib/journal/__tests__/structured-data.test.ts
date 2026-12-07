@@ -2,7 +2,11 @@ import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
 import { JOURNAL_ARTICLES } from "../articles.ts"
-import { articleJsonLd } from "../structured-data.ts"
+import {
+  articleJsonLd,
+  breadcrumbJsonLd,
+  faqJsonLd,
+} from "../structured-data.ts"
 
 const article = JOURNAL_ARTICLES[0]
 const opts = {
@@ -39,5 +43,25 @@ describe("articleJsonLd", () => {
 
   it("points mainEntityOfPage at the page URL", () => {
     assert.deepEqual(ld.mainEntityOfPage, { "@type": "WebPage", "@id": opts.pageUrl })
+  })
+})
+
+describe("faqJsonLd and breadcrumbJsonLd", () => {
+  it("builds FAQPage schema and returns null when empty", () => {
+    assert.equal(faqJsonLd([]), null)
+    const ld = faqJsonLd([{ q: "Question?", a: "Answer." }]) as Record<string, any>
+    assert.equal(ld["@type"], "FAQPage")
+    assert.equal(ld.mainEntity[0].name, "Question?")
+    assert.equal(ld.mainEntity[0].acceptedAnswer.text, "Answer.")
+  })
+
+  it("builds BreadcrumbList schema with sequential positions", () => {
+    const ld = breadcrumbJsonLd([
+      { name: "Home", url: "https://example.com/us" },
+      { name: "Journal", url: "https://example.com/us/journal" },
+    ]) as Record<string, any>
+    assert.equal(ld["@type"], "BreadcrumbList")
+    assert.equal(ld.itemListElement[0].position, 1)
+    assert.equal(ld.itemListElement[1].position, 2)
   })
 })

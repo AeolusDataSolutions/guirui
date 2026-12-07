@@ -130,6 +130,10 @@ describe("registry integrity", () => {
       "iced-matcha",
       "matcha-latte",
       "hojicha-latte",
+      "cold-whisked-matcha",
+      "iced-matcha-latte",
+      "strawberry-matcha-latte",
+      "iced-hojicha-latte",
     ])
     for (const id of PREP_METHOD_ORDER) {
       assert.equal(PREP_METHODS[id].id, id)

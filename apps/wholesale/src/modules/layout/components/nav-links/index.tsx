@@ -12,11 +12,21 @@ function useNavLinks() {
   const { customer } = useSession()
   const access = companyAccess(customer)
 
-  if (canSeeCatalog(access)) return [{ href: "/store", label: t("store") }]
-  if (access === "rejected" || access === "suspended")
-    return [{ href: "/account", label: t("account") }]
+  if (canSeeCatalog(access)) {
+    return [
+      { href: "/store", label: t("store") },
+      { href: "/guides", label: t("guides") },
+    ]
+  }
+  if (access === "rejected" || access === "suspended") {
+    return [
+      { href: "/guides", label: t("guides") },
+      { href: "/account", label: t("account") },
+    ]
+  }
 
   return [
+    { href: "/guides", label: t("guides") },
     { href: "/apply", label: t("apply") },
     ...(access === "anonymous" ? [{ href: "/account", label: t("logIn") }] : []),
   ]

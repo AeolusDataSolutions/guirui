@@ -31,6 +31,7 @@ const STATIC_PATHS = [
   "/policies/terms",
   ...PREP_METHOD_ORDER.map(methodPath),
   "/journal",
+  "/glossary",
   ...JOURNAL_ARTICLES.map((article) => `/journal/${article.slug}`),
   // Listed only once the family's content is filled in (src/lib/family.ts).
   ...(isFamilyPageReady(family) ? ["/family"] : []),

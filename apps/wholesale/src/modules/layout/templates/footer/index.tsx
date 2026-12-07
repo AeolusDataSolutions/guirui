@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server"
 
 const wholesaleLinks = [
   { key: "store", href: "/store" },
+  { key: "guides", href: "/guides" },
   { key: "apply", href: "/apply" },
   { key: "account", href: "/account" },
 ] as const
