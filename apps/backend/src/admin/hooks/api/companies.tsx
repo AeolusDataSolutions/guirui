@@ -62,7 +62,7 @@ export const useCompanies = (query: CompanyListQuery) =>
         query: {
           ...query,
           fields:
-            "id,name,logo_url,phone,email,address,city,state,zip,country,currency_code,status,tax_exempt,employees.id",
+            "id,name,logo_url,phone,email,address,city,state,zip,country,currency_code,status,inquiry_types,tax_exempt,employees.id",
         },
       }),
   })
