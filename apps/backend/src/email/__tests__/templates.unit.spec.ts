@@ -314,3 +314,14 @@ it("includes Interested in only on wholesale application internal notice email",
   })
   expect(internal).toContain("Interested in: Wholesale, White label")
 })
+
+it("uses updated welcome copy on Wholesale Application Approved", async () => {
+  const approved = await render("Wholesale Application Approved", {
+    CompanyName: "Corner Cafe",
+    LoginURL: "https://wholesale.example.com/us/account",
+  })
+  expect(approved).toContain("Sign in to see wholesale pricing and receive your free samples.")
+  expect(approved).toContain(
+    "Reply to this email with any questions regarding matcha selection, pricing, shipping or just say hi. We'd love to hear from you!"
+  )
+})

@@ -141,8 +141,8 @@ function buildServiceEmail(payload: EmailEventPayload) {
     case "Wholesale Application Approved":
       return message("Your wholesale account is ready", greeting,
         company ? `We’ve approved the wholesale account for ${company}.` : "We’ve approved your Guirui wholesale account.",
-        "Sign in to see wholesale pricing and place your first order.", signIn,
-        "If you’re choosing matcha for your menu, reply and tell us what you’re serving. We can help you pick a grade.")
+        "Sign in to see wholesale pricing and receive your free samples.", signIn,
+        "Reply to this email with any questions regarding matcha selection, pricing, shipping or just say hi. We'd love to hear from you!")
     case "Wholesale Application Rejected":
       return message("An update on your wholesale application", greeting,
         "Thank you for telling us about your business. We can’t approve your wholesale application at this time.",
