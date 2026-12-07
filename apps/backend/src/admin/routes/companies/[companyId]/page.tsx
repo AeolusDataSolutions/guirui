@@ -1,8 +1,10 @@
 import { Avatar, Badge, Container, Heading, Table, Text } from "@medusajs/ui"
 import { Link, useParams } from "react-router-dom"
 import { useCompany } from "../../../hooks/api/companies"
-import { statusBadgeColor } from "../../../lib/company-status"
-import { formatInquiryTypes } from "../../../../utils/wholesale"
+import {
+  formatInquiryTypes,
+  statusBadgeColor,
+} from "../../../lib/company-status"
 import { CompanyActionsMenu, CompanyReviewActions } from "../components"
 
 const CompanyDetails = () => {

@@ -12,9 +12,12 @@ import {
 } from "@medusajs/ui"
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import { formatInquiryTypes, type CompanyStatus } from "../../../utils/wholesale"
+import type { CompanyStatus } from "../../../utils/wholesale"
 import { useCompanies } from "../../hooks/api/companies"
-import { statusBadgeColor } from "../../lib/company-status"
+import {
+  formatInquiryTypes,
+  statusBadgeColor,
+} from "../../lib/company-status"
 import { CompanyActionsMenu } from "./components/company-actions-menu"
 
 const pageSize = 50
