@@ -42,6 +42,15 @@ export type ApplicationInput = Record<
     resale_certificate?: File
   }
 
+export function isEmptyFileSelection(file: File): boolean {
+  if (file.size > 0) return false
+  if (!file.name.trim()) return true
+  return (
+    (file.name === "undefined" || file.name === "blob") &&
+    (!file.type || file.type === "application/octet-stream")
+  )
+}
+
 export function getCertificateError(file: File) {
   if (file.size > certificateMaxBytes) return "fileSize"
   if (!certificateTypes.some((type) => type === file.type)) return "fileType"
@@ -112,7 +121,7 @@ export function validateApplication(
     country === "us" &&
     businessType === "shop" &&
     file instanceof File &&
-    file.name
+    !isEmptyFileSelection(file)
       ? file
       : undefined
 
