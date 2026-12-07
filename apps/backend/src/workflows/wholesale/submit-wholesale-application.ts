@@ -1,6 +1,7 @@
 import {
   acquireLockStep,
   createCustomerAccountWorkflow,
+  createCustomerAddressesWorkflow,
   emitEventStep,
   releaseLockStep,
 } from "@medusajs/medusa/core-flows"
@@ -18,6 +19,7 @@ import {
   WholesaleEvents,
   type BusinessType,
 } from "../../utils/wholesale"
+import { buildCompanyShippingAddress } from "../../utils/company-shipping-address"
 import { registerCompanyWorkflow } from "../company/workflows/register-company"
 import { resolveApplicantStep } from "./steps/resolve-applicant"
 import { uploadResaleCertificateStep } from "./steps/upload-resale-certificate"
@@ -109,7 +111,12 @@ export const submitWholesaleApplicationWorkflow = createWorkflow(
             first_name: input.customer.first_name,
             last_name: input.customer.last_name || undefined,
             phone: input.customer.phone ?? undefined,
-            metadata: { signup_channel: "wholesale" },
+            metadata: {
+              signup_channel: "wholesale",
+              ...(input.company.address?.trim()
+                ? { company_address_seeded: true }
+                : {}),
+            },
           },
         })),
       }),
@@ -173,6 +180,33 @@ export const submitWholesaleApplicationWorkflow = createWorkflow(
         }),
       )
     })
+
+    when(
+      "applicant-has-company-address",
+      { applicant, input },
+      ({ applicant, input }) =>
+        !applicant.company && Boolean(input.company.address?.trim()),
+    ).then(() =>
+      createCustomerAddressesWorkflow.runAsStep({
+        input: transform(
+          { input, applicant, newCustomer, created },
+          (data) => {
+            const customerId = (data.created?.customer_id ??
+              data.applicant.customer_id ??
+              data.newCustomer?.id) as string
+            const addr = buildCompanyShippingAddress({
+              customerId,
+              customer: data.input.customer,
+              company: {
+                ...data.input.company,
+                name: data.created?.company.name ?? data.input.company.name,
+              },
+            })
+            return { addresses: addr ? [addr] : [] }
+          },
+        ),
+      }),
+    )
 
     releaseLockStep({ key: lockKey })
 

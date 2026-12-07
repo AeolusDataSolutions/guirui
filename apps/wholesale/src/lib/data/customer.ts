@@ -3,6 +3,10 @@
 import { sdk } from "@/lib/config"
 import medusaError from "@/lib/util/medusa-error"
 import { canSeeCatalog, inCountry, safeReturnPath } from "@/lib/util/catalog-access"
+import {
+  buildCustomerAddressFromCompany,
+  shouldSeedCompanyAddress,
+} from "@/lib/util/company-address"
 import { companyAccess } from "@/lib/util/company-status"
 import type { StoreCompanyResponse } from "@/types"
 import type { B2BCustomer } from "@/types/global"
@@ -50,6 +54,55 @@ export const retrieveCustomer = async (): Promise<B2BCustomer | null> => {
     .catch(() => employee.company)
 
   return { ...customer, employee: { ...employee, company } }
+}
+
+/**
+ * Seeds the company's application street address once as the customer's
+ * default shipping address if they currently have no saved addresses.
+ * Safe to call during Server Component render (no revalidateTag).
+ */
+export const ensureCompanyShippingAddress = async (
+  customer: B2BCustomer
+): Promise<B2BCustomer> => {
+  if ((customer.addresses?.length ?? 0) > 0) return customer
+  if (customer.metadata?.company_address_seeded) return customer
+
+  const companyId = customer.employee?.company_id
+  if (!companyId) return customer
+
+  const authHeaders = await getAuthHeaders()
+  if (!("authorization" in authHeaders)) return customer
+
+  const company = await sdk.client
+    .fetch<StoreCompanyResponse>(`/store/companies/${companyId}`, {
+      query: { fields: "id,name,address,city,state,zip,country,phone" },
+      headers: authHeaders,
+      cache: "no-store",
+    })
+    .then((response) => response.company)
+    .catch(() => null)
+
+  if (!shouldSeedCompanyAddress(customer, company)) return customer
+
+  const payload = buildCustomerAddressFromCompany(customer, company)
+  if (!payload) return customer
+
+  try {
+    await sdk.store.customer.createAddress(payload, {}, authHeaders)
+    await sdk.store.customer.update(
+      {
+        metadata: {
+          ...(customer.metadata ?? {}),
+          company_address_seeded: true,
+        },
+      },
+      {},
+      authHeaders
+    )
+    return (await retrieveCustomer()) ?? customer
+  } catch {
+    return customer
+  }
 }
 
 export const updateCustomer = async (body: HttpTypes.StoreUpdateCustomer) => {
