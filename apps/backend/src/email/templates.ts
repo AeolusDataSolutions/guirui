@@ -129,7 +129,6 @@ function buildServiceEmail(payload: EmailEventPayload) {
     case "Wholesale Application Received":
       return message("We received your wholesale application", greeting,
         company ? `Thanks for applying for a wholesale account for ${company}.` : "Thanks for applying for a Guirui wholesale account.",
-        line("Interested in", p.InquiryTypes),
         "We’ll review your application and email you with our decision. If you’d like to add anything about your business or menu, just reply here.")
     case "Wholesale Application Internal Notice":
       return message("New wholesale application", "A business has applied for a Guirui wholesale account.",

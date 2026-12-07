@@ -295,12 +295,12 @@ it("formats the Placed Order summary as a two-column table with line prices and 
   expect(email?.html).toContain("font-weight:600")
 })
 
-it("includes Interested in on wholesale application received and internal notice emails", async () => {
+it("includes Interested in only on wholesale application internal notice email", async () => {
   const received = await render("Wholesale Application Received", {
     CompanyName: "Corner Cafe",
     InquiryTypes: "Wholesale, White label",
   })
-  expect(received).toContain("Interested in: Wholesale, White label")
+  expect(received).not.toContain("Interested in")
 
   const internal = await render("Wholesale Application Internal Notice", {
     CompanyName: "Corner Cafe",
