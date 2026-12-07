@@ -70,14 +70,6 @@ export default function ApplicationForm({
       >
         <h2 className="display text-3xl text-ink">{t("receivedTitle")}</h2>
         <p className="text-storefront-body text-ink">{t("reviewTimeline")}</p>
-        <p className="text-storefront-body text-ink-soft">
-          {t("receivedWhatNext")}
-        </p>
-        <div className="border-t border-mist pt-4">
-          <p className="font-serif italic text-sm text-ink-soft">
-            {t("receivedSignOff")}
-          </p>
-        </div>
         <LocalizedClientLink
           href="/account"
           className="inline-block text-sm text-ink underline underline-offset-4 hover:text-matcha"
