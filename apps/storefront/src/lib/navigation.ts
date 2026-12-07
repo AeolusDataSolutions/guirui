@@ -21,6 +21,7 @@ export const learnNav = [
     : []),
   { label: "How to brew", href: "/brew" },
   { label: "Journal", href: "/journal" },
+  { label: "Glossary", href: "/glossary" },
 ]
 
 /** Help and policy links, shown in the footer's Help column. */

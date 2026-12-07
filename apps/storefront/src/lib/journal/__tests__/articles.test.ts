@@ -1,24 +1,50 @@
 import assert from "node:assert/strict"
+import { existsSync } from "node:fs"
+import { dirname, join } from "node:path"
 import { describe, it } from "node:test"
+import { fileURLToPath } from "node:url"
 
 import { JOURNAL_ARTICLES, UPCOMING, getArticle } from "../articles.ts"
-import type { ArticleBlock, JournalArticle } from "../articles.ts"
+import { GLOSSARY_TERMS } from "../glossary.ts"
+import type { ArticleBlock, JournalArticle } from "../types.ts"
 
-const BREW_IDS = ["usucha", "koicha", "iced-matcha", "matcha-latte", "hojicha-latte", "tools"]
+const here = dirname(fileURLToPath(import.meta.url))
+const publicDir = join(here, "..", "..", "..", "..", "public")
+
+const BREW_IDS = [
+  "usucha",
+  "koicha",
+  "iced-matcha",
+  "matcha-latte",
+  "hojicha-latte",
+  "cold-whisked-matcha",
+  "iced-matcha-latte",
+  "strawberry-matcha-latte",
+  "iced-hojicha-latte",
+  "tools",
+]
 const slugs = JOURNAL_ARTICLES.map((a) => a.slug)
+const glossaryIds = GLOSSARY_TERMS.map((g) => g.id)
 
 const blockTexts = (article: JournalArticle): string[] => [
   article.title,
   article.eyebrow,
   article.dek,
+  article.metaDescription,
   article.hero.alt,
+  ...(article.faq ?? []).flatMap((item) => [item.q, item.a]),
   ...article.blocks.flatMap((b: ArticleBlock) => {
     switch (b.type) {
       case "p":
       case "h2":
+      case "h3":
         return [b.text]
+      case "callout":
+        return [b.title, b.text]
       case "list":
         return b.items
+      case "table":
+        return [b.caption ?? "", ...b.headers, ...b.rows.flat()]
       case "image":
         return [b.alt, b.caption ?? ""]
       case "cta":
@@ -28,40 +54,84 @@ const blockTexts = (article: JournalArticle): string[] => [
 ]
 
 const isValidCtaHref = (href: string): boolean => {
-  if (href === "/brew") return true
-  const brew = href.match(/^\/brew\/([a-z-]+)$/)
+  if (["/brew", "/glossary", "/origin", "/faq", "/contact"].includes(href)) {
+    return true
+  }
+  const brew = href.match(/^\/brew\/([a-z-]+)(?:#[a-z-]+)?$/)
   if (brew) return BREW_IDS.includes(brew[1])
   const journal = href.match(/^\/journal\/([a-z0-9-]+)$/)
   if (journal) return slugs.includes(journal[1])
-  return ["/products/ceremonial-matcha", "/products/roasted-hojicha"].includes(href)
+  const glossary = href.match(/^\/glossary#([a-z0-9-]+)$/)
+  if (glossary) return glossaryIds.includes(glossary[1])
+  return [
+    "/products/ceremonial-matcha",
+    "/products/ceremonial-matcha-refill",
+    "/products/roasted-hojicha",
+    "/products/roasted-hojicha-refill",
+    "/products/ritual-preparation-set",
+  ].includes(href)
 }
 
+const BANNED_COPY = [
+  "organic",
+  "detox",
+  "health",
+  "antioxidant",
+  "energy",
+  "lab test",
+  "pesticide-free",
+  "pesticide free",
+  "zero radiation",
+  "heavy-metal free",
+  "the only unesco",
+]
+
 describe("JOURNAL_ARTICLES", () => {
-  it("has three articles with unique kebab-case slugs", () => {
-    assert.equal(JOURNAL_ARTICLES.length, 3)
+  it("has 40 articles with unique kebab-case slugs", () => {
+    assert.equal(JOURNAL_ARTICLES.length, 40)
     assert.equal(new Set(slugs).size, slugs.length)
     for (const slug of slugs) assert.match(slug, /^[a-z0-9]+(-[a-z0-9]+)*$/)
   })
 
-  it("is ordered newest first", () => {
+  it("is ordered newest first with unique spaced dates <= 2026-12-07", () => {
     const dates = JOURNAL_ARTICLES.map((a) => a.publishedAt)
     assert.deepEqual([...dates].sort().reverse(), dates)
+    assert.equal(new Set(dates).size, dates.length)
+    for (const d of dates) {
+      assert.ok(d <= "2026-12-07", `${d} is in the future`)
+    }
+    for (let i = 1; i < dates.length; i++) {
+      const prev = Date.parse(`${dates[i - 1]}T00:00:00Z`)
+      const curr = Date.parse(`${dates[i]}T00:00:00Z`)
+      const diffDays = (prev - curr) / (1000 * 60 * 60 * 24)
+      assert.ok(diffDays >= 5, `gap ${diffDays}d between ${dates[i - 1]} and ${dates[i]}`)
+    }
   })
 
   for (const article of JOURNAL_ARTICLES) {
     describe(article.slug, () => {
-      it("has valid metadata", () => {
+      it("has valid metadata and 110-160 char metaDescription", () => {
         assert.match(article.publishedAt, /^\d{4}-\d{2}-\d{2}$/)
         assert.ok(article.title && article.eyebrow && article.dek)
-        assert.ok(article.readMinutes >= 3 && article.readMinutes <= 5)
+        assert.ok(
+          article.metaDescription.length >= 110 &&
+            article.metaDescription.length <= 160,
+          `metaDescription length ${article.metaDescription.length}`
+        )
+        assert.ok(article.readMinutes >= 3 && article.readMinutes <= 10)
+        assert.ok(article.relatedSlugs.length >= 2)
+        for (const rel of article.relatedSlugs) {
+          assert.ok(slugs.includes(rel), `missing related slug ${rel}`)
+          assert.notEqual(rel, article.slug)
+        }
       })
 
-      it("has 6 to 12 blocks and at least one cta", () => {
-        assert.ok(article.blocks.length >= 6 && article.blocks.length <= 12)
+      it("has at least 6 blocks and at least one cta", () => {
+        assert.ok(article.blocks.length >= 6)
         assert.ok(article.blocks.some((b) => b.type === "cta"))
       })
 
-      it("uses .webp images under /images/ with alt text", () => {
+      it("uses .webp images that exist on disk with alt text", () => {
         const images = [
           article.hero,
           ...article.blocks.filter(
@@ -71,6 +141,10 @@ describe("JOURNAL_ARTICLES", () => {
         for (const img of images) {
           assert.match(img.src, /^\/images\/.+\.webp$/)
           assert.ok(img.alt.trim().length > 0)
+          assert.ok(
+            existsSync(join(publicDir, img.src)),
+            `missing image file ${img.src}`
+          )
         }
       })
 
@@ -84,19 +158,41 @@ describe("JOURNAL_ARTICLES", () => {
       })
 
       it("passes the brand claims copy guard", () => {
-        const banned = ["organic", "detox", "health", "antioxidant", "energy", "lab test", "mg"]
         const text = blockTexts(article).join("\n").toLowerCase()
-        for (const word of banned) {
+        for (const word of BANNED_COPY) {
           assert.ok(!text.includes(word), `contains "${word}"`)
         }
+        assert.doesNotMatch(text, /\bmg\b/i)
       })
     })
   }
 })
 
+describe("GLOSSARY_TERMS", () => {
+  it("has 28 unique terms passing the brand claims guard", () => {
+    assert.equal(GLOSSARY_TERMS.length, 28)
+    assert.equal(new Set(glossaryIds).size, glossaryIds.length)
+    for (const term of GLOSSARY_TERMS) {
+      assert.match(term.id, /^[a-z0-9]+(-[a-z0-9]+)*$/)
+      assert.ok(term.term && term.definition)
+      if (term.relatedHref) {
+        assert.ok(isValidCtaHref(term.relatedHref), `bad glossary href ${term.relatedHref}`)
+      }
+      const lower = `${term.term} ${term.definition}`.toLowerCase()
+      for (const word of BANNED_COPY) {
+        assert.ok(!lower.includes(word), `glossary ${term.id} contains "${word}"`)
+      }
+      assert.doesNotMatch(lower, /\bmg\b/i)
+    }
+  })
+})
+
 describe("getArticle", () => {
   it("finds an article by slug", () => {
-    assert.equal(getArticle("whisk-without-lumps")?.title, "How to whisk matcha without lumps")
+    assert.equal(
+      getArticle("whisk-without-lumps")?.title,
+      "How to whisk matcha without lumps"
+    )
   })
 
   it("returns undefined for unknown slugs", () => {
@@ -105,14 +201,7 @@ describe("getArticle", () => {
 })
 
 describe("UPCOMING", () => {
-  it("holds the two remaining coming-soon titles", () => {
-    assert.deepEqual(
-      UPCOMING.map((u) => u.title),
-      [
-        "Guizhou matcha: a new name from an old tea province",
-        "Chinese and Japanese matcha, side by side",
-      ]
-    )
-    for (const u of UPCOMING) assert.ok(u.blurb.length > 0)
+  it("is empty now that all planned articles are published", () => {
+    assert.deepEqual(UPCOMING, [])
   })
 })

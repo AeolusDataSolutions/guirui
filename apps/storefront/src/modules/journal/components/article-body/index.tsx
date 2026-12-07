@@ -1,12 +1,18 @@
 import Image from "next/image"
 
-import type { ArticleBlock } from "@lib/journal/articles"
+import type { ArticleBlock } from "@lib/journal/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 function Block({ block }: { block: ArticleBlock }) {
   switch (block.type) {
     case "h2":
       return <h2 className="editorial-heading pt-6">{block.text}</h2>
+    case "h3":
+      return (
+        <h3 className="font-serif text-storefront-card-lg text-ink pt-2">
+          {block.text}
+        </h3>
+      )
     case "p":
       return <p className="leading-relaxed text-ink-soft">{block.text}</p>
     case "list":
@@ -16,6 +22,68 @@ function Block({ block }: { block: ArticleBlock }) {
             <li key={item}>{item}</li>
           ))}
         </ul>
+      )
+    case "callout":
+      return (
+        <aside
+          aria-label={block.title}
+          className="border-l-2 border-ink bg-paper-deep px-5 py-4"
+        >
+          <p className="font-serif text-storefront-card text-ink mb-1">
+            {block.title}
+          </p>
+          <p className="text-sm leading-relaxed text-ink-soft">{block.text}</p>
+        </aside>
+      )
+    case "table":
+      return (
+        <div className="overflow-x-auto my-2">
+          <table className="w-full border-collapse text-sm text-ink">
+            {block.caption ? (
+              <caption className="sr-only">{block.caption}</caption>
+            ) : null}
+            <thead>
+              <tr className="border-b-[1.5px] border-ink text-left">
+                {block.headers.map((header) => (
+                  <th
+                    key={header}
+                    scope="col"
+                    className="label-eyebrow py-2.5 pr-4 font-normal"
+                  >
+                    {header}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row, rowIndex) => (
+                <tr
+                  key={`${row[0] ?? "row"}-${rowIndex}`}
+                  className="border-b-[1.5px] border-ink/20"
+                >
+                  {row.map((cell, cellIndex) =>
+                    cellIndex === 0 ? (
+                      <th
+                        key={`${cell}-${cellIndex}`}
+                        scope="row"
+                        className="py-3 pr-4 font-normal text-left text-ink"
+                      >
+                        {cell}
+                      </th>
+                    ) : (
+                      <td
+                        key={`${cell}-${cellIndex}`}
+                        className="py-3 pr-4 text-ink-soft"
+                      >
+                        {cell}
+                      </td>
+                    )
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )
     case "image":
       return (

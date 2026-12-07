@@ -13,6 +13,9 @@ export function buildWholesaleOpenGraph({
   path = "",
   title,
   description,
+  type = "website",
+  publishedTime,
+  modifiedTime,
   images,
 }: {
   origin: string
@@ -20,6 +23,9 @@ export function buildWholesaleOpenGraph({
   path?: string
   title: string
   description: string
+  type?: "website" | "article"
+  publishedTime?: string
+  modifiedTime?: string
   images?: NonNullable<Metadata["openGraph"]>["images"]
 }): NonNullable<Metadata["openGraph"]> {
   const cleanOrigin = origin.replace(/\/+$/, "")
@@ -28,7 +34,7 @@ export function buildWholesaleOpenGraph({
 
   return {
     siteName: "Guirui Matcha",
-    type: "website",
+    type,
     title,
     description,
     url: `${cleanOrigin}/${countryCode}${suffix}`,
@@ -40,6 +46,8 @@ export function buildWholesaleOpenGraph({
         alt: STORE_NAME,
       },
     ],
+    ...(type === "article" && publishedTime ? { publishedTime } : {}),
+    ...(type === "article" && modifiedTime ? { modifiedTime } : {}),
   }
 }
 

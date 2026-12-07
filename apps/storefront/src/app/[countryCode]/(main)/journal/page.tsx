@@ -1,11 +1,11 @@
 import { Metadata } from "next"
 
 import { brand } from "@lib/brand"
-import { JOURNAL_ARTICLES, UPCOMING } from "@lib/journal/articles"
+import { JOURNAL_ARTICLES } from "@lib/journal/articles"
 import { buildAlternates, buildOpenGraph } from "@lib/util/seo"
-import AiImageCaption from "@modules/common/components/ai-image-caption"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { EditorialTitleHeader } from "@modules/editorial/editorial-header"
-import ArticleCard from "@modules/journal/components/article-card"
+import JournalFilter from "@modules/journal/components/journal-filter"
 import NewsletterForm from "@modules/marketing/components/newsletter-form"
 
 export async function generateMetadata({
@@ -16,7 +16,7 @@ export async function generateMetadata({
   const { countryCode } = await params
   const title = `Journal | ${brand.name}`
   const description =
-    "Field notes from Fanjing Mountain: matcha, roasted hojicha, brewing guides, Song-dynasty tea history and our harvest calendar."
+    "Field notes from Fanjing Mountain: matcha history, chawan bowls, bamboo whisks, tea cultivars, brewing guides and storage tips."
   return {
     title,
     description,
@@ -35,31 +35,36 @@ export default function JournalPage() {
     <>
       <EditorialTitleHeader
         title="Notes from the mountain"
-        intro={<p>Stories about the farm, the teas and how to brew them.</p>}
+        intro={
+          <p>
+            Guides and essays on Guizhou tea, Song-dynasty diancha, bamboo
+            whisks, ceramic bowls, and daily brewing.
+          </p>
+        }
       />
       <section aria-label="Articles" className="border-b border-mist bg-paper">
-        <div className="content-container py-12 small:py-24">
-          <ul className="grid gap-6 small:grid-cols-3">
-            {JOURNAL_ARTICLES.map((article, index) => (
-              <li key={article.slug}>
-                <ArticleCard article={article} priority={index === 0} />
-              </li>
-            ))}
-          </ul>
-          <AiImageCaption className="mt-4" />
+        <div className="content-container py-12 small:py-20">
+          <JournalFilter articles={JOURNAL_ARTICLES} />
         </div>
       </section>
-      <section aria-label="Coming soon" className="border-b border-mist bg-paper">
-        <div className="content-container flex flex-col gap-6 py-12 small:py-16">
-          <h2 className="editorial-heading">Coming soon</h2>
-          <ul className="grid gap-6 small:grid-cols-2">
-            {UPCOMING.map((post) => (
-              <li key={post.title} className="flex flex-col gap-3 border-t border-mist pt-6">
-                <h3 className="editorial-heading text-storefront-mobile-heading">{post.title}</h3>
-                <p className="text-sm text-ink-soft">{post.blurb}</p>
-              </li>
-            ))}
-          </ul>
+
+      <section aria-label="Reference guides" className="border-b border-mist bg-paper">
+        <div className="content-container flex flex-wrap items-center justify-between gap-6 py-10 small:py-14">
+          <div className="flex flex-col gap-2 max-w-xl">
+            <h2 className="editorial-heading">Looking up a tea term or recipe?</h2>
+            <p className="text-sm text-ink-soft leading-relaxed">
+              Browse plain definitions in our matcha glossary, or open step-by-step
+              preparation specs for usucha, koicha, lattes, and iced bowls.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-4">
+            <LocalizedClientLink href="/glossary" className="btn-secondary">
+              Read the glossary
+            </LocalizedClientLink>
+            <LocalizedClientLink href="/brew" className="btn-ink">
+              How to brew
+            </LocalizedClientLink>
+          </div>
         </div>
       </section>
 

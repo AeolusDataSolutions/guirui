@@ -8,6 +8,7 @@ import {
   isPrepMethodId,
   methodPath,
 } from "@lib/preparation"
+import { breadcrumbJsonLd } from "@lib/journal/structured-data"
 import {
   BREW_MODIFIED_AT,
   BREW_PUBLISHED_AT,
@@ -49,7 +50,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description: method.metaDescription,
       path: methodPath(id),
       countryCode,
-      publishedTime: BREW_PUBLISHED_AT,
+      publishedTime: method.publishedAt ?? BREW_PUBLISHED_AT,
       modifiedTime: BREW_MODIFIED_AT,
       images: [{ url: method.illustration.src, alt: method.illustration.alt }],
     }),
@@ -80,7 +81,13 @@ export default async function BrewMethodPage({ params }: Props) {
     pageUrl,
     siteUrl,
     brandName: brand.name,
+    datePublished: method.publishedAt ?? BREW_PUBLISHED_AT,
   })
+  const breadcrumbs = breadcrumbJsonLd([
+    { name: "Home", url: canonicalUrl("", countryCode) },
+    { name: "How to brew", url: canonicalUrl("/brew", countryCode) },
+    { name: method.name, url: pageUrl },
+  ])
 
   return (
     <>
@@ -97,6 +104,14 @@ export default async function BrewMethodPage({ params }: Props) {
         dangerouslySetInnerHTML={{
           __html: serializeJsonLd(
             articleLd as Parameters<typeof serializeJsonLd>[0]
+          ),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd(
+            breadcrumbs as Parameters<typeof serializeJsonLd>[0]
           ),
         }}
       />

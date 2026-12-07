@@ -6,6 +6,10 @@ export type PrepMethodId =
   | "iced-matcha"
   | "matcha-latte"
   | "hojicha-latte"
+  | "cold-whisked-matcha"
+  | "iced-matcha-latte"
+  | "strawberry-matcha-latte"
+  | "iced-hojicha-latte"
 
 export type PrepTemperature = "hot" | "iced" | "latte" | "evening"
 
@@ -37,6 +41,7 @@ export type PrepMethod = {
   temperature: PrepTemperature
   kind: "matcha" | "hojicha"
   bestWith: string
+  publishedAt?: string
   illustration: Illustration
   steps: PrepStep[]
   tips: string[]
@@ -112,6 +117,22 @@ export const PREP_ILLUSTRATIONS = {
     src: "/images/brew/tools.webp",
     alt: "Matcha tools laid out on a low table: bamboo whisk, bamboo scoop, sieve, tea bowl, whisk rest, ewer and tea caddy",
   },
+  coldWhisked: {
+    src: "/images/brew/method-cold-whisked-matcha.webp",
+    alt: "A glass of cold-whisked jade-green matcha on a stone terrace beside a lotus pond",
+  },
+  icedLatte: {
+    src: "/images/brew/method-iced-matcha-latte.webp",
+    alt: "Whisked jade-green matcha poured from a dark bowl over ice and chilled milk",
+  },
+  strawberryLatte: {
+    src: "/images/brew/method-strawberry-matcha-latte.webp",
+    alt: "A layered matcha latte beside a whisked matcha shot and a small milk pitcher",
+  },
+  icedHojichaLatte: {
+    src: "/images/brew/method-iced-hojicha-latte.webp",
+    alt: "Whisking amber-brown roasted hojicha in a brown bowl for an iced latte",
+  },
 } as const satisfies Record<string, Illustration>
 
 const I = PREP_ILLUSTRATIONS
@@ -122,6 +143,10 @@ export const PREP_METHOD_ORDER: PrepMethodId[] = [
   "iced-matcha",
   "matcha-latte",
   "hojicha-latte",
+  "cold-whisked-matcha",
+  "iced-matcha-latte",
+  "strawberry-matcha-latte",
+  "iced-hojicha-latte",
 ]
 
 export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
@@ -372,6 +397,221 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
     totalTime: "PT3M",
     recipeYield: "1 cup",
     related: ["matcha-latte", "usucha"],
+  },
+  "cold-whisked-matcha": {
+    id: "cold-whisked-matcha",
+    name: "Cold-whisked matcha",
+    gloss: "whisked cold, no hot water",
+    summary:
+      "Matcha whisked straight in cold water for a crisp, mellow glass with soft astringency.",
+    metaDescription:
+      "How to make cold-whisked matcha without hot water: sift 2 g ceremonial matcha, work a 20 ml cold paste smooth, whisk with 60 ml cold water, pour over ice.",
+    whenToDrink: "Hot afternoons when you want light, refreshing tea without boiling water.",
+    temperature: "iced",
+    kind: "matcha",
+    bestWith: "Ceremonial Matcha",
+    publishedAt: "2026-10-12",
+    illustration: I.coldWhisked,
+    steps: [
+      {
+        title: "Sift",
+        grams: 2,
+        scoop: "1 heaped bamboo scoop",
+        body: "Sift straight into a bowl so cold water can wet every grain.",
+        illustration: I.sift,
+      },
+      {
+        title: "Make a cold paste",
+        waterMl: 20,
+        body: "Add a small splash of cold water and whisk into a smooth, glossy paste.",
+        illustration: I.whisk,
+      },
+      {
+        title: "Whisk and ice",
+        waterMl: 60,
+        seconds: [20, 25],
+        body: "Add remaining cold water, whisk briskly for 20 seconds, and pour over ice.",
+        illustration: I.icedPour,
+      },
+    ],
+    tips: [
+      "Always whisk a 20 ml paste first—dumping a full glass of cold water over dry matcha creates stubborn lumps.",
+    ],
+    faq: [
+      {
+        q: "Does cold-whisked matcha taste less bitter?",
+        a: "Yes. Cold water extracts fewer brisk catechins than hot water, giving a lighter, crisp finish.",
+      },
+      {
+        q: "Do I still need to sift?",
+        a: "Even more so than with hot water—sifting breaks static clumps before cold water touches the powder.",
+      },
+    ],
+    troubleshooting: TROUBLESHOOTING,
+    totalTime: "PT3M",
+    recipeYield: "1 glass",
+    related: ["iced-matcha", "iced-matcha-latte"],
+  },
+  "iced-matcha-latte": {
+    id: "iced-matcha-latte",
+    name: "Iced matcha latte",
+    gloss: "concentrated shot over cold milk",
+    summary:
+      "A dense 3 g matcha shot poured over solid ice cubes and cold milk so flavour stays vivid.",
+    metaDescription:
+      "How to make an iced matcha latte that never tastes watery: whisk 3 g matcha in 40 ml hot water at 75°C, then pour gently over solid ice and cold milk.",
+    whenToDrink: "Warm mornings or afternoon pick-me-ups.",
+    temperature: "latte",
+    kind: "matcha",
+    bestWith: "Ceremonial Matcha",
+    publishedAt: "2026-09-02",
+    illustration: I.icedLatte,
+    steps: [
+      {
+        title: "Sift",
+        grams: 3,
+        body: "Sift 3 g matcha into a spouted bowl for rich green colour against milk.",
+        illustration: I.sift,
+      },
+      {
+        title: "Whisk a tight shot",
+        waterMl: 40,
+        tempC: 75,
+        seconds: [15, 20],
+        body: "Whisk briskly with 40 ml water into a concentrated shot.",
+        illustration: I.whisk,
+      },
+      {
+        title: "Pour over ice and milk",
+        milkMl: 150,
+        body: "Fill a glass with large ice cubes and cold milk, then pour the shot slowly on top.",
+        illustration: I.icedPour,
+      },
+    ],
+    tips: [
+      "Use large solid ice cubes instead of crushed ice so your drink stays crisp rather than diluted.",
+    ],
+    faq: [
+      {
+        q: "Why use 3 g instead of 2 g for an iced latte?",
+        a: "Cold milk and melting ice soften flavour, so an extra gram keeps jade colour and umami clear to the last sip.",
+      },
+      {
+        q: "Which milk works best?",
+        a: "Unsweetened oat milk or whole dairy milk complements the creamy body of first-harvest matcha.",
+      },
+    ],
+    troubleshooting: TROUBLESHOOTING,
+    totalTime: "PT3M",
+    recipeYield: "1 glass",
+    related: ["matcha-latte", "strawberry-matcha-latte"],
+  },
+  "strawberry-matcha-latte": {
+    id: "strawberry-matcha-latte",
+    name: "Strawberry matcha latte",
+    gloss: "layered fruit, cold milk & matcha",
+    summary:
+      "Crushed strawberry purée, chilled milk over packed ice, and a vivid green matcha shot on top.",
+    metaDescription:
+      "Make a layered strawberry matcha latte at home: crushed strawberry base, chilled milk over solid ice cubes, and a 40 ml whisked ceremonial matcha shot.",
+    whenToDrink: "Sunny weekends or afternoon treats.",
+    temperature: "latte",
+    kind: "matcha",
+    bestWith: "Ceremonial Matcha",
+    publishedAt: "2026-07-24",
+    illustration: I.strawberryLatte,
+    steps: [
+      {
+        title: "Layer berry and milk",
+        milkMl: 150,
+        body: "Spoon crushed strawberries into a glass, pack with ice cubes, and pour cold milk gently.",
+        illustration: I.latteMilk,
+      },
+      {
+        title: "Whisk the matcha shot",
+        grams: 3,
+        waterMl: 40,
+        tempC: 75,
+        seconds: [15, 20],
+        body: "Sift matcha and whisk with 40 ml warm water into a glossy emerald shot.",
+        illustration: I.whisk,
+      },
+      {
+        title: "Float on top",
+        body: "Pour slowly over a top ice cube so the green tea floats cleanly over the white milk layer.",
+        illustration: I.icedPour,
+      },
+    ],
+    tips: [
+      "Keep the ice level high enough that the matcha pour lands on ice rather than plunging into the milk.",
+    ],
+    faq: [
+      {
+        q: "Why did my green layer mix immediately into the strawberry base?",
+        a: "Using too few ice cubes or pouring hot diluted tea fast causes layers to mix. Pack solid ice high and pour slowly over a cube.",
+      },
+      {
+        q: "Should I sweeten the strawberries?",
+        a: "Ripe berries crushed lightly with a teaspoon of sugar or honey balance the savoury matcha cleanly.",
+      },
+    ],
+    troubleshooting: TROUBLESHOOTING,
+    totalTime: "PT4M",
+    recipeYield: "1 glass",
+    related: ["iced-matcha-latte", "matcha-latte"],
+  },
+  "iced-hojicha-latte": {
+    id: "iced-hojicha-latte",
+    name: "Iced hojicha latte",
+    gloss: "evening, roasted & chilled",
+    summary:
+      "Slow-roasted hojicha whisked into an amber caramel shot and poured over chilled milk and ice.",
+    metaDescription:
+      "How to make an iced hojicha latte: whisk 3 g roasted hojicha with 30 ml water at 80°C into a smooth paste, then pour over solid ice and cold milk.",
+    whenToDrink: "Warm afternoons and evenings when you want low-caffeine toasted sweetness.",
+    temperature: "evening",
+    kind: "hojicha",
+    bestWith: "Roasted Hojicha",
+    publishedAt: "2026-06-15",
+    illustration: I.icedHojichaLatte,
+    steps: [
+      {
+        title: "Sift",
+        grams: 3,
+        body: "Sift roasted hojicha into a bowl.",
+        illustration: I.sift,
+      },
+      {
+        title: "Make an amber paste",
+        waterMl: 30,
+        tempC: 80,
+        body: "Whisk thoroughly with 30 ml hot water until completely smooth.",
+        illustration: I.hojichaWhisk,
+      },
+      {
+        title: "Pour over ice and milk",
+        milkMl: 150,
+        body: "Pour slowly over ice cubes and cold oat or dairy milk.",
+        illustration: I.icedPour,
+      },
+    ],
+    tips: [
+      "A drop of maple syrup or honey pairs naturally with roasted hojicha's toasted caramel notes.",
+    ],
+    faq: [
+      {
+        q: "Is an iced hojicha latte low in caffeine?",
+        a: "Yes. Roasting green tea naturally lowers caffeine, making hojicha comfortable late in the day.",
+      },
+      {
+        q: "Can I whisk hojicha directly into cold milk?",
+        a: "Whisking a small 30 ml hot-water paste first dissolves the roasted powder cleanly with zero grittiness.",
+      },
+    ],
+    troubleshooting: TROUBLESHOOTING,
+    totalTime: "PT3M",
+    recipeYield: "1 glass",
+    related: ["hojicha-latte", "iced-matcha-latte"],
   },
 }
 

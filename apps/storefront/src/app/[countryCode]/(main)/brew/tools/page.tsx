@@ -164,6 +164,15 @@ export default async function BrewToolsPage({
           <LocalizedClientLink href="/brew#first-bowl" className={LINK}>
             Your first bowl →
           </LocalizedClientLink>
+          <LocalizedClientLink href="/journal/how-to-choose-a-chawan" className={LINK}>
+            How to choose a chawan →
+          </LocalizedClientLink>
+          <LocalizedClientLink href="/journal/how-to-choose-a-matcha-whisk-chasen" className={LINK}>
+            How to choose a whisk →
+          </LocalizedClientLink>
+          <LocalizedClientLink href="/journal/how-to-clean-and-maintain-a-matcha-whisk" className={LINK}>
+            Maintain your whisk →
+          </LocalizedClientLink>
         </div>
       </section>
     </>
