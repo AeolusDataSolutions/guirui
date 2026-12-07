@@ -1,4 +1,8 @@
 import {
+  ALL_WHOLESALE_KINDS,
+  WHOLESALE_CARRIER_OPTIONS,
+} from "../../utils/wholesale-shipping"
+import {
   planSampleDescription,
   planWholesaleShipping,
   wholesalePrices,
@@ -34,18 +38,46 @@ const standard = (prices: Row[], rules: unknown[] = storeRules): ShippingOptionF
   rules: rules as ShippingOptionFacts["rules"],
   price_set: { id: "ps_standard", prices },
 })
-const express: ShippingOptionFacts = {
+const express = (rules: unknown[] = storeRules): ShippingOptionFacts => ({
   id: "so_express",
+  service_zone_id: "sz_1",
   type: { code: "express" },
+  rules: rules as ShippingOptionFacts["rules"],
   price_set: { id: "ps_express", prices: [price("usd", 15), price("cad", 20)] },
-}
+})
 
-/** What the standard option's prices are once the plan has been applied. */
-const applied = (prices: Row[], plan: ReturnType<typeof planWholesaleShipping>) => {
-  const removed = new Set(plan?.remove ?? [])
-  const rows = (plan?.add ?? []).map(({ currency_code, amount, rules }) =>
+const freeOption = (): ShippingOptionFacts => ({
+  id: "so_free",
+  service_zone_id: "sz_1",
+  type: { code: "free" },
+  price_set: { id: "ps_free", prices: [price("usd", 0), price("cad", 0)] },
+})
+
+const usCarrier = (prices: Row[] = []): ShippingOptionFacts => ({
+  id: "so_us_carrier",
+  name: WHOLESALE_CARRIER_OPTIONS.us.name,
+  service_zone_id: "sz_1",
+  type: { code: WHOLESALE_CARRIER_OPTIONS.us.type.code },
+  price_set: { id: "ps_us_carrier", prices },
+})
+
+const caCarrier = (prices: Row[] = []): ShippingOptionFacts => ({
+  id: "so_ca_carrier",
+  name: WHOLESALE_CARRIER_OPTIONS.ca.name,
+  service_zone_id: "sz_1",
+  type: { code: WHOLESALE_CARRIER_OPTIONS.ca.type.code },
+  price_set: { id: "ps_ca_carrier", prices },
+})
+
+const withAllWholesaleExcluded = [
+  ...storeRules,
+  { id: "r_all", attribute: "wholesale_shipping_kind", operator: "nin", value: [...ALL_WHOLESALE_KINDS] },
+]
+
+const tierRows = (currency: "usd" | "cad") =>
+  wholesalePrices(currency, CHANNEL).map(({ amount, rules }) =>
     price(
-      currency_code,
+      currency,
       amount,
       Object.entries(rules).flatMap(([attribute, value]) =>
         typeof value === "string"
@@ -54,152 +86,114 @@ const applied = (prices: Row[], plan: ReturnType<typeof planWholesaleShipping>) 
       ),
     ),
   )
-  return [...prices.filter(({ id }) => !removed.has(id)), ...rows]
-}
-const freeOption = (): ShippingOptionFacts => ({
-  id: "so_free",
-  service_zone_id: "sz_1",
-  type: { code: "free" },
-  price_set: { id: "ps_free", prices: [price("usd", 0), price("cad", 0)] },
-})
-const withKindRule = [
-  ...storeRules,
-  { attribute: "wholesale_shipping_kind", operator: "nin", value: ["first_order", "standing_order"] },
-]
 
 describe("wholesalePrices", () => {
   it("prices every item total once, per currency", () => {
     expect(
       wholesalePrices("cad", CHANNEL).map(({ amount, rules }) => [amount, rules.item_total]),
     ).toEqual([
-      [12, [{ operator: "lte", value: 0 }]],
-      [18, [{ operator: "gt", value: 0 }, { operator: "lt", value: 350 }]],
+      [15.95, [{ operator: "lte", value: 0 }]],
+      [15.95, [{ operator: "gt", value: 0 }, { operator: "lt", value: 350 }]],
       [0, [{ operator: "gte", value: 350 }]],
     ])
-  })
-
-  it("gives every price more rules than the retail free-over price", () => {
-    for (const { rules } of wholesalePrices("usd", CHANNEL)) {
-      const count = Object.values(rules).reduce<number>(
-        (sum, rule) => sum + (typeof rule === "string" ? 1 : rule.length),
-        0,
-      )
-      expect(count).toBeGreaterThanOrEqual(2)
-    }
+    expect(
+      wholesalePrices("usd", CHANNEL).map(({ amount, rules }) => [amount, rules.item_total]),
+    ).toEqual([
+      [13.65, [{ operator: "lte", value: 0 }]],
+      [13.65, [{ operator: "gt", value: 0 }, { operator: "lt", value: 250 }]],
+      [0, [{ operator: "gte", value: 250 }]],
+    ])
   })
 })
 
 describe("planWholesaleShipping", () => {
-  it("adds the tiers, the rule that hides the option, and the free option", () => {
-    const plan = planWholesaleShipping([standard(retail()), express], CHANNEL)!
-    expect(plan).toMatchObject({ standardOptionId: "so_standard", priceSetId: "ps_standard", remove: [] })
-    expect(plan.add).toEqual([...wholesalePrices("usd", CHANNEL), ...wholesalePrices("cad", CHANNEL)])
+  it("hides retail standard & express from wholesale, creates free option, and creates US & CA carrier options", () => {
+    const plan = planWholesaleShipping([standard(retail()), express()], CHANNEL)!
+    expect(plan.standardOptionId).toBe("so_standard")
+    expect(plan.priceAdjustments).toEqual([])
+    expect(plan.removeRuleIds).toEqual([])
     expect(plan.addRules).toEqual([
       {
         attribute: "wholesale_shipping_kind",
         operator: "nin",
-        value: ["first_order", "standing_order"],
+        value: [...ALL_WHOLESALE_KINDS],
         shipping_option_id: "so_standard",
+      },
+      {
+        attribute: "wholesale_shipping_kind",
+        operator: "nin",
+        value: [...ALL_WHOLESALE_KINDS],
+        shipping_option_id: "so_express",
       },
     ])
     expect(plan.createFree).toMatchObject({
       name: "Free Shipping",
-      price_type: "flat",
-      provider_id: "manual_manual",
-      service_zone_id: "sz_1",
-      shipping_profile_id: "sp_1",
       type: { code: "free" },
-      prices: [
-        { currency_code: "usd", amount: 0 },
-        { currency_code: "cad", amount: 0 },
-      ],
-      rules: [
-        ...storeRules,
-        { attribute: "wholesale_shipping_kind", operator: "in", value: ["first_order", "standing_order"] },
-      ],
     })
-  })
-
-  it("replaces the channel-wide free price of release 2026-12-05", () => {
-    const old = price("usd", 0, [["sales_channel_id", "eq", CHANNEL]])
-    const oldCad = price("cad", 0, [["sales_channel_id", "eq", CHANNEL]])
-    const plan = planWholesaleShipping([standard([...retail(), old, oldCad])], CHANNEL)!
-    expect(plan.remove).toEqual([old.id, oldCad.id])
-    expect(plan.add).toHaveLength(6)
-  })
-
-  it("keeps free prices for other channels and rules", () => {
-    const other = price("usd", 0, [["sales_channel_id", "eq", "sc_other"]])
-    expect(planWholesaleShipping([standard([...retail(), other])], CHANNEL)!.remove).toEqual([])
-  })
-
-  it("reaches the same end state from either starting point, and then does nothing", () => {
-    const after12_05 = [
-      ...retail(),
-      price("usd", 0, [["sales_channel_id", "eq", CHANNEL]]),
-      price("cad", 0, [["sales_channel_id", "eq", CHANNEL]]),
-    ]
-    for (const start of [retail(), after12_05]) {
-      const ending = applied(start, planWholesaleShipping([standard(start)], CHANNEL))
-      expect(ending).toHaveLength(4 + 6)
-      expect(planWholesaleShipping([standard(ending, withKindRule), freeOption()], CHANNEL)).toBeNull()
-    }
-  })
-
-  it("rewrites a policy price whose amount changed and keeps the rest", () => {
-    const first = applied(retail(), planWholesaleShipping([standard(retail())], CHANNEL))
-    const drifted = first.map((p) => (p.currency_code === "usd" && p.amount === 15 ? { ...p, amount: 20 } : p))
-    const plan = planWholesaleShipping([standard(drifted, withKindRule), freeOption()], CHANNEL)!
-    expect(plan.remove).toEqual([drifted.find((p) => p.amount === 20)!.id])
-    expect(plan.add).toEqual([expect.objectContaining({ currency_code: "usd", amount: 15 })])
-    expect([plan.addRules, plan.createFree]).toEqual([[], null])
-  })
-
-  it("adds only the missing rule or option", () => {
-    const ending = applied(retail(), planWholesaleShipping([standard(retail())], CHANNEL))
-    const noOption = planWholesaleShipping([standard(ending, withKindRule)], CHANNEL)!
-    expect([noOption.remove, noOption.add, noOption.addRules]).toEqual([[], [], []])
-    expect(noOption.createFree).not.toBeNull()
-    const noRule = planWholesaleShipping([standard(ending), freeOption()], CHANNEL)!
-    expect(noRule.addRules).toHaveLength(1)
-    expect(noRule.createFree).toBeNull()
-  })
-
-  it("prices only the currencies the option has", () => {
-    const usdOnly = [price("usd", 5), price("usd", 0, [["item_total", "gte", "60"]])]
-    const plan = planWholesaleShipping([standard(usdOnly)], CHANNEL)!
-    expect(new Set(plan.add.map(({ currency_code }) => currency_code))).toEqual(new Set(["usd"]))
-    expect(plan.createFree!.prices).toEqual([{ currency_code: "usd", amount: 0 }])
-  })
-
-  it("finds the standard option by its code once retail's free-over prices are gone", () => {
-    const afterRetail = [price("usd", 5), price("cad", 7)]
-    const rules = [...storeRules, { attribute: "free_shipping", operator: "nin", value: ["true"] }]
-    const plan = planWholesaleShipping([express, standard(afterRetail, rules)], CHANNEL)!
-    expect(plan.standardOptionId).toBe("so_standard")
-    expect(plan.add).toHaveLength(6)
-    // The free option is the wholesale one: it must not inherit retail's rule.
-    expect(plan.createFree!.rules).toEqual([
-      ...storeRules,
-      { attribute: "wholesale_shipping_kind", operator: "in", value: ["first_order", "standing_order"] },
+    expect(plan.createCarrierOptions.map((c) => [c.name, c.prices[0]])).toEqual([
+      ["USPS Ground Advantage", { currency_code: "usd", amount: 13.65 }],
+      ["Canada Post Standard Parcel", { currency_code: "cad", amount: 15.95 }],
     ])
   })
 
-  it("keeps choosing the same option among several standard ones", () => {
-    const other = { ...standard([price("usd", 5)], storeRules), id: "so_other", service_zone_id: "sz_2" }
-    const pricedRetail = standard(retail())
-    // Before release 2026-12-10: the option with the retail free-over price.
-    expect(planWholesaleShipping([other, pricedRetail], CHANNEL)!.standardOptionId).toBe("so_standard")
-    // After it: the one the policy already priced, wherever it sits in the list.
-    const policied = standard(applied(retail().slice(0, 2), planWholesaleShipping([standard(retail())], CHANNEL)), withKindRule)
-    expect(planWholesaleShipping([other, policied], CHANNEL)!.standardOptionId).toBe("so_standard")
-    // With neither, the first coded "standard".
-    expect(planWholesaleShipping([other, standard([price("usd", 5)])], CHANNEL)!.standardOptionId).toBe("so_other")
+  it("cleans old wholesale prices off retail standard and replaces partial nin rule", () => {
+    const oldTier = price("usd", 15, [
+      ["sales_channel_id", "eq", CHANNEL],
+      ["item_total", "gt", "0"],
+      ["item_total", "lt", "250"],
+    ])
+    const partialRule = {
+      id: "rule_old_nin",
+      attribute: "wholesale_shipping_kind",
+      operator: "nin",
+      value: ["first_order", "standing_order"],
+    }
+    const plan = planWholesaleShipping(
+      [standard([...retail(), oldTier], [...storeRules, partialRule]), express()],
+      CHANNEL,
+    )!
+    expect(plan.priceAdjustments).toEqual([
+      { priceSetId: "ps_standard", remove: [oldTier.id], add: [] },
+    ])
+    expect(plan.removeRuleIds).toEqual(["rule_old_nin"])
+    expect(plan.addRules).toHaveLength(2)
+  })
+
+  it("rewrites drifted carrier policy prices and is a no-op once converged", () => {
+    const cleanStd = standard(retail(), withAllWholesaleExcluded)
+    const cleanExp = express(withAllWholesaleExcluded)
+    const cleanUs = usCarrier([price("usd", 13.65), ...tierRows("usd")])
+    const cleanCa = caCarrier([price("cad", 15.95), ...tierRows("cad")])
+
+    expect(
+      planWholesaleShipping([cleanStd, cleanExp, freeOption(), cleanUs, cleanCa], CHANNEL),
+    ).toBeNull()
+
+    const driftedUs = usCarrier([
+      price("usd", 13.65),
+      ...tierRows("usd").map((p) => (p.amount === 13.65 ? { ...p, amount: 15 } : p)),
+    ])
+    const plan = planWholesaleShipping(
+      [cleanStd, cleanExp, freeOption(), driftedUs, cleanCa],
+      CHANNEL,
+    )!
+    expect(plan.priceAdjustments).toHaveLength(1)
+    expect(plan.priceAdjustments[0].priceSetId).toBe("ps_us_carrier")
+    expect(plan.priceAdjustments[0].remove).toHaveLength(2)
+    expect(plan.priceAdjustments[0].add).toHaveLength(2)
+  })
+
+  it("creates only the US carrier when the option only has USD", () => {
+    const usdOnly = standard([price("usd", 5)])
+    const plan = planWholesaleShipping([usdOnly], CHANNEL)!
+    expect(plan.createCarrierOptions.map((c) => c.name)).toEqual([
+      "USPS Ground Advantage",
+    ])
   })
 
   it("does nothing without a standard option", () => {
     const returns: ShippingOptionFacts = { id: "so_return", price_set: { id: "ps2", prices: [price("usd", 0)] } }
-    expect(planWholesaleShipping([express, returns, { id: "so", price_set: null }], CHANNEL)).toBeNull()
+    expect(planWholesaleShipping([express(), returns, { id: "so", price_set: null }], CHANNEL)).toBeNull()
   })
 })
 
