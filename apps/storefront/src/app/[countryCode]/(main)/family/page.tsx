@@ -3,7 +3,8 @@ import { notFound } from "next/navigation"
 
 import { brand, fanjingshan, isStaging, photos } from "@lib/brand"
 import { family, isFamilyPageReady } from "@lib/family"
-import { buildAlternates } from "@lib/util/seo"
+import { buildAlternates, buildOpenGraph } from "@lib/util/seo"
+import { EmailLink } from "@modules/common/components/email-link"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { EditorialFacts, EditorialMetaStrip } from "@modules/editorial/editorial-facts"
 import { EditorialSplitHeader } from "@modules/editorial/editorial-header"
@@ -17,10 +18,18 @@ export async function generateMetadata({
   params: Promise<{ countryCode: string }>
 }): Promise<Metadata> {
   const { countryCode } = await params
+  const title = `Meet the family behind Guirui matcha | ${brand.name}`
+  const description = `${brand.name} is grown and milled by one family inside ${fanjingshan.name}, a UNESCO World Heritage Site in Guizhou. Meet the people behind every batch.`
   return {
-    title: `Meet the family behind Guirui matcha | ${brand.name}`,
-    description: `Guirui matcha is grown and made by one family in a tea garden inside the ${fanjingshan.name} World Heritage Site. Meet the people who pick, steam and mill every batch.`,
+    title,
+    description,
     alternates: buildAlternates("/family", countryCode),
+    openGraph: buildOpenGraph({
+      title,
+      description,
+      path: "/family",
+      countryCode,
+    }),
     // Hidden from search until the family has supplied their own content.
     robots: ready ? undefined : { index: false, follow: false },
   }
@@ -203,12 +212,10 @@ export default function FamilyPage() {
           <p>
             The tins are packed in China and imported to the United States by{" "}
             {brand.importer}, so you can write to us and get a real answer:{" "}
-            <a
-              href={`mailto:${brand.email}`}
+            <EmailLink
+              email={brand.email}
               className="underline underline-offset-4 hover:text-matcha"
-            >
-              {brand.email}
-            </a>
+            />
             .
           </p>
         </EditorialSpread>

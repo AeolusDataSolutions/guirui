@@ -34,6 +34,7 @@ export function buildRobotsTxt({
 
   const disallows = [
     "/api",
+    "/cdn-cgi/",
     ...PRIVATE_PATHS.flatMap((path) => [`/${path}`, `/*/${path}`]),
   ]
 

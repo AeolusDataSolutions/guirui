@@ -5,6 +5,7 @@ import {
   type OrderLinkFailure,
 } from "@lib/data/order-help"
 import { supportEmail } from "@lib/policies"
+import { EmailLink } from "@modules/common/components/email-link"
 import GuestOrderView from "@modules/order/components/guest-order-view"
 
 type Props = {
@@ -49,12 +50,10 @@ const InvalidLink = ({ reason }: { reason: OrderLinkFailure }) => {
           </p>
           <p className="font-sans text-sm text-ink-soft">
             Email{" "}
-            <a
+            <EmailLink
+              email={supportEmail}
               className="underline underline-offset-4 text-ink hover:text-matcha transition-colors"
-              href={`mailto:${supportEmail}`}
-            >
-              {supportEmail}
-            </a>{" "}
+            />{" "}
             with your order number.
           </p>
         </div>

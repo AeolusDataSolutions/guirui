@@ -1,7 +1,7 @@
 import { Metadata } from "next"
 
 import { brand } from "@lib/brand"
-import { buildAlternates } from "@lib/util/seo"
+import { buildAlternates, buildOpenGraph } from "@lib/util/seo"
 import { wholesaleUrl } from "@lib/wholesale-url"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
@@ -13,14 +13,27 @@ export async function generateMetadata({
   params: Promise<{ countryCode: string }>
 }): Promise<Metadata> {
   const { countryCode } = await params
+  const title = `Partner with us | ${brand.name}`
+  const description = `Cafés, studios, makers and creators: tell ${brand.name} how you would like to work together, from tastings and sampling to collaborations and gifting.`
   return {
-    title: `Partner with us | ${brand.name}`,
-    description: `Cafés, studios, makers and creators: tell ${brand.name} how you would like to work together, from tastings and sampling to collaborations and gifting.`,
+    title,
+    description,
     alternates: buildAlternates("/partners", countryCode),
+    openGraph: buildOpenGraph({
+      title,
+      description,
+      path: "/partners",
+      countryCode,
+    }),
   }
 }
 
-export default function PartnersPage() {
+export default async function PartnersPage({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}) {
+  const { countryCode } = await params
   return (
     <>
       <PageHeader
@@ -39,7 +52,7 @@ export default function PartnersPage() {
           Pour {brand.name} at your counter and we will help you tell guests
           where the leaf was grown and who picked it. If you would like to
           stock it, you can{" "}
-          <a href={wholesaleUrl("/apply")} className="underline underline-offset-4">
+          <a href={wholesaleUrl("/apply", countryCode)} className="underline underline-offset-4">
             apply for a wholesale account
           </a>
           .

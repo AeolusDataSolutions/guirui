@@ -32,6 +32,7 @@ export type PrepMethod = {
   name: string
   gloss: string
   summary: string
+  metaDescription: string
   whenToDrink: string
   temperature: PrepTemperature
   kind: "matcha" | "hojicha"
@@ -129,6 +130,8 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
     name: "Usucha",
     gloss: "thin tea",
     summary: "The everyday bowl: bright, smooth and topped with a fine foam.",
+    metaDescription:
+      "How to whisk usucha, the everyday bowl of ceremonial matcha: 2 g sifted matcha, 70 ml hot water at 75°C, and 15–20 seconds of brisk whisking.",
     whenToDrink: "Any time you want a clean lift. Lovely with something sweet.",
     temperature: "hot",
     kind: "matcha",
@@ -176,6 +179,8 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
     name: "Koicha",
     gloss: "thick tea",
     summary: "Twice the matcha, half the water: slow, glossy and concentrated.",
+    metaDescription:
+      "How to knead koicha, thick ceremonial matcha: 4 g sifted matcha with 30–40 ml water at 70°C worked slowly into a glossy, concentrated bowl.",
     whenToDrink: "A quiet moment, when you want to taste the leaf in full.",
     temperature: "hot",
     kind: "matcha",
@@ -226,6 +231,8 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
     gloss: "whisked, over ice",
     summary:
       "Whisk a bowl of usucha, then pour it over ice for a crisp, refreshing glass.",
+    metaDescription:
+      "How to make iced matcha without clumps: whisk 2 g sifted ceremonial matcha in 70 ml hot water at 75°C, then pour straight over a glass of ice.",
     whenToDrink: "Warm afternoons.",
     temperature: "iced",
     kind: "matcha",
@@ -277,6 +284,8 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
     gloss: "hot or iced",
     summary:
       "A smooth matcha shot topped with milk: creamy, gentle and easy to love.",
+    metaDescription:
+      "How to make a hot or iced matcha latte: whisk 2–3 g sifted ceremonial matcha with 40 ml hot water into a smooth shot, then top with 180 ml milk.",
     whenToDrink: "Mornings, or whenever you want something comforting.",
     temperature: "latte",
     kind: "matcha",
@@ -320,6 +329,8 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
     gloss: "evening, low caffeine",
     summary:
       "Roasted hojicha with steamed milk: warm, toasty and low in caffeine.",
+    metaDescription:
+      "How to make a roasted hojicha latte: whisk 2–3 g sifted hojicha with 30 ml water at 80°C into a smooth paste, then top with 150 ml steamed milk.",
     whenToDrink: "After dinner, or late in the day.",
     temperature: "evening",
     kind: "hojicha",

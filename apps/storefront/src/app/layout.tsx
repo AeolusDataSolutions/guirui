@@ -1,6 +1,7 @@
 import { brand, isStaging } from "@lib/brand"
 import { getBaseURL } from "@lib/util/env"
 import {
+  HOME_META_DESCRIPTION,
   buildOrganizationJsonLd,
   buildWebSiteJsonLd,
   serializeJsonLd,
@@ -33,7 +34,7 @@ export const metadata: Metadata = {
     default: `${brand.name} | Matcha from a UNESCO World Heritage mountain`,
     template: `%s`,
   },
-  description: `${brand.position} ${brand.farming}`,
+  description: HOME_META_DESCRIPTION,
   robots: isStaging ? { index: false, follow: false } : undefined,
   ...(GOOGLE_SITE_VERIFICATION
     ? { verification: { google: GOOGLE_SITE_VERIFICATION } }

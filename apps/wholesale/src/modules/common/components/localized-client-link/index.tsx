@@ -22,8 +22,15 @@ const LocalizedClientLink = ({
 }) => {
   const { countryCode } = useParams()
 
+  const localizedHref =
+    href === "/" || href === ""
+      ? `/${countryCode}`
+      : href.startsWith("/#")
+        ? `/${countryCode}${href.slice(1)}`
+        : `/${countryCode}${href.startsWith("/") ? href : `/${href}`}`
+
   return (
-    <Link href={`/${countryCode}${href}`} {...props}>
+    <Link href={localizedHref} {...props}>
       {children}
     </Link>
   )

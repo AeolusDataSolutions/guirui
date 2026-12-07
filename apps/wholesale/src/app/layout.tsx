@@ -1,3 +1,4 @@
+import { HOME_META_DESCRIPTION } from "@/lib/util/site"
 import { getBaseURL } from "@/lib/util/env"
 import { Toaster } from "@medusajs/ui"
 import { NextIntlClientProvider } from "next-intl"
@@ -12,8 +13,7 @@ const isStaging = process.env.NEXT_PUBLIC_DEPLOY_ENV === "staging"
 
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseURL()),
-  description:
-    "Direct from our family’s tea garden on Fanjing Mountain, Guizhou: 1 kg wholesale matcha and roasted hojicha for cafés, bakeries and kitchens across the United States and Canada.",
+  description: HOME_META_DESCRIPTION,
   robots: isStaging ? { index: false, follow: false } : undefined,
   openGraph: {
     siteName: "Guirui Matcha",

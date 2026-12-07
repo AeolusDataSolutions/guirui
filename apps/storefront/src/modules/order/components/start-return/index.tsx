@@ -11,6 +11,7 @@ import {
 } from "@lib/data/returns"
 import { returnsPolicy, supportEmail } from "@lib/policies"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
+import { EmailLink } from "@modules/common/components/email-link"
 import { returnWindow, type ReturnFulfillment } from "./return-rules"
 
 /** One line the customer can still return. `returnable` is the count left. */
@@ -263,12 +264,10 @@ const StartReturn = (props: StartReturnProps) => {
           data-testid="start-return-unavailable"
         >
           We cannot start this return online yet. Email{" "}
-          <a
+          <EmailLink
+            email={supportEmail}
             className="underline underline-offset-4 text-ink hover:text-matcha transition-colors"
-            href={`mailto:${supportEmail}`}
-          >
-            {supportEmail}
-          </a>{" "}
+          />{" "}
           with your order number and we will help.
         </p>
       )}

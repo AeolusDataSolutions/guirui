@@ -5,7 +5,13 @@ import { notFound } from "next/navigation"
 import { brand } from "@lib/brand"
 import { JOURNAL_ARTICLES, getArticle } from "@lib/journal/articles"
 import { articleJsonLd } from "@lib/journal/structured-data"
-import { buildAlternates, canonicalUrl, getCanonicalBase, serializeJsonLd } from "@lib/util/seo"
+import {
+  buildAlternates,
+  buildOpenGraph,
+  canonicalUrl,
+  getCanonicalBase,
+  serializeJsonLd,
+} from "@lib/util/seo"
 import AiImageCaption from "@modules/common/components/ai-image-caption"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import ArticleBody from "@modules/journal/components/article-body"
@@ -18,17 +24,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const article = getArticle(slug)
   if (!article) notFound()
 
+  const title = `${article.title} | ${brand.name}`
   return {
-    title: `${article.title} | ${brand.name}`,
-    description: article.dek,
+    title,
+    description: article.metaDescription,
     alternates: buildAlternates(`/journal/${slug}`, countryCode),
-    openGraph: {
+    openGraph: buildOpenGraph({
       type: "article",
       title: article.title,
-      description: article.dek,
+      description: article.metaDescription,
+      path: `/journal/${slug}`,
+      countryCode,
       publishedTime: article.publishedAt,
+      modifiedTime: article.publishedAt,
       images: [{ url: article.hero.src, alt: article.hero.alt }],
-    },
+    }),
   }
 }
 

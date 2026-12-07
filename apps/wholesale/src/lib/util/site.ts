@@ -1,7 +1,47 @@
 import "server-only"
+import type { Metadata } from "next"
 import { headers } from "next/headers"
 
 export const STORE_NAME = "Guirui Matcha Wholesale"
+
+export const HOME_META_DESCRIPTION =
+  "Direct from our family’s Fanjing Mountain tea garden: 1 kg wholesale matcha and roasted hojicha for cafés, bakeries and kitchens in the US and Canada."
+
+export function buildWholesaleOpenGraph({
+  origin,
+  countryCode,
+  path = "",
+  title,
+  description,
+  images,
+}: {
+  origin: string
+  countryCode: string
+  path?: string
+  title: string
+  description: string
+  images?: NonNullable<Metadata["openGraph"]>["images"]
+}): NonNullable<Metadata["openGraph"]> {
+  const cleanOrigin = origin.replace(/\/+$/, "")
+  const trimmedPath = path.replace(/^\/+|\/+$/g, "")
+  const suffix = trimmedPath ? `/${trimmedPath}` : ""
+
+  return {
+    siteName: "Guirui Matcha",
+    type: "website",
+    title,
+    description,
+    url: `${cleanOrigin}/${countryCode}${suffix}`,
+    images: images ?? [
+      {
+        url: "/opengraph-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: STORE_NAME,
+      },
+    ],
+  }
+}
 
 export const DEFAULT_COUNTRY_CODE = (
   process.env.NEXT_PUBLIC_DEFAULT_REGION || "us"

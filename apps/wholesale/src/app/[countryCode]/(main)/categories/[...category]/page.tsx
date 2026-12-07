@@ -1,6 +1,7 @@
 import { requireCatalogAccess } from "@/lib/data/catalog-access"
 import { getCategoryByHandle, listCategories } from "@/lib/data/categories"
 import { filterCategoriesWithProducts } from "@/lib/util/filter-categories"
+import { buildWholesaleOpenGraph, getSiteOrigin } from "@/lib/util/site"
 import CategoryTemplate from "@/modules/categories/templates"
 import { SortOptions } from "@/modules/store/components/refinement-list/sort-products"
 import { Metadata } from "next"
@@ -26,14 +27,22 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   try {
     const product_category = await getCategoryByHandle(params.category)
 
-    const title = product_category.name
-
-    const description = product_category.description ?? `${title} category.`
+    const title = `${product_category.name} | Guirui Matcha Wholesale`
+    const description =
+      product_category.description ?? `${product_category.name} category.`
+    const origin = await getSiteOrigin()
 
     return {
-      title: `${title} | Guirui Matcha Wholesale`,
+      title,
       description,
       robots: { index: false },
+      openGraph: buildWholesaleOpenGraph({
+        origin,
+        countryCode: params.countryCode,
+        path: categoryPath(params.category),
+        title,
+        description,
+      }),
     }
   } catch (error) {
     notFound()

@@ -3,7 +3,11 @@ import { notFound } from "next/navigation"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { refillProduct, teaForRefill } from "@lib/retail-catalog"
-import { buildAlternates } from "@lib/util/seo"
+import {
+  buildAlternates,
+  buildOpenGraph,
+  buildProductMetaDescription,
+} from "@lib/util/seo"
 import ProductTemplate from "@modules/products/templates"
 
 type Props = {
@@ -36,18 +40,21 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     notFound()
   }
 
+  const title = `${product.title} | Guirui Matcha`
+  const description = buildProductMetaDescription(product)
+  const path = `/products/${encodeURIComponent(handle)}`
+
   return {
-    title: `${product.title} | Guirui Matcha`,
-    description: product.description || `${product.title} from Fanjing Mountain, Guizhou.`,
-    alternates: buildAlternates(
-      `/products/${encodeURIComponent(handle)}`,
-      params.countryCode
-    ),
-    openGraph: {
-      title: `${product.title} | Guirui Matcha`,
-      description: product.description || `${product.title} from Fanjing Mountain, Guizhou.`,
-      images: product.thumbnail ? [product.thumbnail] : [],
-    },
+    title,
+    description,
+    alternates: buildAlternates(path, params.countryCode),
+    openGraph: buildOpenGraph({
+      title,
+      description,
+      path,
+      countryCode: params.countryCode,
+      images: product.thumbnail ? [product.thumbnail] : undefined,
+    }),
   }
 }
 

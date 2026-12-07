@@ -1,7 +1,8 @@
 import { Metadata } from "next"
 
 import { brand } from "@lib/brand"
-import { buildAlternates } from "@lib/util/seo"
+import { buildAlternates, buildOpenGraph } from "@lib/util/seo"
+import { EmailLink } from "@modules/common/components/email-link"
 import PageHeader, { ContentRow } from "@modules/content/components/page-header"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import AmbassadorForm from "@modules/marketing/components/ambassador-form"
@@ -12,10 +13,18 @@ export async function generateMetadata({
   params: Promise<{ countryCode: string }>
 }): Promise<Metadata> {
   const { countryCode } = await params
+  const title = `Ambassadors | ${brand.name}`
+  const description = `Share ${brand.name} with your community. Give friends 15% off their first order and earn 15% in cash. Join us today.`
   return {
-    title: `Ambassadors | ${brand.name}`,
-    description: `Share ${brand.name} with your community. Give friends 15% off their first order and earn 15% in cash. Join us today.`,
+    title,
+    description,
     alternates: buildAlternates("/ambassadors", countryCode),
+    openGraph: buildOpenGraph({
+      title,
+      description,
+      path: "/ambassadors",
+      countryCode,
+    }),
   }
 }
 
@@ -113,9 +122,7 @@ export default function AmbassadorsPage() {
       <ContentRow title="Questions">
         <p>
           Write to{" "}
-          <a href={`mailto:${brand.email}`} className="underline underline-offset-4">
-            {brand.email}
-          </a>
+          <EmailLink email={brand.email} className="underline underline-offset-4" />
           . A person on our team replies, usually within one business day.
         </p>
       </ContentRow>

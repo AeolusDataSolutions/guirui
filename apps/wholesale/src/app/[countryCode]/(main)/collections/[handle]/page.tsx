@@ -1,5 +1,6 @@
 import { requireCatalogAccess } from "@/lib/data/catalog-access"
 import { getCollectionByHandle } from "@/lib/data/collections"
+import { buildWholesaleOpenGraph, getSiteOrigin } from "@/lib/util/site"
 import CollectionTemplate from "@/modules/collections/templates"
 import { SortOptions } from "@/modules/store/components/refinement-list/sort-products"
 import { Metadata } from "next"
@@ -29,11 +30,22 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     notFound()
   }
 
-  const metadata = {
-    title: `${collection.title} | Guirui Matcha Wholesale`,
-    description: `${collection.title} collection`,
+  const title = `${collection.title} | Guirui Matcha Wholesale`
+  const description = `${collection.title} collection`
+  const origin = await getSiteOrigin()
+
+  const metadata: Metadata = {
+    title,
+    description,
     robots: { index: false },
-  } as Metadata
+    openGraph: buildWholesaleOpenGraph({
+      origin,
+      countryCode: params.countryCode,
+      path: `/collections/${encodeURIComponent(params.handle)}`,
+      title,
+      description,
+    }),
+  }
 
   return metadata
 }

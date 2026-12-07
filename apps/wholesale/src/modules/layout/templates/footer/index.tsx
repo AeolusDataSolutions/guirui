@@ -1,4 +1,4 @@
-import { retailLinks } from "@/lib/util/retail-links"
+import { getRetailLinks } from "@/lib/util/retail-links"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
 import Wordmark from "@/modules/common/components/wordmark"
 import { getTranslations } from "next-intl/server"
@@ -10,8 +10,9 @@ const wholesaleLinks = [
 ] as const
 const policyLinks = ["shipping", "returns", "privacy", "terms"] as const
 
-export default async function Footer() {
+export default async function Footer({ countryCode }: { countryCode?: string } = {}) {
   const t = await getTranslations("Layout")
+  const retailLinks = getRetailLinks(countryCode)
 
   return (
     <footer className="inverse-surface bg-footer text-paper">

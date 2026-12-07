@@ -8,12 +8,21 @@ import {
   TOOL_SUBSTITUTES,
   WHISK_CARE,
 } from "@lib/preparation/tools"
-import { buildAlternates } from "@lib/util/seo"
+import { toolsItemListJsonLd } from "@lib/preparation/structured-data"
+import {
+  buildAlternates,
+  buildOpenGraph,
+  canonicalUrl,
+  serializeJsonLd,
+} from "@lib/util/seo"
 import PrepToolsRow from "@modules/brew/components/prep-tools-row"
 import ToolsList from "@modules/brew/components/tools-list"
 import WhiskCare from "@modules/brew/components/whisk-care"
 import AiImageCaption from "@modules/common/components/ai-image-caption"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+
+const TOOLS_DESCRIPTION =
+  "The five tools for whisking matcha, what to use if you are missing one, and how to rinse and dry a bamboo whisk."
 
 export async function generateMetadata({
   params,
@@ -21,19 +30,23 @@ export async function generateMetadata({
   params: Promise<{ countryCode: string }>
 }): Promise<Metadata> {
   const { countryCode } = await params
+  const title = `Matcha tools and whisk care | ${brand.name}`
   return {
-    title: `Matcha tools and whisk care | ${brand.name}`,
-    description:
-      "The five tools for whisking matcha, what to use if you are missing one, and how to rinse and dry a bamboo whisk.",
+    title,
+    description: TOOLS_DESCRIPTION,
     alternates: buildAlternates("/brew/tools", countryCode),
-    openGraph: {
+    openGraph: buildOpenGraph({
+      title,
+      description: TOOLS_DESCRIPTION,
+      path: "/brew/tools",
+      countryCode,
       images: [
         {
           url: PREP_ILLUSTRATIONS.tools.src,
           alt: PREP_ILLUSTRATIONS.tools.alt,
         },
       ],
-    },
+    }),
   }
 }
 
@@ -41,9 +54,29 @@ const SECTION = "border-b border-mist"
 const LINK =
   "text-ink underline underline-offset-4 hover:text-matcha-dark text-storefront-small"
 
-export default function BrewToolsPage() {
+export default async function BrewToolsPage({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}) {
+  const { countryCode } = await params
+  const itemListLd = toolsItemListJsonLd({
+    tools: PREP_TOOLS,
+    pageUrl: canonicalUrl("/brew/tools", countryCode),
+    setUrl: canonicalUrl("/products/ritual-preparation-set", countryCode),
+  })
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        // "<" is escaped by serializeJsonLd so the payload cannot close the tag.
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd(
+            itemListLd as Parameters<typeof serializeJsonLd>[0]
+          ),
+        }}
+      />
       <section className={SECTION}>
         <div className="content-container flex max-w-reading flex-col gap-4 py-12 small:py-16">
           <LocalizedClientLink href="/brew" className={LINK}>

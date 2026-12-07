@@ -5,14 +5,15 @@ import { NavigationHeader } from "@/modules/layout/templates/nav"
 
 const Layout: React.FC<{
   children: React.ReactNode
-}> = ({ children }) => {
+  countryCode?: string
+}> = ({ children, countryCode }) => {
   return (
     <>
       <NavigationHeader />
       <main id="main-content" tabIndex={-1} className="relative scroll-mt-16">
         {children}
       </main>
-      <Footer />
+      <Footer countryCode={countryCode} />
     </>
   )
 }

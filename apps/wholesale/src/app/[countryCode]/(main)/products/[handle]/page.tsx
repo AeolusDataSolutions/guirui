@@ -1,7 +1,11 @@
 import { requireCatalogAccess } from "@/lib/data/catalog-access"
 import { getProductByHandle } from "@/lib/data/products"
 import { getRegion } from "@/lib/data/regions"
-import { STORE_NAME } from "@/lib/util/site"
+import {
+  STORE_NAME,
+  buildWholesaleOpenGraph,
+  getSiteOrigin,
+} from "@/lib/util/site"
 import ProductTemplate from "@/modules/products/templates"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -30,12 +34,25 @@ async function loadProduct({ params }: Props) {
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { product } = await loadProduct(props)
+  const [{ countryCode, product }, origin] = await Promise.all([
+    loadProduct(props),
+    getSiteOrigin(),
+  ])
+  const title = `${product.title} | ${STORE_NAME}`
+  const description = product.description || product.title
 
   return {
-    title: `${product.title} | ${STORE_NAME}`,
-    description: product.description || product.title,
+    title,
+    description,
     robots: { index: false },
+    openGraph: buildWholesaleOpenGraph({
+      origin,
+      countryCode,
+      path: `/products/${encodeURIComponent(product.handle)}`,
+      title,
+      description,
+      images: product.thumbnail ? [product.thumbnail] : undefined,
+    }),
   }
 }
 
