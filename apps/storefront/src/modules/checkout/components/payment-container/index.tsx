@@ -89,7 +89,7 @@ export const StripePaymentContainer = ({
     >
       {selectedPaymentOptionId === paymentProviderId &&
         (stripeReady ? (
-          <div className="my-4 transition-all duration-150 ease-in-out">
+          <div className="my-4 min-h-[189px] transition-all duration-150 ease-in-out">
             <span className="block font-sans text-sm font-medium text-ink mb-3">
               Enter your payment details:
             </span>
