@@ -198,16 +198,17 @@ describe("planWholesaleShipping", () => {
 })
 
 describe("planSampleDescription", () => {
-  const old = "Taste every tea.\n\nOne free box per business, with free shipping. For staff to taste. Not for resale."
+  const oldFree = "Taste every tea.\n\nOne free box per business, with free shipping. For staff to taste. Not for resale."
+  const oldPay = "Taste every tea.\n\nOne free box per business; you pay shipping. For staff to taste. Not for resale."
+  const current = "Taste every tea.\n\nOne free box per business. For staff to taste. Not for resale."
 
-  it("drops the free shipping promise", () => {
-    expect(planSampleDescription(old)).toBe(
-      "Taste every tea.\n\nOne free box per business; you pay shipping. For staff to taste. Not for resale.",
-    )
+  it("drops legacy shipping qualifiers from the sample box description", () => {
+    expect(planSampleDescription(oldFree)).toBe(current)
+    expect(planSampleDescription(oldPay)).toBe(current)
   })
 
   it("leaves a current or hand-edited description alone", () => {
-    expect(planSampleDescription(planSampleDescription(old))).toBeNull()
+    expect(planSampleDescription(current)).toBeNull()
     expect(planSampleDescription("Custom text")).toBeNull()
     expect(planSampleDescription(null)).toBeNull()
   })

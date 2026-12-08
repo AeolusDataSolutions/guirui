@@ -13,8 +13,11 @@ const CHANNEL_RULE = "sales_channel_id"
 const THRESHOLD_RULE = "item_total"
 const STANDARD_CODE = "standard"
 const EXPRESS_CODE = "express"
-const OLD_SAMPLE_PROMISE = "One free box per business, with free shipping."
-export const SAMPLE_SHIPPING_NOTE = "One free box per business; you pay shipping."
+const OLD_SAMPLE_NOTES = [
+  "One free box per business, with free shipping.",
+  "One free box per business; you pay shipping.",
+] as const
+export const SAMPLE_SHIPPING_NOTE = "One free box per business."
 
 /** The cases that ship free whatever the cart totals; see wholesale-shipping.ts. */
 const FREE_KINDS = [SHIPPING_KINDS.firstOrder, SHIPPING_KINDS.standingOrder]
@@ -392,11 +395,11 @@ export function planWholesaleShipping(
 }
 
 /**
- * The sample box description without its old free shipping promise, or null when
- * it has no such promise (someone edited it, or it is already current).
+ * The sample box description without legacy shipping qualifiers, or null when it
+ * already matches or was hand-edited.
  */
 export function planSampleDescription(current: string | null | undefined): string | null {
-  return current?.includes(OLD_SAMPLE_PROMISE)
-    ? current.replace(OLD_SAMPLE_PROMISE, SAMPLE_SHIPPING_NOTE)
-    : null
+  if (!current) return null
+  const legacy = OLD_SAMPLE_NOTES.find((note) => current.includes(note))
+  return legacy ? current.replace(legacy, SAMPLE_SHIPPING_NOTE) : null
 }

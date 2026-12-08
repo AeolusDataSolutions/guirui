@@ -45,6 +45,7 @@ const LLM_SMELL_PATTERNS: readonly RegExp[] = [
   /\bgame-changer\b/i,
   /\bdelve(s|d|ing)?\b/i,
   /\btapestry\b/i,
+  /\byou pay shipping\b/i,
 ]
 
 const wordCount = (text: string): number =>

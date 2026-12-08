@@ -108,7 +108,7 @@ export default function WholesaleGuidesPage() {
           </h2>
           <p className="text-sm text-ink-soft">
             Approved wholesale accounts can order one free 6 &times; 20 g sample
-            box (you pay shipping).
+            box.
           </p>
         </div>
         <LocalizedClientLink href="/apply" className="btn-ink">
