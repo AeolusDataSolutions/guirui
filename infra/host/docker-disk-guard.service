@@ -4,6 +4,11 @@ After=docker.service
 
 [Service]
 Type=oneshot
+# A production build needs about 22 GB of free space while it runs (5 images),
+# and this 96 GB disk sits at 74-77% between deploys. At the script's default 80%
+# the guard never acted before a build filled the disk (deploy f865b8b failed
+# with "no space left on device" on 2026-12-03), so act from 70% instead.
+Environment=THRESHOLD_PCT=70
 ExecStart=/usr/local/sbin/docker-disk-guard.sh --apply
 Nice=10
 IOSchedulingClass=idle
