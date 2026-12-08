@@ -33,14 +33,25 @@ describe("retail subscription enrollment", () => {
     const calls: { entity: string; filters: Record<string, unknown> }[] = []
     const query = { graph: async (input: { entity: string; filters: Record<string, unknown> }) => {
       calls.push(input)
-      if (input.entity === "region") return { data: [{ countries: [{ iso_2: "ca" }] }] }
-      if (input.entity === "product_variant") return { data: [{ id: "refill_1", sku: refillSku, product: { id: "prod_1" } }] }
-      return { data: [{ allowed_frequencies: [{ interval: "week", value: 4 }] }] }
+      if (input.entity === "region") return { data: [{ id: "reg_1", currency_code: "cad", countries: [{ iso_2: "ca" }] }] }
+      if (input.entity === "product_variant" && input.filters.sku) return { data: [{ id: "refill_1", sku: refillSku, product: { id: "prod_1" } }] }
+      if (input.entity === "product_variant") return { data: [{ id: "refill_1", calculated_price: { calculated_amount: 28 } }] }
+      return { data: [{ allowed_frequencies: [{ interval: "week", value: 4 }], discount_per_frequency: [{ interval: "week", value: 4, discount_type: "percentage", discount_value: 10 }] }] }
     } }
     const item = { ...cart.items[0], variant: { ...cart.items[0].variant, sku: starterSku } }
     await expect(assertEnrollment({ resolve: () => query } as never, { ...cart, items: [item] }, "cus_1", true)).resolves.toBeUndefined()
     expect(calls.find((call) => call.entity === "product_variant")?.filters.sku).toEqual([refillSku])
     expect(calls.find((call) => call.entity === "plan_offer")?.filters.variant_id).toBe("refill_1")
+  })
+  it.each(["fixed-first", "missing-price"])("rejects a starter payment when %s", async (failure) => {
+    const query = { graph: async ({ entity, filters }: { entity: string; filters: Record<string, unknown> }) => {
+      if (entity === "region") return { data: [{ id: "reg_1", currency_code: "cad", countries: [{ iso_2: "ca" }] }] }
+      if (entity === "product_variant" && filters.sku) return { data: [{ id: "refill_1", product: { id: "prod_1" } }] }
+      if (entity === "product_variant") return { data: failure === "missing-price" ? [{}] : [{ calculated_price: { calculated_amount: 28 } }] }
+      return { data: [{ allowed_frequencies: [{ interval: "week", value: 4 }], discount_per_frequency: [{ interval: "week", value: 4, discount_type: failure === "fixed-first" ? "fixed" : "percentage", discount_value: 10 }, { interval: "week", value: 4, discount_type: "percentage", discount_value: 10 }] }] }
+    } }
+    const item = { ...cart.items[0], variant: { ...cart.items[0].variant, sku: "GR-CM-T30" } }
+    await expect(assertEnrollment({ resolve: () => query } as never, { ...cart, items: [item] }, "cus_1", true)).rejects.toThrow()
   })
   it("rejects a starter if its refill belongs to another product", async () => {
     const query = { graph: async ({ entity }: { entity: string }) => ({ data: entity === "region" ? [{ countries: [{ iso_2: "ca" }] }] : [{ id: "refill_1", product: { id: "other" } }] }) }

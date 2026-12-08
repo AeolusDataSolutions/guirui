@@ -42,7 +42,7 @@ describe("patched Reorder starter resolution", () => {
     expect(config.is_enabled).toBe(false)
   })
   it("rejects fixed-discount and product-scoped starter offers", async () => {
-    for (const change of [{ scope: "product" }, { discount_per_frequency: [{ interval: "week", value: 4, discount_type: "fixed", discount_value: 10 }] }]) {
+    for (const change of [{ scope: "product" }, { discount_per_frequency: [{ interval: "week", value: 4, discount_type: "fixed", discount_value: 10 }, { interval: "week", value: 4, discount_type: "percentage", discount_value: 10 }] }]) {
       const { container } = containerFor()
       const query = container.resolve()
       const original = query.graph
@@ -77,6 +77,10 @@ describe("patched Reorder renewal items", () => {
   const subscription = { variant_id: "refill", product_id: "tea", product_snapshot: { product_title: "Matcha", variant_title: "30g Refill", sku: "GR-CM-R30", starter: { variant_id: "tin" } } }
   it("uses refill identity for a starter subscription while keeping quantity", () => {
     expect(buildOrderItems(cart, subscription, null)[0]).toMatchObject({ variant_id: "refill", variant_title: "30g Refill", variant_sku: "GR-CM-R30", quantity: 1 })
+  })
+  it("does not apply a future SKU before the pending change takes effect", () => {
+    const pending = { ...subscription, pending_update_data: { sku: "GR-HJ-R30" } }
+    expect(buildOrderItems(cart, pending, null)[0]).toMatchObject({ variant_id: "refill", variant_sku: "GR-CM-R30" })
   })
   it("preserves historic cart fields for existing subscriptions", () => {
     const legacy = { ...subscription, variant_id: "tin", product_snapshot: { ...subscription.product_snapshot, starter: null } }

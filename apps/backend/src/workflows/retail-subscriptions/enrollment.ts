@@ -1,5 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, MedusaError, QueryContext } from "@medusajs/framework/utils"
 import { retailSubscriptionSkus, starterRefillSkus } from "../../utils/retail-subscription-skus"
 
 type CartItem = { metadata?: Record<string, unknown>; variant?: { id?: string; sku?: string; product?: { id?: string } } }
@@ -32,10 +32,9 @@ export async function assertEnrollment(container: MedusaContainer, cart: Cart, c
   const variant = items[0].variant
   if (!variant?.id || !variant.product?.id || !retailSubscriptionSkus.has(variant.sku ?? "")) invalid("Subscription product is unavailable")
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  if (country) {
-    const { data: regions } = await query.graph({ entity: "region", fields: ["id", "countries.iso_2"], filters: { id: cart.region_id } })
-    if (!regions[0]?.countries?.some((entry) => entry?.iso_2?.toLowerCase() === country)) invalid("Shipping country does not match cart region")
-  }
+  const { data: regions } = await query.graph({ entity: "region", fields: ["id", "currency_code", "countries.iso_2"], filters: { id: cart.region_id } })
+  const region = regions[0]
+  if (country && !region?.countries?.some((entry) => entry?.iso_2?.toLowerCase() === country)) invalid("Shipping country does not match cart region")
   let offerVariantId = variant?.id
   const refillSku = starterRefillSkus[variant?.sku ?? ""]
   if (refillSku) {
@@ -45,9 +44,22 @@ export async function assertEnrollment(container: MedusaContainer, cart: Cart, c
     if (refills.length !== 1 || refills[0].product?.id !== variant?.product?.id) invalid("Subscription refill is unavailable")
     offerVariantId = refills[0].id
   }
-  const { data: offers } = await query.graph({ entity: "plan_offer", fields: ["id", "allowed_frequencies"], filters: { scope: "variant", variant_id: offerVariantId, is_enabled: true } })
+  const { data: offers } = await query.graph({ entity: "plan_offer", fields: ["id", "allowed_frequencies", "discount_per_frequency"], filters: { scope: "variant", variant_id: offerVariantId, is_enabled: true } })
   const metadata = items[0].metadata ?? {}
-  if (!offers.some((offer) => (offer.allowed_frequencies as unknown as { interval: string; value: number }[] | null)?.some((frequency) => frequency.interval === metadata.frequency_interval && frequency.value === Number(metadata.frequency_value)))) invalid("Subscription cadence is unavailable")
+  const offer = offers[0]
+  if (!(offer?.allowed_frequencies as unknown as { interval: string; value: number }[] | null)?.some((frequency) => frequency.interval === metadata.frequency_interval && frequency.value === Number(metadata.frequency_value))) invalid("Subscription cadence is unavailable")
+  if (refillSku) {
+    const discounts = offer?.discount_per_frequency as unknown as { interval: string; value: number; discount_type: string; discount_value: number }[] | null
+    const frequencies = offer?.allowed_frequencies as unknown as { interval: string; value: number }[] | null
+    if (!frequencies?.length || frequencies.some((frequency) => {
+      const discount = discounts?.find((entry) => entry.interval === frequency.interval && entry.value === frequency.value)
+      return discount?.discount_type !== "percentage" || !Number.isFinite(Number(discount.discount_value)) || Number(discount.discount_value) < 0 || Number(discount.discount_value) > 100
+    })) invalid("Subscription discount is unavailable")
+    if (!region?.id || !region.currency_code) invalid("Subscription region is unavailable")
+    const { data: priced } = await query.graph({ entity: "product_variant", fields: ["id", "calculated_price.calculated_amount"], filters: { id: [offerVariantId!] }, context: { calculated_price: QueryContext({ region_id: region!.id!, currency_code: region!.currency_code! }) } })
+    const amount = (priced[0] as unknown as { calculated_price?: { calculated_amount?: unknown } } | undefined)?.calculated_price?.calculated_amount
+    if (amount == null || !Number.isFinite(Number(amount)) || Number(amount) <= 0) invalid("Subscription refill price is unavailable")
+  }
 }
 
 export function assertSubscriptionProvider(cart: Cart, providerId?: string): void {

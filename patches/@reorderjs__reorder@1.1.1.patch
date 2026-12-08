@@ -683,10 +683,13 @@ diff --git a/.medusa/server/src/modules/plan-offer/utils/effective-config.js b/.
  const utils_1 = require("@medusajs/framework/utils");
  const types_1 = require("../types");
  const effectiveConfigFields = [
-@@ -40,9 +41,29 @@
+@@ -40,9 +41,32 @@
          rules: null,
      };
  }
++function validStarterDiscount(discount) {
++    return discount?.discount_type === "percentage" && Number.isFinite(Number(discount.discount_value)) && Number(discount.discount_value) >= 0 && Number(discount.discount_value) <= 100;
++}
 +async function resolveRecurringVariant(container, input) {
 +    const query = container.resolve(utils_1.ContainerRegistrationKeys.QUERY);
 +    const { data: variants } = await query.graph({ entity: "product_variant", fields: ["id", "sku", "title", "product.id", "product.title"], filters: { id: [input.variant_id] } });
@@ -705,7 +708,7 @@ diff --git a/.medusa/server/src/modules/plan-offer/utils/effective-config.js b/.
 +        if (recurring.starter) {
 +            if (!input.allow_starter || process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED !== "true") return getInactiveEffectiveConfig(input);
 +            const config = await resolveProductSubscriptionConfig(container, { product_id: input.product_id, variant_id: recurring.variant.id });
-+            if (config.source_scope !== "variant" || !config.allowed_frequencies.length || config.allowed_frequencies.some((frequency) => !config.discount_per_frequency.some((discount) => discount.interval === frequency.interval && discount.value === frequency.value && discount.discount_type === "percentage"))) return getInactiveEffectiveConfig(input);
++            if (config.source_scope !== "variant" || !config.allowed_frequencies.length || config.allowed_frequencies.some((frequency) => !validStarterDiscount(config.discount_per_frequency.find((discount) => discount.interval === frequency.interval && discount.value === frequency.value)))) return getInactiveEffectiveConfig(input);
 +            return { ...config, variant_id: input.variant_id };
 +        }
 +    }
@@ -779,11 +782,12 @@ diff --git a/.medusa/server/src/workflows/steps/process-renewal-cycle.js b/.medu
  const utils_1 = require("@medusajs/framework/utils");
  const workflows_sdk_1 = require("@medusajs/framework/workflows-sdk");
  const core_flows_1 = require("@medusajs/medusa/core-flows");
-@@ -208,18 +209,19 @@
+@@ -208,21 +209,22 @@
          throw errors_1.renewalErrors.invalidData(`Source cart '${cart.id}' doesn't contain any items for renewal`);
      }
      const variantId = appliedPendingChanges?.variant_id ?? subscription.variant_id;
 +    const usesStarter = Boolean(subscription.product_snapshot.starter);
++    if (usesStarter && appliedPendingChanges && !subscription.pending_update_data?.sku) throw new Error("Applied renewal plan change is missing its SKU");
      const variantTitle = appliedPendingChanges?.variant_title ??
 -        sourceItem.variant_title ??
 +        (usesStarter ? subscription.product_snapshot.variant_title : sourceItem.variant_title) ??
@@ -798,7 +802,12 @@ diff --git a/.medusa/server/src/workflows/steps/process-renewal-cycle.js b/.medu
              variant_id: variantId,
              variant_title: variantTitle,
 -            variant_sku: sourceItem.variant_sku ??
-+            variant_sku: (usesStarter ? subscription.pending_update_data?.sku ?? subscription.product_snapshot.sku : sourceItem.variant_sku) ??
-                 subscription.pending_update_data?.sku ??
-                 subscription.product_snapshot.sku ??
-                 undefined,
+-                subscription.pending_update_data?.sku ??
+-                subscription.product_snapshot.sku ??
+-                undefined,
++            variant_sku: usesStarter
++                ? (appliedPendingChanges ? subscription.pending_update_data.sku : subscription.product_snapshot.sku)
++                : (sourceItem.variant_sku ?? subscription.pending_update_data?.sku ?? subscription.product_snapshot.sku ?? undefined),
+             requires_shipping: sourceItem.requires_shipping ?? true,
+             is_discountable: sourceItem.is_discountable ?? true,
+             metadata: {
