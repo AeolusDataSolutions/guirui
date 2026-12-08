@@ -503,6 +503,7 @@ export async function placeOrder(
   }
 
   const cartsTag = await getCacheTag("carts")
+  const customersTag = await getCacheTag("customers")
   const ordersTag = await getCacheTag("orders")
   const approvalsTag = await getCacheTag("approvals")
 
@@ -515,6 +516,7 @@ export async function placeOrder(
   }
 
   revalidateTag(cartsTag, { expire: 0 })
+  revalidateTag(customersTag, { expire: 0 })
   revalidateTag(ordersTag, { expire: 0 })
   revalidateTag(approvalsTag, { expire: 0 })
 

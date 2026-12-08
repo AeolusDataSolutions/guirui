@@ -171,7 +171,7 @@
         },
         "sampleShipping": {
           "q": "How does the free sample box work?",
-          "a": "Approved accounts can order one free sample box per business: six 20 g foil pouches covering all five matchas and roasted hojicha (120 g total, about 60 tastings at 2 g). You pay shipping on a sample-only order, and taking a sample does not use up free shipping on your first paid order."
+          "a": "Approved accounts can order one free sample box per business: six 20 g foil pouches covering all five matchas and roasted hojicha (120 g total, about 60 tastings at 2 g). Ordering a sample box does not use up free shipping on your first paid order."
         },
         "shippingTerms": {
           "q": "Where do you ship, and what are the ordering terms?"
@@ -305,11 +305,11 @@
     "browseGuides": "Read our café and kitchen guides",
     "pending": {
       "title": "Your note is with our team",
-      "description": "A real person on our team is looking over your details and will email you as soon as your account is ready. Once it’s open, you’ll be able to see 1 kg wholesale prices and order a free 6 × 20 g sample box (you pay shipping)."
+      "description": "A real person on our team is looking over your details and will email you as soon as your account is ready. Once it’s open, you’ll be able to see 1 kg wholesale prices and order a free 6 × 20 g sample box."
     },
     "approved": {
       "title": "Welcome — your wholesale account is open",
-      "description": "Thank you for joining our village. You can now see 1 kg wholesale prices, order a free 6 × 20 g sample box (you pay shipping), and place orders whenever you’re ready. Write to us anytime if you have questions about any of our teas."
+      "description": "Thank you for joining our village. You can now see 1 kg wholesale prices, order a free 6 × 20 g sample box, and place orders whenever you’re ready. Write to us anytime if you have questions about any of our teas."
     },
     "rejected": {
       "title": "A note about your wholesale request",
@@ -380,7 +380,6 @@
     "netWeightKg": "1 kg (2.2 lb)",
     "netWeightGrams": "{grams} g",
     "servingsValue": "About {count} at 2 g",
-    "quantityPrices": "Quantity prices for this tea",
     "priceEach": "Price each",
     "quantityRange": {
       "single": "{from}",

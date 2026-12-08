@@ -11,6 +11,7 @@ const FORBIDDEN_PATTERNS: readonly RegExp[] = [
   /\buji\b/i,
   /\bjapanese\b/i,
   /free shipping on (the |your )?sample/i,
+  /\byou pay shipping\b/i,
   /\bpassion\b/i,
   /\bpremium experience\b/i,
   /\bartisanal journey\b/i,
