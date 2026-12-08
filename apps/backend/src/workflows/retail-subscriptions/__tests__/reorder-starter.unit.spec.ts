@@ -42,7 +42,7 @@ describe("patched Reorder starter resolution", () => {
     expect(config.is_enabled).toBe(false)
   })
   it("rejects fixed-discount and product-scoped starter offers", async () => {
-    for (const change of [{ scope: "product" }, { discount_per_frequency: [{ interval: "week", value: 4, discount_type: "fixed", discount_value: 10 }, { interval: "week", value: 4, discount_type: "percentage", discount_value: 10 }] }]) {
+    for (const change of [{ scope: "product" }, ...[null, ""].map((discount_value) => ({ discount_per_frequency: [{ interval: "week", value: 4, discount_type: "percentage", discount_value }] })), { discount_per_frequency: [{ interval: "week", value: 4, discount_type: "fixed", discount_value: 10 }, { interval: "week", value: 4, discount_type: "percentage", discount_value: 10 }] }]) {
       const { container } = containerFor()
       const query = container.resolve()
       const original = query.graph

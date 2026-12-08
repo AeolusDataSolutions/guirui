@@ -688,7 +688,7 @@ diff --git a/.medusa/server/src/modules/plan-offer/utils/effective-config.js b/.
      };
  }
 +function validStarterDiscount(discount) {
-+    return discount?.discount_type === "percentage" && Number.isFinite(Number(discount.discount_value)) && Number(discount.discount_value) >= 0 && Number(discount.discount_value) <= 100;
++    return discount?.discount_type === "percentage" && typeof discount.discount_value === "number" && Number.isFinite(discount.discount_value) && discount.discount_value >= 0 && discount.discount_value <= 100;
 +}
 +async function resolveRecurringVariant(container, input) {
 +    const query = container.resolve(utils_1.ContainerRegistrationKeys.QUERY);

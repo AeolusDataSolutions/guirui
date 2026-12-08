@@ -43,12 +43,12 @@ describe("retail subscription enrollment", () => {
     expect(calls.find((call) => call.entity === "product_variant")?.filters.sku).toEqual([refillSku])
     expect(calls.find((call) => call.entity === "plan_offer")?.filters.variant_id).toBe("refill_1")
   })
-  it.each(["fixed-first", "missing-price"])("rejects a starter payment when %s", async (failure) => {
+  it.each(["fixed-first", "missing-price", "null-discount", "empty-discount"])("rejects a starter payment when %s", async (failure) => {
     const query = { graph: async ({ entity, filters }: { entity: string; filters: Record<string, unknown> }) => {
       if (entity === "region") return { data: [{ id: "reg_1", currency_code: "cad", countries: [{ iso_2: "ca" }] }] }
       if (entity === "product_variant" && filters.sku) return { data: [{ id: "refill_1", product: { id: "prod_1" } }] }
       if (entity === "product_variant") return { data: failure === "missing-price" ? [{}] : [{ calculated_price: { calculated_amount: 28 } }] }
-      return { data: [{ allowed_frequencies: [{ interval: "week", value: 4 }], discount_per_frequency: [{ interval: "week", value: 4, discount_type: failure === "fixed-first" ? "fixed" : "percentage", discount_value: 10 }, { interval: "week", value: 4, discount_type: "percentage", discount_value: 10 }] }] }
+      return { data: [{ allowed_frequencies: [{ interval: "week", value: 4 }], discount_per_frequency: [{ interval: "week", value: 4, discount_type: failure === "fixed-first" ? "fixed" : "percentage", discount_value: failure === "null-discount" ? null : failure === "empty-discount" ? "" : 10 }, { interval: "week", value: 4, discount_type: "percentage", discount_value: 10 }] }] }
     } }
     const item = { ...cart.items[0], variant: { ...cart.items[0].variant, sku: "GR-CM-T30" } }
     await expect(assertEnrollment({ resolve: () => query } as never, { ...cart, items: [item] }, "cus_1", true)).rejects.toThrow()

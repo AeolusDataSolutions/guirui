@@ -53,7 +53,7 @@ export async function assertEnrollment(container: MedusaContainer, cart: Cart, c
     const frequencies = offer?.allowed_frequencies as unknown as { interval: string; value: number }[] | null
     if (!frequencies?.length || frequencies.some((frequency) => {
       const discount = discounts?.find((entry) => entry.interval === frequency.interval && entry.value === frequency.value)
-      return discount?.discount_type !== "percentage" || !Number.isFinite(Number(discount.discount_value)) || Number(discount.discount_value) < 0 || Number(discount.discount_value) > 100
+      return discount?.discount_type !== "percentage" || typeof discount.discount_value !== "number" || !Number.isFinite(discount.discount_value) || discount.discount_value < 0 || discount.discount_value > 100
     })) invalid("Subscription discount is unavailable")
     if (!region?.id || !region.currency_code) invalid("Subscription region is unavailable")
     const { data: priced } = await query.graph({ entity: "product_variant", fields: ["id", "calculated_price.calculated_amount"], filters: { id: [offerVariantId!] }, context: { calculated_price: QueryContext({ region_id: region!.id!, currency_code: region!.currency_code! }) } })
