@@ -1,4 +1,5 @@
 import { createHash } from "crypto"
+import { starterRefillSkus } from "./retail-subscription-skus"
 import { MathBN } from "@medusajs/framework/utils"
 import type { EmailEventPayload, EmailEventsProfile } from "../email/payload"
 import { flightItems } from "./flight-credit"
@@ -334,6 +335,7 @@ export function buildPlacedOrder(
   const items = linesOf(order).map<Record<string, unknown>>((item) => compact({
     ...orderLine(item, base, countryCode),
     SubscriptionCadence: subscriptionCadence(item),
+    FutureDeliveries: subscriptionCadence(item) && starterRefillSkus[item.variant_sku ?? ""] ? "30g Refill" : undefined,
   }))
   const subscriptionUrl = items.some((item) => item.SubscriptionCadence)
     ? pageUrl("/account/subscriptions", countryCode, "SubscriptionManagementURL")
