@@ -22,7 +22,7 @@ medusaIntegrationTestRunner({
       const { data } = await query.graph({ entity: "product_variant", fields: ["id", "product_id"], filters: { id: world.retail.variantId } })
       productId = data[0].product_id!
       await container.resolve(Modules.PRODUCT).updateProductVariants(world.retail.variantId, { sku: "GR-CM-R30" })
-      await (container.resolve("planOffer") as any).createPlanOffers({ name: "pilot", scope: "variant", product_id: productId, variant_id: world.retail.variantId, is_enabled: true, allowed_frequencies: [{ interval: "week", value: 4 }] })
+      await (container.resolve("planOffer") as any).createPlanOffers({ name: "pilot", scope: "variant", product_id: productId, variant_id: world.retail.variantId, is_enabled: true, allowed_frequencies: [{ interval: "week", value: 4 }], discount_per_frequency: [{ interval: "week", value: 4, discount_type: "percentage", discount_value: 50 }] })
     })
     beforeEach(() => { process.env.SUBSCRIPTION_ENROLLMENT_ENABLED = "true"; process.env.SUBSCRIPTION_ENROLLMENT_COUNTRIES = "us" })
     afterAll(() => { delete process.env.SUBSCRIPTION_ENROLLMENT_ENABLED; delete process.env.SUBSCRIPTION_ENROLLMENT_COUNTRIES })
@@ -44,6 +44,22 @@ medusaIntegrationTestRunner({
       expect(submitWithSlash.status).toBe(submit.status)
       expect(submitWithSlash.data.message).toBe(submit.data.message)
       expect((await post(`/store/payment-collections/${collection.id}/payment-sessions`, { provider_id: "pp_system_default" }, owner.token)).status).toBe(400)
+    })
+    it("quotes the eligible current standard rate for the owned cart", async () => {
+      process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED = "true"
+      const query = getContainer().resolve(ContainerRegistrationKeys.QUERY)
+      const { data: options } = await query.graph({ entity: "shipping_option", fields: ["id", "service_zone_id", "shipping_profile_id", "provider_id"], filters: {} })
+      const original = options.find((option) => option.provider_id === "manual_manual")!
+      await api.post("/admin/shipping-options", { name: "Standard", service_zone_id: original.service_zone_id, shipping_profile_id: original.shipping_profile_id, provider_id: original.provider_id, price_type: "flat", type: { label: "Standard", description: "Standard", code: "standard" }, prices: [{ currency_code: "usd", amount: 8 }] }, adminHeaders)
+      const cart = await createCart({ api, regionId: world.regionId, headers: headers(owner.token), email: "refill-owner@example.com" })
+      await api.post(`/store/carts/${cart.id}/line-items`, { variant_id: world.retail.variantId, quantity: 1, metadata: { is_subscription: true, frequency_interval: "week", frequency_value: 4 } }, headers(owner.token))
+      await api.post(`/store/carts/${cart.id}`, { shipping_address: { first_name: "Test", last_name: "Buyer", address_1: "1 Main St", city: "Seattle", country_code: "us", province: "wa", postal_code: "98101" } }, headers(owner.token))
+      const path = `/store/carts/${cart.id}/retail-subscription-shipping-quote`
+      expect((await api.get(path, headers(foreign.token)).catch((e) => e.response)).status).toBe(404)
+      const result = await api.get(path, headers(owner.token))
+      expect(result.data).toMatchObject({ amount: 8, currency_code: "usd" })
+      expect(result.data.shipping_option_id).toBeTruthy()
+      delete process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED
     })
     it("cancels only an owned subscription immediately and permits replay", async () => {
       const service: any = getContainer().resolve("subscription")

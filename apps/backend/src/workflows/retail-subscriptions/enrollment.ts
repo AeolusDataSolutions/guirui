@@ -1,15 +1,16 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError, QueryContext } from "@medusajs/framework/utils"
+import { resolveRetailRenewalShipping } from "../../utils/retail-renewal-shipping"
 import { retailSubscriptionSkus, starterRefillSkus } from "../../utils/retail-subscription-skus"
 
 type CartItem = { metadata?: Record<string, unknown>; variant?: { id?: string; sku?: string; product?: { id?: string } } }
-type Cart = { id: string; customer_id?: string; completed_at?: string; region_id?: string; shipping_address?: { country_code?: string }; payment_collection?: { payment_sessions?: { id?: string; provider_id?: string; data?: Record<string, unknown> }[] }; items?: CartItem[] }
+type Cart = { id: string; customer_id?: string; completed_at?: string; region_id?: string; sales_channel_id?: string; currency_code?: string; shipping_address?: { country_code?: string; province?: string; city?: string; postal_code?: string }; payment_collection?: { payment_sessions?: { id?: string; provider_id?: string; data?: Record<string, unknown> }[] }; items?: CartItem[] }
 
 export async function enrollmentCart(container: MedusaContainer, filters: Record<string, unknown>): Promise<Cart | undefined> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
     entity: "cart",
-    fields: ["id", "customer_id", "completed_at", "region_id", "shipping_address.country_code", "payment_collection.payment_sessions.id", "payment_collection.payment_sessions.provider_id", "payment_collection.payment_sessions.data", "items.metadata", "items.variant.id", "items.variant.sku", "items.variant.product.id"],
+    fields: ["id", "customer_id", "completed_at", "region_id", "sales_channel_id", "currency_code", "shipping_address.country_code", "shipping_address.province", "shipping_address.city", "shipping_address.postal_code", "payment_collection.payment_sessions.id", "payment_collection.payment_sessions.provider_id", "payment_collection.payment_sessions.data", "items.metadata", "items.variant.id", "items.variant.sku", "items.variant.product.id"],
     filters,
   })
   return data[0] as Cart | undefined
@@ -19,7 +20,7 @@ export function hasSubscription(cart: Cart): boolean {
   return (cart.items ?? []).some((item) => item.metadata?.is_subscription === true || item.metadata?.is_subscription === "true")
 }
 
-export async function assertEnrollment(container: MedusaContainer, cart: Cart, customerId: string | undefined, requireShipping: boolean): Promise<void> {
+export async function assertEnrollment(container: MedusaContainer, cart: Cart, customerId: string | undefined, requireShipping: boolean) {
   const invalid = (message: string): never => { throw new MedusaError(MedusaError.Types.INVALID_DATA, message) }
   if (!customerId || cart.customer_id !== customerId) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Cart not found")
   if (process.env.SUBSCRIPTION_ENROLLMENT_ENABLED !== "true") invalid("Subscription enrollment is unavailable")
@@ -48,7 +49,7 @@ export async function assertEnrollment(container: MedusaContainer, cart: Cart, c
   const metadata = items[0].metadata ?? {}
   const offer = offers[0]
   if (!(offer?.allowed_frequencies as unknown as { interval: string; value: number }[] | null)?.some((frequency) => frequency.interval === metadata.frequency_interval && frequency.value === Number(metadata.frequency_value))) invalid("Subscription cadence is unavailable")
-  if (refillSku) {
+  if (refillSku || (process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED === "true" && ["GR-CM-R30", "GR-HJ-R30"].includes(variant?.sku ?? ""))) {
     const discounts = offer?.discount_per_frequency as unknown as { interval: string; value: number; discount_type: string; discount_value: number }[] | null
     const frequencies = offer?.allowed_frequencies as unknown as { interval: string; value: number }[] | null
     if (!frequencies?.length || frequencies.some((frequency) => {
@@ -59,6 +60,10 @@ export async function assertEnrollment(container: MedusaContainer, cart: Cart, c
     const { data: priced } = await query.graph({ entity: "product_variant", fields: ["id", "calculated_price.calculated_amount"], filters: { id: [offerVariantId!] }, context: { calculated_price: QueryContext({ region_id: region!.id!, currency_code: region!.currency_code! }) } })
     const amount = (priced[0] as unknown as { calculated_price?: { calculated_amount?: unknown } } | undefined)?.calculated_price?.calculated_amount
     if (amount == null || !Number.isFinite(Number(amount)) || Number(amount) <= 0) invalid("Subscription refill price is unavailable")
+    if (requireShipping) {
+      const discount = discounts!.find((entry) => entry.interval === metadata.frequency_interval && entry.value === Number(metadata.frequency_value))!
+      return resolveRetailRenewalShipping(container, { variant_id: offerVariantId!, sales_channel_id: cart.sales_channel_id!, region_id: cart.region_id!, currency_code: region!.currency_code!, shipping_address: cart.shipping_address!, discount })
+    }
   }
 }
 

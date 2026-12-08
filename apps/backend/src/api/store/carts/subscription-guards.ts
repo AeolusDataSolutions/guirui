@@ -37,6 +37,7 @@ async function guardPayment(req: MedusaRequest, _res: MedusaResponse, next: Medu
 
 const customer = authenticate("customer", ["session", "bearer"])
 export const subscriptionGuardMiddlewares: MiddlewareRoute[] = [
+  { matcher: "/store/carts/:id/retail-subscription-shipping-quote", method: "GET", middlewares: [customer] },
   { matcher: "/store/carts/:id/subscribe", method: "POST", middlewares: [customer, (req, res, next) => guardCart(req, res, next, true)] },
   { matcher: "/store/carts/:id/sync-subscription-pricing", method: "POST", middlewares: [customer, (req, res, next) => guardCart(req, res, next, false)] },
   { matcher: "/store/payment-collections/:id/payment-sessions", method: "POST", middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }), guardPayment] },

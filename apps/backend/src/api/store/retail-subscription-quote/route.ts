@@ -180,6 +180,7 @@ export async function GET(req: MedusaStoreRequest, res: MedusaResponse) {
           }
         : null,
     },
+    renewal_shipping_required: process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED === "true",
     recurring_variant_id: refill.id,
     recurring_sku: refill.sku,
     recurring_unit_amount: amount,
