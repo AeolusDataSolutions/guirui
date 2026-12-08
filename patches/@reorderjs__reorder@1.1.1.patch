@@ -672,3 +672,133 @@ index 0000000000000000000000000000000000000000..087bb36fa7d848916d6de0618efc3cca
 +        return job();
 +    }), { timeout: 300 });
 +};
+diff --git a/.medusa/server/src/modules/plan-offer/utils/effective-config.js b/.medusa/server/src/modules/plan-offer/utils/effective-config.js
+--- a/.medusa/server/src/modules/plan-offer/utils/effective-config.js
++++ b/.medusa/server/src/modules/plan-offer/utils/effective-config.js
+@@ -3,6 +3,7 @@
+ exports.mapRecordToEffectiveConfig = mapRecordToEffectiveConfig;
+ exports.getInactiveEffectiveConfig = getInactiveEffectiveConfig;
+ exports.resolveProductSubscriptionConfig = resolveProductSubscriptionConfig;
++exports.resolveRecurringVariant = resolveRecurringVariant;
+ const utils_1 = require("@medusajs/framework/utils");
+ const types_1 = require("../types");
+ const effectiveConfigFields = [
+@@ -40,9 +41,29 @@
+         rules: null,
+     };
+ }
++async function resolveRecurringVariant(container, input) {
++    const query = container.resolve(utils_1.ContainerRegistrationKeys.QUERY);
++    const { data: variants } = await query.graph({ entity: "product_variant", fields: ["id", "sku", "title", "product.id", "product.title"], filters: { id: [input.variant_id] } });
++    const starter = variants[0];
++    if (!starter || starter.product?.id !== input.product_id) throw new utils_1.MedusaError(utils_1.MedusaError.Types.INVALID_DATA, "Invalid subscription variant");
++    const sku = { "GR-CM-T30": "GR-CM-R30", "GR-HJ-T30": "GR-HJ-R30" }[starter.sku];
++    if (!sku) return { variant: starter, starter: null };
++    const { data: matches } = await query.graph({ entity: "product_variant", fields: ["id", "sku", "title", "product.id", "product.title"], filters: { sku: [sku] } });
++    if (matches.length !== 1 || matches[0].product?.id !== input.product_id) throw new utils_1.MedusaError(utils_1.MedusaError.Types.INVALID_DATA, "Subscription refill unavailable");
++    return { variant: matches[0], starter };
++}
+ async function resolveProductSubscriptionConfig(container, input) {
+     const query = container.resolve(utils_1.ContainerRegistrationKeys.QUERY);
+     if (input.variant_id) {
++        const recurring = await resolveRecurringVariant(container, input);
++        if (recurring.starter) {
++            if (!input.allow_starter || process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED !== "true") return getInactiveEffectiveConfig(input);
++            const config = await resolveProductSubscriptionConfig(container, { product_id: input.product_id, variant_id: recurring.variant.id });
++            if (config.source_scope !== "variant" || !config.allowed_frequencies.length || config.allowed_frequencies.some((frequency) => !config.discount_per_frequency.some((discount) => discount.interval === frequency.interval && discount.value === frequency.value && discount.discount_type === "percentage"))) return getInactiveEffectiveConfig(input);
++            return { ...config, variant_id: input.variant_id };
++        }
++    }
++    if (input.variant_id) {
+         const { data: variantData } = await query.graph({
+             entity: "plan_offer",
+             fields: [...effectiveConfigFields],
+diff --git a/.medusa/server/src/workflows/steps/validate-subscription-cart.js b/.medusa/server/src/workflows/steps/validate-subscription-cart.js
+--- a/.medusa/server/src/workflows/steps/validate-subscription-cart.js
++++ b/.medusa/server/src/workflows/steps/validate-subscription-cart.js
+@@ -41,6 +41,7 @@
+     const effectiveConfig = await (0, effective_config_1.resolveProductSubscriptionConfig)(container, {
+         product_id: productId,
+         variant_id: variantId,
++        allow_starter: true,
+     });
+     if (!effectiveConfig.is_enabled) {
+         throw errors_1.subscriptionErrors.planChangeNotAllowed(productId, variantId);
+@@ -50,6 +51,7 @@
+     if (!isAllowedFrequency) {
+         throw errors_1.subscriptionErrors.planChangeFrequencyNotAllowed(frequencyInterval, frequencyValue);
+     }
++    const recurring = await (0, effective_config_1.resolveRecurringVariant)(container, { product_id: productId, variant_id: variantId });
+     const pricingSnapshot = buildPricingSnapshot(effectiveConfig.discount_per_frequency, frequencyInterval, frequencyValue);
+     const paymentContext = await buildPaymentContext(container, cart);
+     return new workflows_sdk_1.StepResponse({
+@@ -64,9 +66,10 @@
+         product_snapshot: {
+             product_id: productId,
+             product_title: subscriptionItem.variant?.product?.title ?? "Unknown product",
+-            variant_id: variantId,
+-            variant_title: subscriptionItem.variant?.title ?? "Unknown variant",
+-            sku: subscriptionItem.variant?.sku ?? null,
++            variant_id: recurring.variant.id,
++            variant_title: recurring.variant.title ?? "Unknown variant",
++            sku: recurring.variant.sku ?? null,
++            ...(recurring.starter ? { starter: { variant_id: variantId, variant_title: recurring.starter.title, sku: recurring.starter.sku } } : {}),
+         },
+         pricing_snapshot: pricingSnapshot,
+         shipping_address: buildShippingAddress(cart.shipping_address),
+diff --git a/.medusa/server/src/workflows/steps/sync-subscription-cart-pricing.js b/.medusa/server/src/workflows/steps/sync-subscription-cart-pricing.js
+--- a/.medusa/server/src/workflows/steps/sync-subscription-cart-pricing.js
++++ b/.medusa/server/src/workflows/steps/sync-subscription-cart-pricing.js
+@@ -51,6 +51,7 @@
+             effectiveConfig = await (0, effective_config_1.resolveProductSubscriptionConfig)(container, {
+                 product_id: productId,
+                 variant_id: variantId,
++                allow_starter: true,
+             });
+         }
+         catch {
+diff --git a/.medusa/server/src/api/store/customers/me/subscriptions/utils.js b/.medusa/server/src/api/store/customers/me/subscriptions/utils.js
+--- a/.medusa/server/src/api/store/customers/me/subscriptions/utils.js
++++ b/.medusa/server/src/api/store/customers/me/subscriptions/utils.js
+@@ -452,6 +452,7 @@
+     const config = await resolveProductSubscriptionConfig(req.scope, {
+         product_id: productId,
+         variant_id: variantId,
++        allow_starter: true,
+     });
+     return {
+         subscription_offer: {
+diff --git a/.medusa/server/src/workflows/steps/process-renewal-cycle.js b/.medusa/server/src/workflows/steps/process-renewal-cycle.js
+--- a/.medusa/server/src/workflows/steps/process-renewal-cycle.js
++++ b/.medusa/server/src/workflows/steps/process-renewal-cycle.js
+@@ -1,6 +1,7 @@
+ "use strict";
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.processRenewalCycleStep = void 0;
++exports.buildOrderItems = buildOrderItems;
+ const utils_1 = require("@medusajs/framework/utils");
+ const workflows_sdk_1 = require("@medusajs/framework/workflows-sdk");
+ const core_flows_1 = require("@medusajs/medusa/core-flows");
+@@ -208,18 +209,19 @@
+         throw errors_1.renewalErrors.invalidData(`Source cart '${cart.id}' doesn't contain any items for renewal`);
+     }
+     const variantId = appliedPendingChanges?.variant_id ?? subscription.variant_id;
++    const usesStarter = Boolean(subscription.product_snapshot.starter);
+     const variantTitle = appliedPendingChanges?.variant_title ??
+-        sourceItem.variant_title ??
++        (usesStarter ? subscription.product_snapshot.variant_title : sourceItem.variant_title) ??
+         subscription.product_snapshot.variant_title;
+     return [
+         {
+-            title: sourceItem.title ?? variantTitle,
++            title: usesStarter ? subscription.product_snapshot.product_title : (sourceItem.title ?? variantTitle),
+             quantity: sourceItem.quantity ?? 1,
+             product_id: subscription.product_id,
+             product_title: subscription.product_snapshot.product_title,
+             variant_id: variantId,
+             variant_title: variantTitle,
+-            variant_sku: sourceItem.variant_sku ??
++            variant_sku: (usesStarter ? subscription.pending_update_data?.sku ?? subscription.product_snapshot.sku : sourceItem.variant_sku) ??
+                 subscription.pending_update_data?.sku ??
+                 subscription.product_snapshot.sku ??
+                 undefined,

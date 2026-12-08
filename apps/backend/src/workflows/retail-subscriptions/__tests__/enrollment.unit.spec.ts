@@ -11,11 +11,13 @@ const container = { resolve: () => ({ graph }) } as never
 describe("retail subscription enrollment", () => {
   beforeEach(() => {
     process.env.SUBSCRIPTION_ENROLLMENT_ENABLED = "true"
+    process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED = "true"
     process.env.SUBSCRIPTION_ENROLLMENT_COUNTRIES = "ca, US"
     graph.mockClear()
   })
   afterAll(() => {
     delete process.env.SUBSCRIPTION_ENROLLMENT_ENABLED
+    delete process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED
     delete process.env.SUBSCRIPTION_ENROLLMENT_COUNTRIES
   })
   it("accepts an owned pilot variant with matching country and cadence", async () => {
@@ -26,6 +28,24 @@ describe("retail subscription enrollment", () => {
     const [item] = cart.items
     const sticksCart = { ...cart, items: [{ ...item, variant: { ...item.variant, sku } }] }
     await expect(assertEnrollment(container, sticksCart, "cus_1", true)).resolves.toBeUndefined()
+  })
+  it.each([["GR-CM-T30", "GR-CM-R30"], ["GR-HJ-T30", "GR-HJ-R30"]])("uses the matching refill offer for %s", async (starterSku, refillSku) => {
+    const calls: { entity: string; filters: Record<string, unknown> }[] = []
+    const query = { graph: async (input: { entity: string; filters: Record<string, unknown> }) => {
+      calls.push(input)
+      if (input.entity === "region") return { data: [{ countries: [{ iso_2: "ca" }] }] }
+      if (input.entity === "product_variant") return { data: [{ id: "refill_1", sku: refillSku, product: { id: "prod_1" } }] }
+      return { data: [{ allowed_frequencies: [{ interval: "week", value: 4 }] }] }
+    } }
+    const item = { ...cart.items[0], variant: { ...cart.items[0].variant, sku: starterSku } }
+    await expect(assertEnrollment({ resolve: () => query } as never, { ...cart, items: [item] }, "cus_1", true)).resolves.toBeUndefined()
+    expect(calls.find((call) => call.entity === "product_variant")?.filters.sku).toEqual([refillSku])
+    expect(calls.find((call) => call.entity === "plan_offer")?.filters.variant_id).toBe("refill_1")
+  })
+  it("rejects a starter if its refill belongs to another product", async () => {
+    const query = { graph: async ({ entity }: { entity: string }) => ({ data: entity === "region" ? [{ countries: [{ iso_2: "ca" }] }] : [{ id: "refill_1", product: { id: "other" } }] }) }
+    const item = { ...cart.items[0], variant: { ...cart.items[0].variant, sku: "GR-CM-T30" } }
+    await expect(assertEnrollment({ resolve: () => query } as never, { ...cart, items: [item] }, "cus_1", true)).rejects.toThrow("refill is unavailable")
   })
   it("fails closed when disabled and rejects another customer", async () => {
     process.env.SUBSCRIPTION_ENROLLMENT_ENABLED = "false"

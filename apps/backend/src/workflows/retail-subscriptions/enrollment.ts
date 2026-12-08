@@ -1,6 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
-import { retailSubscriptionSkus } from "../../utils/retail-subscription-skus"
+import { retailSubscriptionSkus, starterRefillSkus } from "../../utils/retail-subscription-skus"
 
 type CartItem = { metadata?: Record<string, unknown>; variant?: { id?: string; sku?: string; product?: { id?: string } } }
 type Cart = { id: string; customer_id?: string; completed_at?: string; region_id?: string; shipping_address?: { country_code?: string }; payment_collection?: { payment_sessions?: { id?: string; provider_id?: string; data?: Record<string, unknown> }[] }; items?: CartItem[] }
@@ -36,7 +36,16 @@ export async function assertEnrollment(container: MedusaContainer, cart: Cart, c
     const { data: regions } = await query.graph({ entity: "region", fields: ["id", "countries.iso_2"], filters: { id: cart.region_id } })
     if (!regions[0]?.countries?.some((entry) => entry?.iso_2?.toLowerCase() === country)) invalid("Shipping country does not match cart region")
   }
-  const { data: offers } = await query.graph({ entity: "plan_offer", fields: ["id", "allowed_frequencies"], filters: { scope: "variant", variant_id: variant?.id, is_enabled: true } })
+  let offerVariantId = variant?.id
+  const refillSku = starterRefillSkus[variant?.sku ?? ""]
+  if (refillSku) {
+    // Remain closed until renewal shipping and checkout quotes are deployed together.
+    if (process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED !== "true") invalid("Subscription product is unavailable")
+    const { data: refills } = await query.graph({ entity: "product_variant", fields: ["id", "sku", "product.id"], filters: { sku: [refillSku] } })
+    if (refills.length !== 1 || refills[0].product?.id !== variant?.product?.id) invalid("Subscription refill is unavailable")
+    offerVariantId = refills[0].id
+  }
+  const { data: offers } = await query.graph({ entity: "plan_offer", fields: ["id", "allowed_frequencies"], filters: { scope: "variant", variant_id: offerVariantId, is_enabled: true } })
   const metadata = items[0].metadata ?? {}
   if (!offers.some((offer) => (offer.allowed_frequencies as unknown as { interval: string; value: number }[] | null)?.some((frequency) => frequency.interval === metadata.frequency_interval && frequency.value === Number(metadata.frequency_value)))) invalid("Subscription cadence is unavailable")
 }
