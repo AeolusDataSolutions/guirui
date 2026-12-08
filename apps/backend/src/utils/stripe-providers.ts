@@ -30,6 +30,13 @@ export function stripeProviderConfigs(env: NodeJS.ProcessEnv): StripeProviderCon
     return []
   }
 
+  if (env.STRIPE_API_KEY && !env.STRIPE_WEBHOOK_SECRET) {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "STRIPE_WEBHOOK_SECRET is required when STRIPE_API_KEY is configured."
+    )
+  }
+
   const canadaStripeKey = env.STRIPE_CA_API_KEY
   const canadaStripeMode = env.STRIPE_CA_MODE
   if (canadaStripeKey && !env.STRIPE_CA_WEBHOOK_SECRET) {
