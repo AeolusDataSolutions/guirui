@@ -380,7 +380,6 @@
     "netWeightKg": "1 kg (2.2 lb)",
     "netWeightGrams": "{grams} g",
     "servingsValue": "About {count} at 2 g",
-    "quantityPrices": "Quantity prices for this tea",
     "priceEach": "Price each",
     "quantityRange": {
       "single": "{from}",
