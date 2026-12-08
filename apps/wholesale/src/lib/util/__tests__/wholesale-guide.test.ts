@@ -18,6 +18,7 @@ const FORBIDDEN_PATTERNS: readonly RegExp[] = [
   /\buji\b/i,
   /\bjapanese\b/i,
   /free shipping on (the |your )?sample/i,
+  /\byou pay shipping\b/i,
 ]
 
 function collectStrings(value: unknown): string[] {

@@ -23,9 +23,6 @@ export default function QuantityPrices({
   return (
     <div className="space-y-3 text-storefront-small" data-testid="quantity-prices">
       <table className="w-full border-collapse">
-        <caption className="pb-1 text-left text-ink-muted">
-          {t("quantityPrices")}
-        </caption>
         <thead>
           <tr className="border-b border-mist text-xs text-ink-muted">
             <th scope="col" className={CELL_CLASS}>

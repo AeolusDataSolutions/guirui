@@ -156,12 +156,17 @@ medusaIntegrationTestRunner({
         (await query.graph({ entity: "product", fields: ["id", "description"], filters: { handle: "free-sample-box" } }))
           .data[0]
       const box = await read()
-      expect(box.description).toContain("One free box per business; you pay shipping.")
-      const old = box.description!.replace("; you pay shipping.", ", with free shipping.")
-      await api.post(`/admin/products/${box.id}`, { description: old }, adminHeaders)
-
-      await applyShippingPolicy(container)
-      expect((await read()).description).toBe(box.description)
+      expect(box.description).toContain("One free box per business.")
+      expect(box.description).not.toContain("you pay shipping")
+      for (const replacement of [", with free shipping.", "; you pay shipping."]) {
+        const legacy = box.description!.replace(
+          "One free box per business.",
+          `One free box per business${replacement}`,
+        )
+        await api.post(`/admin/products/${box.id}`, { description: legacy }, adminHeaders)
+        await applyShippingPolicy(container)
+        expect((await read()).description).toBe(box.description)
+      }
       await api.post(`/admin/products/${box.id}`, { description: "Edited by hand." }, adminHeaders)
       await applyShippingPolicy(container)
       expect((await read()).description).toBe("Edited by hand.")
