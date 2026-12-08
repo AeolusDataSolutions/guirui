@@ -3,14 +3,14 @@ import { ContainerRegistrationKeys, MedusaError, QueryContext } from "@medusajs/
 import { resolveRetailRenewalShipping } from "../../utils/retail-renewal-shipping"
 import { retailSubscriptionSkus, starterRefillSkus } from "../../utils/retail-subscription-skus"
 
-type CartItem = { metadata?: Record<string, unknown>; variant?: { id?: string; sku?: string; product?: { id?: string } } }
+type CartItem = { quantity?: number; metadata?: Record<string, unknown>; variant?: { id?: string; sku?: string; product?: { id?: string } } }
 type Cart = { id: string; customer_id?: string; completed_at?: string; region_id?: string; sales_channel_id?: string; currency_code?: string; shipping_address?: { country_code?: string; province?: string; city?: string; postal_code?: string }; payment_collection?: { payment_sessions?: { id?: string; provider_id?: string; data?: Record<string, unknown> }[] }; items?: CartItem[] }
 
 export async function enrollmentCart(container: MedusaContainer, filters: Record<string, unknown>): Promise<Cart | undefined> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
     entity: "cart",
-    fields: ["id", "customer_id", "completed_at", "region_id", "sales_channel_id", "currency_code", "shipping_address.country_code", "shipping_address.province", "shipping_address.city", "shipping_address.postal_code", "payment_collection.payment_sessions.id", "payment_collection.payment_sessions.provider_id", "payment_collection.payment_sessions.data", "items.metadata", "items.variant.id", "items.variant.sku", "items.variant.product.id"],
+    fields: ["id", "customer_id", "completed_at", "region_id", "sales_channel_id", "currency_code", "shipping_address.country_code", "shipping_address.province", "shipping_address.city", "shipping_address.postal_code", "payment_collection.payment_sessions.id", "payment_collection.payment_sessions.provider_id", "payment_collection.payment_sessions.data", "items.quantity", "items.metadata", "items.variant.id", "items.variant.sku", "items.variant.product.id"],
     filters,
   })
   return data[0] as Cart | undefined
@@ -32,6 +32,7 @@ export async function assertEnrollment(container: MedusaContainer, cart: Cart, c
   if (items.length !== 1 || cart.items?.length !== 1) invalid("Subscription checkout requires one eligible item")
   const variant = items[0].variant
   if (!variant?.id || !variant.product?.id || !retailSubscriptionSkus.has(variant.sku ?? "")) invalid("Subscription product is unavailable")
+  if (process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED === "true" && (starterRefillSkus[variant?.sku ?? ""] || ["GR-CM-R30", "GR-HJ-R30"].includes(variant?.sku ?? "")) && Number(items[0].quantity) !== 1) invalid("Subscription checkout requires quantity 1")
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data: regions } = await query.graph({ entity: "region", fields: ["id", "currency_code", "countries.iso_2"], filters: { id: cart.region_id } })
   const region = regions[0]

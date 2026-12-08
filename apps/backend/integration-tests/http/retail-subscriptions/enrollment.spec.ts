@@ -59,6 +59,15 @@ medusaIntegrationTestRunner({
       const result = await api.get(path, headers(owner.token))
       expect(result.data).toMatchObject({ amount: 8, currency_code: "usd" })
       expect(result.data.shipping_option_id).toBeTruthy()
+      const current = (await api.get(`/store/carts/${cart.id}?fields=*items`, headers(owner.token))).data.cart
+      await api.post(`/store/carts/${cart.id}/line-items/${current.items[0].id}`, { quantity: 2 }, headers(owner.token))
+      const badQuote = await api.get(path, headers(owner.token)).catch((e) => e.response)
+      expect(badQuote.status).toBe(400)
+      expect(badQuote.data.message).toContain("quantity 1")
+      const collection = (await api.post("/store/payment-collections", { cart_id: cart.id }, headers(owner.token))).data.payment_collection
+      const badPayment = await post(`/store/payment-collections/${collection.id}/payment-sessions`, { provider_id: "pp_stripe_stripe" }, owner.token)
+      expect(badPayment.status).toBe(400)
+      expect(badPayment.data.message).toContain("quantity 1")
       delete process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED
     })
     it("cancels only an owned subscription immediately and permits replay", async () => {

@@ -15,11 +15,15 @@ export async function resolveRetailRenewalShipping(container: MedusaContainer, i
   const threshold = FREE_SHIPPING_THRESHOLD[currency as keyof typeof FREE_SHIPPING_THRESHOLD]
   const address = input.shipping_address
   if (!threshold || !input.sales_channel_id || !input.region_id || !address?.country_code || input.discount?.discount_type !== "percentage" || !Number.isFinite(input.discount.discount_value) || input.discount.discount_value < 0 || input.discount.discount_value > 100) unavailable()
-  const [{ data: variants }, { data: channels }, { data: salesChannels }] = await Promise.all([
+  const country = address.country_code!.trim().toLowerCase()
+  if ((currency === "usd" && country !== "us") || (currency === "cad" && country !== "ca")) unavailable()
+  const [{ data: variants }, { data: channels }, { data: salesChannels }, { data: regions }] = await Promise.all([
     query.graph({ entity: "product_variant", fields: ["id", "product.shipping_profile.id", "calculated_price.calculated_amount", "calculated_price.is_calculated_price_tax_inclusive"], filters: { id: [input.variant_id] }, context: { calculated_price: QueryContext({ region_id: input.region_id, currency_code: currency }) } }),
     query.graph({ entity: "sales_channel", fields: ["id", "metadata"], filters: { id: [input.sales_channel_id] } }),
     query.graph({ entity: "sales_channels", fields: ["id", "stock_locations.fulfillment_sets.id"], filters: { id: input.sales_channel_id } }),
+    query.graph({ entity: "region", fields: ["id", "currency_code", "countries.iso_2"], filters: { id: [input.region_id] } }),
   ])
+  if (regions[0]?.currency_code?.toLowerCase() !== currency || !regions[0]?.countries?.some((entry) => entry?.iso_2?.toLowerCase() === country)) unavailable()
   const variant = variants[0] as any
   const price = variant?.calculated_price
   const gross = Number(price?.calculated_amount)

@@ -6,6 +6,7 @@ function setup(amount = 30, currency = "usd", taxInclusive = false) {
   const query = { graph: jest.fn(async (request) => {
     calls.push(request)
     if (request.entity === "product_variant") return { data: [{ product: { shipping_profile: { id: "p" } }, calculated_price: { calculated_amount: amount, is_calculated_price_tax_inclusive: taxInclusive } }] }
+    if (request.entity === "region") return { data: [{ currency_code: currency, countries: [{ iso_2: currency === "usd" ? "us" : "ca" }] }] }
     if (request.entity === "sales_channel") return { data: [{ id: "sc", metadata: {} }] }
     if (request.entity === "sales_channels") return { data: [{ stock_locations: [{ fulfillment_sets: [{ id: "fs" }] }] }] }
     if (request.fields.includes("calculated_price.*")) return { data: [{ id: "standard", calculated_price: { calculated_amount: 8 } }, { id: "free", calculated_price: { calculated_amount: 0 } }] }
@@ -13,7 +14,7 @@ function setup(amount = 30, currency = "usd", taxInclusive = false) {
   }) }
   const fulfillment = { listShippingOptionsForContext: jest.fn(async ({ context }) => [{ id: context.free_shipping ? "free" : "standard" }]) }
   const container = { resolve: (key: string) => key === "query" ? query : fulfillment } as any
-  return { container, calls, fulfillment, args: { ...input, currency_code: currency } }
+  return { container, calls, fulfillment, args: { ...input, currency_code: currency, shipping_address: { ...input.shipping_address, country_code: currency === "usd" ? "us" : "ca" } } }
 }
 
 describe("retail renewal shipping", () => {
@@ -31,6 +32,11 @@ describe("retail renewal shipping", () => {
   it("uses paid standard when tax-inclusive amount is below threshold", async () => {
     const test = setup(30, "usd", true)
     expect((await resolveRetailRenewalShipping(test.container, test.args)).amount).toBe(8)
+  })
+  it("rejects cross-market addresses and accepts a same-country update", async () => {
+    const test = setup()
+    await expect(resolveRetailRenewalShipping(test.container, { ...test.args, shipping_address: { country_code: "ca" } })).rejects.toThrow("unavailable")
+    expect((await resolveRetailRenewalShipping(test.container, { ...test.args, shipping_address: { country_code: "US", postal_code: "90210" } })).amount).toBe(8)
   })
   it("fails when no option is eligible and permits a later retry", async () => {
     const test = setup()
