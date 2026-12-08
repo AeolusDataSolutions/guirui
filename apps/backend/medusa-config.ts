@@ -3,6 +3,7 @@ import path from 'path'
 import { readSmtpConfig } from "./src/email/smtp"
 import { assertSubscriptionEmailSignInConfig } from "./src/utils/subscription-email-sign-in/config"
 import { lockingNamespace } from './src/utils/locking-namespace'
+import { stripePaymentModuleProviders } from "./src/utils/stripe-providers"
 
 loadEnv(process.env.NODE_ENV || 'development', process.cwd())
 
@@ -117,50 +118,14 @@ if (process.env.S3_BUCKET && process.env.S3_ACCESS_KEY_ID && process.env.S3_SECR
   })
 }
 
-const stripeProviders = [
-  {
-    id: "stripe",
-    apiKey: process.env.STRIPE_API_KEY,
-    webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
-  },
-  {
-    id: "stripe-ca",
-    apiKey: process.env.STRIPE_CA_API_KEY,
-    webhookSecret: process.env.STRIPE_CA_WEBHOOK_SECRET,
-  },
-].filter(({ apiKey }) => apiKey)
+const stripeProviders = stripePaymentModuleProviders(process.env)
 
 if (stripeProviders.length) {
-  const canadaStripeKey = process.env.STRIPE_CA_API_KEY
-  const canadaStripeMode = process.env.STRIPE_CA_MODE
-  if (canadaStripeKey && !process.env.STRIPE_CA_WEBHOOK_SECRET) {
-    throw new MedusaError(
-      MedusaError.Types.INVALID_DATA,
-      "STRIPE_CA_WEBHOOK_SECRET is required when STRIPE_CA_API_KEY is configured."
-    )
-  }
-  if (canadaStripeKey && canadaStripeMode && !["sk", "rk"].some(
-    (prefix) => canadaStripeKey.startsWith(`${prefix}_${canadaStripeMode}_`),
-  )) {
-    throw new MedusaError(
-      MedusaError.Types.INVALID_DATA,
-      "The Canadian Stripe API key must match the deployment's Stripe mode."
-    )
-  }
   modules.push({
     resolve: "@medusajs/medusa/payment",
     key: Modules.PAYMENT,
     options: {
-      providers: stripeProviders.map(({ id, apiKey, webhookSecret }) => ({
-        resolve: "@medusajs/payment-stripe",
-        id,
-        options: {
-          apiKey,
-          webhookSecret,
-          automaticPaymentMethods: true,
-          capture: true,
-        },
-      })),
+      providers: stripeProviders,
     },
   })
 }
