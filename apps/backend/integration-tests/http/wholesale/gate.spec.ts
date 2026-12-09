@@ -200,5 +200,48 @@ medusaIntegrationTestRunner({
         api.post(`/store/carts/${cart.id}/complete`, {}, approved.headers),
       ).rejects.toMatchObject(refused(NOT_APPROVED))
     })
+
+    it("isolates carts between retail and wholesale publishable keys", async () => {
+      const wCart = await wholesaleCart(approved)
+      const rCart = await createCart({
+        api,
+        regionId: w.regionId,
+        headers: w.retail.headers,
+        email: "retail-buyer@example.com",
+      })
+
+      await expect(
+        api.get(`/store/carts/${wCart.id}`, w.retail.headers),
+      ).rejects.toMatchObject({ response: { status: 404 } })
+
+      await expect(
+        api.get(`/store/carts/${rCart.id}`, approved.headers),
+      ).rejects.toMatchObject({ response: { status: 404 } })
+
+      await expect(
+        addItem(rCart.id, approved.headers, w.wholesale.variantId),
+      ).rejects.toMatchObject({ response: { status: 404 } })
+    })
+
+    it("refuses cross-channel products added to a cart", async () => {
+      const wCart = await wholesaleCart(approved)
+      await expect(
+        addItem(wCart.id, approved.headers, w.retail.variantId),
+      ).rejects.toMatchObject(
+        refused("This product is not available in this store."),
+      )
+
+      const rCart = await createCart({
+        api,
+        regionId: w.regionId,
+        headers: w.retail.headers,
+        email: "retail-buyer@example.com",
+      })
+      await expect(
+        addItem(rCart.id, w.retail.headers, w.wholesale.variantId),
+      ).rejects.toMatchObject(
+        refused("This product is not available in this store."),
+      )
+    })
   },
 })

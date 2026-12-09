@@ -43,6 +43,9 @@ export async function retrieveCart(cartId?: string, fields?: string) {
   const id = cartId || (await getCartId())
   fields ??=
     "*items, *region, *items.product, *items.variant, *items.thumbnail, *items.metadata, +items.total, *promotions, +shipping_methods.name"
+  const requestedFields = fields.includes("sales_channel")
+    ? fields
+    : `${fields},sales_channel.id,sales_channel.metadata`
 
   if (!id) {
     return null
@@ -60,13 +63,18 @@ export async function retrieveCart(cartId?: string, fields?: string) {
     .fetch<HttpTypes.StoreCartResponse>(`/store/carts/${id}`, {
       method: "GET",
       query: {
-        fields,
+        fields: requestedFields,
       },
       headers,
       next,
       cache: "force-cache",
     })
-    .then(({ cart }: { cart: HttpTypes.StoreCart }) => cart)
+    .then(({ cart }: { cart: HttpTypes.StoreCart }) => {
+      const handle = (
+        cart as { sales_channel?: { metadata?: { handle?: string } | null } | null }
+      ).sales_channel?.metadata?.handle
+      return handle === "wholesale" ? null : cart
+    })
     .catch(() => null)
 }
 

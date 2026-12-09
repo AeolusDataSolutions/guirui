@@ -8,6 +8,11 @@ import {
 } from "@/lib/util/attribution"
 import { isCatalogPath, signInPath } from "@/lib/util/catalog-access"
 import {
+  WHOLESALE_CACHE_ID_COOKIE,
+  WHOLESALE_CART_COOKIE,
+  WHOLESALE_JWT_COOKIE,
+} from "@/lib/util/cookie-names"
+import {
   MARKDOWN_BYPASS_HEADER,
   appendVaryAccept,
   isMarkdownEligiblePath,
@@ -110,7 +115,7 @@ async function setCacheId(request: NextRequest, response: NextResponse) {
   }
 
   const newCacheId = crypto.randomUUID()
-  response.cookies.set("_medusa_cache_id", newCacheId, { maxAge: 60 * 60 * 24 })
+  response.cookies.set(WHOLESALE_CACHE_ID_COOKIE, newCacheId, { maxAge: 60 * 60 * 24 })
   return newCacheId
 }
 
@@ -121,8 +126,8 @@ export async function proxy(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams
   const cartId = searchParams.get("cart_id")
   const checkoutStep = searchParams.get("step")
-  const cacheIdCookie = request.cookies.get("_medusa_cache_id")
-  const cartIdCookie = request.cookies.get("_medusa_cart_id")
+  const cacheIdCookie = request.cookies.get(WHOLESALE_CACHE_ID_COOKIE)
+  const cartIdCookie = request.cookies.get(WHOLESALE_CART_COOKIE)
 
   let redirectUrl = request.nextUrl.href
 
@@ -180,7 +185,7 @@ export async function proxy(request: NextRequest) {
     if (
       countryCode &&
       isCatalogPath(pathname) &&
-      !request.cookies.has("_medusa_jwt")
+      !request.cookies.has(WHOLESALE_JWT_COOKIE)
     ) {
       const signIn = NextResponse.redirect(
         new URL(signInPath(countryCode, `${pathname}${search}`), request.url),
@@ -209,7 +214,7 @@ export async function proxy(request: NextRequest) {
       )
       const mdResponse = NextResponse.rewrite(markdownUrl, options)
       if (!cacheIdCookie) {
-        mdResponse.cookies.set("_medusa_cache_id", cacheId, {
+        mdResponse.cookies.set(WHOLESALE_CACHE_ID_COOKIE, cacheId, {
           maxAge: 60 * 60 * 24,
         })
       }
@@ -221,7 +226,7 @@ export async function proxy(request: NextRequest) {
       : NextResponse.next(options)
     appendVaryAccept(pageResponse.headers)
     if (!cacheIdCookie) {
-      pageResponse.cookies.set("_medusa_cache_id", cacheId, {
+      pageResponse.cookies.set(WHOLESALE_CACHE_ID_COOKIE, cacheId, {
         maxAge: 60 * 60 * 24,
       })
     }
@@ -248,7 +253,7 @@ export async function proxy(request: NextRequest) {
   if (cartId && !checkoutStep) {
     redirectUrl = `${redirectUrl}&step=address`
     response = NextResponse.redirect(`${redirectUrl}`, 307)
-    response.cookies.set("_medusa_cart_id", cartId, { maxAge: 60 * 60 * 24 })
+    response.cookies.set(WHOLESALE_CART_COOKIE, cartId, { maxAge: 60 * 60 * 24 })
   }
 
   return setAttrCookie(response)

@@ -437,7 +437,9 @@ export default defineMiddlewares({
           ...storeSafeCompanyFieldsAt('company'),
           'company.approval_settings',
           'approvals',
-          'approval_status'
+          'approval_status',
+          'sales_channel.id',
+          'sales_channel.metadata'
         ),
       ],
     },
