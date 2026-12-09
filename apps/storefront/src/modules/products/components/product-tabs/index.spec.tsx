@@ -14,7 +14,7 @@ const matcha = {
     grams_per_serving: 2,
     sourcing: "Single origin, single cultivar",
     harvest: "First harvest",
-    milling: "Machine-milled to 10–15 µm",
+    milling: "10–15 µm",
   },
   variants: [
     { id: "tin", title: "30g Refillable Tin", metadata: { format: "tin", net_grams: 30, servings: 15, packaging: "A steel tin." } },
@@ -58,7 +58,7 @@ describe("product details accordions", () => {
     expect(details.getByText("Green tea powder")).toBeVisible()
     expect(details.getByText("Single origin, single cultivar")).toBeVisible()
     expect(details.getByText("First harvest")).toBeVisible()
-    expect(details.getByText("Machine-milled to 10–15 µm")).toBeVisible()
+    expect(details.getByText("10–15 µm")).toBeVisible()
 
     await user.click(screen.getByRole("button", { name: "Select sticks" }))
     expect(details.getByText("12 Sticks")).toBeVisible()

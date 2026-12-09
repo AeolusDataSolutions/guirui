@@ -64,7 +64,7 @@ function bag(definition: BagDefinition) {
         ? { sourcing: "Single origin, single cultivar", harvest: definition.harvest }
         : {}),
       milling: definition.particleSize
-        ? `Machine-milled to ${definition.particleSize}`
+        ? definition.particleSize
         : "Finely milled by machine",
     },
     optionTitle: "Format",
