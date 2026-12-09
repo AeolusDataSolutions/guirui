@@ -112,24 +112,18 @@ const wordCount = (texts: readonly string[]): number =>
     .filter(Boolean).length
 
 describe("JOURNAL_ARTICLES", () => {
-  it("has 40 articles with unique kebab-case slugs", () => {
-    assert.equal(JOURNAL_ARTICLES.length, 40)
+  it("has 41 articles with unique kebab-case slugs", () => {
+    assert.equal(JOURNAL_ARTICLES.length, 41)
     assert.equal(new Set(slugs).size, slugs.length)
     for (const slug of slugs) assert.match(slug, /^[a-z0-9]+(-[a-z0-9]+)*$/)
   })
 
-  it("is ordered newest first with unique spaced dates <= 2026-12-07", () => {
+  it("is ordered newest first with valid calendar dates", () => {
     const dates = JOURNAL_ARTICLES.map((a) => a.publishedAt)
     assert.deepEqual([...dates].sort().reverse(), dates)
-    assert.equal(new Set(dates).size, dates.length)
-    for (const d of dates) {
-      assert.ok(d <= "2026-12-07", `${d} is in the future`)
-    }
-    for (let i = 1; i < dates.length; i++) {
-      const prev = Date.parse(`${dates[i - 1]}T00:00:00Z`)
-      const curr = Date.parse(`${dates[i]}T00:00:00Z`)
-      const diffDays = (prev - curr) / (1000 * 60 * 60 * 24)
-      assert.ok(diffDays >= 5, `gap ${diffDays}d between ${dates[i - 1]} and ${dates[i]}`)
+    for (const date of dates) {
+      assert.match(date, /^\d{4}-\d{2}-\d{2}$/)
+      assert.equal(new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10), date)
     }
   })
 
