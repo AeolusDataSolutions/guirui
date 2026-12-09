@@ -5,6 +5,19 @@ const checkEnvVariables = require("./check-env-variables")
 
 checkEnvVariables()
 
+function getAllowedDevOrigins() {
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL
+  if (!baseUrl) return undefined
+  try {
+    const { hostname } = new URL(baseUrl)
+    return hostname && hostname !== "localhost" && hostname !== "127.0.0.1"
+      ? [hostname]
+      : undefined
+  } catch {
+    return undefined
+  }
+}
+
 function getContentSecurityPolicy() {
   const backendOrigin = new URL(process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL)
     .origin
@@ -31,8 +44,11 @@ function getContentSecurityPolicy() {
 // pick the outer folder and track every checkout in it.
 const REPO_ROOT = path.join(__dirname, "../..")
 
+const allowedDevOrigins = getAllowedDevOrigins()
+
 /** @type {import("next").NextConfig} */
 const nextConfig = {
+  ...(allowedDevOrigins ? { allowedDevOrigins } : {}),
   output: "standalone",
   outputFileTracingRoot: REPO_ROOT,
   turbopack: { root: REPO_ROOT },
