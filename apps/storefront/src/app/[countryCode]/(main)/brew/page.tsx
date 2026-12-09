@@ -123,6 +123,12 @@ export default async function BrewPage({
               Ways to prepare
             </h2>
           </div>
+          <LocalizedClientLink
+            href="/journal/koicha-vs-usucha"
+            className="self-start text-storefront-small underline underline-offset-4 hover:text-matcha"
+          >
+            Compare koicha and usucha →
+          </LocalizedClientLink>
           <MethodFilter methods={METHODS} />
         </div>
       </section>
