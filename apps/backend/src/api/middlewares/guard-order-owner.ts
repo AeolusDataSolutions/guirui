@@ -5,17 +5,13 @@ import type {
   MedusaResponse,
 } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { isOrderReadAllowed } from "../../utils/order-ownership-guard"
 
 /**
- * Medusa serves `GET /store/orders/:id` without auth and treats the order id as
- * the guest's access secret. That is fine for a signed-out confirmation page,
- * but it must not extend a signed-in shopper's reach: once a request carries a
- * customer token, the order has to belong to that customer, or the answer is
- * the same 404 as an unknown id.
- *
- * Guest orders (no `customer_id`) keep working without a token so the
- * post-checkout redirect renders. Guest links with real PII go through
- * `/store/order-links/:token`, which encrypts the order id.
+ * A signed-in shopper must not read someone else's order just by holding its
+ * id. Guest orders (anonymous customer, `has_account` false) keep the id as
+ * their access secret so the post-checkout redirect and guest links work;
+ * guest links with PII go through `/store/order-links/:token` instead.
  */
 export const guardOrderOwner = async (
   req: MedusaRequest,
@@ -28,7 +24,6 @@ export const guardOrderOwner = async (
     return next()
   }
 
-  const actorId = (req as AuthenticatedMedusaRequest).auth_context?.actor_id
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const {
     data: [order],
@@ -43,7 +38,22 @@ export const guardOrderOwner = async (
     return next()
   }
 
-  if (order.customer_id && order.customer_id !== actorId) {
+  let customerHasAccount = false
+
+  if (order.customer_id) {
+    const {
+      data: [customer],
+    } = await query.graph({
+      entity: "customer",
+      fields: ["id", "has_account"],
+      filters: { id: order.customer_id },
+    })
+    customerHasAccount = Boolean(customer?.has_account)
+  }
+
+  const actorId = (req as AuthenticatedMedusaRequest).auth_context?.actor_id
+
+  if (!isOrderReadAllowed({ orderCustomerId: order.customer_id, customerHasAccount, actorId })) {
     res.status(404).json({ type: "not_found", message: "Order not found." })
     return
   }

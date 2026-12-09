@@ -8,11 +8,11 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { isCartWriteAllowed } from "../../utils/cart-ownership-guard"
 
 /**
- * Blocks writes to a cart that belongs to a different customer. Guests keep
- * working: a cart with no `customer_id` stays reachable by whoever holds its id.
- * Runs behind `authenticate(..., { allowUnauthenticated: true })`, so a missing
- * or unreadable token simply leaves `auth_context` unset and the cart is only
- * writable while it is still a guest cart.
+ * Blocks writes to a cart that belongs to a different registered customer.
+ * Guest checkouts keep working: Medusa stores the checkout email as an
+ * anonymous customer (`has_account` false), and for those the cart id remains
+ * the capability. Runs behind `authenticate(..., { allowUnauthenticated: true })`
+ * so a missing token simply leaves `auth_context` unset.
  */
 export const guardCartCustomer = async (
   req: MedusaRequest,
@@ -39,9 +39,22 @@ export const guardCartCustomer = async (
     return next()
   }
 
+  let customerHasAccount = false
+
+  if (cart.customer_id) {
+    const {
+      data: [customer],
+    } = await query.graph({
+      entity: "customer",
+      fields: ["id", "has_account"],
+      filters: { id: cart.customer_id },
+    })
+    customerHasAccount = Boolean(customer?.has_account)
+  }
+
   const actorId = (req as AuthenticatedMedusaRequest).auth_context?.actor_id
 
-  if (!isCartWriteAllowed({ cartCustomerId: cart.customer_id, actorId })) {
+  if (!isCartWriteAllowed({ cartCustomerId: cart.customer_id, customerHasAccount, actorId })) {
     res.status(404).json({ type: "not_found", message: "Cart not found." })
     return
   }

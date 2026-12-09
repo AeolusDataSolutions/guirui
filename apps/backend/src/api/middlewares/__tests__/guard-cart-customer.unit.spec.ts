@@ -1,10 +1,18 @@
 import { guardCartCustomer } from "../guard-cart-customer"
 
-const makeReq = (cart: { id: string; customer_id: string | null } | undefined, actorId?: string) => {
-  const graph = jest.fn().mockResolvedValue({ data: cart ? [cart] : [] })
+const makeReq = (
+  cart: { id: string; customer_id: string | null } | undefined,
+  options: { actorId?: string; hasAccount?: boolean } = {},
+) => {
+  const graph = jest.fn(async ({ entity }: { entity: string }) => {
+    if (entity === "cart") {
+      return { data: cart ? [cart] : [] }
+    }
+    return { data: [{ id: cart?.customer_id, has_account: options.hasAccount ?? false }] }
+  })
   return {
     params: { id: "cart_1" },
-    ...(actorId ? { auth_context: { actor_id: actorId } } : {}),
+    ...(options.actorId ? { auth_context: { actor_id: options.actorId } } : {}),
     scope: { resolve: jest.fn().mockReturnValue({ graph }) },
   } as unknown as Parameters<typeof guardCartCustomer>[0]
 }
@@ -15,20 +23,22 @@ const makeRes = () => {
   return res as unknown as Parameters<typeof guardCartCustomer>[1]
 }
 
-it("lets a guest write a cart that has no customer", async () => {
+it("lets an anonymous checkout customer write the cart", async () => {
   const next = jest.fn()
-  const res = makeRes()
 
-  await guardCartCustomer(makeReq({ id: "cart_1", customer_id: null }), res, next)
+  await guardCartCustomer(makeReq({ id: "cart_1", customer_id: "cus_guest" }), makeRes(), next)
 
   expect(next).toHaveBeenCalledTimes(1)
-  expect(res.status).not.toHaveBeenCalled()
 })
 
-it("lets the owner write their cart", async () => {
+it("lets the registered owner write their cart", async () => {
   const next = jest.fn()
 
-  await guardCartCustomer(makeReq({ id: "cart_1", customer_id: "cus_owner" }, "cus_owner"), makeRes(), next)
+  await guardCartCustomer(
+    makeReq({ id: "cart_1", customer_id: "cus_owner" }, { actorId: "cus_owner", hasAccount: true }),
+    makeRes(),
+    next,
+  )
 
   expect(next).toHaveBeenCalledTimes(1)
 })
@@ -37,17 +47,25 @@ it("answers 404 for another signed-in customer", async () => {
   const next = jest.fn()
   const res = makeRes()
 
-  await guardCartCustomer(makeReq({ id: "cart_1", customer_id: "cus_owner" }, "cus_other"), res, next)
+  await guardCartCustomer(
+    makeReq({ id: "cart_1", customer_id: "cus_owner" }, { actorId: "cus_other", hasAccount: true }),
+    res,
+    next,
+  )
 
   expect(next).not.toHaveBeenCalled()
   expect(res.status).toHaveBeenCalledWith(404)
 })
 
-it("answers 404 for an anonymous caller once the cart has a customer", async () => {
+it("answers 404 for an anonymous caller once the cart belongs to an account", async () => {
   const next = jest.fn()
   const res = makeRes()
 
-  await guardCartCustomer(makeReq({ id: "cart_1", customer_id: "cus_owner" }), res, next)
+  await guardCartCustomer(
+    makeReq({ id: "cart_1", customer_id: "cus_owner" }, { hasAccount: true }),
+    res,
+    next,
+  )
 
   expect(next).not.toHaveBeenCalled()
   expect(res.status).toHaveBeenCalledWith(404)
@@ -56,7 +74,7 @@ it("answers 404 for an anonymous caller once the cart has a customer", async () 
 it("defers unknown carts to the core route", async () => {
   const next = jest.fn()
 
-  await guardCartCustomer(makeReq(undefined, "cus_other"), makeRes(), next)
+  await guardCartCustomer(makeReq(undefined, { actorId: "cus_other" }), makeRes(), next)
 
   expect(next).toHaveBeenCalledTimes(1)
 })

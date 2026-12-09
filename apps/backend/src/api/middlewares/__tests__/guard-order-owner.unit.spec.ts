@@ -1,10 +1,18 @@
 import { guardOrderOwner } from "../guard-order-owner"
 
-const makeReq = (order: { id: string; customer_id: string | null } | undefined, actorId?: string) => {
-  const graph = jest.fn().mockResolvedValue({ data: order ? [order] : [] })
+const makeReq = (
+  order: { id: string; customer_id: string | null } | undefined,
+  options: { actorId?: string; hasAccount?: boolean } = {},
+) => {
+  const graph = jest.fn(async ({ entity }: { entity: string }) => {
+    if (entity === "order") {
+      return { data: order ? [order] : [] }
+    }
+    return { data: [{ id: order?.customer_id, has_account: options.hasAccount ?? false }] }
+  })
   return {
     params: { id: "order_1" },
-    ...(actorId ? { auth_context: { actor_id: actorId } } : {}),
+    ...(options.actorId ? { auth_context: { actor_id: options.actorId } } : {}),
     scope: { resolve: jest.fn().mockReturnValue({ graph }) },
   } as unknown as Parameters<typeof guardOrderOwner>[0]
 }
@@ -15,30 +23,38 @@ const makeRes = () => {
   return res as unknown as Parameters<typeof guardOrderOwner>[1]
 }
 
-it("lets the owning customer read their order", async () => {
+it("lets the owning registered customer read their order", async () => {
   const next = jest.fn()
 
-  await guardOrderOwner(makeReq({ id: "order_1", customer_id: "cus_owner" }, "cus_owner"), makeRes(), next)
+  await guardOrderOwner(
+    makeReq({ id: "order_1", customer_id: "cus_owner" }, { actorId: "cus_owner", hasAccount: true }),
+    makeRes(),
+    next,
+  )
 
   expect(next).toHaveBeenCalledTimes(1)
 })
 
-it("answers 404 when a signed-in customer reads someone else's order", async () => {
+it("answers 404 when a registered customer reads someone else's order", async () => {
   const next = jest.fn()
   const res = makeRes()
 
-  await guardOrderOwner(makeReq({ id: "order_1", customer_id: "cus_owner" }, "cus_other"), res, next)
+  await guardOrderOwner(
+    makeReq({ id: "order_1", customer_id: "cus_owner" }, { actorId: "cus_other", hasAccount: true }),
+    res,
+    next,
+  )
 
   expect(next).not.toHaveBeenCalled()
   expect(res.status).toHaveBeenCalledWith(404)
   expect(res.json).toHaveBeenCalledWith({ type: "not_found", message: "Order not found." })
 })
 
-it("answers 404 when an anonymous caller reads a customer's order", async () => {
+it("answers 404 when a signed-out caller reads an account-backed order", async () => {
   const next = jest.fn()
   const res = makeRes()
 
-  await guardOrderOwner(makeReq({ id: "order_1", customer_id: "cus_owner" }), res, next)
+  await guardOrderOwner(makeReq({ id: "order_1", customer_id: "cus_owner" }, { hasAccount: true }), res, next)
 
   expect(next).not.toHaveBeenCalled()
   expect(res.status).toHaveBeenCalledWith(404)
@@ -47,7 +63,7 @@ it("answers 404 when an anonymous caller reads a customer's order", async () => 
 it("keeps the signed-out confirmation redirect working for guest orders", async () => {
   const next = jest.fn()
 
-  await guardOrderOwner(makeReq({ id: "order_1", customer_id: null }), makeRes(), next)
+  await guardOrderOwner(makeReq({ id: "order_1", customer_id: "cus_guest" }), makeRes(), next)
 
   expect(next).toHaveBeenCalledTimes(1)
 })
@@ -55,7 +71,7 @@ it("keeps the signed-out confirmation redirect working for guest orders", async 
 it("defers unknown orders to the core route", async () => {
   const next = jest.fn()
 
-  await guardOrderOwner(makeReq(undefined, "cus_other"), makeRes(), next)
+  await guardOrderOwner(makeReq(undefined, { actorId: "cus_other" }), makeRes(), next)
 
   expect(next).toHaveBeenCalledTimes(1)
 })
