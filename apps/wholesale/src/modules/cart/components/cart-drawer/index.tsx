@@ -9,11 +9,13 @@ import { checkSpendingLimit } from "@/lib/util/check-spending-limit"
 import { getCartItemCount } from "@/lib/util/get-cart-item-count"
 import { getCheckoutStep } from "@/lib/util/get-checkout-step"
 import { convertToLocale } from "@/lib/util/money"
+import { canRepeat } from "@/lib/util/standing-order"
 import AppliedPromotions from "@/modules/cart/components/applied-promotions"
 import ApprovalStatusBanner from "@/modules/cart/components/approval-status-banner"
 import ItemsTemplate from "@/modules/cart/templates/items"
 import Button from "@/modules/common/components/button"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
+import RepeatOrder from "@/modules/standing-orders/components/repeat-order"
 import { B2BCustomer } from "@/types"
 import { LockClosedSolidMini, ShoppingBag, XMark } from "@medusajs/icons"
 import { Drawer, IconButton, Kbd, Text } from "@medusajs/ui"
@@ -183,6 +185,11 @@ const CartDrawer = ({ customer }: CartDrawerProps) => {
                         currency_code: cart.currency_code,
                       })}
                     </Text>
+                  </div>
+                )}
+                {cart && canRepeat(cart, access) && (
+                  <div className="border-t border-mist pt-3">
+                    <RepeatOrder cart={cart} />
                   </div>
                 )}
                 <div className="flex flex-col gap-y-2">

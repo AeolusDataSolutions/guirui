@@ -441,6 +441,7 @@
     "consentNeeded": "Agree to the automatic charges above to repeat this order. Until you do, it ships once.",
     "shipDates": "First ship dates:",
     "sampleNote": "The free sample box is not repeated.",
+    "productNote": "Available as a repeating standing order every 2–8 weeks with free shipping — select Repeat this order in your cart or at checkout.",
     "saveFailed": "We could not save your choice. Please try again.",
     "account": {
       "title": "Standing orders",
