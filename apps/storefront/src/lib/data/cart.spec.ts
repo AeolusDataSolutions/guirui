@@ -37,7 +37,16 @@ vi.mock("./subscriptions", () => ({ syncSubscriptionPricing: vi.fn() }))
 vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }))
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
 
-import { applyPromoCode, placeOrder, removePromoCode, retrieveCart, setAddresses } from "./cart"
+import {
+  applyPromoCode,
+  placeOrder,
+  removePromoCode,
+  retrieveCart,
+  setAddresses,
+  updateRegion,
+} from "./cart"
+import { getRegion } from "./regions"
+import { syncSubscriptionPricing } from "./subscriptions"
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -248,4 +257,31 @@ it("retrieveCart appends additive +sales_channel fields and rejects wholesale ca
     },
   })
   expect(await retrieveCart("cart_ws")).toBeNull()
+})
+
+it("re-syncs the subscription discount after a region change", async () => {
+  process.env.NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED = "true"
+  vi.mocked(getRegion).mockResolvedValue({ id: "reg_ca" } as never)
+  update.mockResolvedValue({
+    cart: { id: "cart_1", items: [{ metadata: { is_subscription: true } }] },
+  })
+
+  await updateRegion("ca", "/products/ceremonial-matcha")
+
+  expect(update).toHaveBeenCalledWith("cart_1", { region_id: "reg_ca" }, {}, {})
+  expect(syncSubscriptionPricing).toHaveBeenCalledWith("cart_1")
+
+  delete process.env.NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED
+})
+
+it("leaves one-time carts alone on a region change", async () => {
+  process.env.NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED = "true"
+  vi.mocked(getRegion).mockResolvedValue({ id: "reg_ca" } as never)
+  update.mockResolvedValue({ cart: { id: "cart_1", items: [{}] } })
+
+  await updateRegion("ca", "/products/ceremonial-matcha")
+
+  expect(syncSubscriptionPricing).not.toHaveBeenCalled()
+
+  delete process.env.NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED
 })
