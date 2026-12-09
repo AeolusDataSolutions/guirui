@@ -93,8 +93,11 @@ export default function PurchaseMode({
     ) ??
     offer.allowed_frequencies[0]
   const activePrice = frequencyPrice(grossAmount, activeFrequency)
+  const recurringGross = starterToRefill
+    ? (offer.recurring_unit_amount ?? null)
+    : null
   const activeRecurringPrice = starterToRefill
-    ? frequencyPrice(offer.recurring_unit_amount ?? null, activeFrequency)
+    ? frequencyPrice(recurringGross, activeFrequency)
     : null
   const activeDiscount = activeFrequency.discount
     ? formatDiscount(activeFrequency.discount, formatMoney)
@@ -226,15 +229,53 @@ export default function PurchaseMode({
             {starterToRefill && activeRecurringPrice !== null && (
               <div
                 className={clx(
-                  "flex flex-col gap-0.5 border-t pt-2.5 text-xs",
-                  isSubscribing
-                    ? "border-paper-light/20 text-paper-light/80"
-                    : "border-mist text-ink-muted"
+                  "flex flex-col gap-1.5 border-t pt-2.5",
+                  isSubscribing ? "border-paper-light/20" : "border-mist"
                 )}
                 data-testid="purchase-starter-breakdown"
               >
-                <span>{`First shipment: ${money(activePrice)} · Tin + 30g refill`}</span>
-                <span>{`Then ${recurringMoney(activeRecurringPrice)} ${formatCadence(activeFrequency).toLowerCase()} · 30g refill`}</span>
+                <div className="flex items-baseline justify-between gap-4">
+                  <span
+                    className={clx(
+                      "text-storefront-small font-medium",
+                      isSubscribing ? "text-paper-light" : "text-ink"
+                    )}
+                  >
+                    {`Then ${formatCadence(activeFrequency).toLowerCase()} · 30g refill`}
+                  </span>
+                  <span className="flex items-baseline gap-1.5 tabular-nums">
+                    {recurringGross !== null &&
+                      activeRecurringPrice !== recurringGross && (
+                        <span
+                          className={clx(
+                            "text-xs line-through",
+                            isSubscribing
+                              ? "text-paper-light/60"
+                              : "text-ink-muted"
+                          )}
+                        >
+                          {recurringMoney(recurringGross)}
+                        </span>
+                      )}
+                    <span
+                      className={clx(
+                        "text-base font-medium",
+                        isSubscribing ? "text-paper-light" : "text-ink"
+                      )}
+                    >
+                      {recurringMoney(activeRecurringPrice)}
+                    </span>
+                  </span>
+                </div>
+                <div
+                  className={clx(
+                    "flex items-baseline justify-between gap-4 text-xs",
+                    isSubscribing ? "text-paper-light/70" : "text-ink-muted"
+                  )}
+                >
+                  <span>First shipment · Tin + 30g refill</span>
+                  <span className="tabular-nums">{money(activePrice)}</span>
+                </div>
               </div>
             )}
           </div>

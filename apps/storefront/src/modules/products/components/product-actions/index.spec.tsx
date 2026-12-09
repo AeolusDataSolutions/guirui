@@ -220,8 +220,10 @@ describe("retail product actions", () => {
     await user.click(toggle)
 
     const breakdown = screen.getByTestId("purchase-starter-breakdown")
-    expect(breakdown).toHaveTextContent("First shipment: $28.80 · Tin + 30g refill")
-    expect(breakdown).toHaveTextContent("Then $25.20 every month · 30g refill")
+    expect(breakdown).toHaveTextContent("Then every month · 30g refill")
+    expect(breakdown).toHaveTextContent("$25.20")
+    expect(breakdown).toHaveTextContent("First shipment · Tin + 30g refill")
+    expect(breakdown).toHaveTextContent("$28.80")
 
     await user.click(screen.getByRole("radio", { name: /Subscribe & save/ }))
     await user.click(screen.getByRole("button", { name: "Subscribe" }))
@@ -271,15 +273,17 @@ describe("retail product actions", () => {
 
     await user.click(screen.getByRole("button", { name: "Subscribe & save" }))
 
-    expect(screen.getAllByText(/First shipment:/)).toHaveLength(1)
+    expect(screen.getAllByText(/First shipment/)).toHaveLength(1)
     expect(screen.getByTestId("purchase-starter-breakdown")).toHaveTextContent(
-      "Then $25.20 every 4 weeks · 30g refill"
+      "Then every 4 weeks · 30g refill"
     )
+    expect(screen.getByTestId("purchase-starter-breakdown")).toHaveTextContent("$25.20")
 
     await user.click(screen.getByTestId("purchase-cadence-week:8"))
     expect(screen.getByTestId("purchase-starter-breakdown")).toHaveTextContent(
-      "Then $25.20 every 8 weeks · 30g refill"
+      "Then every 8 weeks · 30g refill"
     )
+    expect(screen.getByTestId("purchase-starter-breakdown")).toHaveTextContent("$25.20")
     expect(screen.getByRole("radio", { name: /Subscribe & save/ })).toHaveAttribute(
       "aria-checked",
       "true"
