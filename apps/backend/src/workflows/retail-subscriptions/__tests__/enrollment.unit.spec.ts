@@ -70,11 +70,16 @@ describe("retail subscription enrollment", () => {
     await expect(assertEnrollment(container, { ...cart, shipping_address: { country_code: "gb" } }, "cus_1", true)).rejects.toThrow()
     await expect(assertEnrollment(container, { ...cart, items: [{ ...cart.items[0], variant: { ...cart.items[0].variant, sku: "OTHER" } }] }, "cus_1", true)).rejects.toThrow()
   })
-  it("prices a guest cart when the caller allows guests, and never a claimed one", async () => {
+  it("prices a guest cart when the caller allows guests, and never a completed one", async () => {
     const guestCart = { ...cart, customer_id: undefined }
     await expect(assertEnrollment(container, guestCart, undefined, false, { allowGuest: true })).resolves.toBeUndefined()
-    // A guest must not touch a cart that already belongs to a customer.
-    await expect(assertEnrollment(container, cart, undefined, false, { allowGuest: true })).rejects.toThrow("Cart not found")
+    // Checkout creates a customer record from the typed email; an anonymous
+    // caller must still be able to price that cart.
+    await expect(assertEnrollment(container, cart, undefined, false, { allowGuest: true })).resolves.toBeUndefined()
+    // Completed carts are off limits to anonymous callers.
+    await expect(assertEnrollment(container, { ...cart, completed_at: "2026-01-01T00:00:00Z" }, undefined, false, { allowGuest: true })).rejects.toThrow("Cart not found")
+    // A bearer token that does not own the cart is rejected as before.
+    await expect(assertEnrollment(container, cart, "cus_2", false, { allowGuest: true })).rejects.toThrow("Cart not found")
     // Enrollment (submit) keeps the strict rule.
     await expect(assertEnrollment(container, guestCart, undefined, true, { allowGuest: false })).rejects.toThrow("Cart not found")
   })
