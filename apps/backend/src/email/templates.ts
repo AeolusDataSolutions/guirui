@@ -77,6 +77,7 @@ function orderSummaryItems(items: unknown, currency: unknown): OrderSummaryItem[
     if (!name) return []
     const rawVariant = text(item.VariantName)
     const cadence = text(item.SubscriptionCadence)
+    const futureDeliveries = text(item.FutureDeliveries)
     const variant = rawVariant && !/^default(?:\s+variant)?$/i.test(rawVariant) ? rawVariant : undefined
     const quantity = text(item.Quantity) || "1"
     const numericQty = Number(quantity)
@@ -89,7 +90,7 @@ function orderSummaryItems(items: unknown, currency: unknown): OrderSummaryItem[
         : undefined
     const price = lineAmount !== undefined ? money(lineAmount, currency) : ""
 
-    const description = [variant, cadence && `Subscription · ${cadence}`].filter(Boolean).join(" · ")
+    const description = [variant, cadence && `Subscription · ${cadence}`, futureDeliveries && `Future deliveries: ${futureDeliveries}`].filter(Boolean).join(" · ")
     return [{ name, quantity, ...(description ? { variant: description } : {}), ...(price ? { price } : {}) }]
   })
 }
