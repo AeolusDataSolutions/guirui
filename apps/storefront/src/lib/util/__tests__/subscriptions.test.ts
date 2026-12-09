@@ -20,6 +20,7 @@ import {
   getAvailableActions,
   getItemCadence,
   getSubscriptionDisplayState,
+  isStarterToRefillOffer,
   isSubscriptionCart,
   resolveSubscriptionLine,
   matchSubscriptionOrders,
@@ -476,5 +477,86 @@ describe("buildSubscriptionConfirmationCopy", () => {
       }),
       "Manage it in your account."
     )
+    assert.equal(
+      buildSubscriptionConfirmationCopy({
+        cadence: { frequency_interval: "week", frequency_value: 4 },
+        nextDate: "Jan 16, 2027",
+        starterToRefill: true,
+      }),
+      "First shipment includes the refillable tin + 30g refill; renewals ship a 30g refill. Renews every 4 weeks. Next delivery on Jan 16, 2027. Manage it in your account."
+    )
+  })
+})
+
+describe("isStarterToRefillOffer", () => {
+  it("detects starter-to-refill offers only when variant_id differs and recurring_unit_amount > 0", () => {
+    const base = {
+      product_id: "prod_1",
+      variant_id: "var_tin",
+      allowed_frequencies: [],
+      minimum_cycles: null,
+      trial_days: null,
+    }
+    assert.equal(
+      isStarterToRefillOffer({
+        ...base,
+        recurring_variant_id: "var_refill",
+        recurring_unit_amount: 28,
+      }),
+      true
+    )
+    assert.equal(
+      isStarterToRefillOffer({
+        ...base,
+        recurring_variant_id: "var_tin",
+        recurring_unit_amount: 28,
+      }),
+      false
+    )
+    assert.equal(
+      isStarterToRefillOffer({
+        ...base,
+        recurring_variant_id: "var_refill",
+        recurring_unit_amount: 0,
+      }),
+      false
+    )
+  })
+})
+
+describe("two-phase starter-to-refill disclosure", () => {
+  it("describes the starter charge and recurring refill price with shipping", () => {
+    const text = buildAutoRenewalDisclosure({
+      productTitle: "Ceremonial Matcha",
+      cadence: { frequency_interval: "week", frequency_value: 4 },
+      totalLabel: "$34.20",
+      discountLabel: "10%",
+      firstRenewalDate: new Date("2027-01-06T00:00:00Z"),
+      trialDays: null,
+      minimumCycles: null,
+      starterToRefill: {
+        recurringMerchandiseLabel: "$25.20",
+        recurringShippingLabel: "$5.00",
+      },
+    })
+    assert.ok(text.includes("$34.20 today for your first shipment (Refillable Tin + 30g Refill)"))
+    assert.ok(text.includes("then $25.20 (10% off current catalog price, plus $5.00 shipping and tax) every 4 weeks for a 30g refill"))
+  })
+
+  it("handles free renewal shipping in the disclosure", () => {
+    const text = buildAutoRenewalDisclosure({
+      productTitle: "Ceremonial Matcha",
+      cadence: { frequency_interval: "week", frequency_value: 8 },
+      totalLabel: "$34.20",
+      discountLabel: "10%",
+      firstRenewalDate: new Date("2027-02-03T00:00:00Z"),
+      trialDays: null,
+      minimumCycles: null,
+      starterToRefill: {
+        recurringMerchandiseLabel: "$25.20",
+        recurringShippingLabel: "free",
+      },
+    })
+    assert.ok(text.includes("plus free shipping and tax"))
   })
 })

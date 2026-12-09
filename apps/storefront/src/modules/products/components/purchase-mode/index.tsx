@@ -7,6 +7,7 @@ import {
   cadenceKey,
   formatCadence,
   formatDiscount,
+  isStarterToRefillOffer,
   subscriptionPrice,
 } from "@lib/util/subscriptions"
 import { clx } from "@modules/common/components/ui"
@@ -56,11 +57,22 @@ export default function PurchaseMode({
     amount === null || !currencyCode
       ? null
       : convertToLocale({ amount, currency_code: currencyCode })
+  const starterToRefill = isStarterToRefillOffer(offer)
+  const recurringCurrency = offer.recurring_currency_code ?? currencyCode
+  const recurringMoney = (amount: number | null) =>
+    amount === null || !recurringCurrency
+      ? null
+      : convertToLocale({ amount, currency_code: recurringCurrency })
   const formatMoney = (amount: number) => money(amount) ?? String(amount)
 
   const chosen = offer.allowed_frequencies.find(
     (frequency) => cadenceKey(frequency) === selected
   )
+  const chosenFirst = chosen ? frequencyPrice(grossAmount, chosen) : null
+  const chosenRecurring =
+    chosen && starterToRefill
+      ? frequencyPrice(offer.recurring_unit_amount ?? null, chosen)
+      : null
 
   return (
     <fieldset className="flex flex-col gap-y-2" data-testid="purchase-mode">
@@ -91,6 +103,9 @@ export default function PurchaseMode({
           const key = cadenceKey(frequency)
           const isSelected = key === selected
           const price = frequencyPrice(grossAmount, frequency)
+          const recurringPrice = starterToRefill
+            ? frequencyPrice(offer.recurring_unit_amount ?? null, frequency)
+            : null
           const discount = frequency.discount
             ? formatDiscount(frequency.discount, formatMoney)
             : null
@@ -110,14 +125,35 @@ export default function PurchaseMode({
                 <span className="text-storefront-small">
                   {discount ? `Subscribe & save ${discount}` : "Subscribe"}
                 </span>
-                <span
-                  className={clx(
-                    "text-xs",
-                    isSelected ? "text-paper-light/75" : "text-ink-muted"
-                  )}
-                >
-                  {formatCadence(frequency)}
-                </span>
+                {starterToRefill && recurringPrice !== null ? (
+                  <>
+                    <span
+                      className={clx(
+                        "text-xs",
+                        isSelected ? "text-paper-light/75" : "text-ink-muted"
+                      )}
+                    >
+                      {`First shipment: ${money(price)} · Tin + 30g refill`}
+                    </span>
+                    <span
+                      className={clx(
+                        "text-xs",
+                        isSelected ? "text-paper-light/75" : "text-ink-muted"
+                      )}
+                    >
+                      {`Then ${recurringMoney(recurringPrice)} ${formatCadence(frequency).toLowerCase()} · 30g refill`}
+                    </span>
+                  </>
+                ) : (
+                  <span
+                    className={clx(
+                      "text-xs",
+                      isSelected ? "text-paper-light/75" : "text-ink-muted"
+                    )}
+                  >
+                    {formatCadence(frequency)}
+                  </span>
+                )}
               </span>
               <span className="flex items-baseline gap-2 text-storefront-small tabular-nums">
                 {price !== null && price !== grossAmount && (
@@ -142,8 +178,9 @@ export default function PurchaseMode({
           className="text-xs text-ink-muted"
           data-testid="purchase-subscribe-note"
         >
-          Delivered {formatCadence(chosen).toLowerCase()}. Skip, pause or cancel
-          any time from your account.
+          {starterToRefill && chosenRecurring !== null
+            ? `First shipment: ${money(chosenFirst)} · Tin + 30g refill. Then ${recurringMoney(chosenRecurring)} ${formatCadence(chosen).toLowerCase()} · 30g refill, plus shipping and tax. Skip, pause or cancel any time from your account.`
+            : `Delivered ${formatCadence(chosen).toLowerCase()}. Skip, pause or cancel any time from your account.`}
         </p>
       )}
     </fieldset>

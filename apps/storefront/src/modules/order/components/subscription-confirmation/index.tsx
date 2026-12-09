@@ -56,6 +56,15 @@ export default async function SubscriptionConfirmation({
         )
       : null)
 
+  const starterToRefill =
+    item.variant?.sku === "GR-CM-T30" ||
+    item.variant?.sku === "GR-HJ-T30" ||
+    Boolean(
+      item.variant_title?.includes("Tin") &&
+        subscription?.variant_title?.includes("30g Refill") &&
+        !subscription.variant_title.includes("Tin")
+    )
+
   return (
     <section
       className="flex flex-col gap-3 bg-paper-deep p-5 small:p-6 text-ink"
@@ -66,6 +75,7 @@ export default async function SubscriptionConfirmation({
         {buildSubscriptionConfirmationCopy({
           cadence: effectiveCadence,
           nextDate,
+          starterToRefill,
         })}
       </p>
       <LocalizedClientLink

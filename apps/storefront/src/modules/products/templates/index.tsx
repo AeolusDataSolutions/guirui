@@ -58,7 +58,7 @@ const ProductTemplate = async ({
     isSubscriptionEnrollmentEnabled(countryCode)
       ? Promise.all(
           variantIds.map((variantId) =>
-            getSubscriptionOffer(product.id, variantId)
+            getSubscriptionOffer(product.id, variantId, false, region.id)
           )
         ).then((results) =>
           results.filter((entry): entry is SubscriptionOffer => entry !== null)

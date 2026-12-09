@@ -195,4 +195,43 @@ describe("retail product actions", () => {
     await user.click(screen.getByRole("button", { name: tin.title }))
     expect(screen.queryByRole("button", { name: "Subscribe & save" })).not.toBeInTheDocument()
   })
+
+  it("shows first shipment and recurring refill pricing for a Tin starter offer", async () => {
+    const user = userEvent.setup()
+    render(
+      <SelectedVariantProvider initialVariantId="tin">
+        <ProductActions
+          product={product}
+          region={region}
+          offers={[
+            {
+              ...offer,
+              variant_id: "tin",
+              recurring_variant_id: "refill",
+              recurring_unit_amount: 28,
+              recurring_currency_code: "usd",
+            },
+          ]}
+        />
+      </SelectedVariantProvider>
+    )
+
+    const toggle = screen.getByRole("button", { name: "Subscribe & save" })
+    await user.click(toggle)
+
+    const subscribeOption = screen.getByRole("radio", { name: /Subscribe & save/ })
+    expect(subscribeOption).toHaveTextContent("First shipment: $28.80 · Tin + 30g refill")
+    expect(subscribeOption).toHaveTextContent("Then $25.20 every month · 30g refill")
+
+    await user.click(subscribeOption)
+    await user.click(screen.getByRole("button", { name: "Subscribe" }))
+
+    expect(addToCart).toHaveBeenCalledWith(
+      expect.objectContaining({
+        variantId: "tin",
+        quantity: 1,
+        subscription: { frequency_interval: "month", frequency_value: 1 },
+      })
+    )
+  })
 })

@@ -28,6 +28,17 @@ export type SubscriptionOffer = {
   allowed_frequencies: SubscriptionFrequency[]
   minimum_cycles: number | null
   trial_days: number | null
+  recurring_variant_id?: string | null
+  recurring_sku?: string | null
+  recurring_unit_amount?: number | null
+  recurring_currency_code?: string | null
+  renewal_shipping_required?: boolean
+}
+
+export type SubscriptionRenewalShippingQuote = {
+  shipping_option_id: string
+  amount: number
+  currency_code: string
 }
 
 export type PurchaseMode = "one_time" | "subscription"
