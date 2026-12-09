@@ -20,9 +20,14 @@ export function hasSubscription(cart: Cart): boolean {
   return (cart.items ?? []).some((item) => item.metadata?.is_subscription === true || item.metadata?.is_subscription === "true")
 }
 
-export async function assertEnrollment(container: MedusaContainer, cart: Cart, customerId: string | undefined, requireShipping: boolean) {
+export async function assertEnrollment(container: MedusaContainer, cart: Cart, customerId: string | undefined, requireShipping: boolean, options: { allowGuest?: boolean } = {}) {
   const invalid = (message: string): never => { throw new MedusaError(MedusaError.Types.INVALID_DATA, message) }
-  if (!customerId || cart.customer_id !== customerId) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Cart not found")
+  // Pricing a guest cart is safe (it only rewrites that cart's own discount);
+  // enrolling it, or touching a cart already claimed by a customer, is not.
+  const guestCart = !customerId && !cart.customer_id
+  if (!customerId || cart.customer_id !== customerId) {
+    if (!(options.allowGuest && guestCart)) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Cart not found")
+  }
   if (process.env.SUBSCRIPTION_ENROLLMENT_ENABLED !== "true") invalid("Subscription enrollment is unavailable")
   const allowed = (process.env.SUBSCRIPTION_ENROLLMENT_COUNTRIES ?? "").split(",").map((country) => country.trim().toLowerCase()).filter(Boolean)
   if (!allowed.length) invalid("Subscription enrollment is unavailable")

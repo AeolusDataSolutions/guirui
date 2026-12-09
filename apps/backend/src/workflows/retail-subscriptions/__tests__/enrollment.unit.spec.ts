@@ -70,6 +70,14 @@ describe("retail subscription enrollment", () => {
     await expect(assertEnrollment(container, { ...cart, shipping_address: { country_code: "gb" } }, "cus_1", true)).rejects.toThrow()
     await expect(assertEnrollment(container, { ...cart, items: [{ ...cart.items[0], variant: { ...cart.items[0].variant, sku: "OTHER" } }] }, "cus_1", true)).rejects.toThrow()
   })
+  it("prices a guest cart when the caller allows guests, and never a claimed one", async () => {
+    const guestCart = { ...cart, customer_id: undefined }
+    await expect(assertEnrollment(container, guestCart, undefined, false, { allowGuest: true })).resolves.toBeUndefined()
+    // A guest must not touch a cart that already belongs to a customer.
+    await expect(assertEnrollment(container, cart, undefined, false, { allowGuest: true })).rejects.toThrow("Cart not found")
+    // Enrollment (submit) keeps the strict rule.
+    await expect(assertEnrollment(container, guestCart, undefined, true, { allowGuest: false })).rejects.toThrow("Cart not found")
+  })
   it("rejects a cadence absent from the active variant offer", async () => {
     const item = { ...cart.items[0], metadata: { ...cart.items[0].metadata, frequency_value: 8 } }
     await expect(assertEnrollment(container, { ...cart, items: [item] }, "cus_1", true)).rejects.toThrow()
