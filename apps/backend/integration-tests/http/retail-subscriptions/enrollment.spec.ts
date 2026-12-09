@@ -45,6 +45,13 @@ medusaIntegrationTestRunner({
       expect(submitWithSlash.data.message).toBe(submit.data.message)
       expect((await post(`/store/payment-collections/${collection.id}/payment-sessions`, { provider_id: "pp_system_default" }, owner.token)).status).toBe(400)
     })
+    it("prices a guest cart without a signed-in customer", async () => {
+      const cart = await createCart({ api, regionId: world.regionId, headers: world.retail.headers, email: "refill-guest@example.com" })
+      await api.post(`/store/carts/${cart.id}/line-items`, { variant_id: world.retail.variantId, quantity: 1, metadata: { is_subscription: true, frequency_interval: "week", frequency_value: 4 } }, world.retail.headers)
+      const res = await api.post(`/store/carts/${cart.id}/sync-subscription-pricing`, {}, world.retail.headers).catch((error) => error.response)
+      expect(res.status).toBe(200)
+      expect(res.data).toMatchObject({ has_subscription_items: true, adjustments_changed: true })
+    })
     it("quotes the eligible current standard rate for the owned cart", async () => {
       process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED = "true"
       const query = getContainer().resolve(ContainerRegistrationKeys.QUERY)
