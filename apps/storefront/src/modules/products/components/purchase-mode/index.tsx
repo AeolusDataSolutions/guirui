@@ -126,11 +126,15 @@ export default function PurchaseMode({
         </button>
 
         <div
+          onClick={() => {
+            if (!disabled) onSelect(cadenceKey(activeFrequency))
+          }}
           className={clx(
             "flex flex-col transition-colors",
             isSubscribing
               ? "bg-ink text-paper-light"
-              : "bg-paper-light text-ink"
+              : "bg-paper-light text-ink",
+            !isSubscribing && !disabled && "cursor-pointer hover:bg-paper-deep"
           )}
         >
           <button
@@ -138,11 +142,11 @@ export default function PurchaseMode({
             role="radio"
             aria-checked={isSubscribing}
             disabled={disabled}
-            onClick={() => onSelect(cadenceKey(activeFrequency))}
-            className={clx(
-              "flex w-full items-baseline justify-between gap-4 px-3.5 py-3 text-left transition-colors focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current disabled:opacity-50",
-              !isSubscribing && "hover:bg-paper-deep"
-            )}
+            onClick={(event) => {
+              event.stopPropagation()
+              onSelect(cadenceKey(activeFrequency))
+            }}
+            className="flex w-full items-baseline justify-between gap-4 px-3.5 py-3 text-left focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current disabled:opacity-50"
             data-testid="purchase-subscribe"
           >
             <span className="text-storefront-small">
@@ -215,7 +219,8 @@ export default function PurchaseMode({
                       key={key}
                       disabled={disabled}
                       aria-pressed={isSubscribing && isActive}
-                      onClick={() => {
+                      onClick={(event) => {
+                        event.stopPropagation()
                         setActiveKey(key)
                         onSelect(key)
                       }}
