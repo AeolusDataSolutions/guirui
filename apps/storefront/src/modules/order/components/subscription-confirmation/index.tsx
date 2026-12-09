@@ -1,5 +1,6 @@
 import { retrieveOrderSubscription } from "@lib/data/subscriptions"
 import {
+  buildSubscriptionConfirmationCopy,
   deriveFirstRenewalDate,
   formatRenewalDate,
   getItemCadence,
@@ -38,14 +39,20 @@ export default async function SubscriptionConfirmation({
     subscriptionId,
   }).catch(() => null)
 
-  const cadence = getItemCadence(item)
+  const itemCadence = getItemCadence(item)
+  const effectiveCadence = subscription
+    ? {
+        frequency_interval: subscription.frequency_interval,
+        frequency_value: subscription.frequency_value,
+      }
+    : itemCadence
   const nextDate =
     formatRenewalDate(
       subscription?.effective_next_renewal_at ?? subscription?.next_renewal_at
     ) ??
-    (cadence
+    (effectiveCadence
       ? formatRenewalDate(
-          deriveFirstRenewalDate(new Date(order.created_at), cadence)
+          deriveFirstRenewalDate(new Date(order.created_at), effectiveCadence)
         )
       : null)
 
@@ -56,8 +63,10 @@ export default async function SubscriptionConfirmation({
     >
       <p className="editorial-heading text-storefront-mobile-heading">Your subscription is set up.</p>
       <p className="font-sans text-sm text-ink-soft leading-relaxed">
-        {nextDate ? `Next delivery on ${nextDate}. ` : ""}
-        Manage it in your account.
+        {buildSubscriptionConfirmationCopy({
+          cadence: effectiveCadence,
+          nextDate,
+        })}
       </p>
       <LocalizedClientLink
         href={

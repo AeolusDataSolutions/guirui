@@ -7,6 +7,7 @@ import {
   addCadence,
   buildAutoRenewalDisclosure,
   buildCancellationReason,
+  buildSubscriptionConfirmationCopy,
   cadenceKey,
   canChangeQuantity,
   checkAddToCart,
@@ -439,5 +440,41 @@ describe("resolveSubscriptionLine", () => {
       null
     )
     assert.equal(resolveSubscriptionLine({ items: [plain] }, offer), null)
+  })
+})
+
+describe("buildSubscriptionConfirmationCopy", () => {
+  it("includes cadence, next delivery date, and account link note", () => {
+    assert.equal(
+      buildSubscriptionConfirmationCopy({
+        cadence: { frequency_interval: "week", frequency_value: 4 },
+        nextDate: "Jan 16, 2027",
+      }),
+      "Renews every 4 weeks. Next delivery on Jan 16, 2027. Manage it in your account."
+    )
+  })
+
+  it("handles missing cadence or next delivery date gracefully", () => {
+    assert.equal(
+      buildSubscriptionConfirmationCopy({
+        cadence: { frequency_interval: "month", frequency_value: 1 },
+        nextDate: null,
+      }),
+      "Renews every month. Manage it in your account."
+    )
+    assert.equal(
+      buildSubscriptionConfirmationCopy({
+        cadence: null,
+        nextDate: "Jan 16, 2027",
+      }),
+      "Next delivery on Jan 16, 2027. Manage it in your account."
+    )
+    assert.equal(
+      buildSubscriptionConfirmationCopy({
+        cadence: null,
+        nextDate: null,
+      }),
+      "Manage it in your account."
+    )
   })
 })

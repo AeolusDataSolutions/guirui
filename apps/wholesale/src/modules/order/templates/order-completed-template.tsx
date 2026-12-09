@@ -4,14 +4,17 @@ import Items from "@/modules/order/components/items"
 import OrderDetails from "@/modules/order/components/order-details"
 import PaymentDetails from "@/modules/order/components/payment-details"
 import ShippingDetails from "@/modules/order/components/shipping-details"
+import StandingOrderConfirmation from "@/modules/order/components/standing-order-confirmation"
 import { B2BOrder } from "@/types/global"
 
 type OrderCompletedTemplateProps = {
   order: B2BOrder
+  waitForStandingOrder?: boolean
 }
 
 export default async function OrderCompletedTemplate({
   order,
+  waitForStandingOrder = false,
 }: OrderCompletedTemplateProps) {
   return (
     <div className="py-16 small:py-24 min-h-[calc(100vh-64px)]">
@@ -27,6 +30,10 @@ export default async function OrderCompletedTemplate({
             <span>Thank you!</span>
             <span>Your order was placed successfully.</span>
           </Heading>
+          <StandingOrderConfirmation
+            orderId={order.id}
+            waitForCreation={waitForStandingOrder}
+          />
           <OrderDetails order={order} />
           <Heading level="h2" className="flex flex-row text-storefront-card-lg">
             Summary

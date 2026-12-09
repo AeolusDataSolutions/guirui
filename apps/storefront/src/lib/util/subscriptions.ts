@@ -347,6 +347,22 @@ export function buildAutoRenewalDisclosure(input: DisclosureInput): string {
   )
 }
 
+/** Confirmation summary shown on the retail order confirmation page. */
+export function buildSubscriptionConfirmationCopy(input: {
+  cadence: SubscriptionCadence | null
+  nextDate: string | null
+}): string {
+  const parts: string[] = []
+  if (input.cadence) {
+    parts.push(`Renews ${formatCadence(input.cadence).toLowerCase()}.`)
+  }
+  if (input.nextDate) {
+    parts.push(`Next delivery on ${input.nextDate}.`)
+  }
+  parts.push("Manage it in your account.")
+  return parts.join(" ")
+}
+
 // Account -------------------------------------------------------------------
 
 export type SubscriptionDisplayState =

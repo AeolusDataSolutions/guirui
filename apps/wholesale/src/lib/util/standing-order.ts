@@ -537,3 +537,15 @@ export const variantLabel = (product: string, variant: string | null | undefined
 /** The total the buyer was shown for an edit, sent with it, or null when it is not a real amount. */
 export const shownTotal = (total: number | null | undefined): number | null =>
   typeof total === "number" && Number.isFinite(total) && total >= 0 ? total : null
+
+/** Finds the standing order created from a given wholesale order id, if any. */
+export const standingOrderForOrder = <T extends { source_order_id?: string | null }>(
+  orders: readonly T[],
+  orderId: string
+): T | null =>
+  orderId ? (orders.find((order) => order.source_order_id === orderId) ?? null) : null
+
+/** The next repeat ship date to show on an order confirmation, or null when not active. */
+export const confirmationNextShipOn = (
+  order: Parameters<typeof listRow>[0]
+): string | null => listRow(order).shipOn
