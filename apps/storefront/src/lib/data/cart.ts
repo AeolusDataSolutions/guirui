@@ -32,7 +32,11 @@ import type {
   PurchaseMode,
   SubscriptionCadence,
 } from "@lib/util/subscription-types"
-import { checkAddToCart, isSubscriptionsEnabled } from "@lib/util/subscriptions"
+import {
+  checkAddToCart,
+  isSubscriptionCart,
+  isSubscriptionsEnabled,
+} from "@lib/util/subscriptions"
 
 /**
  * Retrieves a cart by its ID. If no ID is provided, it will use the cart ID from the cookies.
@@ -758,7 +762,16 @@ export async function updateRegion(countryCode: string, currentPath: string) {
   }
 
   if (cartId) {
-    await updateCart({ region_id: region.id })
+    const cart = await updateCart({ region_id: region.id })
+
+    // Switching region reprices the variant in the new currency, but the
+    // subscription discount is stored as an absolute line-item adjustment, so
+    // Medusa keeps the old currency's dollar figure. Re-run the pricing sync
+    // against the new gross instead of carrying the stale amount over.
+    if (isSubscriptionsEnabled() && isSubscriptionCart(cart)) {
+      await syncSubscriptionPricing(cartId)
+    }
+
     const cartCacheTag = await getCacheTag("carts")
     revalidateTag(cartCacheTag)
   }
