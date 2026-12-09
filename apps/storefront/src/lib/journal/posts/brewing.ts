@@ -2,6 +2,83 @@ import type { JournalArticle } from "../types.ts"
 
 export const BREWING_ARTICLES: JournalArticle[] = [
   {
+    slug: "koicha-vs-usucha",
+    title: "Koicha vs. usucha: two ways to drink matcha straight",
+    category: "brewing",
+    eyebrow: "Brewing",
+    dek: "One tea, two bowls: how water and whisking change the texture, and which bowl to make first.",
+    metaDescription:
+      "Compare koicha and usucha by water, temperature, and whisk motion. Start with Guirui’s ratios and learn when to choose each bowl.",
+    publishedAt: "2026-12-09",
+    readMinutes: 4,
+    hero: {
+      src: "/images/brew/method-koicha.webp",
+      alt: "Illustration of glossy thick matcha in a dark tea bowl",
+    },
+    blocks: [
+      {
+        type: "p",
+        text: "Koicha is thick, glossy matcha; usucha is a lighter bowl with fine foam. Both use matcha and water. Koicha uses more powder and less water, and you knead it slowly. Usucha uses less powder and more water, and you whisk it briskly. If you’re making your first bowl of matcha without milk, start with usucha.",
+      },
+      { type: "h2", text: "How the two bowls compare" },
+      {
+        type: "table",
+        caption: "Guirui’s starting points for one bowl",
+        headers: ["", "Usucha (thin matcha)", "Koicha (thick matcha)"],
+        rows: [
+          ["Matcha and water", "2 g in 70 mL", "4 g in 30–40 mL"],
+          ["Water temperature", "75°C / 167°F", "70°C / 158°F"],
+          ["Whisk motion", "Brisk strokes for 15–20 seconds", "Slow back-and-forth kneading"],
+          ["Texture to look for", "Light with fine surface bubbles", "Glossy, slow-pouring, little or no foam"],
+        ],
+      },
+      {
+        type: "p",
+        text: "These are starting ratios, not rules for every tea. The difference is large enough to feel before taking a sip. Tilt an usucha bowl and the tea moves freely; tilt a koicha bowl and it should run in a thicker ribbon. A clean pour matters more than a particular shade of green.",
+      },
+      { type: "h2", text: "Which bowl should you make?" },
+      {
+        type: "p",
+        text: "Use usucha if you’re getting to know a new tin. It gives you a lighter bowl and a chance to notice whether you enjoy the matcha on its own. Fast strokes from the wrist help work in air, but the aim is a fine layer of bubbles, not whipped froth. A well-mixed bowl with a little less foam is still a bowl worth drinking.",
+      },
+      {
+        type: "p",
+        text: "Choose koicha when you already enjoy the tea straight and want a slower, more concentrated bowl. The smaller amount of water brings the character of the tea forward, including any bitterness you noticed in usucha. If you’ve never made it before, start at the upper end of the water range. If the whisk barely moves, add a little of that measured water and work it in slowly.",
+      },
+      { type: "h2", text: "Try the same matcha both ways" },
+      {
+        type: "p",
+        text: "Start with the same tin and water. Sift each portion and prepare the bowls one after the other so you can taste them while warm. Notice how the tea moves at the rim, how it feels on the first sip, and what flavour stays after swallowing. Since the recipes change concentration, temperature, and motion together, use the comparison to choose a bowl you like, not to tell you which single variable caused a difference.",
+      },
+      { type: "cta", href: "/brew/usucha", label: "Make a bowl of usucha" },
+      { type: "cta", href: "/brew/koicha", label: "Make a bowl of koicha" },
+      {
+        type: "cta",
+        href: "/journal/how-to-buy-quality-matcha-us-canada",
+        label: "Choose a tin for the bowl you brew",
+      },
+      {
+        type: "cta",
+        href: "/journal/water-temperature-and-water-quality-for-matcha",
+        label: "Read about water temperature for matcha",
+      },
+    ],
+    faq: [
+      {
+        q: "Can I use the same matcha for both?",
+        a: "Yes. Start with a tea you enjoy straight in usucha, then try it in koicha. If it tastes too intense when concentrated, you can keep that tin for usucha.",
+      },
+      {
+        q: "Does koicha need foam?",
+        a: "No. Work the tea slowly with your whisk until it looks smooth and glossy. Brisk whisking introduces air and gives a different texture.",
+      },
+    ],
+    relatedSlugs: [
+      "water-temperature-and-water-quality-for-matcha",
+      "whisk-without-lumps",
+    ],
+  },
+  {
     slug: "whisk-without-lumps",
     title: "How to whisk matcha without lumps",
     category: "brewing",
@@ -67,6 +144,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
         ],
       },
       { type: "cta", href: "/brew/usucha", label: "Follow the usucha guide" },
+      { type: "cta", href: "/journal/koicha-vs-usucha", label: "Compare the two bowls" },
       { type: "cta", href: "/brew/tools", label: "Meet the tools" },
     ],
     faq: [
@@ -377,6 +455,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
         ],
       },
       { type: "cta", href: "/brew", label: "Compare all brew temperatures" },
+      { type: "cta", href: "/journal/koicha-vs-usucha", label: "Compare koicha with usucha" },
       { type: "cta", href: "/journal/why-does-matcha-taste-bitter", label: "Fix bitter bowls" },
     ],
     faq: [

@@ -154,7 +154,8 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
     id: "usucha",
     name: "Usucha",
     gloss: "thin tea",
-    summary: "The everyday bowl: bright, smooth and topped with a fine foam.",
+    summary:
+      "Usucha is thin matcha, the lighter way to drink it straight. Sift 2 g into a bowl, add 70 mL of water at 75°C (167°F), then whisk briskly for 15–20 seconds. Look for a layer of fine bubbles rather than a tall cap of foam.",
     metaDescription:
       "How to whisk usucha, the everyday bowl of ceremonial matcha: 2 g sifted matcha, 70 ml hot water at 75°C, and 15–20 seconds of brisk whisking.",
     whenToDrink: "Any time you want a clean lift. Lovely with something sweet.",
@@ -203,7 +204,8 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
     id: "koicha",
     name: "Koicha",
     gloss: "thick tea",
-    summary: "Twice the matcha, half the water: slow, glossy and concentrated.",
+    summary:
+      "Koicha is thick matcha. Sift 4 g into a bowl and slowly work in 30–40 mL of water at 70°C (158°F) with a bamboo whisk. The tea is ready when it is glossy and pours in a slow ribbon, with little or no foam.",
     metaDescription:
       "How to knead koicha, thick ceremonial matcha: 4 g sifted matcha with 30–40 ml water at 70°C worked slowly into a glossy, concentrated bowl.",
     whenToDrink: "A quiet moment, when you want to taste the leaf in full.",
@@ -239,7 +241,7 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
     faq: [
       { q: "Why no foam?", a: "Koicha is kneaded, not whisked. Moving the whisk slowly keeps it glossy and thick instead of foamy." },
       { q: "Which tea for koicha?", a: "Use Ceremonial Matcha. The concentrated bowl brings out its creamy texture." },
-      { q: "How is it different from usucha?", a: "It uses twice the matcha and half the water, so it is thicker and slower to drink." },
+      { q: "How is it different from usucha?", a: "Our koicha uses 4 g and 30–40 mL of water, compared with 2 g and 70 mL for usucha. It is kneaded slowly rather than whisked briskly." },
     ],
     troubleshooting: [
       { q: "Why are there lumps?", a: "Sift the powder every time, straight into the bowl. Then add the water gradually and work it in." },

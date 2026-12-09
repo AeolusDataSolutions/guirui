@@ -38,7 +38,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!isPrepMethodId(id)) notFound()
   const method = PREP_METHODS[id]
 
-  const title = `How to make ${method.name} | ${brand.name}`
+  const style = id === "koicha" ? " (thick matcha)" : id === "usucha" ? " (thin matcha)" : ""
+  const title = `How to make ${method.name}${style} | ${brand.name}`
 
   return {
     title,
@@ -146,6 +147,14 @@ export default async function BrewMethodPage({ params }: Props) {
               </p>
             </div>
             <p className="leading-relaxed text-ink-soft">{method.summary}</p>
+              {(id === "koicha" || id === "usucha") && (
+                <LocalizedClientLink
+                  href="/journal/koicha-vs-usucha"
+                  className="text-ink underline underline-offset-4 hover:text-matcha-dark"
+                >
+                  Compare koicha and usucha →
+                </LocalizedClientLink>
+              )}
             <p className="leading-relaxed text-ink-soft">{method.whenToDrink}</p>
             <div className="flex flex-col gap-2 border-t border-mist pt-4">
               <h2 className="font-serif text-storefront-card text-ink">You will need</h2>
