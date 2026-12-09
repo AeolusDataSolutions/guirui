@@ -219,13 +219,17 @@ describe("retail product actions", () => {
     const toggle = screen.getByRole("button", { name: "Subscribe & save" })
     await user.click(toggle)
 
-    const breakdown = screen.getByTestId("purchase-starter-breakdown")
-    expect(breakdown).toHaveTextContent("Then every month · 30g refill")
-    expect(breakdown).toHaveTextContent("$25.20")
-    expect(breakdown).toHaveTextContent("First shipment · Tin + 30g refill")
-    expect(breakdown).toHaveTextContent("$28.80")
+    const subscribeRadio = screen.getByRole("radio", { name: /Subscribe & save/ })
+    expect(subscribeRadio).toHaveTextContent("$25.20")
+    expect(subscribeRadio).toHaveTextContent("$28.00")
 
-    await user.click(screen.getByRole("radio", { name: /Subscribe & save/ }))
+    const breakdown = screen.getByTestId("purchase-starter-breakdown")
+    expect(breakdown).toHaveTextContent(
+      "30g refills every month · First shipment (tin + refill) $28.80"
+    )
+    expect(screen.queryByText("Delivery frequency")).not.toBeInTheDocument()
+
+    await user.click(subscribeRadio)
     await user.click(screen.getByRole("button", { name: "Subscribe" }))
 
     expect(addToCart).toHaveBeenCalledWith(
@@ -273,17 +277,15 @@ describe("retail product actions", () => {
 
     await user.click(screen.getByRole("button", { name: "Subscribe & save" }))
 
+    expect(screen.queryByText("Delivery frequency")).not.toBeInTheDocument()
     expect(screen.getAllByText(/First shipment/)).toHaveLength(1)
+    expect(screen.getAllByText(/\$28\.80/)).toHaveLength(1)
+    expect(screen.getByRole("radio", { name: /Subscribe & save/ })).toHaveTextContent("$25.20")
     expect(screen.getByTestId("purchase-starter-breakdown")).toHaveTextContent(
-      "Then every 4 weeks · 30g refill"
+      "30g refills · First shipment (tin + refill) $28.80"
     )
-    expect(screen.getByTestId("purchase-starter-breakdown")).toHaveTextContent("$25.20")
 
     await user.click(screen.getByTestId("purchase-cadence-week:8"))
-    expect(screen.getByTestId("purchase-starter-breakdown")).toHaveTextContent(
-      "Then every 8 weeks · 30g refill"
-    )
-    expect(screen.getByTestId("purchase-starter-breakdown")).toHaveTextContent("$25.20")
     expect(screen.getByRole("radio", { name: /Subscribe & save/ })).toHaveAttribute(
       "aria-checked",
       "true"
