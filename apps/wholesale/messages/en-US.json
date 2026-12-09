@@ -439,9 +439,16 @@
     "terms": "We'll charge your saved card and ship this order every {weeks} weeks, on {day}. We email you 4 days before it ships. Change, skip or cancel anytime in your account.",
     "consent": "I agree to automatic charges as described.",
     "consentNeeded": "Agree to the automatic charges above to repeat this order. Until you do, it ships once.",
-    "shipDates": "First ship dates:",
+    "shipDates": "Next repeat ship dates:",
     "sampleNote": "The free sample box is not repeated.",
+    "productNote": "Available as a repeating standing order every 2–8 weeks with free shipping — select Repeat this order in your cart or at checkout.",
     "saveFailed": "We could not save your choice. Please try again.",
+    "confirmation": {
+      "heading": "Your standing order is set up.",
+      "nextShip": "Next repeat ship date: {date}.",
+      "note": "We email you 4 days before each shipment and charge your saved card the day before. Edit, skip, pause or cancel anytime in your account.",
+      "manage": "Manage standing order"
+    },
     "account": {
       "title": "Standing orders",
       "intro": "Shipments that repeat on a schedule. We email you 4 days before each one ships and charge your saved card the day before.",

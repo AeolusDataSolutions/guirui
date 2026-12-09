@@ -18,6 +18,8 @@ import {
   runDates,
   runLabel,
   shownTotal,
+  standingOrderForOrder,
+  confirmationNextShipOn,
   variantLabel,
   toAddressInput,
   upcomingRun,
@@ -501,4 +503,53 @@ test("says the card was declined only for a real second attempt", () => {
   assert.equal(retryNote(run({ retry_on: "2026-12-15", attempt: 1, status: "processing" })), null)
   assert.equal(retryNote(run({ retry_on: "2026-12-15" })), null)
   assert.equal(retryNote(run({ attempt: 2 })), null)
+})
+
+test("finds the standing order created from a placed order", () => {
+  const first = { id: "sord_1", source_order_id: "order_1" }
+  const second = { id: "sord_2", source_order_id: "order_2" }
+  assert.equal(standingOrderForOrder([first, second], "order_2"), second)
+  assert.equal(standingOrderForOrder([first, second], "order_3"), null)
+  assert.equal(standingOrderForOrder([], "order_1"), null)
+  assert.equal(standingOrderForOrder([first], ""), null)
+})
+
+test("reads the confirmation next repeat ship date", () => {
+  assert.equal(
+    confirmationNextShipOn({
+      status: "active",
+      next_ship_on: "2027-02-03",
+      upcoming_run: {
+        ship_on: "2027-02-03",
+        charge_on: "2027-02-02",
+        retry_on: "2027-02-04",
+        told_amount: 115,
+      },
+    }),
+    "2027-02-05"
+  )
+  assert.equal(
+    confirmationNextShipOn({
+      status: "active",
+      next_ship_on: "2027-02-03",
+      upcoming_run: null,
+    }),
+    "2027-02-03"
+  )
+  assert.equal(
+    confirmationNextShipOn({
+      status: "paused",
+      next_ship_on: "2027-02-03",
+      upcoming_run: null,
+    }),
+    null
+  )
+  assert.equal(
+    confirmationNextShipOn({
+      status: "canceled",
+      next_ship_on: "2027-02-03",
+      upcoming_run: null,
+    }),
+    null
+  )
 })

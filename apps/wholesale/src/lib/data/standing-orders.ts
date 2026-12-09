@@ -12,6 +12,7 @@ import {
   REPEAT_DAYS,
   REPEAT_WEEKS,
   shownTotal,
+  standingOrderForOrder,
   toAddressInput,
   variantLabel,
   type DraftLine,
@@ -111,6 +112,41 @@ export async function hasStandingOrders(): Promise<boolean> {
   return listStandingOrders()
     .then((orders) => orders.length > 0)
     .catch(() => false)
+}
+
+const CONFIRMATION_POLL_ATTEMPTS = 6
+const CONFIRMATION_POLL_DELAY_MS = 500
+
+/**
+ * Finds the standing order created from a wholesale order. When `waitForCreation`
+ * is true (just after checkout with a repeat choice), retries briefly while the
+ * async `order.placed` subscriber finishes verifying the card and creating it.
+ */
+export async function findStandingOrderForOrder(
+  orderId: string,
+  options?: { waitForCreation?: boolean }
+): Promise<StandingOrder | null> {
+  if (!ID.test(orderId)) return null
+
+  const lookup = () =>
+    listStandingOrders()
+      .then((orders) => standingOrderForOrder(orders, orderId))
+      .catch(() => null)
+
+  const initial = await lookup()
+  if (initial || !options?.waitForCreation) {
+    return initial
+  }
+
+  for (let attempt = 0; attempt < CONFIRMATION_POLL_ATTEMPTS; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, CONFIRMATION_POLL_DELAY_MS))
+    const found = await lookup()
+    if (found) {
+      return found
+    }
+  }
+
+  return null
 }
 
 /** What the next run would charge with these items. */

@@ -158,7 +158,7 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
       facts: {
         sourcing: "Single origin, single cultivar",
         harvest: "First harvest",
-        milling: "Machine-milled to 10–15 µm",
+        milling: "10–15 µm",
       },
     },
     "03-grove-matcha",

@@ -7,6 +7,11 @@ import {
   decodeAttribution,
   type LandingAttribution,
 } from "@/lib/util/attribution"
+import {
+  WHOLESALE_CACHE_ID_COOKIE,
+  WHOLESALE_CART_COOKIE,
+  WHOLESALE_JWT_COOKIE,
+} from "@/lib/util/cookie-names"
 import { cookies as nextCookies } from "next/headers"
 
 export const getAuthHeaders = async (): Promise<
@@ -14,7 +19,7 @@ export const getAuthHeaders = async (): Promise<
 > => {
   try {
     const cookies = await nextCookies()
-    const token = cookies.get("_medusa_jwt")?.value
+    const token = cookies.get(WHOLESALE_JWT_COOKIE)?.value
 
     if (token) {
       return { authorization: `Bearer ${token}` }
@@ -29,7 +34,7 @@ export const getAuthHeaders = async (): Promise<
 export const getCacheTag = async (tag: string): Promise<string> => {
   try {
     const cookies = await nextCookies()
-    const cacheId = cookies.get("_medusa_cache_id")?.value
+    const cacheId = cookies.get(WHOLESALE_CACHE_ID_COOKIE)?.value
 
     if (!cacheId) {
       return ""
@@ -61,7 +66,7 @@ export const getCacheOptions = async (
 export const setAuthToken = async (token: string) => {
   const cookies = await nextCookies()
 
-  cookies.set("_medusa_jwt", token, {
+  cookies.set(WHOLESALE_JWT_COOKIE, token, {
     maxAge: 60 * 60 * 24 * 7,
     httpOnly: true,
     // Not strict: the catalog needs sign-in, and strict would sign a buyer out
@@ -74,19 +79,19 @@ export const setAuthToken = async (token: string) => {
 export const removeAuthToken = async () => {
   const cookies = await nextCookies()
 
-  cookies.delete("_medusa_jwt")
+  cookies.delete(WHOLESALE_JWT_COOKIE)
 }
 
 export const getCartId = async () => {
   const cookies = await nextCookies()
 
-  return cookies.get("_medusa_cart_id")?.value
+  return cookies.get(WHOLESALE_CART_COOKIE)?.value
 }
 
 export const setCartId = async (cartId: string) => {
   const cookies = await nextCookies()
 
-  cookies.set("_medusa_cart_id", cartId, {
+  cookies.set(WHOLESALE_CART_COOKIE, cartId, {
     maxAge: 60 * 60 * 24 * 7,
     httpOnly: true,
     sameSite: "lax",
@@ -97,7 +102,7 @@ export const setCartId = async (cartId: string) => {
 export const removeCartId = async () => {
   const cookies = await nextCookies()
 
-  cookies.set("_medusa_cart_id", "", {
+  cookies.set(WHOLESALE_CART_COOKIE, "", {
     maxAge: -1,
   })
 }

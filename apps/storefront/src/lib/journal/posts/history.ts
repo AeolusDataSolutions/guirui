@@ -496,8 +496,8 @@ export const HISTORY_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-02-18",
     readMinutes: 5,
     hero: {
-      src: "/images/brew/method-hojicha-latte.webp",
-      alt: "A russet hojicha latte by a moon-gate window on an autumn evening",
+      src: "/images/journal/what-is-hojicha.webp",
+      alt: "Song-style painting of a tea roaster turning green tea leaves and stems in a clay pan over soft charcoal beside a cup of amber hojicha",
     },
     blocks: [
       {

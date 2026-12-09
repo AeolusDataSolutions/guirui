@@ -6,9 +6,10 @@ import {
 import { HttpTypes } from "@medusajs/types"
 
 /**
- * Explains how a subscription is bought. A subscription is checked out on its
- * own, so an invalid cart (other items, quantity above one) is spelled out
- * here and blocks checkout in the summary.
+ * Explains why a subscription cart cannot be checked out. Subscriptions are
+ * checked out on their own, so an invalid cart (other items, quantity above
+ * one) is spelled out here and blocks checkout in the summary. A valid
+ * subscription cart renders nothing.
  */
 export default function SubscriptionCartNote({
   cart,
@@ -21,19 +22,17 @@ export default function SubscriptionCartNote({
 
   const issue = validateSubscriptionCart(cart)
 
+  if (!issue) {
+    return null
+  }
+
   return (
     <p
-      className={
-        issue
-          ? "bg-ember/10 border border-ember/30 text-ember px-4 py-3 font-sans text-sm leading-relaxed"
-          : "bg-paper-light border border-mist text-ink-soft px-4 py-3 font-sans text-sm leading-relaxed"
-      }
-      role={issue ? "alert" : undefined}
+      className="bg-ember/10 border border-ember/30 text-ember px-4 py-3 font-sans text-sm leading-relaxed"
+      role="alert"
       data-testid="subscription-cart-note"
     >
-      {issue
-        ? describeCartIssue(issue)
-        : "A subscription is checked out on its own."}
+      {describeCartIssue(issue)}
     </p>
   )
 }

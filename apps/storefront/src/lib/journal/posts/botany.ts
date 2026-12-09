@@ -12,8 +12,8 @@ export const BOTANY_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-10-08",
     readMinutes: 5,
     hero: {
-      src: "/images/journal/tea-species-for-matcha-camellia-sinensis.webp",
-      alt: "Song-style botanical painting of a Camellia sinensis tea branch with glossy green leaves and white five-petal blossoms on aged silk",
+      src: "/images/journal/first-harvest-vs-second-harvest-matcha.webp",
+      alt: "Song-style botanical study comparing a tender pale-jade spring tea shoot in morning mist with fuller summer leaves in sunlight",
     },
     blocks: [
       {
@@ -216,8 +216,8 @@ export const BOTANY_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-06-18",
     readMinutes: 4,
     hero: {
-      src: "/images/journal/guizhou-matcha-old-tea-province.webp",
-      alt: "Song-style painting of mist-wrapped terraced tea gardens below Fanjing Mountain with woven baskets of spring tea leaves",
+      src: "/images/journal/single-origin-vs-blended-matcha.webp",
+      alt: "Song-style painting contrasting a single misty Fanjing Mountain tea terrace with woven harvest baskets arranged on a sorting tray",
     },
     blocks: [
       {
@@ -304,8 +304,8 @@ export const BOTANY_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-06-10",
     readMinutes: 5,
     hero: {
-      src: "/images/journal/tea-species-for-matcha-camellia-sinensis.webp",
-      alt: "Song-style botanical painting of a Camellia sinensis tea branch with glossy green leaves and white five-petal blossoms on aged silk",
+      src: "/images/journal/first-harvest-vs-second-harvest-matcha.webp",
+      alt: "Song-style botanical study comparing a tender pale-jade spring tea shoot in morning mist with fuller summer leaves in sunlight",
     },
     blocks: [
       {
