@@ -1,11 +1,13 @@
+jest.mock("../../../utils/retail-renewal-shipping", () => ({ resolveRetailRenewalShipping: jest.fn().mockResolvedValue({ shipping_option_id: "so_1", amount: 8, currency_code: "cad" }) }))
+
 import { assertEnrollment, assertInitializedSubscriptionProvider, assertSubscriptionProvider, hasSubscription } from "../enrollment"
 
 const cart = {
   id: "cart_1", customer_id: "cus_1", region_id: "reg_1",
   shipping_address: { country_code: "CA" },
-  items: [{ metadata: { is_subscription: true, frequency_interval: "week", frequency_value: 4 }, variant: { id: "var_1", sku: "GR-CM-R30", product: { id: "prod_1" } } }],
+  items: [{ quantity: 1, metadata: { is_subscription: true, frequency_interval: "week", frequency_value: 4 }, variant: { id: "var_1", sku: "GR-CM-R30", product: { id: "prod_1" } } }],
 }
-const graph = jest.fn(async ({ entity }: { entity: string }) => ({ data: entity === "region" ? [{ countries: [{ iso_2: "ca" }] }] : [{ allowed_frequencies: [{ interval: "week", value: 4 }] }] }))
+const graph = jest.fn(async ({ entity }: { entity: string }) => ({ data: entity === "region" ? [{ id: "reg_1", currency_code: "cad", countries: [{ iso_2: "ca" }] }] : entity === "product_variant" ? [{ calculated_price: { calculated_amount: 28 } }] : [{ allowed_frequencies: [{ interval: "week", value: 4 }], discount_per_frequency: [{ interval: "week", value: 4, discount_type: "percentage", discount_value: 10 }] }] }))
 const container = { resolve: () => ({ graph }) } as never
 
 describe("retail subscription enrollment", () => {
@@ -22,7 +24,7 @@ describe("retail subscription enrollment", () => {
   })
   it("accepts an owned pilot variant with matching country and cadence", async () => {
     expect(hasSubscription(cart)).toBe(true)
-    await expect(assertEnrollment(container, cart, "cus_1", true)).resolves.toBeUndefined()
+    await expect(assertEnrollment(container, cart, "cus_1", true)).resolves.toMatchObject({ shipping_option_id: "so_1" })
   })
   it.each(["GR-CM-S12", "GR-HJ-S12"])("accepts the eligible 12-stick SKU %s", async (sku) => {
     const [item] = cart.items
@@ -39,7 +41,7 @@ describe("retail subscription enrollment", () => {
       return { data: [{ allowed_frequencies: [{ interval: "week", value: 4 }], discount_per_frequency: [{ interval: "week", value: 4, discount_type: "percentage", discount_value: 10 }] }] }
     } }
     const item = { ...cart.items[0], variant: { ...cart.items[0].variant, sku: starterSku } }
-    await expect(assertEnrollment({ resolve: () => query } as never, { ...cart, items: [item] }, "cus_1", true)).resolves.toBeUndefined()
+    await expect(assertEnrollment({ resolve: () => query } as never, { ...cart, items: [item] }, "cus_1", true)).resolves.toMatchObject({ shipping_option_id: "so_1" })
     expect(calls.find((call) => call.entity === "product_variant")?.filters.sku).toEqual([refillSku])
     expect(calls.find((call) => call.entity === "plan_offer")?.filters.variant_id).toBe("refill_1")
   })
