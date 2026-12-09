@@ -116,8 +116,8 @@ export const CHAWAN_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-09-14",
     readMinutes: 5,
     hero: {
-      src: "/images/journal/history-of-the-chawan.webp",
-      alt: "Song-style painting of a black Jian-ware bowl, a celadon lotus bowl, and a hand-built clay chawan on a dark table",
+      src: "/images/journal/how-to-choose-a-chawan.webp",
+      alt: "Song-style painting of three ceramic chawan bowls of varying silhouettes arranged on a wooden shelf",
     },
     blocks: [
       {
