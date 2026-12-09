@@ -54,6 +54,11 @@ export const BREWING_ARTICLES: JournalArticle[] = [
       { type: "cta", href: "/brew/koicha", label: "Make a bowl of koicha" },
       {
         type: "cta",
+        href: "/journal/how-to-buy-quality-matcha-us-canada",
+        label: "Choose a tin for the bowl you brew",
+      },
+      {
+        type: "cta",
         href: "/journal/water-temperature-and-water-quality-for-matcha",
         label: "Read about water temperature for matcha",
       },
