@@ -219,11 +219,11 @@ describe("retail product actions", () => {
     const toggle = screen.getByRole("button", { name: "Subscribe & save" })
     await user.click(toggle)
 
-    const subscribeOption = screen.getByRole("radio", { name: /Subscribe & save/ })
-    expect(subscribeOption).toHaveTextContent("First shipment: $28.80 · Tin + 30g refill")
-    expect(subscribeOption).toHaveTextContent("Then $25.20 every month · 30g refill")
+    const breakdown = screen.getByTestId("purchase-starter-breakdown")
+    expect(breakdown).toHaveTextContent("First shipment: $28.80 · Tin + 30g refill")
+    expect(breakdown).toHaveTextContent("Then $25.20 every month · 30g refill")
 
-    await user.click(subscribeOption)
+    await user.click(screen.getByRole("radio", { name: /Subscribe & save/ }))
     await user.click(screen.getByRole("button", { name: "Subscribe" }))
 
     expect(addToCart).toHaveBeenCalledWith(
@@ -231,6 +231,66 @@ describe("retail product actions", () => {
         variantId: "tin",
         quantity: 1,
         subscription: { frequency_interval: "month", frequency_value: 1 },
+      })
+    )
+  })
+
+  it("groups multi-cadence Tin starter options under one Subscribe card without duplicating rows", async () => {
+    const user = userEvent.setup()
+    render(
+      <SelectedVariantProvider initialVariantId="tin">
+        <ProductActions
+          product={product}
+          region={region}
+          offers={[
+            {
+              ...offer,
+              variant_id: "tin",
+              recurring_variant_id: "refill",
+              recurring_unit_amount: 28,
+              recurring_currency_code: "usd",
+              allowed_frequencies: [
+                {
+                  label: "Every 4 weeks",
+                  frequency_value: 4,
+                  frequency_interval: "week",
+                  discount: { type: "percentage", value: 10 },
+                },
+                {
+                  label: "Every 8 weeks",
+                  frequency_value: 8,
+                  frequency_interval: "week",
+                  discount: { type: "percentage", value: 10 },
+                },
+              ],
+            },
+          ]}
+        />
+      </SelectedVariantProvider>
+    )
+
+    await user.click(screen.getByRole("button", { name: "Subscribe & save" }))
+
+    expect(screen.getAllByText(/First shipment:/)).toHaveLength(1)
+    expect(screen.getByTestId("purchase-starter-breakdown")).toHaveTextContent(
+      "Then $25.20 every 4 weeks · 30g refill"
+    )
+
+    await user.click(screen.getByTestId("purchase-cadence-week:8"))
+    expect(screen.getByTestId("purchase-starter-breakdown")).toHaveTextContent(
+      "Then $25.20 every 8 weeks · 30g refill"
+    )
+    expect(screen.getByRole("radio", { name: /Subscribe & save/ })).toHaveAttribute(
+      "aria-checked",
+      "true"
+    )
+
+    await user.click(screen.getByRole("button", { name: "Subscribe" }))
+    expect(addToCart).toHaveBeenCalledWith(
+      expect.objectContaining({
+        variantId: "tin",
+        quantity: 1,
+        subscription: { frequency_interval: "week", frequency_value: 8 },
       })
     )
   })

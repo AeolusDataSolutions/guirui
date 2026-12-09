@@ -1,3 +1,5 @@
+"use client"
+
 import { convertToLocale } from "@lib/util/money"
 import type {
   SubscriptionFrequency,
@@ -11,6 +13,7 @@ import {
   subscriptionPrice,
 } from "@lib/util/subscriptions"
 import { clx } from "@modules/common/components/ui"
+import { useEffect, useState } from "react"
 
 export const ONE_TIME_KEY = "one_time"
 
@@ -44,7 +47,7 @@ export function frequencyPrice(
   return gross === null ? null : subscriptionPrice(gross, frequency.discount)
 }
 
-/** Choice between a one-time purchase and each subscription cadence. */
+/** Choice between a one-time purchase and Subscribe & save with cadence pills. */
 export default function PurchaseMode({
   offer,
   grossAmount,
@@ -53,6 +56,19 @@ export default function PurchaseMode({
   onSelect,
   disabled,
 }: PurchaseModeProps) {
+  const defaultFrequencyKey = cadenceKey(offer.allowed_frequencies[0])
+  const [activeKey, setActiveKey] = useState<string>(defaultFrequencyKey)
+
+  useEffect(() => {
+    if (selected !== ONE_TIME_KEY) {
+      setActiveKey(selected)
+    } else if (
+      !offer.allowed_frequencies.some((f) => cadenceKey(f) === activeKey)
+    ) {
+      setActiveKey(defaultFrequencyKey)
+    }
+  }, [selected, offer.allowed_frequencies, activeKey, defaultFrequencyKey])
+
   const money = (amount: number | null) =>
     amount === null || !currencyCode
       ? null
@@ -65,14 +81,24 @@ export default function PurchaseMode({
       : convertToLocale({ amount, currency_code: recurringCurrency })
   const formatMoney = (amount: number) => money(amount) ?? String(amount)
 
-  const chosen = offer.allowed_frequencies.find(
-    (frequency) => cadenceKey(frequency) === selected
-  )
-  const chosenFirst = chosen ? frequencyPrice(grossAmount, chosen) : null
-  const chosenRecurring =
-    chosen && starterToRefill
-      ? frequencyPrice(offer.recurring_unit_amount ?? null, chosen)
-      : null
+  const chosen =
+    offer.allowed_frequencies.find(
+      (frequency) => cadenceKey(frequency) === selected
+    ) ?? null
+  const isSubscribing = chosen !== null
+  const activeFrequency =
+    chosen ??
+    offer.allowed_frequencies.find(
+      (frequency) => cadenceKey(frequency) === activeKey
+    ) ??
+    offer.allowed_frequencies[0]
+  const activePrice = frequencyPrice(grossAmount, activeFrequency)
+  const activeRecurringPrice = starterToRefill
+    ? frequencyPrice(offer.recurring_unit_amount ?? null, activeFrequency)
+    : null
+  const activeDiscount = activeFrequency.discount
+    ? formatDiscount(activeFrequency.discount, formatMoney)
+    : null
 
   return (
     <fieldset className="flex flex-col gap-y-2" data-testid="purchase-mode">
@@ -85,92 +111,134 @@ export default function PurchaseMode({
         <button
           type="button"
           role="radio"
-          aria-checked={selected === ONE_TIME_KEY}
+          aria-checked={!isSubscribing}
           onClick={() => onSelect(ONE_TIME_KEY)}
           disabled={disabled}
-          className={optionClass(selected === ONE_TIME_KEY)}
+          className={optionClass(!isSubscribing)}
           data-testid="purchase-one-time"
         >
-          <span className="text-storefront-small">
-            One-time purchase
-          </span>
+          <span className="text-storefront-small">One-time purchase</span>
           <span className="text-storefront-small tabular-nums">
             {money(grossAmount)}
           </span>
         </button>
 
-        {offer.allowed_frequencies.map((frequency) => {
-          const key = cadenceKey(frequency)
-          const isSelected = key === selected
-          const price = frequencyPrice(grossAmount, frequency)
-          const recurringPrice = starterToRefill
-            ? frequencyPrice(offer.recurring_unit_amount ?? null, frequency)
-            : null
-          const discount = frequency.discount
-            ? formatDiscount(frequency.discount, formatMoney)
-            : null
-
-          return (
-            <button
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              key={key}
-              onClick={() => onSelect(key)}
-              disabled={disabled}
-              className={optionClass(isSelected)}
-              data-testid="purchase-subscribe"
-            >
-              <span className="flex flex-col gap-0.5">
-                <span className="text-storefront-small">
-                  {discount ? `Subscribe & save ${discount}` : "Subscribe"}
+        <div
+          className={clx(
+            "flex flex-col transition-colors",
+            isSubscribing
+              ? "bg-ink text-paper-light"
+              : "bg-paper-light text-ink"
+          )}
+        >
+          <button
+            type="button"
+            role="radio"
+            aria-checked={isSubscribing}
+            disabled={disabled}
+            onClick={() => onSelect(cadenceKey(activeFrequency))}
+            className={clx(
+              "flex w-full items-baseline justify-between gap-4 px-3.5 py-3 text-left transition-colors disabled:opacity-50",
+              !isSubscribing && "hover:bg-paper-deep"
+            )}
+            data-testid="purchase-subscribe"
+          >
+            <span className="text-storefront-small">
+              {activeDiscount
+                ? `Subscribe & save ${activeDiscount}`
+                : "Subscribe"}
+            </span>
+            <span className="flex items-baseline gap-2 text-storefront-small tabular-nums">
+              {activePrice !== null && activePrice !== grossAmount && (
+                <span
+                  className={clx(
+                    "line-through",
+                    isSubscribing ? "text-paper-light/60" : "text-ink-muted"
+                  )}
+                >
+                  {money(grossAmount)}
                 </span>
-                {starterToRefill && recurringPrice !== null ? (
-                  <>
-                    <span
-                      className={clx(
-                        "text-xs",
-                        isSelected ? "text-paper-light/75" : "text-ink-muted"
-                      )}
-                    >
-                      {`First shipment: ${money(price)} · Tin + 30g refill`}
-                    </span>
-                    <span
-                      className={clx(
-                        "text-xs",
-                        isSelected ? "text-paper-light/75" : "text-ink-muted"
-                      )}
-                    >
-                      {`Then ${recurringMoney(recurringPrice)} ${formatCadence(frequency).toLowerCase()} · 30g refill`}
-                    </span>
-                  </>
-                ) : (
-                  <span
-                    className={clx(
-                      "text-xs",
-                      isSelected ? "text-paper-light/75" : "text-ink-muted"
-                    )}
-                  >
-                    {formatCadence(frequency)}
-                  </span>
+              )}
+              <span>{money(activePrice)}</span>
+            </span>
+          </button>
+
+          <div className="flex flex-col gap-y-2.5 px-3.5 pb-3.5 pt-0.5">
+            {offer.allowed_frequencies.length > 1 ? (
+              <div className="flex flex-col gap-1.5">
+                <span
+                  className={clx(
+                    "text-xs",
+                    isSubscribing ? "text-paper-light/70" : "text-ink-muted"
+                  )}
+                >
+                  Delivery frequency
+                </span>
+                <div
+                  className="flex flex-wrap gap-2"
+                  role="group"
+                  aria-label="Delivery frequency"
+                >
+                  {offer.allowed_frequencies.map((frequency) => {
+                    const key = cadenceKey(frequency)
+                    const isActive = key === cadenceKey(activeFrequency)
+                    return (
+                      <button
+                        type="button"
+                        key={key}
+                        disabled={disabled}
+                        aria-pressed={isSubscribing && isActive}
+                        onClick={() => {
+                          setActiveKey(key)
+                          onSelect(key)
+                        }}
+                        data-testid={`purchase-cadence-${key}`}
+                        className={clx(
+                          "border px-3 py-1.5 text-xs transition-colors disabled:opacity-50",
+                          isSubscribing
+                            ? isActive
+                              ? "border-paper-light bg-paper-light text-ink"
+                              : "border-paper-light/35 text-paper-light/85 hover:border-paper-light"
+                            : isActive
+                              ? "border-ink bg-paper-deep/60 text-ink"
+                              : "border-mist-strong text-ink-soft hover:border-ink hover:text-ink"
+                        )}
+                      >
+                        {formatCadence(frequency)}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ) : (
+              !starterToRefill && (
+                <p
+                  className={clx(
+                    "text-xs",
+                    isSubscribing ? "text-paper-light/75" : "text-ink-muted"
+                  )}
+                >
+                  {formatCadence(activeFrequency)}
+                </p>
+              )
+            )}
+
+            {starterToRefill && activeRecurringPrice !== null && (
+              <div
+                className={clx(
+                  "flex flex-col gap-0.5 border-t pt-2.5 text-xs",
+                  isSubscribing
+                    ? "border-paper-light/20 text-paper-light/80"
+                    : "border-mist text-ink-muted"
                 )}
-              </span>
-              <span className="flex items-baseline gap-2 text-storefront-small tabular-nums">
-                {price !== null && price !== grossAmount && (
-                  <span
-                    className={clx(
-                      "line-through",
-                      isSelected ? "text-paper-light/60" : "text-ink-muted"
-                    )}
-                  >
-                    {money(grossAmount)}
-                  </span>
-                )}
-                <span>{money(price)}</span>
-              </span>
-            </button>
-          )
-        })}
+                data-testid="purchase-starter-breakdown"
+              >
+                <span>{`First shipment: ${money(activePrice)} · Tin + 30g refill`}</span>
+                <span>{`Then ${recurringMoney(activeRecurringPrice)} ${formatCadence(activeFrequency).toLowerCase()} · 30g refill`}</span>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
       {chosen && (
@@ -178,8 +246,8 @@ export default function PurchaseMode({
           className="text-xs text-ink-muted"
           data-testid="purchase-subscribe-note"
         >
-          {starterToRefill && chosenRecurring !== null
-            ? `First shipment: ${money(chosenFirst)} · Tin + 30g refill. Then ${recurringMoney(chosenRecurring)} ${formatCadence(chosen).toLowerCase()} · 30g refill, plus shipping and tax. Skip, pause or cancel any time from your account.`
+          {starterToRefill && activeRecurringPrice !== null
+            ? "Plus shipping and tax. Skip, pause or cancel any time from your account."
             : `Delivered ${formatCadence(chosen).toLowerCase()}. Skip, pause or cancel any time from your account.`}
         </p>
       )}
