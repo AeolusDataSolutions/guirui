@@ -220,12 +220,12 @@ describe("retail product actions", () => {
     await user.click(toggle)
 
     const subscribeRadio = screen.getByRole("radio", { name: /Subscribe & save/ })
-    expect(subscribeRadio).toHaveTextContent("$25.20")
-    expect(subscribeRadio).toHaveTextContent("$28.00")
+    expect(subscribeRadio).toHaveTextContent("$28.80")
+    expect(subscribeRadio).toHaveTextContent("$32.00")
 
     const breakdown = screen.getByTestId("purchase-starter-breakdown")
     expect(breakdown).toHaveTextContent(
-      "30g refills every month · First shipment (tin + refill) $28.80"
+      "First order with tin · Then $25.20 every month per 30g refill"
     )
     expect(screen.queryByText("Delivery frequency")).not.toBeInTheDocument()
 
@@ -278,11 +278,12 @@ describe("retail product actions", () => {
     await user.click(screen.getByRole("button", { name: "Subscribe & save" }))
 
     expect(screen.queryByText("Delivery frequency")).not.toBeInTheDocument()
-    expect(screen.getAllByText(/First shipment/)).toHaveLength(1)
+    expect(screen.getAllByText(/First order with tin/)).toHaveLength(1)
     expect(screen.getAllByText(/\$28\.80/)).toHaveLength(1)
-    expect(screen.getByRole("radio", { name: /Subscribe & save/ })).toHaveTextContent("$25.20")
+    expect(screen.getAllByText(/\$25\.20/)).toHaveLength(1)
+    expect(screen.getByRole("radio", { name: /Subscribe & save/ })).toHaveTextContent("$28.80")
     expect(screen.getByTestId("purchase-starter-breakdown")).toHaveTextContent(
-      "30g refills · First shipment (tin + refill) $28.80"
+      "First order with tin · Then $25.20 per 30g refill"
     )
 
     await user.click(screen.getByTestId("purchase-cadence-week:8"))

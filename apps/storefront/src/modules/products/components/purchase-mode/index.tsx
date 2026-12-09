@@ -30,7 +30,7 @@ type PurchaseModeProps = {
 
 const optionClass = (selected: boolean) =>
   clx(
-    "flex items-start justify-between gap-4 px-3.5 py-3 text-left transition-colors disabled:opacity-50",
+    "flex items-start justify-between gap-4 px-3.5 py-3 text-left transition-colors focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current disabled:opacity-50",
     selected
       ? "bg-ink text-paper-light"
       : "bg-paper-light text-ink hover:bg-paper-deep"
@@ -93,26 +93,13 @@ export default function PurchaseMode({
     ) ??
     offer.allowed_frequencies[0]
   const activePrice = frequencyPrice(grossAmount, activeFrequency)
-  const recurringGross = starterToRefill
-    ? (offer.recurring_unit_amount ?? null)
-    : null
   const activeRecurringPrice = starterToRefill
-    ? frequencyPrice(recurringGross, activeFrequency)
+    ? frequencyPrice(offer.recurring_unit_amount ?? null, activeFrequency)
     : null
   const activeDiscount = activeFrequency.discount
     ? formatDiscount(activeFrequency.discount, formatMoney)
     : null
-  const showStarterHero = starterToRefill && activeRecurringPrice !== null
-  const heroPrice = showStarterHero
-    ? recurringMoney(activeRecurringPrice)
-    : money(activePrice)
-  const heroComparePrice = showStarterHero
-    ? recurringGross !== null && activeRecurringPrice !== recurringGross
-      ? recurringMoney(recurringGross)
-      : null
-    : activePrice !== null && activePrice !== grossAmount
-      ? money(grossAmount)
-      : null
+  const showStarterBreakdown = starterToRefill && activeRecurringPrice !== null
   const hasMultipleCadences = offer.allowed_frequencies.length > 1
 
   return (
@@ -153,7 +140,7 @@ export default function PurchaseMode({
             disabled={disabled}
             onClick={() => onSelect(cadenceKey(activeFrequency))}
             className={clx(
-              "flex w-full items-baseline justify-between gap-4 px-3.5 py-3 text-left transition-colors disabled:opacity-50",
+              "flex w-full items-baseline justify-between gap-4 px-3.5 py-3 text-left transition-colors focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current disabled:opacity-50",
               !isSubscribing && "hover:bg-paper-deep"
             )}
             data-testid="purchase-subscribe"
@@ -163,41 +150,42 @@ export default function PurchaseMode({
                 ? `Subscribe & save ${activeDiscount}`
                 : "Subscribe"}
             </span>
-            <span className="flex items-baseline gap-2 tabular-nums">
-              {heroComparePrice && (
+            <span className="flex items-baseline gap-2 text-storefront-small tabular-nums">
+              {activePrice !== null && activePrice !== grossAmount && (
                 <span
                   className={clx(
                     "text-xs line-through",
                     isSubscribing ? "text-paper-light/60" : "text-ink-muted"
                   )}
                 >
-                  {heroComparePrice}
+                  {money(grossAmount)}
                 </span>
               )}
-              <span
-                className={
-                  showStarterHero
-                    ? "text-base font-medium"
-                    : "text-storefront-small"
-                }
-              >
-                {heroPrice}
-              </span>
+              <span>{money(activePrice)}</span>
             </span>
           </button>
 
           <div className="flex flex-col gap-y-2.5 px-3.5 pb-3.5">
-            {showStarterHero ? (
+            {showStarterBreakdown ? (
               <p
                 className={clx(
                   "text-xs",
-                  isSubscribing ? "text-paper-light/80" : "text-ink-muted"
+                  isSubscribing ? "text-paper-light/75" : "text-ink-muted"
                 )}
                 data-testid="purchase-starter-breakdown"
               >
+                {"First order with tin · Then "}
+                <strong
+                  className={clx(
+                    "font-semibold tabular-nums",
+                    isSubscribing ? "text-paper-light" : "text-ink"
+                  )}
+                >
+                  {recurringMoney(activeRecurringPrice)}
+                </strong>
                 {hasMultipleCadences
-                  ? `30g refills · First shipment (tin + refill) ${money(activePrice)}`
-                  : `30g refills ${formatCadence(activeFrequency).toLowerCase()} · First shipment (tin + refill) ${money(activePrice)}`}
+                  ? " per 30g refill"
+                  : ` ${formatCadence(activeFrequency).toLowerCase()} per 30g refill`}
               </p>
             ) : (
               !hasMultipleCadences && (
@@ -258,7 +246,7 @@ export default function PurchaseMode({
           className="text-xs text-ink-muted"
           data-testid="purchase-subscribe-note"
         >
-          {showStarterHero
+          {showStarterBreakdown
             ? "Plus shipping and tax. Skip, pause or cancel any time from your account."
             : `Delivered ${formatCadence(chosen).toLowerCase()}. Skip, pause or cancel any time from your account.`}
         </p>
