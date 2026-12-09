@@ -45,7 +45,7 @@ export async function retrieveCart(cartId?: string, fields?: string) {
     "*items, *region, *items.product, *items.variant, *items.thumbnail, *items.metadata, +items.total, *promotions, +shipping_methods.name"
   const requestedFields = fields.includes("sales_channel")
     ? fields
-    : `${fields},sales_channel.id,sales_channel.metadata`
+    : `${fields},+sales_channel.id,+sales_channel.metadata`
 
   if (!id) {
     return null
