@@ -12,11 +12,13 @@ export default async function ProductActionsWrapper({
   refillOnly = false,
   region,
   offer = null,
+  offers,
 }: {
   id: string
   refillOnly?: boolean
   region: HttpTypes.StoreRegion
   offer?: SubscriptionOffer | null
+  offers?: SubscriptionOffer[]
 }) {
   const catalogProduct = await listProducts({
     queryParams: { id: [id] },
@@ -28,5 +30,12 @@ export default async function ProductActionsWrapper({
     return null
   }
 
-  return <ProductActions product={product} region={region} offer={offer} />
+  return (
+    <ProductActions
+      product={product}
+      region={region}
+      offer={offer}
+      offers={offers}
+    />
+  )
 }

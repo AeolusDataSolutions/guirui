@@ -174,4 +174,25 @@ describe("retail product actions", () => {
     expect(alert).toHaveTextContent("Couldn’t add this item. Please try again.")
     expect(screen.getAllByRole("alert")).toEqual([alert])
   })
+
+  it("matches variant offers from offers[] when switching between tin and eligible variant", async () => {
+    const user = userEvent.setup()
+    render(
+      <SelectedVariantProvider initialVariantId="tin">
+        <ProductActions
+          product={product}
+          region={region}
+          offers={[{ ...offer, variant_id: sticks.id }]}
+        />
+      </SelectedVariantProvider>
+    )
+
+    expect(screen.queryByRole("button", { name: "Subscribe & save" })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: sticks.title }))
+    expect(screen.getByRole("button", { name: "Subscribe & save" })).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: tin.title }))
+    expect(screen.queryByRole("button", { name: "Subscribe & save" })).not.toBeInTheDocument()
+  })
 })
