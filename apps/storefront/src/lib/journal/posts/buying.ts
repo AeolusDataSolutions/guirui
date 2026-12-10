@@ -8,7 +8,7 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     eyebrow: "Choosing",
     dek: "How to choose between Ceremonial Matcha and Roasted Hojicha for straight water, milk, and different hours of the day.",
     metaDescription:
-      "Compare single-origin Ceremonial Matcha (Grade 03 Grove) and Roasted Hojicha for usucha, iced water, and creamy milk lattes with exact brewing specs.",
+      "Compare single-origin Ceremonial Matcha and Roasted Hojicha for usucha, iced water, and creamy milk lattes with exact brewing specs.",
     publishedAt: "2026-11-16",
     readMinutes: 5,
     hero: {
@@ -18,7 +18,7 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     blocks: [
       {
         type: "p",
-        text: "When people first set up a morning tea shelf at home, the hardest part is rarely the whisking. It is deciding which tin actually fits the way you drink. Two teas sit at the centre of our own kitchen routine: Ceremonial Matcha (our Grade 03 Grove, picked in the first spring harvest and finely milled to 10–15 µm) and Roasted Hojicha.",
+        text: "When people first set up a morning tea shelf at home, the hardest part is rarely the whisking. It is deciding which tin actually fits the way you drink. Two teas sit at the centre of our own kitchen routine: Ceremonial Matcha (picked in the first spring harvest and finely milled to 10–15 µm) and Roasted Hojicha.",
       },
       {
         type: "p",
@@ -27,7 +27,7 @@ export const BUYING_ARTICLES: JournalArticle[] = [
       { type: "h2", text: "When to reach for Ceremonial Matcha" },
       {
         type: "p",
-        text: "Grade 03 Grove is shaded before the spring pick, steamed, dried into clean tencha flakes, and milled slowly so the powder stays sweet, creamy, and rounded. Because first-harvest leaves carry natural amino acids without harsh bitterness, this tea holds up on its own with nothing but water.",
+        text: "Our Ceremonial Matcha is shaded before the spring pick, steamed, dried into clean tencha flakes, and milled slowly so the powder stays sweet, creamy, and rounded. Because first-harvest leaves carry natural amino acids without harsh bitterness, this tea holds up on its own with nothing but water.",
       },
       {
         type: "p",
@@ -50,7 +50,7 @@ export const BUYING_ARTICLES: JournalArticle[] = [
       {
         type: "table",
         caption: "Ceremonial Matcha vs. Roasted Hojicha at home",
-        headers: ["Detail", "Ceremonial Matcha (Grade 03 Grove)", "Roasted Hojicha"],
+        headers: ["Detail", "Ceremonial Matcha", "Roasted Hojicha"],
         rows: [
           ["Flavour profile", "Creamy, sweet, fresh spring leaf", "Toasty, nutty, caramel-sweet finish"],
           ["Best straight", "Usucha: 2 g + 70 ml water at 75–80°C", "Straight cup: 2 g + 150 ml water at 85°C"],
