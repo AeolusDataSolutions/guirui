@@ -154,7 +154,7 @@ export const BUYING_ARTICLES: JournalArticle[] = [
         ],
       },
       { type: "cta", href: "/journal/refillable-matcha-tins-and-freshness", label: "Why 30 g refill tins stay fresher" },
-      { type: "cta", href: "/products/ceremonial-matcha-refill", label: "Shop 30 g sealed refills" },
+      { type: "cta", href: "/products/ceremonial-matcha", label: "Shop 30 g sealed refills" },
     ],
     faq: [
       {

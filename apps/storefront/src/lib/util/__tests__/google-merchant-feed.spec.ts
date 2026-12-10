@@ -224,7 +224,7 @@ describe("buildMerchantFeedItems", () => {
     })
   })
 
-  it("emits all 7 variants in scope=all with refill routes and ?v_id= stick links", () => {
+  it("emits all 7 variants in scope=all with ?v_id= links on the parent product", () => {
     const items = buildMerchantFeedItems({
       products: makeCatalog("usd"),
       countryCode: "us",
@@ -243,7 +243,7 @@ describe("buildMerchantFeedItems", () => {
     const refill = items.find((item) => item.id === "GR-CM-R30")
     expect(refill).toMatchObject({
       title: "Ceremonial Matcha Refill — 30 g Sealed Refill Cartridge",
-      link: "https://guiruimatcha.com/us/products/ceremonial-matcha-refill",
+      link: "https://guiruimatcha.com/us/products/ceremonial-matcha?v_id=var_cm_refill",
       imageLink:
         "https://guiruimatcha.com/images/products/guirui-refill-cutout.webp?finish=matte-white-studio-v2",
       price: "28.00 USD",

@@ -1,8 +1,8 @@
 import { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { notFound, permanentRedirect } from "next/navigation"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
-import { refillProduct, teaForRefill } from "@lib/retail-catalog"
+import { refillVariant, teaForRefill } from "@lib/retail-catalog"
 import {
   buildAlternates,
   buildOpenGraph,
@@ -16,13 +16,12 @@ type Props = {
 }
 
 async function getPageProduct(countryCode: string, handle: string) {
-  const parentHandle = teaForRefill(handle)
+  const parentHandle = teaForRefill(handle) ?? handle
   const { response: { products } } = await listProducts({
     countryCode,
-    queryParams: { handle: parentHandle ?? handle },
+    queryParams: { handle: parentHandle },
   })
-  const product = products[0]
-  return parentHandle ? refillProduct(product) : product
+  return products[0]
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -73,6 +72,15 @@ export default async function ProductPage(props: Props) {
 
   if (!pricedProduct) {
     notFound()
+  }
+
+  // Refills are a variant of the parent tea. Permanently send the old
+  // per-refill URLs (feeds, ads, sitemap, backlinks) to that variant.
+  const parentHandle = teaForRefill(params.handle)
+  if (parentHandle) {
+    const variant = refillVariant(pricedProduct)
+    const query = variant ? `?v_id=${encodeURIComponent(variant.id)}` : ""
+    permanentRedirect(`/${params.countryCode}/products/${parentHandle}${query}`)
   }
 
   const {

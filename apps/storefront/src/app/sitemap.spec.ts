@@ -56,16 +56,12 @@ describe("storefront sitemap", () => {
     expect(urls).toContain(
       "https://guiruimatcha.com/ca/products/ceremonial-matcha"
     )
-    expect(urls).toContain(
+    // Refills are variants of the parent tea; they must not have their own
+    // sitemap entries.
+    expect(urls).not.toContain(
       "https://guiruimatcha.com/us/products/ceremonial-matcha-refill"
     )
-    expect(urls).toContain(
-      "https://guiruimatcha.com/ca/products/ceremonial-matcha-refill"
-    )
-    expect(urls).toContain(
-      "https://guiruimatcha.com/us/products/roasted-hojicha-refill"
-    )
-    expect(urls).toContain(
+    expect(urls).not.toContain(
       "https://guiruimatcha.com/ca/products/roasted-hojicha-refill"
     )
     expect(urls).toContain("https://guiruimatcha.com/us/collections/tea")
