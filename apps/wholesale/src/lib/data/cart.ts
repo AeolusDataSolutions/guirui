@@ -3,7 +3,7 @@
 import { sdk } from "@/lib/config"
 import { pricedFetchOptions } from "./fetch-options"
 import medusaError from "@/lib/util/medusa-error"
-import { paymentSessionData } from "@/lib/util/standing-order"
+import { metadataToChoice, paymentSessionData } from "@/lib/util/standing-order"
 import { addLineItemsBulk } from "@/lib/util/server-cart"
 import { StoreApprovalResponse } from "@/types/approval"
 import { B2BCart } from "@/types/global"
@@ -39,12 +39,19 @@ export async function retrieveCart(id?: string) {
       method: "GET",
       query: {
         fields:
-          "*items, *region, *items.product, *items.variant, +items.thumbnail, +items.metadata, +metadata, *promotions, company.id, company.name, *company.approval_settings, *customer, *approvals, +completed_at, *approval_status",
+          "*items, *region, *items.product, *items.variant, +items.thumbnail, +items.metadata, +metadata, *promotions, +sales_channel.id, +sales_channel.metadata, company.id, company.name, *company.approval_settings, *customer, *approvals, +completed_at, *approval_status",
       },
       headers,
       ...pricedFetchOptions,
     })
     .then(async ({ cart }) => {
+      const channelHandle = (
+        cart as { sales_channel?: { metadata?: { handle?: string } | null } | null }
+      ).sales_channel?.metadata?.handle
+      if (channelHandle && channelHandle !== "wholesale") {
+        return null
+      }
+
       const productIds = (cart.items ?? []).flatMap((item) => {
         const id = item.product_id ?? item.product?.id
         return id ? [id] : []
@@ -507,6 +514,10 @@ export async function placeOrder(
   const ordersTag = await getCacheTag("orders")
   const approvalsTag = await getCacheTag("approvals")
 
+  const hasStandingOrderChoice = await retrieveCart(id)
+    .then((cart) => metadataToChoice(cart?.metadata) !== null)
+    .catch(() => false)
+
   const response = await sdk.store.cart
     .complete(id, {}, headers)
     .catch(medusaError)
@@ -522,10 +533,11 @@ export async function placeOrder(
 
   await removeCartId()
 
+  const query = hasStandingOrderChoice ? "?standing_order=pending" : ""
   redirect(
     `/${response.order.shipping_address?.country_code?.toLowerCase()}/order/confirmed/${
       response.order.id
-    }`
+    }${query}`
   )
 }
 

@@ -89,6 +89,22 @@ medusaIntegrationTestRunner({
       expect(customers[0].employee?.company_id).toBe(res.data.company.id)
     })
 
+    it("falls back to the contact name when the company name is blank", async () => {
+      const email = "no-company-name@example.com"
+      const token = await registerIdentity({ api, email })
+
+      const res = await applyForWholesale({
+        api,
+        headers: w.wholesale.headers,
+        token,
+        email,
+        overrides: { company: { name: "" } },
+      })
+
+      expect(res.status).toBe(201)
+      expect(res.data.company).toMatchObject({ name: "Ada", status: "pending" })
+    })
+
     it("attaches the company to an existing retail customer and creates no second customer", async () => {
       const email = "retail-first@example.com"
       const { customerId, token } = await registerBuyer({

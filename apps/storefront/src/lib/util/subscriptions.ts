@@ -320,12 +320,50 @@ export type DisclosureInput = {
   firstRenewalDate: Date
   trialDays: number | null
   minimumCycles: number | null
+  starterToRefill?: {
+    recurringMerchandiseLabel: string
+    recurringShippingLabel: string | null
+  } | null
+}
+
+/** True when the starter variant differs from the recurring refill variant. */
+export function isStarterToRefillOffer(
+  offer: SubscriptionOffer | null | undefined
+): boolean {
+  return Boolean(
+    offer?.variant_id &&
+      offer.recurring_variant_id &&
+      offer.recurring_variant_id !== offer.variant_id &&
+      typeof offer.recurring_unit_amount === "number" &&
+      offer.recurring_unit_amount > 0
+  )
 }
 
 /** Auto-renewal disclosure shown next to the Place order button. */
 export function buildAutoRenewalDisclosure(input: DisclosureInput): string {
   const cadence = formatCadence(input.cadence).toLowerCase()
   const date = formatRenewalDate(input.firstRenewalDate) ?? "the renewal date"
+  const minimum =
+    input.minimumCycles && input.minimumCycles > 1
+      ? `Cancel future renewals in your account. This plan has a minimum of ${input.minimumCycles} deliveries.`
+      : "Cancel future renewals in your account. No minimum."
+
+  if (input.starterToRefill) {
+    const shippingPart = input.starterToRefill.recurringShippingLabel
+      ? `plus ${input.starterToRefill.recurringShippingLabel} shipping and tax`
+      : "plus shipping and tax"
+    const discountPart = input.discountLabel
+      ? ` (${input.discountLabel} off current catalog price, ${shippingPart})`
+      : ` (${shippingPart})`
+    return (
+      `You are subscribing to ${input.productTitle}. ` +
+      `Your card will be charged ${input.totalLabel} today for your first shipment (Refillable Tin + 30g Refill), ` +
+      `then ${input.starterToRefill.recurringMerchandiseLabel}${discountPart} ${cadence} for a 30g refill, ` +
+      `starting ${date}, until you cancel. ` +
+      `Renewal pricing follows current catalog pricing; shipping and tax at renewal may differ. ${minimum}`
+    )
+  }
+
   const priceNote = input.discountLabel
     ? `price after ${input.discountLabel} off, plus shipping and tax`
     : "including shipping and tax"
@@ -335,16 +373,31 @@ export function buildAutoRenewalDisclosure(input: DisclosureInput): string {
     ? `then ${input.totalLabel} on ${date} and ${cadence} after that, until you cancel`
     : `then ${input.totalLabel} ${cadence}, starting ${date}, until you cancel`
 
-  const minimum =
-    input.minimumCycles && input.minimumCycles > 1
-      ? `Cancel future renewals in your account. This plan has a minimum of ${input.minimumCycles} deliveries.`
-      : "Cancel future renewals in your account. No minimum."
-
   return (
     `You are subscribing to ${input.productTitle}. ` +
     `Your card will be charged ${input.totalLabel} (${priceNote}) today, ${schedule}. ` +
     `Shipping and tax at renewal may differ. ${minimum}`
   )
+}
+
+/** Confirmation summary shown on the retail order confirmation page. */
+export function buildSubscriptionConfirmationCopy(input: {
+  cadence: SubscriptionCadence | null
+  nextDate: string | null
+  starterToRefill?: boolean
+}): string {
+  const parts: string[] = []
+  if (input.starterToRefill) {
+    parts.push("First shipment includes the refillable tin + 30g refill; renewals ship a 30g refill.")
+  }
+  if (input.cadence) {
+    parts.push(`Renews ${formatCadence(input.cadence).toLowerCase()}.`)
+  }
+  if (input.nextDate) {
+    parts.push(`Next delivery on ${input.nextDate}.`)
+  }
+  parts.push("Manage it in your account.")
+  return parts.join(" ")
 }
 
 // Account -------------------------------------------------------------------

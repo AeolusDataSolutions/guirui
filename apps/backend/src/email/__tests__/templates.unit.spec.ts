@@ -33,6 +33,17 @@ it("shows the saved subscription cadence and account link in the receipt", async
   }
 })
 
+it("identifies future refill deliveries only on subscribed starter receipts", async () => {
+  const order = { id: "order_starter", email: "buyer@example.com", currency_code: "cad", items: [{ title: "Matcha", variant_title: "Refillable Tin + 30g Refill", variant_sku: "GR-CM-T30", quantity: 1, unit_price: 40, metadata: { is_subscription: true, frequency_interval: "week", frequency_value: 4 } }] }
+  const subscribed = await renderServiceEmail(buildPlacedOrder(order, { isFirstOrder: true }))
+  expect(subscribed?.text).toContain("Future deliveries: 30g Refill")
+  expect(subscribed?.html).toContain("Future deliveries: 30g Refill")
+  const oneTime = await renderServiceEmail(buildPlacedOrder({ ...order, items: [{ ...order.items[0], metadata: {} }] }, { isFirstOrder: true }))
+  expect(oneTime?.text).not.toContain("Future deliveries:")
+  const refill = await renderServiceEmail(buildPlacedOrder({ ...order, items: [{ ...order.items[0], variant_sku: "GR-CM-R30" }] }, { isFirstOrder: true }))
+  expect(refill?.text).not.toContain("Future deliveries:")
+})
+
 it("includes the available receipt details, including zero tax", async () => {
   const email = await render("Placed Order", {
     Currency: "usd", Subtotal: 90, ShippingTotal: 8, TaxTotal: 0, TotalValue: 98,

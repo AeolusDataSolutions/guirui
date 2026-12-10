@@ -37,7 +37,16 @@ vi.mock("./subscriptions", () => ({ syncSubscriptionPricing: vi.fn() }))
 vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }))
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
 
-import { applyPromoCode, placeOrder, removePromoCode, setAddresses } from "./cart"
+import {
+  applyPromoCode,
+  placeOrder,
+  removePromoCode,
+  retrieveCart,
+  setAddresses,
+  updateRegion,
+} from "./cart"
+import { getRegion } from "./regions"
+import { syncSubscriptionPricing } from "./subscriptions"
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -175,6 +184,30 @@ it("setAddresses saves the checkout email lowercased and trimmed", async () => {
   )
 })
 
+it("retrieveCart appends additive +sales_channel fields and rejects wholesale carts", async () => {
+  retrieve.mockResolvedValue({
+    cart: { id: "cart_1", customer_id: "cus_1", sales_channel: { metadata: null } },
+  })
+  const retailCart = await retrieveCart("cart_1")
+  expect(retailCart?.id).toBe("cart_1")
+  expect(retrieve).toHaveBeenCalledWith(
+    "/store/carts/cart_1",
+    expect.objectContaining({
+      query: {
+        fields: expect.stringContaining(",+sales_channel.id,+sales_channel.metadata"),
+      },
+    })
+  )
+
+  retrieve.mockResolvedValue({
+    cart: {
+      id: "cart_ws",
+      sales_channel: { metadata: { handle: "wholesale" } },
+    },
+  })
+  expect(await retrieveCart("cart_ws")).toBeNull()
+})
+
 it("setAddresses preserves shipping and billing address_2", async () => {
   const form = new FormData()
   form.set("email", "buyer@example.com")
@@ -200,4 +233,55 @@ it("setAddresses preserves shipping and billing address_2", async () => {
     {},
     {}
   )
+})
+
+it("retrieveCart appends additive +sales_channel fields and rejects wholesale carts", async () => {
+  retrieve.mockResolvedValue({
+    cart: { id: "cart_1", customer_id: "cus_1", sales_channel: { metadata: null } },
+  })
+  const retailCart = await retrieveCart("cart_1")
+  expect(retailCart?.id).toBe("cart_1")
+  expect(retrieve).toHaveBeenCalledWith(
+    "/store/carts/cart_1",
+    expect.objectContaining({
+      query: {
+        fields: expect.stringContaining(",+sales_channel.id,+sales_channel.metadata"),
+      },
+    })
+  )
+
+  retrieve.mockResolvedValue({
+    cart: {
+      id: "cart_ws",
+      sales_channel: { metadata: { handle: "wholesale" } },
+    },
+  })
+  expect(await retrieveCart("cart_ws")).toBeNull()
+})
+
+it("re-syncs the subscription discount after a region change", async () => {
+  process.env.NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED = "true"
+  vi.mocked(getRegion).mockResolvedValue({ id: "reg_ca" } as never)
+  update.mockResolvedValue({
+    cart: { id: "cart_1", items: [{ metadata: { is_subscription: true } }] },
+  })
+
+  await updateRegion("ca", "/products/ceremonial-matcha")
+
+  expect(update).toHaveBeenCalledWith("cart_1", { region_id: "reg_ca" }, {}, {})
+  expect(syncSubscriptionPricing).toHaveBeenCalledWith("cart_1")
+
+  delete process.env.NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED
+})
+
+it("leaves one-time carts alone on a region change", async () => {
+  process.env.NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED = "true"
+  vi.mocked(getRegion).mockResolvedValue({ id: "reg_ca" } as never)
+  update.mockResolvedValue({ cart: { id: "cart_1", items: [{}] } })
+
+  await updateRegion("ca", "/products/ceremonial-matcha")
+
+  expect(syncSubscriptionPricing).not.toHaveBeenCalled()
+
+  delete process.env.NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED
 })

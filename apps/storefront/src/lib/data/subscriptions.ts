@@ -5,6 +5,7 @@ import { isStripeLike } from "@lib/constants"
 import {
   parseOrderList,
   parsePaymentMethodList,
+  parseRenewalShippingQuote,
   parseSubscribeResult,
   parseSubscriptionDetail,
   parseSubscriptionList,
@@ -17,6 +18,7 @@ import type {
   SubscriptionOffer,
   SubscriptionOrderLike,
   SubscriptionPaymentMethodList,
+  SubscriptionRenewalShippingQuote,
   SubscriptionSummary,
 } from "@lib/util/subscription-types"
 import { formatRenewalDate, getSubscriptionItems, isSubscriptionsEnabled, resolveSubscriptionLine } from "@lib/util/subscriptions"
@@ -54,6 +56,28 @@ async function revalidateCartTags(): Promise<void> {
 
 // Offers ---------------------------------------------------------------------
 
+function extractValidOffer(
+  raw: unknown,
+  productId: string,
+  variantId: string
+): SubscriptionOffer | null {
+  if (
+    !raw ||
+    typeof raw !== "object" ||
+    !("subscription_offer" in raw) ||
+    !raw.subscription_offer ||
+    typeof raw.subscription_offer !== "object" ||
+    !("source_scope" in raw.subscription_offer) ||
+    raw.subscription_offer.source_scope !== "variant"
+  ) {
+    return null
+  }
+  const offer = parseSubscriptionOffer(raw)
+  return offer?.product_id === productId && offer.variant_id === variantId
+    ? offer
+    : null
+}
+
 /**
  * The subscription offer for a product, or null when the feature is off, the
  * product has no plan, or the request fails for any reason. A missing offer
@@ -63,10 +87,50 @@ async function revalidateCartTags(): Promise<void> {
 export async function getSubscriptionOffer(
   productId: string,
   variantId: string,
-  fresh = false
+  fresh = false,
+  regionId?: string
 ): Promise<SubscriptionOffer | null> {
-  if (!isSubscriptionsEnabled() || !isValidId(productId) || !isValidId(variantId)) {
+  if (
+    !isSubscriptionsEnabled() ||
+    !isValidId(productId) ||
+    !isValidId(variantId)
+  ) {
     return null
+  }
+
+  const headers = { ...(await getAuthHeaders()) }
+  const cacheConfig = fresh
+    ? { cache: "no-store" as const }
+    : {
+        next: {
+          ...(await getCacheOptions("products")),
+          revalidate: OFFER_REVALIDATE_SECONDS,
+        },
+        cache: "force-cache" as const,
+      }
+
+  if (regionId && isValidId(regionId)) {
+    try {
+      const quotedRaw = await sdk.client.fetch<unknown>(
+        `/store/retail-subscription-quote`,
+        {
+          method: "GET",
+          headers,
+          query: {
+            product_id: productId,
+            variant_id: variantId,
+            region_id: regionId,
+          },
+          ...cacheConfig,
+        }
+      )
+      const quoted = extractValidOffer(quotedRaw, productId, variantId)
+      if (quoted) {
+        return quoted
+      }
+    } catch {
+      // Fall back to the plain offer endpoint (e.g. for 12 Sticks).
+    }
   }
 
   try {
@@ -74,21 +138,33 @@ export async function getSubscriptionOffer(
       `/store/products/${productId}/subscription-offer`,
       {
         method: "GET",
-        headers: { ...(await getAuthHeaders()) },
+        headers,
         query: { variant_id: variantId },
-        ...(fresh ? { cache: "no-store" as const } : {
-          next: { ...(await getCacheOptions("products")), revalidate: OFFER_REVALIDATE_SECONDS },
-          cache: "force-cache" as const,
-        }),
+        ...cacheConfig,
       }
     )
-    if (
-      !raw || typeof raw !== "object" || !("subscription_offer" in raw) ||
-      !raw.subscription_offer || typeof raw.subscription_offer !== "object" ||
-      !("source_scope" in raw.subscription_offer) || raw.subscription_offer.source_scope !== "variant"
-    ) return null
-    const offer = parseSubscriptionOffer(raw)
-    return offer?.product_id === productId && offer.variant_id === variantId ? offer : null
+    return extractValidOffer(raw, productId, variantId)
+  } catch {
+    return null
+  }
+}
+
+export async function getRenewalShippingQuote(
+  cartId: string
+): Promise<SubscriptionRenewalShippingQuote | null> {
+  if (!isValidId(cartId)) {
+    return null
+  }
+  try {
+    const raw = await sdk.client.fetch<unknown>(
+      `/store/carts/${cartId}/retail-subscription-shipping-quote`,
+      {
+        method: "GET",
+        headers: { ...(await getAuthHeaders()) },
+        cache: "no-store",
+      }
+    )
+    return parseRenewalShippingQuote(raw)
   } catch {
     return null
   }
@@ -130,14 +206,14 @@ async function validateEnrollmentPayment(cartId: string): Promise<SubscriptionCa
   try {
     const { cart } = await sdk.client.fetch<HttpTypes.StoreCartResponse>(`/store/carts/${cartId}`, {
       method: "GET",
-      query: { fields: "id,*items,*items.metadata,*shipping_address" },
+      query: { fields: "id,region_id,*items,*items.metadata,*shipping_address" },
       headers: { ...(await getAuthHeaders()) },
       cache: "no-store",
     })
     if (!isSubscriptionEnrollmentEnabled(cart.shipping_address?.country_code)) return denied
     const item = getSubscriptionItems(cart.items)[0]
     const offer = item?.product_id && item.variant_id
-      ? await getSubscriptionOffer(item.product_id, item.variant_id, true) : null
+      ? await getSubscriptionOffer(item.product_id, item.variant_id, true, cart.region_id ?? undefined) : null
     return resolveSubscriptionLine(cart, offer) ? { ok: true } : denied
   } catch {
     return denied

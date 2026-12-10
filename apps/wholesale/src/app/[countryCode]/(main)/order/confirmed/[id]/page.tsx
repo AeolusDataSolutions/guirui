@@ -6,6 +6,7 @@ import { notFound } from "next/navigation"
 
 type Props = {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ standing_order?: string | string[] }>
 }
 
 export const metadata: Metadata = {
@@ -15,11 +16,17 @@ export const metadata: Metadata = {
 
 export default async function OrderConfirmedPage(props: Props) {
   const params = await props.params
+  const { standing_order } = await props.searchParams
   const order = (await retrieveOrder(params.id).catch(() => null)) as B2BOrder
 
   if (!order) {
     return notFound()
   }
 
-  return <OrderCompletedTemplate order={order} />
+  return (
+    <OrderCompletedTemplate
+      order={order}
+      waitForStandingOrder={standing_order === "pending"}
+    />
+  )
 }

@@ -32,7 +32,11 @@ import type {
   PurchaseMode,
   SubscriptionCadence,
 } from "@lib/util/subscription-types"
-import { checkAddToCart, isSubscriptionsEnabled } from "@lib/util/subscriptions"
+import {
+  checkAddToCart,
+  isSubscriptionCart,
+  isSubscriptionsEnabled,
+} from "@lib/util/subscriptions"
 
 /**
  * Retrieves a cart by its ID. If no ID is provided, it will use the cart ID from the cookies.
@@ -43,6 +47,9 @@ export async function retrieveCart(cartId?: string, fields?: string) {
   const id = cartId || (await getCartId())
   fields ??=
     "*items, *region, *items.product, *items.variant, *items.thumbnail, *items.metadata, +items.total, *promotions, +shipping_methods.name"
+  const requestedFields = fields.includes("sales_channel")
+    ? fields
+    : `${fields},+sales_channel.id,+sales_channel.metadata`
 
   if (!id) {
     return null
@@ -60,13 +67,18 @@ export async function retrieveCart(cartId?: string, fields?: string) {
     .fetch<HttpTypes.StoreCartResponse>(`/store/carts/${id}`, {
       method: "GET",
       query: {
-        fields,
+        fields: requestedFields,
       },
       headers,
       next,
       cache: "force-cache",
     })
-    .then(({ cart }: { cart: HttpTypes.StoreCart }) => cart)
+    .then(({ cart }: { cart: HttpTypes.StoreCart }) => {
+      const handle = (
+        cart as { sales_channel?: { metadata?: { handle?: string } | null } | null }
+      ).sales_channel?.metadata?.handle
+      return handle === "wholesale" ? null : cart
+    })
     .catch(() => null)
 }
 
@@ -750,7 +762,16 @@ export async function updateRegion(countryCode: string, currentPath: string) {
   }
 
   if (cartId) {
-    await updateCart({ region_id: region.id })
+    const cart = await updateCart({ region_id: region.id })
+
+    // Switching region reprices the variant in the new currency, but the
+    // subscription discount is stored as an absolute line-item adjustment, so
+    // Medusa keeps the old currency's dollar figure. Re-run the pricing sync
+    // against the new gross instead of carrying the stale amount over.
+    if (isSubscriptionsEnabled() && isSubscriptionCart(cart)) {
+      await syncSubscriptionPricing(cartId)
+    }
+
     const cartCacheTag = await getCacheTag("carts")
     revalidateTag(cartCacheTag)
   }

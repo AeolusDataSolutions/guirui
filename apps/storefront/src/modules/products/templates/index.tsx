@@ -5,6 +5,7 @@ import { listProductReviews } from "@lib/data/reviews"
 import { getSubscriptionOffer } from "@lib/data/subscriptions"
 import { isSubscriptionEnrollmentEnabled } from "@lib/data/subscription-enrollment"
 import { initialVariant, isTea, teaForRefill } from "@lib/retail-catalog"
+import type { SubscriptionOffer } from "@lib/util/subscription-types"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { clx } from "@modules/common/components/ui"
@@ -50,15 +51,19 @@ const ProductTemplate = async ({
   const isRitualSet = product.handle === "ritual-preparation-set"
   const imageNote = product.metadata?.image_note
   const resolvedInitialVariantId = initialVariant(product, selectedVariantId)?.id
-  const sticksVariantId = tea
-    ? product.variants?.find((variant) => variant.metadata?.format === "sticks")?.id
-    : undefined
-  const subscriptionVariantId = tinHandle ? resolvedInitialVariantId : sticksVariantId
+  const variantIds = (product.variants ?? []).map((variant) => variant.id)
 
-  const [reviews, offer] = await Promise.all([
+  const [reviews, offers] = await Promise.all([
     listProductReviews(product.id),
-    subscriptionVariantId && isSubscriptionEnrollmentEnabled(countryCode)
-      ? getSubscriptionOffer(product.id, subscriptionVariantId) : null,
+    isSubscriptionEnrollmentEnabled(countryCode)
+      ? Promise.all(
+          variantIds.map((variantId) =>
+            getSubscriptionOffer(product.id, variantId, false, region.id)
+          )
+        ).then((results) =>
+          results.filter((entry): entry is SubscriptionOffer => entry !== null)
+        )
+      : Promise.resolve<SubscriptionOffer[]>([]),
   ])
 
   return (
@@ -108,7 +113,7 @@ const ProductTemplate = async ({
                   disabled={true}
                   product={product}
                   region={region}
-                  offer={offer}
+                  offers={offers}
                 />
               }
             >
@@ -116,7 +121,7 @@ const ProductTemplate = async ({
                 id={product.id}
                 refillOnly={!!tinHandle}
                 region={region}
-                offer={offer}
+                offers={offers}
               />
             </Suspense>
             <ProductTabs product={product} />

@@ -20,6 +20,7 @@ import type {
   SubscriptionOrderLike,
   SubscriptionPaymentMethod,
   SubscriptionPaymentMethodList,
+  SubscriptionRenewalShippingQuote,
   SubscriptionSummary,
 } from "./subscription-types"
 
@@ -101,12 +102,48 @@ export function parseSubscriptionOffer(raw: unknown): SubscriptionOffer | null {
   const trial = isRecord(offer.trial) ? offer.trial : null
   const trialDays = trial && trial.is_enabled === true ? num(trial.days) : null
 
-  return {
+  const parsed: SubscriptionOffer = {
     product_id: productId,
     variant_id: str(offer.variant_id),
     allowed_frequencies: frequencies,
     minimum_cycles: num(offer.minimum_cycles),
     trial_days: trialDays && trialDays > 0 ? trialDays : null,
+  }
+
+  if (isRecord(raw) && "recurring_variant_id" in raw) {
+    const recurringVariantId = str(raw.recurring_variant_id)
+    const recurringSku = str(raw.recurring_sku)
+    const recurringUnitAmount = num(raw.recurring_unit_amount)
+    const recurringCurrencyCode = str(raw.currency_code)
+    if (recurringVariantId !== null) parsed.recurring_variant_id = recurringVariantId
+    if (recurringSku !== null) parsed.recurring_sku = recurringSku
+    if (recurringUnitAmount !== null) parsed.recurring_unit_amount = recurringUnitAmount
+    if (recurringCurrencyCode !== null) parsed.recurring_currency_code = recurringCurrencyCode
+    if (typeof raw.renewal_shipping_required === "boolean") {
+      parsed.renewal_shipping_required = raw.renewal_shipping_required
+    }
+  }
+
+  return parsed
+}
+
+/** GET /store/carts/:id/retail-subscription-shipping-quote */
+export function parseRenewalShippingQuote(
+  raw: unknown
+): SubscriptionRenewalShippingQuote | null {
+  if (!isRecord(raw)) {
+    return null
+  }
+  const shippingOptionId = str(raw.shipping_option_id)
+  const amount = num(raw.amount)
+  const currencyCode = str(raw.currency_code)
+  if (!shippingOptionId || amount === null || amount < 0 || !currencyCode) {
+    return null
+  }
+  return {
+    shipping_option_id: shippingOptionId,
+    amount,
+    currency_code: currencyCode,
   }
 }
 

@@ -140,7 +140,7 @@ export const submitWholesaleApplicationWorkflow = createWorkflow(
           return {
             customerId,
             company: {
-              name: company.name || input.customer.first_name || email,
+              name: company.name || data.input.customer.first_name || email,
               email,
               phone: company.phone ?? data.input.customer.phone ?? null,
               address: company.address ?? null,

@@ -33,6 +33,8 @@ type ProductActionsProps = {
   disabled?: boolean
   /** Subscribe & save offer for this product, fetched on the server. */
   offer?: SubscriptionOffer | null
+  /** Variant-scoped offers across the product's variants, fetched on the server. */
+  offers?: readonly SubscriptionOffer[]
 }
 
 type AddSource = "inline" | "mobile"
@@ -53,6 +55,7 @@ export default function ProductActions({
   product,
   disabled,
   offer = null,
+  offers,
 }: ProductActionsProps) {
   const searchParams = useSearchParams()
   const isRitualSet = product.handle === "ritual-preparation-set"
@@ -104,7 +107,13 @@ export default function ProductActions({
     }))
   }
 
-  const eligibleOffer = offer?.product_id === product.id && offer.variant_id === selectedVariant?.id ? offer : null
+  const candidateOffers = offers ?? (offer ? [offer] : [])
+  const eligibleOffer =
+    candidateOffers.find(
+      (candidate) =>
+        candidate.product_id === product.id &&
+        candidate.variant_id === selectedVariant?.id
+    ) ?? null
   const selectedFrequency =
     eligibleOffer?.allowed_frequencies.find((f) => cadenceKey(f) === purchaseKey) ??
     null
