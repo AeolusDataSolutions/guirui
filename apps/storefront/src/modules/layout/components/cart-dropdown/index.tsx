@@ -226,6 +226,7 @@ const CartDropdownContent = ({
                           images={item.variant?.product?.images}
                           size="square"
                           alt=""
+                          cutoutInset="tight"
                           variantFormat={
                             typeof item.variant?.metadata?.format === "string"
                               ? item.variant.metadata.format

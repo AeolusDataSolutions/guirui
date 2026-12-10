@@ -60,13 +60,14 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
     <LocalizedClientLink
       href={`/products/${item.product_handle}`}
       aria-label={itemTitle}
-      className="flex w-10 xsmall:w-14 small:w-24"
+      className="flex w-16 xsmall:w-20 small:w-24"
     >
       <Thumbnail
         thumbnail={item.thumbnail}
         images={item.variant?.product?.images}
         size="square"
         alt=""
+        cutoutInset="tight"
         variantFormat={
           typeof item.variant?.metadata?.format === "string"
             ? item.variant.metadata.format
@@ -135,7 +136,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
         className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4 border-b border-mist py-4 transition-colors hover:bg-paper-deep/35"
         data-testid="product-row"
       >
-        <div className="w-14 small:w-24 max-xsmall:w-12">{thumbnailLink}</div>
+        <div className="w-16 xsmall:w-20 small:w-24">{thumbnailLink}</div>
         <div className="flex min-w-0 flex-col max-small:[overflow-wrap:anywhere]">
           {itemDetails}
           {itemControls}
@@ -156,7 +157,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
       className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4 border-b border-mist py-4"
       data-testid="product-row"
     >
-      <div className="w-14 small:w-24 max-xsmall:w-12">{thumbnailLink}</div>
+      <div className="w-16 xsmall:w-20 small:w-24">{thumbnailLink}</div>
       <div className="flex min-w-0 flex-col max-small:[overflow-wrap:anywhere]">
         {itemDetails}
         {itemControls}

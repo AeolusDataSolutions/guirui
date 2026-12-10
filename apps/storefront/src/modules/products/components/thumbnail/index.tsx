@@ -16,6 +16,8 @@ type ThumbnailProps = {
   "data-testid"?: string
   /** Variant `metadata.format`; starter tins ("tin") and refills resolve to their cut-outs. */
   variantFormat?: string | null
+  /** Cut-out inset: "default" (12%) for cards, "tight" (4%) for small cart rows. */
+  cutoutInset?: "default" | "tight"
 }
 
 const Thumbnail: React.FC<ThumbnailProps> = ({
@@ -27,6 +29,7 @@ const Thumbnail: React.FC<ThumbnailProps> = ({
   alt = "Thumbnail",
   "data-testid": dataTestid,
   variantFormat,
+  cutoutInset = "default",
 }) => {
   // Starter-tin variants have no thumbnail of their own and the product
   // image list leads with refill art, so a tin line resolves to the known
@@ -59,7 +62,7 @@ const Thumbnail: React.FC<ThumbnailProps> = ({
       )}
       data-testid={dataTestid}
     >
-      <ImageOrPlaceholder image={initialImage} size={size} alt={alt} />
+      <ImageOrPlaceholder image={initialImage} size={size} alt={alt} cutoutInset={cutoutInset} />
     </div>
   )
 }
@@ -68,14 +71,17 @@ const ImageOrPlaceholder = ({
   image,
   size,
   alt,
-}: Pick<ThumbnailProps, "size"> & { image?: string; alt: string }) => {
+  cutoutInset,
+}: Pick<ThumbnailProps, "size" | "cutoutInset"> & { image?: string; alt: string }) => {
   return image ? (
     <Image
       src={image}
       alt={alt}
       className={clx(
         "absolute inset-0 object-center",
-        isCutoutImage(image) ? "object-contain p-[12%]" : "object-cover"
+        isCutoutImage(image)
+          ? clx("object-contain", cutoutInset === "tight" ? "p-[4%]" : "p-[12%]")
+          : "object-cover"
       )}
       draggable={false}
       sizes="(max-width: 576px) 280px, (max-width: 768px) 360px, (max-width: 992px) 480px, 800px"

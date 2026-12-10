@@ -178,6 +178,7 @@ describe("cart Item quantity badge and prices", () => {
     )
     expect(srcs).not.toContain("/images/products/packshot-bg.webp")
     expect(srcs).toHaveLength(1)
+    expect(container.querySelector("img")).toHaveClass("p-[4%]")
     expect(screen.queryByTestId("product-quantity")).not.toBeInTheDocument()
   })
 
