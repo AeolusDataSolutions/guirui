@@ -1,4 +1,4 @@
-import { productsInOrder, refillForTea } from "@lib/retail-catalog"
+import { productsInOrder, refillVariant } from "@lib/retail-catalog"
 import { HttpTypes } from "@medusajs/types"
 import TinUnfold from "@modules/home/components/tin-unfold"
 import ProductPreview from "@modules/products/components/product-preview"
@@ -16,15 +16,11 @@ export default function Lineup({ products, region }: LineupProps) {
   }
 
   const refillLinks = lineup
-    .filter(
-      (product) =>
-        Boolean(refillForTea[product.handle]) &&
-        product.variants?.some(({ metadata }) => metadata?.format === "refill")
-    )
+    .filter((product) => Boolean(refillVariant(product)))
     .map((tea) => ({
       handle: tea.handle,
       title: tea.title,
-      href: `/products/${refillForTea[tea.handle]}`,
+      href: `/products/${tea.handle}?v_id=${encodeURIComponent(refillVariant(tea)!.id)}`,
     }))
 
   return (

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation"
 import { listProductReviews } from "@lib/data/reviews"
 import { getSubscriptionOffer } from "@lib/data/subscriptions"
 import { isSubscriptionEnrollmentEnabled } from "@lib/data/subscription-enrollment"
-import { initialVariant, isTea, teaForRefill } from "@lib/retail-catalog"
+import { initialVariant, isTea } from "@lib/retail-catalog"
 import type { SubscriptionOffer } from "@lib/util/subscription-types"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -44,10 +44,6 @@ const ProductTemplate = async ({
   }
 
   const tea = isTea(product)
-  const tinHandle = teaForRefill(product.handle)
-  const relatedFormat = tinHandle
-    ? catalog.find(({ handle }) => handle === tinHandle)
-    : undefined
   const isRitualSet = product.handle === "ritual-preparation-set"
   const imageNote = product.metadata?.image_note
   const resolvedInitialVariantId = initialVariant(product, selectedVariantId)?.id
@@ -119,20 +115,11 @@ const ProductTemplate = async ({
             >
               <ProductActionsWrapper
                 id={product.id}
-                refillOnly={!!tinHandle}
                 region={region}
                 offers={offers}
               />
             </Suspense>
             <ProductTabs product={product} />
-            {relatedFormat && (
-              <LocalizedClientLink
-                href={`/products/${relatedFormat.handle}`}
-                className="self-start text-storefront-small underline underline-offset-4 hover:text-matcha"
-              >
-                {tinHandle ? "Shop the refillable tin" : "Shop the 30 g refill"}
-              </LocalizedClientLink>
-            )}
           </div>
         </div>
       </SelectedVariantProvider>
@@ -172,7 +159,7 @@ const ProductTemplate = async ({
         <ProductStories
           tea={tea}
           hojicha={product.metadata?.kind === "hojicha"}
-          showTin={!tinHandle}
+          showTin
         />
       )}
       <CompleteTheRitual product={product} catalog={catalog} region={region} />
