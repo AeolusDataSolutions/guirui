@@ -3,6 +3,7 @@ import { Table, Text } from "@modules/common/components/ui"
 
 import LineItemOptions from "@modules/common/components/line-item-options"
 import LineItemPrice from "@modules/common/components/line-item-price"
+import QuantityBadge from "@modules/common/components/quantity-badge"
 import Thumbnail from "@modules/products/components/thumbnail"
 
 type ItemProps = {
@@ -19,17 +20,7 @@ const Item = ({ item, currencyCode }: ItemProps) => {
       <Table.Cell className="!pl-0 py-4 pr-4 w-20 small:w-24">
         <div className="relative flex w-16">
           <Thumbnail thumbnail={item.thumbnail} size="square" />
-          {item.quantity > 1 && (
-            <span
-              role="img"
-              aria-label={`Quantity ${item.quantity}`}
-              className="absolute -bottom-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-xs text-paper tabular-nums"
-            >
-              <span aria-hidden="true" data-testid="product-quantity">
-                {item.quantity}
-              </span>
-            </span>
-          )}
+          <QuantityBadge quantity={item.quantity} />
         </div>
       </Table.Cell>
 

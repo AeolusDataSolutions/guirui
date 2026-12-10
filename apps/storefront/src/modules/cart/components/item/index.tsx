@@ -12,8 +12,8 @@ import ErrorMessage from "@modules/checkout/components/error-message"
 import DeleteButton from "@modules/common/components/delete-button"
 import LineItemOptions from "@modules/common/components/line-item-options"
 import LineItemPrice from "@modules/common/components/line-item-price"
-import LineItemUnitPrice from "@modules/common/components/line-item-unit-price"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import QuantityBadge from "@modules/common/components/quantity-badge"
 import Spinner from "@modules/common/icons/spinner"
 import Thumbnail from "@modules/products/components/thumbnail"
 import { useState } from "react"
@@ -65,7 +65,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
         <LocalizedClientLink
           href={`/products/${item.product_handle}`}
           aria-label={itemTitle}
-          className={clx("flex", {
+          className={clx("relative flex", {
             "w-16": type === "preview",
             "w-10 xsmall:w-14 small:w-24": type === "full",
           })}
@@ -76,6 +76,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
             size="square"
             alt=""
           />
+          <QuantityBadge quantity={item.quantity} />
         </LocalizedClientLink>
       </Table.Cell>
 
@@ -139,16 +140,6 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
         </Table.Cell>
       )}
 
-      {type === "full" && (
-        <Table.Cell className="hidden small:table-cell py-4 text-sm tabular-nums">
-          <LineItemUnitPrice
-            item={item}
-            style="tight"
-            currencyCode={currencyCode}
-          />
-        </Table.Cell>
-      )}
-
       <Table.Cell className={clx("!pr-0 py-4 text-sm tabular-nums", {
         "max-xsmall:[overflow-wrap:anywhere]": type === "full",
       })}>
@@ -157,16 +148,6 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
             "flex flex-col items-end h-full justify-center": type === "preview",
           })}
         >
-          {type === "preview" && item.quantity > 1 && (
-            <span className="flex gap-x-1 label-eyebrow">
-              <Text className="text-ink-muted">{item.quantity}x </Text>
-              <LineItemUnitPrice
-                item={item}
-                style="tight"
-                currencyCode={currencyCode}
-              />
-            </span>
-          )}
           <LineItemPrice
             item={item}
             style="tight"

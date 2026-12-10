@@ -26,9 +26,6 @@ const ItemsTemplate = ({ cart }: ItemsTemplateProps) => {
             <Table.HeaderCell scope="col" className="label-eyebrow font-normal h-11 max-xsmall:w-16 max-xsmall:px-0">
               Quantity
             </Table.HeaderCell>
-            <Table.HeaderCell scope="col" className="hidden small:table-cell label-eyebrow font-normal h-11">
-              Price
-            </Table.HeaderCell>
             <Table.HeaderCell scope="col" className="!pr-0 text-right label-eyebrow font-normal h-11 max-xsmall:w-20">
               Total
             </Table.HeaderCell>
