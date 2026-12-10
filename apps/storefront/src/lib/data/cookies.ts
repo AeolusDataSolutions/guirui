@@ -138,6 +138,56 @@ export const removePendingCustomer = async () => {
   })
 }
 
+export const CLAIMABLE_ORDER_COOKIE = "_guirui_claimable_order"
+
+export type ClaimableOrder = { order_id: string; cart_id: string }
+
+// A guest's order lives on a guest customer record, so an account they create
+// right after checkout would never see it. The completed cart's id is a secret
+// only this browser has, so the pair is kept here for a day and handed to the
+// backend by the next sign-in or sign-up (see claim-order.ts).
+export const setClaimableOrder = async (order: ClaimableOrder) => {
+  const cookies = await nextCookies()
+  cookies.set(
+    CLAIMABLE_ORDER_COOKIE,
+    JSON.stringify({ order_id: order.order_id, cart_id: order.cart_id }),
+    {
+      maxAge: 60 * 60 * 24,
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+    }
+  )
+}
+
+export const getClaimableOrder = async (): Promise<ClaimableOrder | null> => {
+  const cookies = await nextCookies()
+  const value = cookies.get(CLAIMABLE_ORDER_COOKIE)?.value
+
+  if (!value) {
+    return null
+  }
+
+  try {
+    const parsed = JSON.parse(value) as Partial<ClaimableOrder>
+    return typeof parsed.order_id === "string" &&
+      parsed.order_id &&
+      typeof parsed.cart_id === "string" &&
+      parsed.cart_id
+      ? { order_id: parsed.order_id, cart_id: parsed.cart_id }
+      : null
+  } catch {
+    return null
+  }
+}
+
+export const clearClaimableOrder = async () => {
+  const cookies = await nextCookies()
+  cookies.set(CLAIMABLE_ORDER_COOKIE, "", {
+    maxAge: -1,
+  })
+}
+
 export const getCartId = async () => {
   const cookies = await nextCookies()
   return cookies.get("_medusa_cart_id")?.value

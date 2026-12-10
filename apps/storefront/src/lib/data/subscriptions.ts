@@ -32,6 +32,7 @@ import {
   getCacheOptions,
   getCacheTag,
   getCartId,
+  setClaimableOrder,
 } from "./cookies"
 
 const OFFER_REVALIDATE_SECONDS = 300
@@ -355,6 +356,16 @@ export async function placeSubscriptionOrder(
 
   revalidateTag(await getCacheTag("carts"))
   revalidateTag(await getCacheTag("orders"))
+
+  // Guest orders (and the subscription they started) are claimed by the
+  // account the shopper creates next; see claim-order.ts.
+  if (!("authorization" in headers)) {
+    try {
+      await setClaimableOrder({ order_id: result.order_id, cart_id: id })
+    } catch {
+      // Only the account-linking convenience is lost; the order is placed.
+    }
+  }
 
   // A split checkout has more carts queued behind this one: the next
   // pending cart becomes active instead of clearing the cookie state.

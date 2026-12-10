@@ -10,6 +10,7 @@ const customerCreateAddress = vi.fn()
 const setPendingCustomer = vi.fn()
 const getPendingCustomer = vi.fn()
 const removePendingCustomer = vi.fn()
+const claimPendingOrder = vi.fn()
 
 vi.mock("@lib/config", () => ({
   sdk: {
@@ -42,13 +43,17 @@ vi.mock("./cookies", () => ({
   setAuthToken: vi.fn(),
   setPendingCustomer: (...a: unknown[]) => setPendingCustomer(...a),
 }))
+vi.mock("./claim-order", () => ({
+  claimPendingOrder: (...a: unknown[]) => claimPendingOrder(...a),
+}))
 vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }))
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
 
-import { signup, transferCart } from "./customer"
+import { login, signup, transferCart } from "./customer"
 
 beforeEach(() => {
   vi.clearAllMocks()
+  claimPendingOrder.mockResolvedValue(undefined)
   update.mockResolvedValue({ cart: { id: "cart_1" } })
   transfer.mockResolvedValue({ cart: { id: "cart_1", email: null } })
 })
@@ -165,4 +170,53 @@ it("signup still succeeds if saving the optional address fails", async () => {
 
   expect(result).toEqual({ state: "success" })
   expect(removePendingCustomer).toHaveBeenCalled()
+})
+
+const signupForm = () => {
+  const formData = new FormData()
+  formData.set("first_name", "Aya")
+  formData.set("last_name", "Liang")
+  formData.set("email", "aya@example.com")
+  formData.set("password", "secret123")
+  return formData
+}
+
+it("signup claims the order just placed as a guest, using the new customer token", async () => {
+  authRegister.mockResolvedValue("reg_token")
+  authLogin.mockResolvedValue("login_token")
+  customerRetrieve.mockRejectedValue(new Error("not created"))
+  customerCreate.mockResolvedValue({ customer: { id: "cus_1" } })
+
+  const result = await signup(null, signupForm())
+
+  expect(result).toEqual({ state: "success" })
+  expect(claimPendingOrder).toHaveBeenCalledWith("login_token")
+  expect(customerCreate.mock.invocationCallOrder[0]).toBeLessThan(
+    claimPendingOrder.mock.invocationCallOrder[0]
+  )
+})
+
+it("signup still succeeds when claiming the order throws", async () => {
+  authRegister.mockResolvedValue("reg_token")
+  authLogin.mockResolvedValue("login_token")
+  customerRetrieve.mockRejectedValue(new Error("not created"))
+  customerCreate.mockResolvedValue({ customer: { id: "cus_1" } })
+  claimPendingOrder.mockRejectedValue(new Error("boom"))
+
+  const result = await signup(null, signupForm())
+
+  expect(result).toEqual({ state: "success" })
+})
+
+it("a plain login from the confirmation page claims the order too", async () => {
+  authLogin.mockResolvedValue("existing_token")
+  customerRetrieve.mockResolvedValue({ customer: { id: "cus_1" } })
+
+  const formData = new FormData()
+  formData.set("email", "aya@example.com")
+  formData.set("password", "secret123")
+  const result = await login(null, formData)
+
+  expect(result).toEqual({ state: "success" })
+  expect(claimPendingOrder).toHaveBeenCalledWith("existing_token")
 })

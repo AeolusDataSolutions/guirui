@@ -24,6 +24,7 @@ import {
 import { StoreCreateReview } from './store/reviews/validators'
 import { StoreListReviewsQuery } from './store/products/[id]/reviews/validators'
 import { AdminListReviewsQuery, AdminReviewAction } from './admin/reviews/validators'
+import { StoreClaimOrder } from './store/customers/me/claim-order/validators'
 import { StoreOrderHelp } from './store/order-help/validators'
 import { StoreOrderLinkReturn } from './store/order-links/[token]/returns/validators'
 import { AdminListOrderHelpQuery } from './admin/order-help/validators'
@@ -377,6 +378,14 @@ export default defineMiddlewares({
       middlewares: [
         authenticate('customer', ['session', 'bearer'], { allowUnauthenticated: true }),
         validateAndTransformBody(StoreOrderHelp),
+      ],
+    },
+    {
+      method: ['POST'],
+      matcher: '/store/customers/me/claim-order',
+      middlewares: [
+        authenticate('customer', ['session', 'bearer']),
+        validateAndTransformBody(StoreClaimOrder),
       ],
     },
     {

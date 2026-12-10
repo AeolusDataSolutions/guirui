@@ -57,3 +57,31 @@ describe("advanceCartQueue", () => {
     expect(jar.has("_medusa_cart_id")).toBe(false)
   })
 })
+
+describe("claimable order cookie", () => {
+  it("round-trips the order and cart ids, httpOnly and lax for 24 hours", async () => {
+    const { setClaimableOrder, getClaimableOrder } = await import("./cookies")
+    await setClaimableOrder({ order_id: "order_1", cart_id: "cart_1" })
+    expect(set).toHaveBeenCalledWith(
+      "_guirui_claimable_order",
+      JSON.stringify({ order_id: "order_1", cart_id: "cart_1" }),
+      expect.objectContaining({ httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 })
+    )
+    expect(await getClaimableOrder()).toEqual({ order_id: "order_1", cart_id: "cart_1" })
+  })
+
+  it("reads malformed or incomplete values as nothing", async () => {
+    const { getClaimableOrder } = await import("./cookies")
+    jar.set("_guirui_claimable_order", "not json")
+    expect(await getClaimableOrder()).toBeNull()
+    jar.set("_guirui_claimable_order", JSON.stringify({ order_id: "order_1" }))
+    expect(await getClaimableOrder()).toBeNull()
+  })
+
+  it("clears the cookie", async () => {
+    const { clearClaimableOrder, getClaimableOrder } = await import("./cookies")
+    jar.set("_guirui_claimable_order", JSON.stringify({ order_id: "o", cart_id: "c" }))
+    await clearClaimableOrder()
+    expect(await getClaimableOrder()).toBeNull()
+  })
+})

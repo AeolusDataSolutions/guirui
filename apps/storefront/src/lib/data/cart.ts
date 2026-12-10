@@ -23,6 +23,7 @@ import {
   getLandingAttribution,
   removeCartId,
   setCartId,
+  setClaimableOrder,
   setCountryChoice,
   setPendingCartIds,
   setReferralCode,
@@ -944,6 +945,16 @@ export async function placeOrder(cartId?: string) {
 
     const orderCacheTag = await getCacheTag("orders")
     revalidateTag(orderCacheTag)
+
+    // A guest's order sits on a guest customer record. Remember it so an
+    // account created next can claim it; signed-in orders are linked already.
+    if (!("authorization" in headers)) {
+      try {
+        await setClaimableOrder({ order_id: cartRes.order.id, cart_id: id })
+      } catch {
+        // Only the account-linking convenience is lost; the order is placed.
+      }
+    }
 
     // Drops this cart from a split-checkout queue and moves on to the next.
     await advanceCartQueue(id)

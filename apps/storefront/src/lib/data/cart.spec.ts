@@ -6,6 +6,8 @@ const update = vi.fn()
 const advanceCartQueue = vi.fn()
 const complete = vi.fn()
 const setReferralCode = vi.fn()
+const setClaimableOrder = vi.fn()
+const getAuthHeaders = vi.fn()
 const createCart = vi.fn()
 const createLineItem = vi.fn()
 const deleteLineItemSdk = vi.fn()
@@ -27,7 +29,8 @@ vi.mock("@lib/config", () => ({
   },
 }))
 vi.mock("./cookies", () => ({
-  getAuthHeaders: async () => ({}),
+  getAuthHeaders: () => getAuthHeaders(),
+  setClaimableOrder: (...a: unknown[]) => setClaimableOrder(...a),
   getCacheOptions: async () => ({}),
   getCacheTag: async (t: string) => t,
   getCartId: async () => "cart_1",
@@ -64,6 +67,7 @@ import { syncSubscriptionPricing } from "./subscriptions"
 
 beforeEach(() => {
   vi.clearAllMocks()
+  getAuthHeaders.mockResolvedValue({})
   retrieve.mockResolvedValue({
     cart: { promotions: [{ code: "MEIQI15", is_automatic: false }] },
   })
@@ -544,5 +548,41 @@ describe("placeOrder pending-cart queue", () => {
     complete.mockRejectedValue(completeRefusal("Cart is pending approval"))
     await expect(placeOrder("cart_1")).rejects.toThrow()
     expect(advanceCartQueue).not.toHaveBeenCalled()
+  })
+})
+
+describe("placeOrder claimable-order cookie", () => {
+  const order = {
+    type: "order",
+    order: { id: "order_9", shipping_address: { country_code: "US" } },
+  }
+
+  it("remembers the order and its cart for a guest so a later signup can claim it", async () => {
+    complete.mockResolvedValue(order)
+    await placeOrder("cart_9")
+    expect(setClaimableOrder).toHaveBeenCalledWith({
+      order_id: "order_9",
+      cart_id: "cart_9",
+    })
+  })
+
+  it("does not remember the order for a signed-in customer", async () => {
+    getAuthHeaders.mockResolvedValue({ authorization: "Bearer tok" })
+    complete.mockResolvedValue(order)
+    await placeOrder("cart_9")
+    expect(setClaimableOrder).not.toHaveBeenCalled()
+  })
+
+  it("does not remember anything when the cart did not become an order", async () => {
+    complete.mockResolvedValue({ type: "cart", cart: { id: "cart_9" } })
+    await placeOrder("cart_9")
+    expect(setClaimableOrder).not.toHaveBeenCalled()
+  })
+
+  it("still redirects when the cookie cannot be written", async () => {
+    setClaimableOrder.mockRejectedValue(new Error("cookies are read-only"))
+    complete.mockResolvedValue(order)
+    await placeOrder("cart_9")
+    expect(redirect).toHaveBeenCalledWith("/us/order/order_9/confirmed")
   })
 })
