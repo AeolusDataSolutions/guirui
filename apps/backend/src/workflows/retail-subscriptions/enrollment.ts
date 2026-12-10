@@ -58,7 +58,12 @@ export async function assertEnrollment(container: MedusaContainer, cart: Cart, c
   const metadata = items[0].metadata ?? {}
   const offer = offers[0]
   if (!(offer?.allowed_frequencies as unknown as { interval: string; value: number }[] | null)?.some((frequency) => frequency.interval === metadata.frequency_interval && frequency.value === Number(metadata.frequency_value))) invalid("Subscription cadence is unavailable")
-  if (refillSku || (process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED === "true" && ["GR-CM-R30", "GR-HJ-R30"].includes(variant?.sku ?? ""))) {
+  const sku = variant?.sku ?? ""
+  // Refills, starter tins and 12 Sticks all renew against an enabled plan
+  // offer. Starter tins resolve to their refill above; 12 Sticks renew as the
+  // same box. Only starter-to-refill renewals need a shipping quote.
+  const shipsRefill = Boolean(refillSku) || ["GR-CM-R30", "GR-HJ-R30"].includes(sku)
+  if (shipsRefill || retailSubscriptionSkus.has(sku)) {
     const discounts = offer?.discount_per_frequency as unknown as { interval: string; value: number; discount_type: string; discount_value: number }[] | null
     const frequencies = offer?.allowed_frequencies as unknown as { interval: string; value: number }[] | null
     if (!frequencies?.length || frequencies.some((frequency) => {
@@ -69,7 +74,7 @@ export async function assertEnrollment(container: MedusaContainer, cart: Cart, c
     const { data: priced } = await query.graph({ entity: "product_variant", fields: ["id", "calculated_price.calculated_amount"], filters: { id: [offerVariantId!] }, context: { calculated_price: QueryContext({ region_id: region!.id!, currency_code: region!.currency_code! }) } })
     const amount = (priced[0] as unknown as { calculated_price?: { calculated_amount?: unknown } } | undefined)?.calculated_price?.calculated_amount
     if (amount == null || !Number.isFinite(Number(amount)) || Number(amount) <= 0) invalid("Subscription refill price is unavailable")
-    if (requireShipping) {
+    if (requireShipping && shipsRefill) {
       const discount = discounts!.find((entry) => entry.interval === metadata.frequency_interval && entry.value === Number(metadata.frequency_value))!
       return resolveRetailRenewalShipping(container, { variant_id: offerVariantId!, sales_channel_id: cart.sales_channel_id!, region_id: cart.region_id!, currency_code: region!.currency_code!, shipping_address: cart.shipping_address!, discount })
     }
