@@ -283,3 +283,19 @@ Tests: summary component spec (new) — mixed cart renders enabled checkout
 link to `step=address`; quantity-issue cart renders disabled button.
 Checkout-page redirect is verified by orchestrator e2e in Chrome.
 Commit: `fix(storefront): let mixed carts reach the checkout address step`.
+
+### Task 9c (e2e discovery): sanitize addresses copied by the split
+
+Live Chrome e2e: address submit failed with "Invalid request: Unrecognized
+fields: 'id'" — `splitMixedSubscriptionCart` copies `cart.shipping_address`
+/ `billing_address` objects verbatim into `sdk.store.cart.create`, and
+Medusa's strict cart-create validator rejects entity fields (`id`,
+timestamps) on address inputs.
+
+Fix in `splitMixedSubscriptionCart`: build each new cart's addresses by
+picking only the storefront address fields (`first_name`, `last_name`,
+`company`, `address_1`, `address_2`, `city`, `province`, `postal_code`,
+`country_code`, `phone`) from the source addresses, omitting them when the
+source address is null. Test: split orchestration case with source
+addresses carrying `id`/`created_at` asserts create calls receive sanitized
+addresses (no `id`). Commit: `fix(storefront): sanitize addresses copied during cart split`.
