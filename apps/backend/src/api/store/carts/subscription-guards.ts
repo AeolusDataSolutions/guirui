@@ -1,7 +1,8 @@
 import { authenticate } from "@medusajs/framework/http"
 import type { AuthenticatedMedusaRequest, MedusaNextFunction, MedusaRequest, MedusaResponse, MiddlewareRoute } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
-import { assertEnrollment, assertInitializedSubscriptionProvider, assertSubscriptionProvider, enrollmentCart, hasSubscription } from "../../../workflows/retail-subscriptions/enrollment"
+import { assertEnrollment, assertInitializedSubscriptionProvider, assertSubscriptionProvider, enrollmentCart, expectedSubscriptionProviderId, hasSubscription } from "../../../workflows/retail-subscriptions/enrollment"
+import { ensureSubscriptionAccountHolder } from "../../../workflows/retail-subscriptions/attach-guest-customer"
 
 async function guardCart(req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction, isSubmit: boolean) {
   const cart = await enrollmentCart(req.scope, { id: req.params.id })
@@ -32,8 +33,16 @@ async function guardPayment(req: MedusaRequest, _res: MedusaResponse, next: Medu
   const { data } = await query.graph({ entity: "cart_payment_collection", fields: ["cart_id"], filters: { payment_collection_id: req.params.id } })
   const cart = data[0]?.cart_id ? await enrollmentCart(req.scope, { id: data[0].cart_id }) : undefined
   if (cart && hasSubscription(cart)) {
-    await assertEnrollment(req.scope, cart, (req as AuthenticatedMedusaRequest).auth_context?.actor_id, true, { allowLinkedCustomer: true })
+    const actorId = (req as AuthenticatedMedusaRequest).auth_context?.actor_id
+    await assertEnrollment(req.scope, cart, actorId, true, { allowLinkedCustomer: true })
     assertSubscriptionProvider(cart, (req.body as { provider_id?: string })?.provider_id)
+    // Initiation only creates the Stripe account holder for authenticated
+    // callers, so a linked-guest cart needs one ensured before initiation
+    // attaches the Stripe customer to the PaymentIntent.
+    if (!actorId && cart.customer_id) {
+      const providerId = expectedSubscriptionProviderId(cart.shipping_address?.country_code)
+      if (providerId) await ensureSubscriptionAccountHolder(req.scope, { customerId: cart.customer_id, providerId })
+    }
   }
   next()
 }

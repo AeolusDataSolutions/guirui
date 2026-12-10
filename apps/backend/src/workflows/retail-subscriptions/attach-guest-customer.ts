@@ -1,5 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 import { createCustomersWorkflow, updateCartWorkflow } from "@medusajs/medusa/core-flows"
 import { escapeLikePattern, exactNormalizedMatches, normalizeEmail } from "../../utils/subscription-email-sign-in/email"
 import { enrollmentCart, hasSubscription } from "./enrollment"
@@ -120,4 +120,51 @@ export async function attachGuestCustomerToSubscriptionCart(
       return { customerId, created: true }
     }
   }
+}
+
+type AccountHolderCustomer = {
+  id: string
+  email?: string | null
+  first_name?: string | null
+  last_name?: string | null
+  company_name?: string | null
+  phone?: string | null
+  billing_address?: Record<string, unknown> | null
+  account_holders?: { id: string; provider_id: string; external_id?: string | null }[] | null
+}
+
+/**
+ * Ensures the customer holds a Stripe account holder for the provider, as
+ * checkout initiation would for a signed-in caller. Linked-guest carts get
+ * no holder from initiation, so payment initiation for them needs this first
+ * or the PaymentIntent carries no Stripe customer. Reuses an existing holder
+ * (provider match with a persisted external id); otherwise creates one via
+ * the payment module — which creates the Stripe customer from the customer
+ * context — and remote-links it to the customer, matching standing-order.
+ */
+export async function ensureSubscriptionAccountHolder(
+  container: MedusaContainer,
+  { customerId, providerId }: { customerId: string; providerId: string }
+): Promise<{ id: string; created: boolean }> {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data } = await query.graph({
+    entity: "customer",
+    fields: ["id", "email", "first_name", "last_name", "company_name", "phone", "billing_address.*", "account_holders.id", "account_holders.provider_id", "account_holders.external_id"],
+    filters: { id: customerId },
+  })
+  const customer = data[0] as AccountHolderCustomer | undefined
+  if (!customer) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Cart not found")
+
+  const existing = (customer.account_holders ?? []).find((holder) => holder.provider_id === providerId && holder.external_id)
+  if (existing) return { id: existing.id, created: false }
+
+  const holder = (await container.resolve(Modules.PAYMENT).createAccountHolder({
+    provider_id: providerId,
+    context: { customer } as never,
+  })) as unknown as { id: string }
+  await container.resolve(ContainerRegistrationKeys.LINK).create({
+    [Modules.CUSTOMER]: { customer_id: customerId },
+    [Modules.PAYMENT]: { account_holder_id: holder.id },
+  })
+  return { id: holder.id, created: true }
 }

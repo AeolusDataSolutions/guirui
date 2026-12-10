@@ -84,9 +84,13 @@ export async function assertEnrollment(container: MedusaContainer, cart: Cart, c
   }
 }
 
+export function expectedSubscriptionProviderId(countryCode: string | null | undefined): string | undefined {
+  const country = countryCode?.toLowerCase()
+  return country === "us" ? "pp_stripe_stripe" : country === "ca" ? "pp_stripe_stripe-ca" : undefined
+}
+
 export function assertSubscriptionProvider(cart: Cart, providerId?: string): void {
-  const country = cart.shipping_address?.country_code?.toLowerCase()
-  const expected = country === "us" ? "pp_stripe_stripe" : country === "ca" ? "pp_stripe_stripe-ca" : undefined
+  const expected = expectedSubscriptionProviderId(cart.shipping_address?.country_code)
   if (!expected || providerId !== expected) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Subscription payment provider is unavailable for this country")
 }
 

@@ -1,6 +1,6 @@
 jest.mock("../../../utils/retail-renewal-shipping", () => ({ resolveRetailRenewalShipping: jest.fn().mockResolvedValue({ shipping_option_id: "so_1", amount: 8, currency_code: "cad" }) }))
 
-import { assertEnrollment, assertInitializedSubscriptionProvider, assertSubscriptionProvider, hasSubscription } from "../enrollment"
+import { assertEnrollment, assertInitializedSubscriptionProvider, assertSubscriptionProvider, expectedSubscriptionProviderId, hasSubscription } from "../enrollment"
 
 const cart = {
   id: "cart_1", customer_id: "cus_1", region_id: "reg_1",
@@ -106,6 +106,13 @@ describe("retail subscription enrollment", () => {
 })
 
 describe("subscription payment providers", () => {
+  it("derives the expected provider per country", () => {
+    expect(expectedSubscriptionProviderId("us")).toBe("pp_stripe_stripe")
+    expect(expectedSubscriptionProviderId("CA")).toBe("pp_stripe_stripe-ca")
+    expect(expectedSubscriptionProviderId("gb")).toBeUndefined()
+    expect(expectedSubscriptionProviderId(undefined)).toBeUndefined()
+    expect(expectedSubscriptionProviderId(null)).toBeUndefined()
+  })
   it("restricts each market to its Stripe account", () => {
     expect(() => assertSubscriptionProvider(cart, "pp_stripe_stripe-ca")).not.toThrow()
     expect(() => assertSubscriptionProvider(cart, "pp_stripe_stripe")).toThrow()
