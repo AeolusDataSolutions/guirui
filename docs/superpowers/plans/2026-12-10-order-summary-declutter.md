@@ -377,6 +377,31 @@ git add apps/storefront/src/lib/data/cart.ts apps/storefront/src/lib/data/cart.s
 git commit -m "fix(storefront): clear completed carts and align drawer totals with cart summary"
 ```
 
+### Task 13: Shared quantity stepper; badge only on read-only surfaces
+
+**Files:**
+- Create: `apps/storefront/src/modules/common/components/quantity-stepper/index.tsx`
+- Modify: `apps/storefront/src/modules/products/components/product-actions/index.tsx` (use shared stepper inside existing fieldset)
+- Modify: `apps/storefront/src/modules/cart/components/item/index.tsx` (full: stepper replaces select, no badge on thumbnail; preview unchanged incl. badge)
+- Modify: `apps/storefront/src/modules/layout/components/cart-dropdown/index.tsx` (stepper replaces select, badge removed from thumbnail link)
+- Test: `product-actions` spec, cart item spec, cart page spec, drawer spec (update stepper interactions/assertions)
+
+**Interfaces:**
+- Produces: `QuantityStepper({ value, onChange, max = 10, disabled, decreaseLabel = "Decrease quantity", increaseLabel = "Increase quantity", outputLabel = "Quantity", className })` rendering the PDP box exactly (`inline-flex h-control items-center border border-mist` + className, `w-11` buttons with `enabled:hover:bg-paper-deep disabled:opacity-40`, output `min-w-9 text-center text-sm tabular-nums`). Decrease disabled at ≤1, increase at ≥max. Cart callers pass item-specific labels (`Decrease quantity for ${itemName}` etc.) and output label `Quantity for ${itemName}`.
+
+- [ ] **Step 1: Failing tests.** Cart item full: quantity-3 one-time renders stepper buttons (no select, no badge on thumbnail); preview qty-3 still badge, no stepper. Drawer: one-time stepper Increase calls `updateLineItem` with quantity+1 (replace the select-change assertion), subscription shows fixed 1/no buttons. PDP spec: existing stepper interaction tests must pass against the shared component (labels preserved) — run first to confirm they pin current behavior before refactor.
+- [ ] **Step 2: Run red** (cart item + drawer specs).
+- [ ] **Step 3: Implement** the shared component (extract PDP markup verbatim), wire PDP (fieldset/legend/disabled semantics unchanged; ritual border via className), cart full (onChange → existing `changeQuantity`, `maxQuantity` as max, `disabled={updating}`, remove badge from full thumbnail link, remove `CartItemSelect` import), drawer (same via `CartDrawerQuantityControl`, max 10, remove badge + `relative` from thumbnail link). Badge stays in preview item and order item only.
+- [ ] **Step 4: Run green** (affected specs + full storefront suite + typecheck).
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/storefront/src/modules/common/components/quantity-stepper/index.tsx apps/storefront/src/modules/products/components/product-actions/index.tsx apps/storefront/src/modules/cart/components/item/index.tsx apps/storefront/src/modules/cart/components/item/index.spec.tsx apps/storefront/src/modules/cart/templates/index.spec.tsx apps/storefront/src/modules/layout/components/cart-dropdown/index.tsx apps/storefront/src/modules/layout/components/cart-dropdown/index.spec.tsx
+git commit -m "feat(storefront): shared quantity stepper, badge only where quantity is hidden"
+```
+
+(Adjust add list to actuals. Orchestrator visually verifies PDP/cart/drawer steppers in Chrome.)
+
 (Adjust add list to actual files incl. any dropdown spec updated. Orchestrator visually verifies cart page (empty after completion), drawer totals, and confirmation in Chrome.)
 
 ### Task 10: Compact cart totals variant

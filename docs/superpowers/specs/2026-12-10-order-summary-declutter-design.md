@@ -164,6 +164,25 @@ Two defects found on the live confirmation/cart pages:
    completed cart. `retrieveCart` therefore always requests
    `completed_at` in addition to caller fields.
 
+## Follow-up (2026-12-10): one quantity stepper everywhere; badge only where quantity isn't shown
+
+The drawer/cart quantity `<select>` dropdowns and the PDP ± stepper were
+three different controls, and the quantity badge duplicated the number
+wherever an editor already displayed it (it also rendered misplaced in the
+drawer, whose thumbnail link isn't a positioned flex box). Consolidation:
+
+- Extract the PDP stepper as shared `QuantityStepper`
+  (`modules/common/components/quantity-stepper`): bordered box, −/+ buttons
+  (`Decrease quantity` / `Increase quantity` aria-labels, overridable per
+  item), centered `<output>`, min 1, max and disabled passed by callers.
+- PDP uses it inside its existing fieldset (still disabled while
+  subscribing, value forced to 1 there as today); cart page full item and
+  cart drawer use it for one-time items (subscription lines keep the fixed
+  "1" display, no editor).
+- `QuantityBadge` remains only on read-only surfaces where quantity is
+  otherwise invisible: checkout preview items and order/confirmation items.
+  It is removed from the cart page full item and the cart drawer.
+
 ## Follow-up (2026-12-10): compact cart totals, Dawn-style cart list, mixed carts
 
 1. **Compact totals on cart surfaces.** Full `CartTotals` (shipping/discount/
