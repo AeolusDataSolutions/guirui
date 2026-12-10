@@ -88,6 +88,17 @@ describe("retail subscription enrollment", () => {
     // Enrollment (submit) keeps the strict rule.
     await expect(assertEnrollment(container, guestCart, undefined, true, { allowGuest: false })).rejects.toThrow("Cart not found")
   })
+  it("allows an anonymous caller on a linked, uncompleted cart only", async () => {
+    // A guest cart linked to a customer record (created from the checkout
+    // email) may enroll anonymously at submit time.
+    await expect(assertEnrollment(container, cart, undefined, true, { allowLinkedCustomer: true })).resolves.toMatchObject({ shipping_option_id: "so_1" })
+    // Completed carts are off limits to anonymous callers.
+    await expect(assertEnrollment(container, { ...cart, completed_at: "2026-01-01T00:00:00Z" }, undefined, true, { allowLinkedCustomer: true })).rejects.toThrow("Cart not found")
+    // A signed-in caller that does not match the linked customer still fails closed.
+    await expect(assertEnrollment(container, cart, "cus_2", true, { allowLinkedCustomer: true })).rejects.toThrow("Cart not found")
+    // An unlinked guest cart still needs the attach step first.
+    await expect(assertEnrollment(container, { ...cart, customer_id: undefined }, undefined, true, { allowLinkedCustomer: true })).rejects.toThrow("Cart not found")
+  })
   it("rejects a cadence absent from the active variant offer", async () => {
     const item = { ...cart.items[0], metadata: { ...cart.items[0].metadata, frequency_value: 8 } }
     await expect(assertEnrollment(container, { ...cart, items: [item] }, "cus_1", true)).rejects.toThrow()

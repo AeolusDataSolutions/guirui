@@ -8,9 +8,12 @@ async function guardCart(req: MedusaRequest, res: MedusaResponse, next: MedusaNe
   if (!cart) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Cart not found")
   const customerId = (req as AuthenticatedMedusaRequest).auth_context?.actor_id
   if (isSubmit && cart.completed_at) {
-    if (!customerId || cart.customer_id !== customerId) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Cart not found")
+    const ownsCompletedCart = Boolean(customerId) && cart.customer_id === customerId
+    const linkedGuestReplay = !customerId && !!cart.customer_id
+    if (!ownsCompletedCart && !linkedGuestReplay) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Cart not found")
+    const ownerId = customerId ?? cart.customer_id
     const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
-    const { data: subscriptions } = await query.graph({ entity: "subscription", fields: ["id", "status"], filters: { cart_id: cart.id, customer_id: customerId } })
+    const { data: subscriptions } = await query.graph({ entity: "subscription", fields: ["id", "status"], filters: { cart_id: cart.id, customer_id: ownerId } })
     const subscription = subscriptions[0]
     if (subscription) {
       const { data: cartLinks } = await query.graph({ entity: "order_cart", fields: ["order_id"], filters: { cart_id: cart.id } })
@@ -19,7 +22,7 @@ async function guardCart(req: MedusaRequest, res: MedusaResponse, next: MedusaNe
       if (links.length) { res.status(200).json({ type: "order", order: { id: orderId }, subscription }); return }
     }
   }
-  await assertEnrollment(req.scope, cart, customerId, isSubmit, { allowGuest: !isSubmit })
+  await assertEnrollment(req.scope, cart, customerId, isSubmit, { allowGuest: !isSubmit, allowLinkedCustomer: true })
   if (isSubmit) assertInitializedSubscriptionProvider(cart)
   next()
 }
@@ -29,20 +32,21 @@ async function guardPayment(req: MedusaRequest, _res: MedusaResponse, next: Medu
   const { data } = await query.graph({ entity: "cart_payment_collection", fields: ["cart_id"], filters: { payment_collection_id: req.params.id } })
   const cart = data[0]?.cart_id ? await enrollmentCart(req.scope, { id: data[0].cart_id }) : undefined
   if (cart && hasSubscription(cart)) {
-    await assertEnrollment(req.scope, cart, (req as AuthenticatedMedusaRequest).auth_context?.actor_id, true)
+    await assertEnrollment(req.scope, cart, (req as AuthenticatedMedusaRequest).auth_context?.actor_id, true, { allowLinkedCustomer: true })
     assertSubscriptionProvider(cart, (req.body as { provider_id?: string })?.provider_id)
   }
   next()
 }
 
 const customer = authenticate("customer", ["session", "bearer"])
-// Guests may price their own cart; the submit route still requires a customer.
+// Guests may price their own cart and submit a cart already linked to a
+// customer record; signed-in callers must still own the cart (see guards).
 const guestCustomer = authenticate("customer", ["session", "bearer"], {
   allowUnauthenticated: true,
 })
 export const subscriptionGuardMiddlewares: MiddlewareRoute[] = [
-  { matcher: "/store/carts/:id/retail-subscription-shipping-quote", method: "GET", middlewares: [customer] },
-  { matcher: "/store/carts/:id/subscribe", method: "POST", middlewares: [customer, (req, res, next) => guardCart(req, res, next, true)] },
+  { matcher: "/store/carts/:id/retail-subscription-shipping-quote", method: "GET", middlewares: [guestCustomer] },
+  { matcher: "/store/carts/:id/subscribe", method: "POST", middlewares: [guestCustomer, (req, res, next) => guardCart(req, res, next, true)] },
   { matcher: "/store/carts/:id/sync-subscription-pricing", method: "POST", middlewares: [guestCustomer, (req, res, next) => guardCart(req, res, next, false)] },
   { matcher: "/store/payment-collections/:id/payment-sessions", method: "POST", middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }), guardPayment] },
   { matcher: "/store/customers/me/subscriptions/:id/cancel", method: "POST", middlewares: [customer] },
