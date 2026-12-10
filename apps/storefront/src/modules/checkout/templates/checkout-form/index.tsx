@@ -1,6 +1,9 @@
 import { listCartShippingMethods } from "@lib/data/fulfillment"
 import { HttpTypes } from "@medusajs/types"
-import type { SubscriptionOffer } from "@lib/util/subscription-types"
+import type {
+  SubscriptionOffer,
+  SubscriptionRenewalShippingQuote,
+} from "@lib/util/subscription-types"
 import Addresses from "@modules/checkout/components/addresses"
 import Payment from "@modules/checkout/components/payment"
 import PaymentWrapper from "@modules/checkout/components/payment-wrapper"
@@ -12,11 +15,13 @@ export default async function CheckoutForm({
   customer,
   paymentMethods,
   subscriptionOffer = null,
+  renewalShippingQuote = null,
 }: {
   cart: HttpTypes.StoreCart | null
   customer: HttpTypes.StoreCustomer | null
   paymentMethods: HttpTypes.StorePaymentProvider[]
   subscriptionOffer?: SubscriptionOffer | null
+  renewalShippingQuote?: SubscriptionRenewalShippingQuote | null
 }) {
   if (!cart) {
     return null
@@ -37,7 +42,11 @@ export default async function CheckoutForm({
         <div className="flex flex-col gap-y-12 small:gap-y-16">
           <Payment cart={cart} availablePaymentMethods={paymentMethods} />
 
-          <Review cart={cart} subscriptionOffer={subscriptionOffer} />
+          <Review
+            cart={cart}
+            subscriptionOffer={subscriptionOffer}
+            renewalShippingQuote={renewalShippingQuote}
+          />
         </div>
       </div>
     </PaymentWrapper>

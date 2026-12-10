@@ -6,6 +6,7 @@ import {
 } from "@medusajs/framework/utils"
 import { usShippingAddressProblem } from "../../modules/us-sales-tax/cart-validation"
 import { isUsSalesTaxEnabled } from "../../modules/us-sales-tax/constants"
+import { assertCartChannelProducts } from "./assert-cart-channel-products"
 import { assertRunCartMayComplete } from "./assert-run-cart"
 import { assertPromotionAttributeBudgets } from "./assert-promotion-attribute-budgets"
 import { assertSampleLimits } from "./assert-sample-limits"
@@ -62,6 +63,11 @@ completeCartWorkflow.hooks.validate(async ({ cart }, { container }) => {
   // A cart that already completed returns its existing order, whose samples
   // would count against it.
   if (!cart?.completed_at) {
+    await assertCartChannelProducts(
+      container,
+      cart.id,
+      (queryCart.items ?? []).map((item) => item?.variant_id),
+    )
     await assertSampleLimits(
       container,
       queryCart.customer_id,

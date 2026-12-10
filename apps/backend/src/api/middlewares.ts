@@ -44,6 +44,9 @@ import { storeStandingOrdersMiddlewares } from './store/standing-orders/middlewa
 import { storeWholesaleMiddlewares } from './store/wholesale/middlewares'
 import { stripReservedCartMetadata } from '../utils/cart-metadata-guard'
 import { guardStaffOnlyReturnFields } from '../utils/return-guard'
+import { guardCompletedCartPayment } from './middlewares/guard-completed-cart-payment'
+import { guardOrderOwner } from './middlewares/guard-order-owner'
+import { guardPaginationQuery } from './middlewares/guard-pagination-query'
 
 const ADMIN_CSP =
   "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
@@ -296,7 +299,7 @@ export default defineMiddlewares({
   routes: [
     {
       matcher: '/*',
-      middlewares: [securityHeadersMiddleware, rateLimitMiddleware],
+      middlewares: [securityHeadersMiddleware, rateLimitMiddleware, guardPaginationQuery],
     },
     {
       method: ['GET'],
@@ -426,6 +429,22 @@ export default defineMiddlewares({
     ...storeQuotesMiddlewares,
     ...storeApprovalsMiddlewares,
     ...storeStandingOrdersMiddlewares,
+    // Medusa treats an order id as the guest's access secret. A signed-in
+    // shopper must only reach their own orders; guests keep the confirmation
+    // redirect working while guest links use encrypted tokens instead.
+    {
+      method: ['GET'],
+      matcher: '/store/orders/:id',
+      middlewares: [
+        authenticate('customer', ['session', 'bearer'], { allowUnauthenticated: true }),
+        guardOrderOwner,
+      ],
+    },
+    {
+      method: ['POST'],
+      matcher: '/store/payment-collections',
+      middlewares: [guardCompletedCartPayment],
+    },
     {
       matcher: '/store/customers/me',
       middlewares: [allowFields('employee')],
@@ -437,7 +456,9 @@ export default defineMiddlewares({
           ...storeSafeCompanyFieldsAt('company'),
           'company.approval_settings',
           'approvals',
-          'approval_status'
+          'approval_status',
+          'sales_channel.id',
+          'sales_channel.metadata'
         ),
       ],
     },

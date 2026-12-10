@@ -1,12 +1,17 @@
 "use client"
 
 import { convertToLocale } from "@lib/util/money"
-import type { SubscriptionOffer } from "@lib/util/subscription-types"
+import type {
+  SubscriptionOffer,
+  SubscriptionRenewalShippingQuote,
+} from "@lib/util/subscription-types"
 import {
   buildAutoRenewalDisclosure,
   deriveFirstRenewalDate,
   formatDiscount,
+  isStarterToRefillOffer,
   resolveSubscriptionLine,
+  subscriptionPrice,
 } from "@lib/util/subscriptions"
 import { HttpTypes } from "@medusajs/types"
 import { EditorialCheckbox } from "@modules/checkout/components/editorial-controls"
@@ -15,6 +20,7 @@ import { useState } from "react"
 type SubscriptionDisclosureProps = {
   cart: HttpTypes.StoreCart
   offer: SubscriptionOffer
+  renewalShippingQuote?: SubscriptionRenewalShippingQuote | null
   acknowledged: boolean
   onAcknowledge: (value: boolean) => void
 }
@@ -27,6 +33,7 @@ type SubscriptionDisclosureProps = {
 export default function SubscriptionDisclosure({
   cart,
   offer,
+  renewalShippingQuote = null,
   acknowledged,
   onAcknowledge,
 }: SubscriptionDisclosureProps) {
@@ -40,6 +47,28 @@ export default function SubscriptionDisclosure({
 
   const formatMoney = (amount: number) =>
     convertToLocale({ amount, currency_code: cart.currency_code })
+
+  const starterToRefill = isStarterToRefillOffer(offer)
+    ? (() => {
+        const recurringAmount = subscriptionPrice(
+          offer.recurring_unit_amount!,
+          resolved.frequency.discount
+        )
+        const recurringMerchandiseLabel = convertToLocale({
+          amount: recurringAmount,
+          currency_code: offer.recurring_currency_code ?? cart.currency_code,
+        })
+        const recurringShippingLabel = renewalShippingQuote
+          ? renewalShippingQuote.amount === 0
+            ? "free"
+            : convertToLocale({
+                amount: renewalShippingQuote.amount,
+                currency_code: renewalShippingQuote.currency_code,
+              })
+          : null
+        return { recurringMerchandiseLabel, recurringShippingLabel }
+      })()
+    : null
 
   const text = buildAutoRenewalDisclosure({
     productTitle: resolved.item.product_title ?? resolved.item.title,
@@ -55,6 +84,7 @@ export default function SubscriptionDisclosure({
     ),
     trialDays: offer.trial_days,
     minimumCycles: offer.minimum_cycles,
+    starterToRefill,
   })
 
   return (

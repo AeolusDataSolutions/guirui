@@ -4,7 +4,10 @@ import { retrieveCart } from "@lib/data/cart"
 import { getPendingReferralCode } from "@lib/data/referral"
 import { listCartShippingMethods } from "@lib/data/fulfillment"
 import { retrieveCustomer } from "@lib/data/customer"
-import { getSubscriptionOffer } from "@lib/data/subscriptions"
+import {
+  getRenewalShippingQuote,
+  getSubscriptionOffer,
+} from "@lib/data/subscriptions"
 import { isSubscriptionEnrollmentEnabled } from "@lib/data/subscription-enrollment"
 import { isSubscriptionEmailSignInEnabled } from "@lib/data/subscription-sign-in-flag"
 import {
@@ -72,6 +75,7 @@ export default async function Checkout({
   // rather than a failure at the final step.
   let subscriptionNotice: string | null = null
   let subscriptionOffer = null
+  let renewalShippingQuote = null
 
   if (subscriptionCart) {
     const issue = validateSubscriptionCart(cart)
@@ -83,10 +87,13 @@ export default async function Checkout({
     } else if (customer && !needsCartTransfer) {
       const item = getSubscriptionItems(cart.items)[0]
       const offer = item?.product_id && item.variant_id
-        ? await getSubscriptionOffer(item.product_id, item.variant_id, true) : null
+        ? await getSubscriptionOffer(item.product_id, item.variant_id, true, cart.region_id ?? undefined) : null
 
       if (resolveSubscriptionLine(cart, offer)) {
         subscriptionOffer = offer
+        if (offer?.renewal_shipping_required && cart.shipping_address?.country_code) {
+          renewalShippingQuote = await getRenewalShippingQuote(cart.id)
+        }
       } else {
         subscriptionNotice =
           "This subscription is not available right now. Remove it from your cart or try again later."
@@ -123,6 +130,7 @@ export default async function Checkout({
           customer={customer}
           paymentMethods={paymentMethods}
           subscriptionOffer={subscriptionOffer}
+          renewalShippingQuote={renewalShippingQuote}
         />
       )}
       <CheckoutSummary

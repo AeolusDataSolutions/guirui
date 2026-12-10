@@ -4,6 +4,7 @@ import { describe, it } from "node:test"
 import {
   parseOrderList,
   parsePaymentMethodList,
+  parseRenewalShippingQuote,
   parseSubscribeResult,
   parseSubscriptionDetail,
   parseSubscriptionList,
@@ -235,5 +236,37 @@ describe("other payloads", () => {
     })
     assert.equal(orders.length, 1)
     assert.equal(orders[0].metadata?.subscription_id, "sub_1")
+  })
+
+  it("parses recurring quote fields from /store/retail-subscription-quote", () => {
+    const parsed = parseSubscriptionOffer({
+      ...offerPayload({ variant_id: "var_tin" }),
+      recurring_variant_id: "var_refill",
+      recurring_sku: "GR-CM-R30",
+      recurring_unit_amount: 28,
+      currency_code: "usd",
+      renewal_shipping_required: true,
+    })
+    assert.equal(parsed?.recurring_variant_id, "var_refill")
+    assert.equal(parsed?.recurring_sku, "GR-CM-R30")
+    assert.equal(parsed?.recurring_unit_amount, 28)
+    assert.equal(parsed?.recurring_currency_code, "usd")
+    assert.equal(parsed?.renewal_shipping_required, true)
+  })
+
+  it("parses renewal shipping quotes including $0 free shipping", () => {
+    assert.deepEqual(
+      parseRenewalShippingQuote({
+        shipping_option_id: "so_1",
+        amount: 0,
+        currency_code: "usd",
+      }),
+      { shipping_option_id: "so_1", amount: 0, currency_code: "usd" }
+    )
+    assert.equal(
+      parseRenewalShippingQuote({ shipping_option_id: "so_1", amount: -1, currency_code: "usd" }),
+      null
+    )
+    assert.equal(parseRenewalShippingQuote(null), null)
   })
 })

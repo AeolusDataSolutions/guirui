@@ -18,7 +18,7 @@ import {
 import NativeSelect from "@/modules/common/components/native-select"
 import type { B2BCart } from "@/types"
 import { useFormatter, useTranslations } from "next-intl"
-import { useId, useRef, useState, useTransition } from "react"
+import { useEffect, useId, useRef, useState, useTransition } from "react"
 
 const DAY_KEYS = { 1: "monday", 2: "tuesday", 3: "wednesday" } as const
 
@@ -38,6 +38,7 @@ export default function RepeatOrder({ cart }: { cart: B2BCart }) {
   const hintId = `${ids}-hint`
 
   const saved = metadataToChoice(cart.metadata)
+  const savedKey = saved ? `${saved.weeks}:${saved.day}` : ""
   const initial = repeatFormState(saved)
   const [repeat, setRepeat] = useState(initial.repeat)
   const [weeks, setWeeks] = useState<RepeatWeeks>(initial.weeks)
@@ -50,6 +51,24 @@ export default function RepeatOrder({ cart }: { cart: B2BCart }) {
   // untick, so the decision to send a removal is made from this instead.
   const lastSent = useRef<RepeatChoice | null>(saved)
 
+  const apply = (form: RepeatFormState) => {
+    setRepeat(form.repeat)
+    setWeeks(form.weeks)
+    setDay(form.day)
+    setAgreed(form.agreed)
+  }
+
+  useEffect(() => {
+    const sentKey = lastSent.current
+      ? `${lastSent.current.weeks}:${lastSent.current.day}`
+      : ""
+    if (savedKey !== sentKey) {
+      const nextChoice = metadataToChoice(cart.metadata)
+      lastSent.current = nextChoice
+      apply(repeatFormState(nextChoice))
+    }
+  }, [savedKey, cart.metadata])
+
   const choice: RepeatChoice = { weeks, day }
   const dayName = t(DAY_KEYS[day])
   const dates = nextDates(choice, today, 3).map((date) =>
@@ -58,13 +77,6 @@ export default function RepeatOrder({ cart }: { cart: B2BCart }) {
       timeZone: "UTC",
     })
   )
-
-  const apply = (form: RepeatFormState) => {
-    setRepeat(form.repeat)
-    setWeeks(form.weeks)
-    setDay(form.day)
-    setAgreed(form.agreed)
-  }
 
   /** Saves the cart's choice when it should change: stored only with the agreement. */
   const update = (next: RepeatFormState) => {

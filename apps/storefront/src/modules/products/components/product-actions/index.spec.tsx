@@ -174,4 +174,131 @@ describe("retail product actions", () => {
     expect(alert).toHaveTextContent("Couldn’t add this item. Please try again.")
     expect(screen.getAllByRole("alert")).toEqual([alert])
   })
+
+  it("matches variant offers from offers[] when switching between tin and eligible variant", async () => {
+    const user = userEvent.setup()
+    render(
+      <SelectedVariantProvider initialVariantId="tin">
+        <ProductActions
+          product={product}
+          region={region}
+          offers={[{ ...offer, variant_id: sticks.id }]}
+        />
+      </SelectedVariantProvider>
+    )
+
+    expect(screen.queryByRole("button", { name: "Subscribe & save" })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: sticks.title }))
+    expect(screen.getByRole("button", { name: "Subscribe & save" })).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: tin.title }))
+    expect(screen.queryByRole("button", { name: "Subscribe & save" })).not.toBeInTheDocument()
+  })
+
+  it("shows first shipment and recurring refill pricing for a Tin starter offer", async () => {
+    const user = userEvent.setup()
+    render(
+      <SelectedVariantProvider initialVariantId="tin">
+        <ProductActions
+          product={product}
+          region={region}
+          offers={[
+            {
+              ...offer,
+              variant_id: "tin",
+              recurring_variant_id: "refill",
+              recurring_unit_amount: 28,
+              recurring_currency_code: "usd",
+            },
+          ]}
+        />
+      </SelectedVariantProvider>
+    )
+
+    const toggle = screen.getByRole("button", { name: "Subscribe & save" })
+    await user.click(toggle)
+
+    const subscribeRadio = screen.getByRole("radio", { name: /Subscribe & save/ })
+    expect(subscribeRadio).toHaveTextContent("$28.80")
+    expect(subscribeRadio).toHaveTextContent("$32.00")
+
+    const breakdown = screen.getByTestId("purchase-starter-breakdown")
+    expect(breakdown).toHaveTextContent(
+      "First order with tin · Then $25.20 every month per 30g refill"
+    )
+    expect(screen.queryByText("Delivery frequency")).not.toBeInTheDocument()
+
+    await user.click(subscribeRadio)
+    await user.click(screen.getByRole("button", { name: "Subscribe" }))
+
+    expect(addToCart).toHaveBeenCalledWith(
+      expect.objectContaining({
+        variantId: "tin",
+        quantity: 1,
+        subscription: { frequency_interval: "month", frequency_value: 1 },
+      })
+    )
+  })
+
+  it("groups multi-cadence Tin starter options under one Subscribe card without duplicating rows", async () => {
+    const user = userEvent.setup()
+    render(
+      <SelectedVariantProvider initialVariantId="tin">
+        <ProductActions
+          product={product}
+          region={region}
+          offers={[
+            {
+              ...offer,
+              variant_id: "tin",
+              recurring_variant_id: "refill",
+              recurring_unit_amount: 28,
+              recurring_currency_code: "usd",
+              allowed_frequencies: [
+                {
+                  label: "Every 4 weeks",
+                  frequency_value: 4,
+                  frequency_interval: "week",
+                  discount: { type: "percentage", value: 10 },
+                },
+                {
+                  label: "Every 8 weeks",
+                  frequency_value: 8,
+                  frequency_interval: "week",
+                  discount: { type: "percentage", value: 10 },
+                },
+              ],
+            },
+          ]}
+        />
+      </SelectedVariantProvider>
+    )
+
+    await user.click(screen.getByRole("button", { name: "Subscribe & save" }))
+
+    expect(screen.queryByText("Delivery frequency")).not.toBeInTheDocument()
+    expect(screen.getAllByText(/First order with tin/)).toHaveLength(1)
+    expect(screen.getAllByText(/\$28\.80/)).toHaveLength(1)
+    expect(screen.getAllByText(/\$25\.20/)).toHaveLength(1)
+    expect(screen.getByRole("radio", { name: /Subscribe & save/ })).toHaveTextContent("$28.80")
+    expect(screen.getByTestId("purchase-starter-breakdown")).toHaveTextContent(
+      "First order with tin · Then $25.20 per 30g refill"
+    )
+
+    await user.click(screen.getByTestId("purchase-cadence-week:8"))
+    expect(screen.getByRole("radio", { name: /Subscribe & save/ })).toHaveAttribute(
+      "aria-checked",
+      "true"
+    )
+
+    await user.click(screen.getByRole("button", { name: "Subscribe" }))
+    expect(addToCart).toHaveBeenCalledWith(
+      expect.objectContaining({
+        variantId: "tin",
+        quantity: 1,
+        subscription: { frequency_interval: "week", frequency_value: 8 },
+      })
+    )
+  })
 })

@@ -57,6 +57,7 @@ export type StandingOrder = {
   uses_canadian_stripe?: boolean
   shipping_address: StandingOrderAddress
   card: { brand: string | null; last4: string } | null
+  source_order_id?: string | null
   items: StandingOrderItem[]
   /** Only on the detail response. */
   runs?: StandingOrderRun[]

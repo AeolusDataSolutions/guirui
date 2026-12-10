@@ -305,15 +305,15 @@ describe("wholesale catalog details", () => {
 
   it("states the owner's harvest and particle size per grade, and none for hojicha", () => {
     expect(WHOLESALE_CATALOG.map(({ metadata }) => [metadata.harvest, metadata.milling])).toEqual([
-      ["First or second harvest", "Machine-milled to 15–25 µm"],
-      ["First or second harvest", "Machine-milled to 10–15 µm"],
-      ["First harvest", "Machine-milled to 10–15 µm"],
-      ["First harvest", "Machine-milled to 5–10 µm"],
-      ["First harvest", "Machine-milled to 5–10 µm"],
+      ["First or second harvest", "15–25 µm"],
+      ["First or second harvest", "10–15 µm"],
+      ["First harvest", "10–15 µm"],
+      ["First harvest", "5–10 µm"],
+      ["First harvest", "5–10 µm"],
       [undefined, "Finely milled by machine"],
     ])
     const [matcha, hojicha] = RETAIL_CATALOG_V3
-    expect(matcha.metadata).toMatchObject({ harvest: "First harvest", milling: "Machine-milled to 10–15 µm" })
+    expect(matcha.metadata).toMatchObject({ harvest: "First harvest", milling: "10–15 µm" })
     expect(hojicha.metadata).not.toHaveProperty("harvest")
   })
 

@@ -16,7 +16,7 @@ const full = {
     packaging: "1 kg bag",
     sourcing: "Single origin, single cultivar",
     harvest: "First harvest",
-    milling: "Machine-milled to 5–10 µm",
+    milling: "5–10 µm",
     storage: "Cool",
     producer: "Guirui",
   },

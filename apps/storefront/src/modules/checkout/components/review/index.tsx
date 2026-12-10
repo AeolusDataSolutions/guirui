@@ -6,7 +6,10 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { useSearchParams } from "next/navigation"
 import { HttpTypes } from "@medusajs/types"
 import { policyPaths } from "@lib/policies"
-import type { SubscriptionOffer } from "@lib/util/subscription-types"
+import type {
+  SubscriptionOffer,
+  SubscriptionRenewalShippingQuote,
+} from "@lib/util/subscription-types"
 import { isSubscriptionCart } from "@lib/util/subscriptions"
 import { useState } from "react"
 import SubscriptionDisclosure from "../subscription-disclosure"
@@ -14,10 +17,12 @@ import SubscriptionDisclosure from "../subscription-disclosure"
 const Review = ({
   cart,
   subscriptionOffer = null,
+  renewalShippingQuote = null,
 }: {
   cart: HttpTypes.StoreCart
   /** Offer behind a subscription cart; the disclosure is built from it. */
   subscriptionOffer?: SubscriptionOffer | null
+  renewalShippingQuote?: SubscriptionRenewalShippingQuote | null
 }) => {
   const searchParams = useSearchParams()
   const [acknowledged, setAcknowledged] = useState(false)
@@ -72,6 +77,7 @@ const Review = ({
             <SubscriptionDisclosure
               cart={cart}
               offer={subscriptionOffer}
+              renewalShippingQuote={renewalShippingQuote}
               acknowledged={acknowledged}
               onAcknowledge={setAcknowledged}
             />

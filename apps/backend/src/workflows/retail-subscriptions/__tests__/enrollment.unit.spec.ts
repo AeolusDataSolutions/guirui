@@ -1,31 +1,64 @@
+jest.mock("../../../utils/retail-renewal-shipping", () => ({ resolveRetailRenewalShipping: jest.fn().mockResolvedValue({ shipping_option_id: "so_1", amount: 8, currency_code: "cad" }) }))
+
 import { assertEnrollment, assertInitializedSubscriptionProvider, assertSubscriptionProvider, hasSubscription } from "../enrollment"
 
 const cart = {
   id: "cart_1", customer_id: "cus_1", region_id: "reg_1",
   shipping_address: { country_code: "CA" },
-  items: [{ metadata: { is_subscription: true, frequency_interval: "week", frequency_value: 4 }, variant: { id: "var_1", sku: "GR-CM-R30", product: { id: "prod_1" } } }],
+  items: [{ quantity: 1, metadata: { is_subscription: true, frequency_interval: "week", frequency_value: 4 }, variant: { id: "var_1", sku: "GR-CM-R30", product: { id: "prod_1" } } }],
 }
-const graph = jest.fn(async ({ entity }: { entity: string }) => ({ data: entity === "region" ? [{ countries: [{ iso_2: "ca" }] }] : [{ allowed_frequencies: [{ interval: "week", value: 4 }] }] }))
+const graph = jest.fn(async ({ entity }: { entity: string }) => ({ data: entity === "region" ? [{ id: "reg_1", currency_code: "cad", countries: [{ iso_2: "ca" }] }] : entity === "product_variant" ? [{ calculated_price: { calculated_amount: 28 } }] : [{ allowed_frequencies: [{ interval: "week", value: 4 }], discount_per_frequency: [{ interval: "week", value: 4, discount_type: "percentage", discount_value: 10 }] }] }))
 const container = { resolve: () => ({ graph }) } as never
 
 describe("retail subscription enrollment", () => {
   beforeEach(() => {
     process.env.SUBSCRIPTION_ENROLLMENT_ENABLED = "true"
+    process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED = "true"
     process.env.SUBSCRIPTION_ENROLLMENT_COUNTRIES = "ca, US"
     graph.mockClear()
   })
   afterAll(() => {
     delete process.env.SUBSCRIPTION_ENROLLMENT_ENABLED
+    delete process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED
     delete process.env.SUBSCRIPTION_ENROLLMENT_COUNTRIES
   })
   it("accepts an owned pilot variant with matching country and cadence", async () => {
     expect(hasSubscription(cart)).toBe(true)
-    await expect(assertEnrollment(container, cart, "cus_1", true)).resolves.toBeUndefined()
+    await expect(assertEnrollment(container, cart, "cus_1", true)).resolves.toMatchObject({ shipping_option_id: "so_1" })
   })
   it.each(["GR-CM-S12", "GR-HJ-S12"])("accepts the eligible 12-stick SKU %s", async (sku) => {
     const [item] = cart.items
     const sticksCart = { ...cart, items: [{ ...item, variant: { ...item.variant, sku } }] }
     await expect(assertEnrollment(container, sticksCart, "cus_1", true)).resolves.toBeUndefined()
+  })
+  it.each([["GR-CM-T30", "GR-CM-R30"], ["GR-HJ-T30", "GR-HJ-R30"]])("uses the matching refill offer for %s", async (starterSku, refillSku) => {
+    const calls: { entity: string; filters: Record<string, unknown> }[] = []
+    const query = { graph: async (input: { entity: string; filters: Record<string, unknown> }) => {
+      calls.push(input)
+      if (input.entity === "region") return { data: [{ id: "reg_1", currency_code: "cad", countries: [{ iso_2: "ca" }] }] }
+      if (input.entity === "product_variant" && input.filters.sku) return { data: [{ id: "refill_1", sku: refillSku, product: { id: "prod_1" } }] }
+      if (input.entity === "product_variant") return { data: [{ id: "refill_1", calculated_price: { calculated_amount: 28 } }] }
+      return { data: [{ allowed_frequencies: [{ interval: "week", value: 4 }], discount_per_frequency: [{ interval: "week", value: 4, discount_type: "percentage", discount_value: 10 }] }] }
+    } }
+    const item = { ...cart.items[0], variant: { ...cart.items[0].variant, sku: starterSku } }
+    await expect(assertEnrollment({ resolve: () => query } as never, { ...cart, items: [item] }, "cus_1", true)).resolves.toMatchObject({ shipping_option_id: "so_1" })
+    expect(calls.find((call) => call.entity === "product_variant")?.filters.sku).toEqual([refillSku])
+    expect(calls.find((call) => call.entity === "plan_offer")?.filters.variant_id).toBe("refill_1")
+  })
+  it.each(["fixed-first", "missing-price", "null-discount", "empty-discount"])("rejects a starter payment when %s", async (failure) => {
+    const query = { graph: async ({ entity, filters }: { entity: string; filters: Record<string, unknown> }) => {
+      if (entity === "region") return { data: [{ id: "reg_1", currency_code: "cad", countries: [{ iso_2: "ca" }] }] }
+      if (entity === "product_variant" && filters.sku) return { data: [{ id: "refill_1", product: { id: "prod_1" } }] }
+      if (entity === "product_variant") return { data: failure === "missing-price" ? [{}] : [{ calculated_price: { calculated_amount: 28 } }] }
+      return { data: [{ allowed_frequencies: [{ interval: "week", value: 4 }], discount_per_frequency: [{ interval: "week", value: 4, discount_type: failure === "fixed-first" ? "fixed" : "percentage", discount_value: failure === "null-discount" ? null : failure === "empty-discount" ? "" : 10 }, { interval: "week", value: 4, discount_type: "percentage", discount_value: 10 }] }] }
+    } }
+    const item = { ...cart.items[0], variant: { ...cart.items[0].variant, sku: "GR-CM-T30" } }
+    await expect(assertEnrollment({ resolve: () => query } as never, { ...cart, items: [item] }, "cus_1", true)).rejects.toThrow()
+  })
+  it("rejects a starter if its refill belongs to another product", async () => {
+    const query = { graph: async ({ entity }: { entity: string }) => ({ data: entity === "region" ? [{ countries: [{ iso_2: "ca" }] }] : [{ id: "refill_1", product: { id: "other" } }] }) }
+    const item = { ...cart.items[0], variant: { ...cart.items[0].variant, sku: "GR-CM-T30" } }
+    await expect(assertEnrollment({ resolve: () => query } as never, { ...cart, items: [item] }, "cus_1", true)).rejects.toThrow("refill is unavailable")
   })
   it("fails closed when disabled and rejects another customer", async () => {
     process.env.SUBSCRIPTION_ENROLLMENT_ENABLED = "false"
@@ -36,6 +69,19 @@ describe("retail subscription enrollment", () => {
     await expect(assertEnrollment(container, { ...cart, shipping_address: {} }, "cus_1", true)).rejects.toThrow()
     await expect(assertEnrollment(container, { ...cart, shipping_address: { country_code: "gb" } }, "cus_1", true)).rejects.toThrow()
     await expect(assertEnrollment(container, { ...cart, items: [{ ...cart.items[0], variant: { ...cart.items[0].variant, sku: "OTHER" } }] }, "cus_1", true)).rejects.toThrow()
+  })
+  it("prices a guest cart when the caller allows guests, and never a completed one", async () => {
+    const guestCart = { ...cart, customer_id: undefined }
+    await expect(assertEnrollment(container, guestCart, undefined, false, { allowGuest: true })).resolves.toBeUndefined()
+    // Checkout creates a customer record from the typed email; an anonymous
+    // caller must still be able to price that cart.
+    await expect(assertEnrollment(container, cart, undefined, false, { allowGuest: true })).resolves.toBeUndefined()
+    // Completed carts are off limits to anonymous callers.
+    await expect(assertEnrollment(container, { ...cart, completed_at: "2026-01-01T00:00:00Z" }, undefined, false, { allowGuest: true })).rejects.toThrow("Cart not found")
+    // A bearer token that does not own the cart is rejected as before.
+    await expect(assertEnrollment(container, cart, "cus_2", false, { allowGuest: true })).rejects.toThrow("Cart not found")
+    // Enrollment (submit) keeps the strict rule.
+    await expect(assertEnrollment(container, guestCart, undefined, true, { allowGuest: false })).rejects.toThrow("Cart not found")
   })
   it("rejects a cadence absent from the active variant offer", async () => {
     const item = { ...cart.items[0], metadata: { ...cart.items[0].metadata, frequency_value: 8 } }
