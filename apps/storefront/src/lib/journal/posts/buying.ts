@@ -495,8 +495,8 @@ export const BUYING_ARTICLES: JournalArticle[] = [
           ["Weekend ritual (1–2x/week)", "~7–8 weeks", "Every 8 weeks"],
         ],
       },
-      { type: "cta", href: "/products/ceremonial-matcha-refill", label: "Shop Ceremonial Matcha Refill" },
-      { type: "cta", href: "/products/roasted-hojicha-refill", label: "Shop Roasted Hojicha Refill" },
+      { type: "cta", href: "/products/ceremonial-matcha", label: "Shop Ceremonial Matcha refill" },
+      { type: "cta", href: "/products/roasted-hojicha", label: "Shop Roasted Hojicha refill" },
     ],
     faq: [
       {
