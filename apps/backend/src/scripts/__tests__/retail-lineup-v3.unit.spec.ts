@@ -266,7 +266,7 @@ describe("tea packshots", () => {
     const refills = teas.map(({ variants }) => variants[1])
     expect(refills.map(({ sku }) => sku)).toEqual(REFILL_SKUS)
     expect(refills.map(({ prices }) => prices)).toEqual([
-      { usd: 28, cad: 39 },
+      { usd: 28, cad: 35 },
       { usd: 18, cad: 25 },
     ])
     for (const refill of refills) {
@@ -280,8 +280,8 @@ describe("tea packshots", () => {
 
   it("prices each format at the owner's retail prices", () => {
     expect(Object.fromEntries(RETAIL_TEA_PRICES)).toEqual({
-      "GR-CM-T30": { usd: 38, cad: 52 },
-      "GR-CM-R30": { usd: 28, cad: 39 },
+      "GR-CM-T30": { usd: 38, cad: 45 },
+      "GR-CM-R30": { usd: 28, cad: 35 },
       "GR-HJ-T30": { usd: 22, cad: 30 },
       "GR-HJ-R30": { usd: 18, cad: 25 },
     })

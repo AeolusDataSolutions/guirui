@@ -23,9 +23,9 @@ const legacyHandles = [
   "whisk-and-bowl-set", "ritual-starter", "tin-and-refill",
 ]
 const retail = {
-  "ceremonial-matcha": { "GR-CM-T30": [38, 52], "GR-CM-R30": [28, 39] },
+  "ceremonial-matcha": { "GR-CM-T30": [38, 45], "GR-CM-R30": [28, 35] },
   "roasted-hojicha": { "GR-HJ-T30": [22, 30], "GR-HJ-R30": [18, 25] },
-  "ritual-preparation-set": { "GR-SET-RP": [79, 109] },
+  "ritual-preparation-set": { "GR-SET-RP": [79, 99] },
   "bamboo-whisk": { "GR-WHISK": [24, 33] },
 }
 const wholesale = {
@@ -287,7 +287,7 @@ medusaIntegrationTestRunner({
             id: ritualVariant.id,
             prices: [
               { currency_code: "usd", amount: 72 },
-              { currency_code: "cad", amount: 99 },
+              { currency_code: "cad", amount: 119 },
               { currency_code: "cad", amount: 85, min_quantity: 10 },
             ],
           }],
@@ -303,7 +303,7 @@ medusaIntegrationTestRunner({
       expect(updatedRitualPrices.map(({ id }) => id)).toEqual(oldPriceIds)
       expect(updatedRitualPrices.map(({ currency_code, amount, min_quantity }) =>
         [currency_code, Number(amount), min_quantity == null ? null : Number(min_quantity)],
-      )).toEqual(expect.arrayContaining([["usd", 79, null], ["cad", 109, null], ["cad", 85, 10]]))
+      )).toEqual(expect.arrayContaining([["usd", 79, null], ["cad", 99, null], ["cad", 85, 10]]))
       await updateRitualSetPrices(args)
       expect(await readRitualPrices()).toEqual(updatedRitualPrices)
     })
