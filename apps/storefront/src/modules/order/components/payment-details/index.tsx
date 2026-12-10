@@ -1,10 +1,10 @@
 import { Container, Text } from "@modules/common/components/ui"
 
 import { paymentInfoMap } from "@lib/constants"
-import { formatOrderDate } from "@lib/util/order-date"
 import { convertToLocale } from "@lib/util/money"
 import { describeOrderPayment } from "@lib/util/order-payment"
 import { HttpTypes } from "@medusajs/types"
+import LocalDate from "@modules/common/components/local-date"
 
 type PaymentDetailsProps = {
   order: HttpTypes.StoreOrder
@@ -19,7 +19,6 @@ const PaymentDetails = ({ order }: PaymentDetailsProps) => {
   const provider = paymentInfoMap[payment.provider_id]
   const described = describeOrderPayment(payment)
   const primary = described.primary ?? provider?.title ?? "Payment on file"
-  const paidOn = formatOrderDate(payment.created_at)
   const amount = convertToLocale({
     amount: payment.amount,
     currency_code: order.currency_code,
@@ -44,7 +43,13 @@ const PaymentDetails = ({ order }: PaymentDetailsProps) => {
         </Text>
       )}
       <Text className="font-sans text-sm text-ink-soft" data-testid="payment-amount">
-        {`Paid ${amount}${paidOn ? ` on ${paidOn}` : ""}`}
+        Paid {amount}
+        {payment.created_at ? (
+          <>
+            {" on "}
+            <LocalDate value={payment.created_at} />
+          </>
+        ) : null}
       </Text>
     </div>
   )

@@ -1,5 +1,15 @@
-/** "Dec 10, 2026": a stable, locale-friendly order date without time. */
-export function formatOrderDate(value: string | Date | null | undefined): string {
+/**
+ * "Dec 10, 2026": a locale-friendly order date without time.
+ * With no timeZone it uses the runtime's own zone (the shopper's browser on
+ * the client). The server has no idea where the shopper is, so server
+ * renders pass SERVER_FALLBACK_TIME_ZONE and the client corrects it.
+ */
+export const SERVER_FALLBACK_TIME_ZONE = "America/Toronto"
+
+export function formatOrderDate(
+  value: string | Date | null | undefined,
+  timeZone?: string
+): string {
   if (!value) {
     return ""
   }
@@ -11,6 +21,6 @@ export function formatOrderDate(value: string | Date | null | undefined): string
     year: "numeric",
     month: "short",
     day: "numeric",
-    timeZone: "America/Toronto",
+    ...(timeZone ? { timeZone } : {}),
   }).format(date)
 }

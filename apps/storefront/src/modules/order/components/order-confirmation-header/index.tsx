@@ -1,4 +1,4 @@
-import { formatOrderDate } from "@lib/util/order-date"
+import LocalDate from "@modules/common/components/local-date"
 import { HttpTypes } from "@medusajs/types"
 
 const OrderConfirmationHeader = ({ order }: { order: HttpTypes.StoreOrder }) => (
@@ -20,7 +20,7 @@ const OrderConfirmationHeader = ({ order }: { order: HttpTypes.StoreOrder }) => 
       <div className="flex flex-col gap-1">
         <dt className="label-eyebrow">Order date</dt>
         <dd className="text-ink" data-testid="order-date">
-          {formatOrderDate(order.created_at)}
+          <LocalDate value={order.created_at} />
         </dd>
       </div>
       <div className="flex min-w-0 flex-col gap-1 xsmall:col-span-2 small:col-span-1">
