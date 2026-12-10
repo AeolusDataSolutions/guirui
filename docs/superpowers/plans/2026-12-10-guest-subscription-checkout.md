@@ -260,3 +260,26 @@ git commit -m "feat(storefront): bind post-purchase email verification to the or
 ```
 
 (Adjust add list to actual files. No backend changes. Orchestrator visually verifies the confirmation page in Chrome afterwards.)
+
+### Task 9b (e2e discovery): mixed carts must reach the address form
+
+Live Chrome e2e found a dead end: the checkout page turns `mixed_cart` /
+`multiple_subscriptions` validation issues into `SubscriptionBlocked` before
+rendering the form, so the address-step split can never run; the cart
+summary likewise disables its checkout button for any validation issue.
+
+- `checkout/page.tsx`: when `planSubscriptionSplit(cart.items).needsSplit`,
+  do not block. If the current step is not `"address"`, `redirect` to
+  `?step=address`. At the address step render the checkout form normally
+  (skip offer/quote fetch — those run on the split carts after submit).
+  Non-mixed validation issues (quantity, cadence, enrollment-off) keep the
+  existing blocked notice and precedence.
+- `cart/templates/summary.tsx`: checkout button is disabled only when a
+  validation issue exists **and** the cart does not need a split; mixed
+  carts link to the address step (`getCheckoutStep` already returns
+  `"address"` for them) and stay enabled.
+
+Tests: summary component spec (new) — mixed cart renders enabled checkout
+link to `step=address`; quantity-issue cart renders disabled button.
+Checkout-page redirect is verified by orchestrator e2e in Chrome.
+Commit: `fix(storefront): let mixed carts reach the checkout address step`.
