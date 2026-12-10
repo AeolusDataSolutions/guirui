@@ -318,3 +318,195 @@ Expected: both counts `0` (before the fix both were ≥ 1). If the page does not
 
 Run: `git status --short`
 Expected: no modified or untracked files (env files are gitignored; wholesale-generated `AGENTS.md`/`CLAUDE.md` from dev startup must not be staged — delete them if regenerated and note it).
+
+---
+
+## Follow-up (2026-12-10): Variant A — quantity badge + inline line total
+
+User chose the Shopify Thank-you mock variant over Dawn-style columns. See the
+spec addendum. Two TDD tasks; `CartTotals` unchanged.
+
+### Task 4: Quantity badge on order thumbnails, remove unit-price row entirely
+
+**Files:**
+- Modify: `apps/storefront/src/modules/order/components/item/index.tsx`
+- Modify: `apps/storefront/src/modules/order/components/item/index.spec.tsx`
+
+**Interfaces:**
+- Consumes: `ItemProps` (unchanged).
+- Produces: badge span with `data-testid="product-quantity"` (same testid the removed unit row carried) rendered only when `quantity > 1`; no `product-unit-price` / `product-unit-original-price` testids anywhere in this component.
+
+- [ ] **Step 1: Update the failing tests**
+
+In `index.spec.tsx`: in the two quantity-1 tests add
+`expect(screen.queryByTestId("product-quantity")).not.toBeInTheDocument()`.
+Replace the quantity-3 test with:
+
+```tsx
+  it("shows a quantity badge and no unit prices when quantity is greater than 1", () => {
+    renderItem(makeItem({ quantity: 3, total: 81, original_total: 90 }))
+
+    expect(screen.getByTestId("product-quantity")).toHaveTextContent("3")
+    expect(screen.queryByTestId("product-unit-price")).not.toBeInTheDocument()
+    expect(
+      screen.queryByTestId("product-unit-original-price")
+    ).not.toBeInTheDocument()
+    expect(screen.getByTestId("product-original-price")).toHaveTextContent(
+      "$90.00"
+    )
+    expect(screen.getByTestId("product-price")).toHaveTextContent("$81.00")
+  })
+```
+
+- [ ] **Step 2: Run test to verify it fails**
+
+Run: `export PATH="/opt/homebrew/opt/node@22/bin:$PATH"; pnpm --filter @dtc/storefront exec vitest run src/modules/order/components/item/index.spec.tsx`
+Expected: FAIL — quantity-3 case still finds `product-unit-price` present.
+
+- [ ] **Step 3: Badge on the thumbnail, delete the unit-price block**
+
+In `index.tsx`:
+1. Remove the `LineItemUnitPrice` import.
+2. Change the thumbnail wrapper `<div className="flex w-16">` to `<div className="relative flex w-16">` and after `<Thumbnail ... />` add:
+
+```tsx
+          {item.quantity > 1 && (
+            <span
+              role="img"
+              aria-label={`Quantity ${item.quantity}`}
+              className="absolute -bottom-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-xs text-paper tabular-nums"
+            >
+              <span aria-hidden="true" data-testid="product-quantity">
+                {item.quantity}
+              </span>
+            </span>
+          )}
+```
+
+3. Delete the entire `{item.quantity > 1 && (<span ...><LineItemUnitPrice .../></span>)}` block in the price cell. Keep `LineItemPrice` (still `style="tight"`) and the cell container classes unchanged.
+
+- [ ] **Step 4: Run test to verify it passes**
+
+Run: `export PATH="/opt/homebrew/opt/node@22/bin:$PATH"; pnpm --filter @dtc/storefront exec vitest run src/modules/order/components/item/index.spec.tsx`
+Expected: PASS (3 tests).
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/storefront/src/modules/order/components/item/index.tsx apps/storefront/src/modules/order/components/item/index.spec.tsx
+git commit -m "feat(storefront): quantity badge instead of unit-price row on order items"
+```
+
+### Task 5: Inline original/final pair for tight line-item prices
+
+**Files:**
+- Modify: `apps/storefront/src/modules/common/components/line-item-price/index.tsx`
+- Create: `apps/storefront/src/modules/common/components/line-item-price/index.spec.tsx`
+
+**Interfaces:**
+- Consumes: `LineItemPriceProps` (unchanged): `{ item; style?: "default" | "tight"; currencyCode }`.
+- Produces: `tight` renders original (struck) and final prices inline in a `flex items-baseline justify-end` row; `default` DOM/testids/classes unchanged. Affected `tight` consumers: order item, cart preview item, cart dropdown.
+
+- [ ] **Step 1: Write the failing test**
+
+Create `index.spec.tsx` next to the component:
+
+```tsx
+import type { HttpTypes } from "@medusajs/types"
+import { render, screen } from "@testing-library/react"
+import { describe, expect, it } from "vitest"
+
+import LineItemPrice from "./index"
+
+const makeItem = (total: number, originalTotal: number) =>
+  ({ total, original_total: originalTotal }) as unknown as HttpTypes.StoreOrderLineItem
+
+describe("LineItemPrice tight", () => {
+  it("renders original and final prices inline when discounted", () => {
+    render(
+      <LineItemPrice item={makeItem(27, 30)} currencyCode="usd" style="tight" />
+    )
+
+    expect(screen.getByTestId("product-original-price")).toHaveTextContent("$30.00")
+    expect(screen.getByTestId("product-price")).toHaveTextContent("$27.00")
+    expect(screen.getByTestId("product-price").parentElement).toHaveClass(
+      "flex",
+      "items-baseline",
+      "justify-end"
+    )
+  })
+
+  it("renders only the final price when not discounted", () => {
+    render(
+      <LineItemPrice item={makeItem(30, 30)} currencyCode="usd" style="tight" />
+    )
+
+    expect(screen.queryByTestId("product-original-price")).not.toBeInTheDocument()
+    expect(screen.getByTestId("product-price")).toHaveTextContent("$30.00")
+  })
+
+  it("keeps labeled stacked layout in default style", () => {
+    render(<LineItemPrice item={makeItem(27, 30)} currencyCode="usd" />)
+
+    expect(screen.getByTestId("product-original-price")).toHaveTextContent("$30.00")
+    expect(screen.getByText(/-10%/)).toBeInTheDocument()
+    expect(screen.getByTestId("product-price")).toHaveTextContent("$27.00")
+  })
+})
+```
+
+- [ ] **Step 2: Run test to verify it fails**
+
+Run: `export PATH="/opt/homebrew/opt/node@22/bin:$PATH"; pnpm --filter @dtc/storefront exec vitest run src/modules/common/components/line-item-price/index.spec.tsx`
+Expected: FAIL — tight parent lacks `flex items-baseline justify-end` (currently stacked block).
+
+- [ ] **Step 3: Add the inline tight branch, leave default DOM unchanged**
+
+In `index.tsx`, after `hasReducedPrice` is computed and before the existing return, add:
+
+```tsx
+  if (style === "tight") {
+    return (
+      <div className="flex items-baseline justify-end gap-x-2 text-ui-fg-subtle">
+        {hasReducedPrice && (
+          <span
+            className="line-through text-ui-fg-muted"
+            data-testid="product-original-price"
+          >
+            {convertToLocale({ amount: originalPrice, currency_code: currencyCode })}
+          </span>
+        )}
+        <span
+          className={clx("text-base-regular", {
+            "text-ui-fg-interactive": hasReducedPrice,
+          })}
+          data-testid="product-price"
+        >
+          {convertToLocale({ amount: currentPrice, currency_code: currencyCode })}
+        </span>
+      </div>
+    )
+  }
+```
+
+Below the branch, only `style="default"` reaches the existing JSX: simplify its `style === "default" &&` guards to unconditional (label and percentage always render there), keeping every class/testid identical to today.
+
+- [ ] **Step 4: Run test to verify it passes**
+
+Run: `export PATH="/opt/homebrew/opt/node@22/bin:$PATH"; pnpm --filter @dtc/storefront exec vitest run src/modules/common/components/line-item-price/index.spec.tsx`
+Expected: PASS (3 tests).
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/storefront/src/modules/common/components/line-item-price/index.tsx apps/storefront/src/modules/common/components/line-item-price/index.spec.tsx
+git commit -m "feat(storefront): inline strikethrough pair for tight line-item prices"
+```
+
+### Task 6: Follow-up verification
+
+**Files:** none modified (verification only).
+
+- [ ] **Step 1:** Run all three LEON-522 specs (order item, cart totals, line-item-price) — expected PASS.
+- [ ] **Step 2:** Run full storefront suite `pnpm --filter @dtc/storefront run test` and `pnpm --filter @dtc/storefront run typecheck` — expected PASS. Any failure in unrelated suites must be reported by name, checked against a clean tree if needed, and not silently fixed.
+- [ ] **Step 3:** `git status --short` — expected clean (no temp preview page; delete wholesale-generated `AGENTS.md`/`CLAUDE.md` and restore `next-env.d.ts` if the dev server regenerated them, and note it). Visual screenshot verification is performed by the orchestrator after implementation.

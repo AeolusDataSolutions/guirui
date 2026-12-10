@@ -84,3 +84,36 @@ displayed as-is (never divided by 100) — unchanged.
   (`http://localhost:8000/ca/order/<id>/confirmed`) on the running dev server
   and confirm one price pair per item and no `Taxes CA$0.00` row; screenshot
   for the handoff.
+
+## Follow-up (2026-12-10): Variant A — quantity badge, no unit row
+
+After the first implementation, the quantity > 1 case still stacked two
+unlabeled strikethrough pairs (unit pair over line-total pair) in the right
+cell. Both Shopify patterns were researched and mocked on a temporary preview
+page: (A) Shopify-hosted checkout/Thank-you pattern — quantity badge on the
+thumbnail, single line-total price, no unit row; (B) Dawn cart-style labeled
+Qty/Unit/Total columns. The user chose **A**.
+
+This supersedes two earlier decisions: the unit-price row is now removed at
+**all** quantities on order items (not just quantity 1), and the
+`LineItemPrice` **tight** layout changes (non-goal amended for `tight` only;
+`default` style is unchanged). Variant B was rejected because at quantity 1
+its Unit and Total columns repeat identical values. The hybrid "each"
+caption was not chosen; unit price at quantity > 1 is implicit in the line
+total, as on Shopify checkout.
+
+Behavior by case (order confirmation and account order details):
+
+| Case | Thumbnail | Right price |
+| --- | --- | --- |
+| Qty 1, discounted | no badge | ~~original~~ final, inline |
+| Qty 1, undiscounted | no badge | final only |
+| Qty > 1, discounted | badge with quantity | ~~original line~~ final line, inline |
+| Qty > 1, undiscounted | badge with quantity | final line only |
+
+Files: `modules/order/components/item/index.tsx` (badge, unit row and import
+removed), `modules/common/components/line-item-price/index.tsx` (`tight`
+renders inline; `default` untouched — `tight` consumers are the order item,
+cart preview item, and cart dropdown), updated `item/index.spec.tsx`, new
+`line-item-price/index.spec.tsx`. The badge reuses the existing
+`product-quantity` testid. Totals (`CartTotals`) unchanged.
