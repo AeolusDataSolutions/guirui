@@ -284,7 +284,15 @@ link to `step=address`; quantity-issue cart renders disabled button.
 Checkout-page redirect is verified by orchestrator e2e in Chrome.
 Commit: `fix(storefront): let mixed carts reach the checkout address step`.
 
-### Task 10 (user follow-up): editable quantities on subscription lines
+### Task 10 (user follow-up): editable quantities on subscription lines — SUPERSEDED
+
+> **Superseded (2026-12-10):** subscription quantity remains fixed at 1 per
+> delivery by user decision — do not implement this task. Replacement
+> scope shipped instead: editable quantities for **non-subscription**
+> items in the cart drawer (`modules/layout/components/cart-dropdown`):
+> `CartItemSelect` + `updateLineItem` + CartStatus announce for one-time
+> lines; fixed "1" display (no editor) for subscription lines;
+> `QuantityBadge` and Remove preserved.
 
 **Files:**
 - Modify (via `pnpm patch @reorderjs/reorder`): `validate-subscription-cart.js` (quantity ≥ 1), `process-renewal-cycle.js` (drop quantity-1 condition; pass `quantity` to the renewal-shipping selector) → `patches/@reorderjs__reorder@1.1.1.patch`

@@ -231,6 +231,15 @@ Two defects spotted on the live confirmation page:
 
 ## Follow-up (2026-12-10): editable quantities on subscription lines
 
+> **Superseded (2026-12-10):** the user clarified subscription quantity
+> stays fixed at 1 per delivery by design, so the relaxation described
+> below (Task 10 in the plan) was **not implemented** — no backend,
+> plugin, or storefront quantity changes. Instead, one-time items gained
+> quantity editing in the cart drawer: `CartItemSelect` + `updateLineItem`
+> (with CartStatus announcement) for one-time lines, and the fixed "1"
+> display (no editor) for subscription lines, quantity badge and Remove
+> unchanged. The analysis below is retained for context only.
+
 Subscription line quantities were fixed at 1 in three places: storefront
 `canChangeQuantity` (fixed "1" box instead of the selector), our backend
 enrollment guard, and the Reorder plugin's validate step. Everything
