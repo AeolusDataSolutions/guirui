@@ -117,3 +117,24 @@ renders inline; `default` untouched — `tight` consumers are the order item,
 cart preview item, and cart dropdown), updated `item/index.spec.tsx`, new
 `line-item-price/index.spec.tsx`. The badge reuses the existing
 `product-quantity` testid. Totals (`CartTotals`) unchanged.
+
+## Consistency rollout (2026-12-10, user direction)
+
+The user asked for the same Shopify-checkout treatment everywhere, not just
+confirmation. Cart surfaces still duplicated prices at quantity 1 (full cart:
+identical unit/total pairs in separate Price and Total columns; preview:
+unit block stacked over line total above quantity 1). Rollout scope:
+
+- **Cart full item** (`modules/cart/components/item`): remove the unit-price
+  column and its `Price` table header; quantity badge on the thumbnail;
+  line total (inline `tight`) in the Total column. The quantity selector
+  cell is unchanged.
+- **Cart preview item** (checkout summary + dropdown list): remove the
+  quantity>1 unit block; quantity badge on the thumbnail; inline line total.
+- **Shared badge**: extract `QuantityBadge`
+  (`modules/common/components/quantity-badge`) used by the order item and
+  cart item so the badge markup/testid lives in one place.
+- **Unchanged**: cart dropdown markup (already inline price + explicit
+  "Quantity: n" label), totals math/labels, wholesale app (out of scope),
+  `LineItemUnitPrice` component itself (becomes unused by retail surfaces;
+  left in place), skeleton rows updated only if column counts require.

@@ -321,6 +321,42 @@ Expected: no modified or untracked files (env files are gitignored; wholesale-ge
 
 ---
 
+## Consistency rollout (2026-12-10): Variant A on cart surfaces
+
+### Task 7: Shared QuantityBadge + cart full/preview unification
+
+**Files:**
+- Create: `apps/storefront/src/modules/common/components/quantity-badge/index.tsx`
+- Modify: `apps/storefront/src/modules/order/components/item/index.tsx` (use shared badge, behavior identical)
+- Modify: `apps/storefront/src/modules/cart/components/item/index.tsx` (badge on thumbnail link; remove full unit-price cell and preview unit block; remove `LineItemUnitPrice` import if now unused)
+- Modify: `apps/storefront/src/modules/cart/templates/items.tsx` (remove `Price` header cell)
+- Modify if column counts require: `apps/storefront/src/modules/skeletons/components/skeleton-line-item/index.tsx`
+- Test: create `apps/storefront/src/modules/cart/components/item/index.spec.tsx`; update `apps/storefront/src/modules/cart/templates/index.spec.tsx` only if it asserts the Price header/unit cells (read it first)
+
+**Interfaces:**
+- Produces: `QuantityBadge({ quantity }: { quantity: number })` — renders nothing at quantity ≤ 1; otherwise the existing badge span (`role="img"`, `aria-label="Quantity N"`, inner `data-testid="product-quantity"`). Same classes as the order item's inline badge.
+- Cart item: no `product-unit-price`/`product-unit-original-price` in either `full` or `preview` type at any quantity; `product-quantity` badge present exactly when quantity > 1; `product-price`/`product-original-price` from `LineItemPrice` unchanged.
+
+- [ ] **Step 1: Write failing cart item tests.** Follow `modules/cart/templates/index.spec.tsx` precedent for rendering (CartStatus provider/mocks for `useCartStatus`, Thumbnail handling). Cases: full qty-1 discounted (no badge, no unit testids, price pair present), full qty-3 discounted (badge `3`, no unit testids, line pair $90/$81), preview qty-3 discounted (badge present, no unit testids, line pair present). Render inside `<table><tbody>` like the order item spec.
+- [ ] **Step 2: Run red** (new spec fails: unit testids present / badge missing).
+- [ ] **Step 3: Implement.** Create `QuantityBadge`; switch order item to it; in cart item add `relative` to the thumbnail link classes and `<QuantityBadge quantity={item.quantity} />` inside the link after `Thumbnail`; delete the full unit-price `Table.Cell` and the preview quantity>1 unit block; remove the now-unused import. In `items.tsx` delete the `Price` `Table.HeaderCell`. Check `SkeletonLineItem` cell count against the new 4-cell rows and adjust only if it renders a unit-price cell.
+- [ ] **Step 4: Run green** (new cart item spec, order item spec, cart page spec, quantity-badge behavior covered via both item specs).
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/storefront/src/modules/common/components/quantity-badge/index.tsx apps/storefront/src/modules/order/components/item/index.tsx apps/storefront/src/modules/cart/components/item/index.tsx apps/storefront/src/modules/cart/components/item/index.spec.tsx apps/storefront/src/modules/cart/templates/items.tsx apps/storefront/src/modules/cart/templates/index.spec.tsx apps/storefront/src/modules/skeletons/components/skeleton-line-item/index.tsx
+git commit -m "feat(storefront): quantity badge and single line total on cart items"
+```
+
+(Adjust the add list to files actually changed; never stage wholesale-generated files.)
+
+### Task 8: Rollout verification
+
+- [ ] **Step 1:** Full storefront suite `pnpm --filter @dtc/storefront run test` and `pnpm --filter @dtc/storefront run typecheck` — expected PASS; report unrelated failures by name if any.
+- [ ] **Step 2:** `git status --short` clean (except deleted/restored wholesale-generated files, noted). Orchestrator visually verifies cart page + checkout summary in the connected Chrome and finishes the guest-subscription e2e on the confirmation page.
+
+---
+
 ## Follow-up (2026-12-10): Variant A — quantity badge + inline line total
 
 User chose the Shopify Thank-you mock variant over Dawn-style columns. See the
