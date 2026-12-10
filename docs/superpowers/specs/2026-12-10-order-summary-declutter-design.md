@@ -164,6 +164,29 @@ Two defects found on the live confirmation/cart pages:
    completed cart. `retrieveCart` therefore always requests
    `completed_at` in addition to caller fields.
 
+## Follow-up (2026-12-10): variant-correct thumbnails, badge removed from editable preview rows
+
+1. **Thumbnail correctness.** Starter-tin variants (`metadata.format ===
+   "tin"`) have `thumbnail: null`, and `Thumbnail`'s fallback to the
+   product's other images can show refill-only (or tin-only) art on cart
+   rows — exactly the reported mix-up. Thumbnails now take an optional
+   `variantFormat` prop: starter-tin lines resolve to
+   `/images/products/guirui-tin-cutout.webp?finish=matte-white-studio-v2`
+   (which exists locally) and render as the same composite the PDP gallery
+   uses (product `metadata.packshot_background` behind a scaled-down
+   cut-out), sized as a small square badge-free composition. Refill lines
+   keep the existing refill image behavior.
+2. **No badge on editable preview rows.** Checkout preview rows are also
+   editable (stepper added in the rollout), so the preview badge is removed
+   there too — the stepper is the only place the number lives now. The
+   `QuantityBadge` component is retained for order/confirmation items
+   only (read-only surfaces).
+3. **Spacing/proportion.** Preview row spacing matches the new compact
+   stepper (same control as PDP/cart/drawer), and the drawer no longer
+   reserves a stray badge under its thumbnail. The stepper itself keeps
+   the PDP's proportions (border box, w-11 buttons, min-w-9 output) on all
+   surfaces.
+
 ## Follow-up (2026-12-10): one quantity stepper everywhere; badge only where quantity isn't shown
 
 The drawer/cart quantity `<select>` dropdowns and the PDP ± stepper were

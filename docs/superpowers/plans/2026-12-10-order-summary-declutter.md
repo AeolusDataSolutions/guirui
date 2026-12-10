@@ -370,14 +370,27 @@ git commit -m "feat(storefront): quantity badge and single line total on cart it
 - [ ] **Step 2: Run red** (cart.spec + dropdown spec if present).
 - [ ] **Step 3: Implement.** (a) In `retrieveCart`'s `.then`, before the wholesale-handle check: if `cart.completed_at`, `await removeCartId().catch(() => undefined)` and return `null`. (b) Drawer: import `CartTotals`, `QuantityBadge`, `getCartDiscountLabel`; add `relative` to the thumbnail link className and render the badge after `Thumbnail`; delete the quantity span; replace the subtotal row div with `<CartTotals totals={cartState} discountLabel={getCartDiscountLabel(cartState)} />`; delete the now-unused `subtotal` const and `convertToLocale` import if unused elsewhere in the file.
 - [ ] **Step 4: Run green** (affected specs + full storefront suite + typecheck).
+### Task 14: Variant-aware thumbnails; badge removed from preview rows
+
+**Files:**
+- Modify: `apps/storefront/src/modules/products/components/thumbnail/index.tsx` (optional `variantFormat?: string` + composite render for starter tins)
+- Modify: `apps/storefront/src/modules/cart/components/item/index.tsx` (pass `variantFormat` from `item.variant?.metadata?.format`; remove badge from preview thumbnail link too; full row already badge-less)
+- Modify: `apps/storefront/src/modules/layout/components/cart-dropdown/index.tsx` (no badge — Task 13 already did this; just pass variantFormat through `Thumbnail`)
+- Test: `apps/storefront/src/modules/cart/components/item/index.spec.tsx` (preview starter-tin shows composite src, no badge; preview qty>1 one-time still no badge now), `apps/storefront/src/modules/layout/components/cart-dropdown/index.spec.tsx` (composite for starter tin)
+
+**Interfaces:**
+- `Thumbnail` gains optional `variantFormat?: string | null`. When `"tin"`, if the resolved image is missing (thumbnail null), use the known tin cutout path with `?finish=matte-white-studio-v2`; render the composite (background + cut-out inset) whenever `variantFormat === "tin"` and `getPackshotBackground(item.variant?.product)` is available. Composite background path is validated by the existing `imagePath` guard. No other behavior change (refill variant still `refillCartridgeImage` for PDP gallery consistency).
+
+- [ ] **Step 1: Failing tests.** Preview row for a starter-tin item (variant.metadata.format "tin", variant.thumbnail null) asserts image src contains `guirui-tin-cutout.webp` and no `product-quantity` testid; one-time preview at qty>1 asserts no badge. Drawer starter-tin case likewise (composite present, no badge).
+- [ ] **Step 2: Run red** (cart item + drawer specs).
+- [ ] **Step 3: Implement** the thumbnail composite + variantFormat prop and pass it in cart item (both full and preview) and drawer; remove the preview badge branch (keep full row unchanged). Reuse `getPackshotBackground` from `@lib/util/packshot`.
+- [ ] **Step 4: Run green** (affected specs + full storefront suite + typecheck).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add apps/storefront/src/lib/data/cart.ts apps/storefront/src/lib/data/cart.spec.ts apps/storefront/src/modules/layout/components/cart-dropdown/index.tsx
-git commit -m "fix(storefront): clear completed carts and align drawer totals with cart summary"
+git add apps/storefront/src/modules/products/components/thumbnail/index.tsx apps/storefront/src/modules/cart/components/item/index.tsx apps/storefront/src/modules/cart/components/item/index.spec.tsx apps/storefront/src/modules/layout/components/cart-dropdown/index.tsx apps/storefront/src/modules/layout/components/cart-dropdown/index.spec.tsx
+git commit -m "fix(storefront): variant-correct thumbnails and no badge on editable preview rows"
 ```
-
-### Task 13: Shared quantity stepper; badge only on read-only surfaces
 
 **Files:**
 - Create: `apps/storefront/src/modules/common/components/quantity-stepper/index.tsx`
