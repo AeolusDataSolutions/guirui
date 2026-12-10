@@ -177,3 +177,24 @@ Permit anonymous linked-guest submission on completed carts
 (`allowCompletedLinkedGuest`, submit path only) and ensure the account
 holder there too, so `/subscribe` can still create the subscription for the
 completed order. Unlinked or mismatched callers remain rejected.
+
+## Follow-up (2026-12-10): bind post-purchase verification to the order email; subscription block inside Summary
+
+Two defects spotted on the live confirmation page:
+
+1. **Email substitution.** The verify block reused the generic account
+   sign-in form: the order email was prefilled but editable, with a "Use a
+   different email" path. Submitting any other email signs the browser in as
+   *that* email's customer — the form must instead be bound server-side to
+   the order's email: the code is sent only to `order.email`, the email is
+   shown as fixed text (no input, no different-email reset), and the
+   post-verify destination (manage path) is derived server-side from the
+   validated subscription lookup after sign-in, never from client-supplied
+   form fields. The generic account-mode form (used on sign-in pages, where
+   entering an email is the authentication act itself) is unchanged.
+2. **Layout.** "Your subscription is set up" rendered as a standalone
+   highlighted section above Summary. It now renders **inside** the Summary
+   section below the totals, restyled subordinate to the Summary heading
+   (no standalone box), with the verify prompt as a sub-block under it. The
+   generic account prompt remains suppressed for guest subscription orders
+   with email sign-in enabled.

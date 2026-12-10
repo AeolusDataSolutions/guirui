@@ -203,3 +203,30 @@ git commit -m "feat(backend): ensure Stripe account holder for linked-guest subs
 git add apps/backend/src/workflows/retail-subscriptions/enrollment.ts apps/backend/src/workflows/retail-subscriptions/__tests__/enrollment.unit.spec.ts apps/backend/src/api/store/carts/subscription-guards.ts
 git commit -m "feat(backend): allow linked-guest subscribe on completed carts"
 ```
+
+### Task 8 (review follow-up): order-bound email verification + subscription block inside Summary
+
+**Files:**
+- Modify: `apps/storefront/src/lib/data/subscription-sign-in.ts` (order-bound actions)
+- Modify: `apps/storefront/src/modules/account/components/subscription-sign-in/index.tsx` (new `order` mode)
+- Modify: `apps/storefront/src/modules/order/components/subscription-confirmation/index.tsx` (compact in-summary styling, `order` mode)
+- Modify: `apps/storefront/src/modules/order/templates/order-completed-template.tsx` (render inside Summary section)
+- Test: `apps/storefront/src/lib/data/subscription-sign-in.spec.ts`, `apps/storefront/src/modules/account/components/subscription-sign-in/subscription-sign-in.spec.tsx`, `apps/storefront/src/modules/order/components/subscription-confirmation/index.spec.tsx`
+
+**Interfaces:**
+- Produces: server actions `requestSubscriptionSignInCodeForOrder` / `verifySubscriptionSignInForOrder` in `lib/data/subscription-sign-in.ts`. Both derive the email server-side from the order identified by the form's `order_id` (via `retrieveOrder` from `./orders`, publishable context — never a submitted `email` field) and normalize it; unknown/invalid order or missing email returns the existing generic error states without calling the challenge endpoints with a client-supplied address. Verify sets the auth cookie first, then derives the destination server-side: subscription lookup for the order (`retrieveOrderSubscription` with the order's `display_id` and the form's optional `subscription_id` hint, now authenticated) → `/<country>/account/subscriptions/<id>`, falling back to `/<country>/account/subscriptions`; country from `order.currency_code` (`cad`→`ca`, else `us`).
+- Component: `SubscriptionSignIn` gains mode `"order"` with required prop `orderId`. In order mode: no email input (fixed order email shown as text via new `lockedEmail` prop), hidden fields carry `order_id` (+ `subscription_id` when provided) instead of `email`/`destination`, no "Use a different email" button. `account`/`checkout` modes byte-identical behavior.
+
+- [ ] **Step 1: Failing tests.** (a) Data actions: forged form `email` is ignored — backend request/verify called with the order's email (mock `./orders` retrieveOrder + sdk fetch capture, following the existing spec's mocking); unknown order → generic error and no challenge call. (b) Component: order mode shows fixed email text, no email textbox, no different-email button; account mode still shows the email input. (c) Confirmation spec: guest+enabled passes mode/order plumbing and the block renders inside Summary (assert via updated mock capturing props + template structure test if existing spec covers template).
+- [ ] **Step 2: Run red** (data spec + component spec + confirmation spec).
+- [ ] **Step 3: Implement** actions + component mode per Interfaces. Reuse existing `requestCode`/`verifyCode`/`setAuthToken` helpers; keep generic anti-enumeration messages (`CODE_SENT_MESSAGE` etc.) unchanged.
+- [ ] **Step 4: Layout.** `SubscriptionConfirmation`: drop the standalone `bg-paper-deep p-5` box and section-sized heading; render as a compact block (`border-t border-mist pt-4` inside the summary flow, subheading at `font-serif text-lg`, verify subheading at `font-sans text-sm font-medium`). Guest+enabled renders the explainer + `<SubscriptionSignIn mode="order" orderId={order.id} subscriptionId={subscription?.id} lockedEmail={order.email} ... />` (destination prop no longer drives order mode). Other cases keep the manage link. Template: move `<SubscriptionConfirmation>` inside the Summary `<div>` after `<CartTotals>`; keep the AccountPrompt suppression logic as-is.
+- [ ] **Step 5: Run green** (all three specs + full storefront test + typecheck).
+- [ ] **Step 6: Commit**
+
+```bash
+git add apps/storefront/src/lib/data/subscription-sign-in.ts apps/storefront/src/lib/data/subscription-sign-in.spec.ts apps/storefront/src/modules/account/components/subscription-sign-in/index.tsx apps/storefront/src/modules/account/components/subscription-sign-in/subscription-sign-in.spec.tsx apps/storefront/src/modules/order/components/subscription-confirmation/index.tsx apps/storefront/src/modules/order/components/subscription-confirmation/index.spec.tsx apps/storefront/src/modules/order/templates/order-completed-template.tsx
+git commit -m "feat(storefront): bind post-purchase email verification to the order email"
+```
+
+(Adjust add list to actual files. No backend changes. Orchestrator visually verifies the confirmation page in Chrome afterwards.)
