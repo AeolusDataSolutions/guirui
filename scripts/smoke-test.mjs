@@ -42,12 +42,10 @@ const ACCESS_HEADERS =
 const RETAIL_CATALOG = {
   "ceremonial-matcha": {
     "GR-CM-T30": { usd: 38, cad: 52 },
-    "GR-CM-S12": { usd: 30, cad: 42 },
     "GR-CM-R30": { usd: 28, cad: 39 },
   },
   "roasted-hojicha": {
     "GR-HJ-T30": { usd: 22, cad: 30 },
-    "GR-HJ-S12": { usd: 18, cad: 25 },
     "GR-HJ-R30": { usd: 18, cad: 25 },
   },
   "ritual-preparation-set": { "GR-SET-RP": { usd: 79, cad: 109 } },

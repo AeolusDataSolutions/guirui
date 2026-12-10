@@ -7,7 +7,7 @@ import { syncVariantBasePrices } from "../scripts/variant-prices"
 /**
  * Release 2026-12-07: add the 30g Refill format (GR-CM-R30, GR-HJ-R30) to the
  * retail teas, then bring every tea variant to its catalog price. Ceremonial
- * Matcha moves to US$38 / C$52 (tin) and US$30 / C$42 (sticks). Both steps only
+ * Matcha moves to US$38 / C$52 (tin) and US$30 / C$42 (sticks, retired in release 2026-12-14). Both steps only
  * change what differs, so rerunning them is safe.
  */
 export default async function releaseRefillCartridges({ container }: { container: MedusaContainer }) {

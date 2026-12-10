@@ -35,14 +35,14 @@ function variant(id: string, title: string, format: string, netGrams: number, am
 }
 
 const tin = variant("tin", "30g Refillable Tin", "tin", 30, 32)
-const sticks = variant("sticks", "12 Sticks", "sticks", 24, 26)
+const refill = variant("refill", "30g Refill", "refill", 30, 26)
 const product = {
   id: "prod_matcha",
   handle: "ceremonial-matcha",
   title: "Ceremonial Matcha",
   metadata: { kind: "matcha", grams_per_serving: 2 },
-  options: [{ id: "format", title: "Format", values: [{ value: tin.title }, { value: sticks.title }] }],
-  variants: [sticks, tin],
+  options: [{ id: "format", title: "Format", values: [{ value: tin.title }, { value: refill.title }] }],
+  variants: [refill, tin],
 } as unknown as HttpTypes.StoreProduct
 const region = { id: "reg_us" } as HttpTypes.StoreRegion
 
@@ -85,14 +85,14 @@ describe("retail product actions", () => {
     expect(screen.getByRole("button", { name: tin.title })).toHaveAttribute("aria-pressed", "true")
     expect(screen.queryByText(/a bowl/)).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole("button", { name: sticks.title }))
-    expect(screen.getByRole("button", { name: sticks.title })).toHaveAttribute("aria-pressed", "true")
+    await user.click(screen.getByRole("button", { name: refill.title }))
+    expect(screen.getByRole("button", { name: refill.title })).toHaveAttribute("aria-pressed", "true")
     expect(screen.getByTestId("product-price")).toHaveTextContent("$26.00")
 
     await user.click(screen.getByRole("button", { name: "Increase quantity" }))
     await user.click(screen.getByRole("button", { name: "Add to cart" }))
     expect(addToCart).toHaveBeenCalledWith({
-      variantId: "sticks",
+      variantId: "refill",
       quantity: 2,
       countryCode: "us",
       replaceCart: false,
@@ -122,24 +122,24 @@ describe("retail product actions", () => {
     renderActions(offer)
     await user.click(screen.getByRole("button", { name: "Subscribe & save" }))
     await user.click(screen.getByRole("radio", { name: /Subscribe & save/ }))
-    await user.click(screen.getByRole("button", { name: sticks.title }))
+    await user.click(screen.getByRole("button", { name: refill.title }))
     expect(screen.queryByRole("button", { name: "Subscribe & save" })).not.toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Add to cart" }))
-    expect(addToCart).toHaveBeenCalledWith(expect.objectContaining({ variantId: "sticks", subscription: undefined }))
+    expect(addToCart).toHaveBeenCalledWith(expect.objectContaining({ variantId: "refill", subscription: undefined }))
   })
 
-  it("shows Subscribe & save after choosing the 12-stick variant with an offer", async () => {
+  it("shows Subscribe & save after choosing the refill variant with an offer", async () => {
     const user = userEvent.setup()
-    renderActions({ ...offer, variant_id: sticks.id })
+    renderActions({ ...offer, variant_id: refill.id })
 
     expect(screen.queryByRole("button", { name: "Subscribe & save" })).not.toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: sticks.title }))
+    await user.click(screen.getByRole("button", { name: refill.title }))
     await user.click(screen.getByRole("button", { name: "Subscribe & save" }))
     await user.click(screen.getByRole("radio", { name: /Subscribe & save/ }))
     await user.click(screen.getByRole("button", { name: "Subscribe" }))
 
     expect(addToCart).toHaveBeenCalledWith(expect.objectContaining({
-      variantId: "sticks",
+      variantId: "refill",
       quantity: 1,
       subscription: { frequency_interval: "month", frequency_value: 1 },
     }))
@@ -182,14 +182,14 @@ describe("retail product actions", () => {
         <ProductActions
           product={product}
           region={region}
-          offers={[{ ...offer, variant_id: sticks.id }]}
+          offers={[{ ...offer, variant_id: refill.id }]}
         />
       </SelectedVariantProvider>
     )
 
     expect(screen.queryByRole("button", { name: "Subscribe & save" })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole("button", { name: sticks.title }))
+    await user.click(screen.getByRole("button", { name: refill.title }))
     expect(screen.getByRole("button", { name: "Subscribe & save" })).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: tin.title }))

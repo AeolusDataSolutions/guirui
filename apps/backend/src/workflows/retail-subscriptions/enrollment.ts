@@ -59,9 +59,9 @@ export async function assertEnrollment(container: MedusaContainer, cart: Cart, c
   const offer = offers[0]
   if (!(offer?.allowed_frequencies as unknown as { interval: string; value: number }[] | null)?.some((frequency) => frequency.interval === metadata.frequency_interval && frequency.value === Number(metadata.frequency_value))) invalid("Subscription cadence is unavailable")
   const sku = variant?.sku ?? ""
-  // Refills, starter tins and 12 Sticks all renew against an enabled plan
-  // offer. Starter tins resolve to their refill above; 12 Sticks renew as the
-  // same box. Only starter-to-refill renewals need a shipping quote.
+  // Refills and starter tins renew against an enabled plan offer. Starter
+  // tins resolve to their refill above. Only starter-to-refill renewals need
+  // a shipping quote.
   const shipsRefill = Boolean(refillSku) || ["GR-CM-R30", "GR-HJ-R30"].includes(sku)
   if (shipsRefill || retailSubscriptionSkus.has(sku)) {
     const discounts = offer?.discount_per_frequency as unknown as { interval: string; value: number; discount_type: string; discount_value: number }[] | null

@@ -182,6 +182,7 @@ function buildServiceEmail(payload: EmailEventPayload) {
       const estimate = from && to ? `${from} to ${to}` : ""
       return message("Your Guirui shipment is on its way", greeting,
         `A shipment from${order} is on its way. Here’s what’s in this shipment.`,
+        "Your order ships in a cardboard box with a cardboard insert. Flatten both for recycling.",
         summary("In this shipment", details(p.Items)),
         summary("Delivery", [line("Estimated arrival", estimate), ...tracking.map((item) => line("Tracking number", item.Number))]),
         ...tracking.map((item) => action(text(item.Number) ? `Track ${text(item.Number)}` : "Track shipment", item.URL)),

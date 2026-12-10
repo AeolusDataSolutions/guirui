@@ -27,7 +27,7 @@ export function refillProduct(product?: HttpTypes.StoreProduct): HttpTypes.Store
     handle,
     title: `${product.title} Refill`,
     subtitle: "30 g sealed refill cartridge",
-    description: `Refill your Guirui tin with 30 g of ${tea}. This pack contains one foil-sealed aluminium insert. The outer tin is sold separately.`,
+    description: `Refill your Guirui tin with 30 g of ${tea}. This pack contains one all-metal refill cartridge with a foil seal. The outer tin is sold separately.`,
     thumbnail: refillCartridgeImage,
     images: [image],
     options: (product.options ?? []).flatMap((option) => {

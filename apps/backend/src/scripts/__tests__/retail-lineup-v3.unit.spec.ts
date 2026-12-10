@@ -61,7 +61,7 @@ describe("planMissingVariants", () => {
   const existing = (
     handle: string,
     skus: string[],
-    values = ["30g Refillable Tin", "12 Sticks"],
+    values = ["30g Refillable Tin"],
   ) => ({
     id: `prod_${handle}`,
     handle,
@@ -69,11 +69,11 @@ describe("planMissingVariants", () => {
     variants: skus.map((sku) => ({ sku })),
   })
   const launched = [
-    existing("ceremonial-matcha", ["GR-CM-T30", "GR-CM-S12"]),
-    existing("roasted-hojicha", ["GR-HJ-T30", "GR-HJ-S12"]),
+    existing("ceremonial-matcha", ["GR-CM-T30"]),
+    existing("roasted-hojicha", ["GR-HJ-T30"]),
   ]
 
-  it("adds the refill format and its option value to teas launched with two formats", () => {
+  it("adds the refill format and its option value to teas launched with only the tin", () => {
     const plans = planMissingVariants(teas, launched)
 
     expect(plans.map(({ productId, optionId, optionValuesToAdd, variants }) => ({
@@ -101,9 +101,15 @@ describe("planMissingVariants", () => {
     expect(planMissingVariants(teas, complete)).toEqual([])
   })
 
+  it("never re-creates the retired 12 Sticks format on a tea that no longer has it", () => {
+    const plans = planMissingVariants(teas, launched)
+    expect(plans.flatMap(({ variants }) => variants.map(({ sku }) => sku))).not.toContain("GR-CM-S12")
+    expect(plans.flatMap(({ optionValuesToAdd }) => optionValuesToAdd)).not.toContain("12 Sticks")
+  })
+
   it("doesn't link the option value twice when an earlier run stopped before the variant", () => {
     const [matcha] = planMissingVariants(teas, [existing(
-      "ceremonial-matcha", ["GR-CM-T30", "GR-CM-S12"], ["30g Refillable Tin", "12 Sticks", "30g Refill"],
+      "ceremonial-matcha", ["GR-CM-T30"], ["30g Refillable Tin", "30g Refill"],
     )])
     expect(matcha.optionValuesToAdd).toEqual([])
     expect(matcha.variants.map(({ sku }) => sku)).toEqual(["GR-CM-R30"])
@@ -226,7 +232,7 @@ describe("tea packshots", () => {
     expect(teas).toHaveLength(2)
     for (const tea of teas) {
       expect(tea.images?.[0]).toMatch(/\/images\/products\/guirui-tin-and-refill-cutout\.webp$/)
-      expect(tea.images).toHaveLength(2)
+      expect(tea.images).toHaveLength(1)
       expect(tea.thumbnail).toMatch(/\/images\/products\/guirui-tin-cutout\.webp$/)
       expect(tea.metadata.packshot_background).toMatch(/^\/images\/guirui\/.+\.webp$/)
       expect(tea.metadata).not.toHaveProperty("image_note")
@@ -243,21 +249,21 @@ describe("tea packshots", () => {
 
   it("describes each format's packaging on its own variant", () => {
     for (const tea of teas) {
-      const [tin, sticks] = tea.variants.map(({ metadata }) => metadata?.packaging)
+      const [tin, refill] = tea.variants.map(({ metadata }) => metadata?.packaging)
       expect(tin).toContain("stainless steel")
-      expect(tin).not.toContain("sticks")
-      expect(sticks).toContain("sticks")
-      expect(sticks).not.toContain("tin")
+      expect(refill).toContain("refill")
       expect(tea.metadata).not.toHaveProperty("packaging")
     }
   })
 
-  it("offers each tea as a tin, sticks and a 30g refill", () => {
+  it("offers each tea as a tin and a 30g refill, with no sticks", () => {
     expect(teas.map(({ variants }) => variants.map(({ title }) => title))).toEqual([
-      ["Refillable Tin + 30g Refill", "12 Sticks", "30g Refill"],
-      ["Refillable Tin + 30g Refill", "12 Sticks", "30g Refill"],
+      ["Refillable Tin + 30g Refill", "30g Refill"],
+      ["Refillable Tin + 30g Refill", "30g Refill"],
     ])
-    const refills = teas.map(({ variants }) => variants[2])
+    const catalogText = JSON.stringify(RETAIL_CATALOG_V3)
+    expect(catalogText).not.toMatch(/stick|S12/i)
+    const refills = teas.map(({ variants }) => variants[1])
     expect(refills.map(({ sku }) => sku)).toEqual(REFILL_SKUS)
     expect(refills.map(({ prices }) => prices)).toEqual([
       { usd: 28, cad: 39 },
@@ -275,10 +281,8 @@ describe("tea packshots", () => {
   it("prices each format at the owner's retail prices", () => {
     expect(Object.fromEntries(RETAIL_TEA_PRICES)).toEqual({
       "GR-CM-T30": { usd: 38, cad: 52 },
-      "GR-CM-S12": { usd: 30, cad: 42 },
       "GR-CM-R30": { usd: 28, cad: 39 },
       "GR-HJ-T30": { usd: 22, cad: 30 },
-      "GR-HJ-S12": { usd: 18, cad: 25 },
       "GR-HJ-R30": { usd: 18, cad: 25 },
     })
   })
@@ -327,21 +331,21 @@ describe("wholesale catalog details", () => {
 describe("planVariantImages", () => {
   const images = [
     { id: "img_tin", url: "tin.webp", variants: [{ id: "tin" }] },
-    { id: "img_sticks", url: "sticks.webp", variants: [] },
+    { id: "img_refill", url: "refill.webp", variants: [] },
     { id: "img_bowl", url: "bowl.webp" },
   ]
 
   it("links only the variant's own images that aren't linked yet", () => {
-    expect(planVariantImages("sticks", ["sticks.webp"], images)).toEqual(["img_sticks"])
+    expect(planVariantImages("refill", ["refill.webp"], images)).toEqual(["img_refill"])
     expect(planVariantImages("tin", ["tin.webp"], images)).toEqual([])
   })
 
   it("gives each tea format its own cut-out from the product's images", () => {
     for (const { images: productImages = [], variants } of RETAIL_CATALOG_V3.slice(0, 2)) {
-      const [tin, sticks] = variants.map((variant) => variant.images ?? [])
+      const [tin, refill] = variants.map((variant) => variant.images ?? [])
       expect(tin).toHaveLength(1)
-      expect(sticks[0]).toMatch(/guirui-sticks-cutout\.webp$/)
-      expect(productImages).toEqual(expect.arrayContaining([...tin, ...sticks]))
+      expect(refill).toEqual(tin)
+      expect(productImages).toEqual(tin)
     }
   })
 })

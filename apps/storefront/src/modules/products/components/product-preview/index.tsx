@@ -22,13 +22,10 @@ export default function ProductPreview({
   const variants = product.variants ?? []
   const tin = variants.find(({ metadata }) => metadata?.format === "tin")
   const refill = variants.find(({ metadata }) => metadata?.format === "refill")
-  const sticks = variants.find(({ metadata }) => metadata?.format === "sticks")
   const tinGrams = positiveNumber(tin?.metadata?.net_grams)
-  const stickCount = positiveNumber(sticks?.metadata?.servings)
   const formats = isTea(product) ? [
     tinGrams ? `${tinGrams}g tin` : tin?.title,
     refill ? "refill" : null,
-    stickCount ? `${stickCount} sticks` : sticks?.title,
   ].filter(Boolean).join(", ") : null
   const meta = [product.subtitle, formats].filter(Boolean).join(" · ")
 

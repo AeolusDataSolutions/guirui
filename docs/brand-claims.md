@@ -50,6 +50,7 @@ same rule for packaging, Faire listings, ads and emails.
 | "the only UNESCO matcha" | "grown entirely within the Fanjing Mountain World Heritage Site" |
 | UNESCO emblem or logo, or the World Heritage Emblem | The name only, stated as fact, with no implied endorsement. UNESCO treats selling goods with its name or logo plus the World Heritage Emblem, chiefly for profit, as commercial use that needs authorisation, and the Emblem may not be altered or used on commercial products without approval. A tea company has no such approval, and the logo would suggest UNESCO endorses the product. |
 | stone-milled, stone-ground, ground between stone | finely milled. Our matcha is milled by machine; the craft story is in the garden (hand-picking, rested trees, no pesticide). |
+| "eco-friendly", "sustainable packaging", "green", "zero waste", "plastic-free", "100% recyclable", "compostable", or "less waste" without a stated comparison | Name each part, its material and how to dispose of it, from `packaging` in brand.ts. Packaging claims cover tea packaging only, not teaware. |
 | health, detox or cure claims | Taste, origin and process |
 | cold-chain shipping, specific mesh or shading numbers | Only once the farm or 3PL confirms them in writing. The particle sizes below are the one exception, on the owner's instruction. |
 
@@ -96,6 +97,16 @@ These rules cover every customer-facing message, not only the site:
 
   These are the owner's figures. Put the farm's written confirmation on file, and
   don't present them as lab results.
+- Packaging (owner, 2026-12-09), tea packaging only, not teaware:
+  - Refillable tin: stainless steel, kept and refilled.
+  - 30 g refill cartridge: all metal (aluminium can, metal inner lid, aluminium
+    foil peel seal).
+  - Shipping box: cardboard with a die-cut corrugated cardboard insert, no
+    plastic fill.
+
+  12 Sticks were retired because paper laminated to foil isn't recyclable. If
+  any component changes (new label, tape, liner), re-check these claims before
+  printing or publishing. The copy lives in `packaging` in `brand.ts`.
 - Manufacturer: Guizhou Gui Rui Agricultural Development Co., Ltd., Tongren.
   Importer and seller: Easterlies Trading LLC, California (owner, 2026-12-01).
   Packaging that says "Easterlies Trading Co" needs correcting before print.

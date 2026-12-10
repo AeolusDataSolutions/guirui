@@ -39,15 +39,15 @@ medusaIntegrationTestRunner({
             title: "Roasted Hojicha",
             description: PREVIOUS,
             status: ProductStatus.PUBLISHED,
-            options: [{ title: "Format", values: ["30g Refillable Tin", "12 Sticks"] }],
+            options: [{ title: "Format", values: ["30g Refillable Tin", "30g Refill"] }],
             variants: [
               {
                 title: "30g Refillable Tin", sku: "GR-HJ-T30", options: { Format: "30g Refillable Tin" },
                 metadata: { net_grams: 30, format: "tin" },
               },
               {
-                title: "12 Sticks", sku: "GR-HJ-S12", options: { Format: "12 Sticks" },
-                metadata: { net_grams: 24, packaging: "Edited in the admin." },
+                title: "30g Refill", sku: "GR-HJ-R30", options: { Format: "30g Refill" },
+                metadata: { net_grams: 30, packaging: "Edited in the admin." },
               },
             ],
           }],
@@ -60,8 +60,8 @@ medusaIntegrationTestRunner({
       expect(updated.metadata["GR-HJ-T30"]).toEqual({
         net_grams: 30, format: "tin", packaging: expect.stringContaining("stainless steel"),
       })
-      expect(updated.metadata["GR-HJ-S12"]).toEqual({
-        net_grams: 24, packaging: "Edited in the admin.",
+      expect(updated.metadata["GR-HJ-R30"]).toEqual({
+        net_grams: 30, packaging: "Edited in the admin.",
       })
 
       await updateProductsWorkflow(container).run({

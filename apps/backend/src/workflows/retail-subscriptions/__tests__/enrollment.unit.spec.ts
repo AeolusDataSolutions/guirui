@@ -26,10 +26,15 @@ describe("retail subscription enrollment", () => {
     expect(hasSubscription(cart)).toBe(true)
     await expect(assertEnrollment(container, cart, "cus_1", true)).resolves.toMatchObject({ shipping_option_id: "so_1" })
   })
-  it.each(["GR-CM-S12", "GR-HJ-S12"])("accepts the eligible 12-stick SKU %s", async (sku) => {
+  it.each(["GR-CM-R30", "GR-HJ-R30"])("accepts the eligible refill SKU %s", async (sku) => {
     const [item] = cart.items
-    const sticksCart = { ...cart, items: [{ ...item, variant: { ...item.variant, sku } }] }
-    await expect(assertEnrollment(container, sticksCart, "cus_1", true)).resolves.toBeUndefined()
+    const refillCart = { ...cart, items: [{ ...item, variant: { ...item.variant, sku } }] }
+    await expect(assertEnrollment(container, refillCart, "cus_1", true)).resolves.toMatchObject({ shipping_option_id: "so_1" })
+  })
+  it.each(["GR-CM-S12", "GR-HJ-S12"])("rejects the retired 12 Sticks SKU %s", async (sku) => {
+    const [item] = cart.items
+    const retiredCart = { ...cart, items: [{ ...item, variant: { ...item.variant, sku } }] }
+    await expect(assertEnrollment(container, retiredCart, "cus_1", true)).rejects.toThrow()
   })
   it.each([["GR-CM-T30", "GR-CM-R30"], ["GR-HJ-T30", "GR-HJ-R30"]])("uses the matching refill offer for %s", async (starterSku, refillSku) => {
     const calls: { entity: string; filters: Record<string, unknown> }[] = []

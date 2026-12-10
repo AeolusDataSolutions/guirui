@@ -129,7 +129,7 @@ export async function getSubscriptionOffer(
         return quoted
       }
     } catch {
-      // Fall back to the plain offer endpoint (e.g. for 12 Sticks).
+      // Fall back to the plain offer endpoint.
     }
   }
 

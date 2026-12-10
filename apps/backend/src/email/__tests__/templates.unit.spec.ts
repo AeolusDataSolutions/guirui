@@ -336,3 +336,7 @@ it("uses updated welcome copy on Wholesale Application Approved", async () => {
     "Reply to this email with any questions regarding matcha selection, pricing, shipping or just say hi. We'd love to hear from you!"
   )
 })
+
+it("tells shipped-order customers how to recycle the box", async () => {
+  expect(await render("Shipped Order")).toContain("Your order ships in a cardboard box with a cardboard insert. Flatten both for recycling.")
+})

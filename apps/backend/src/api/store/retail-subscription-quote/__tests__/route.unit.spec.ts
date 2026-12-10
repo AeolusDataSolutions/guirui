@@ -87,20 +87,15 @@ describe("retail subscription quote", () => {
       subscription_offer: { source_offer_id: "offer", variant_id: "tin" },
     });
   });
-  it("quotes a 12 Sticks subscription against itself", async () => {
+  it("does not quote the retired 12 Sticks", async () => {
     process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED = "false";
-    expect(
-      await run(
+    await expect(
+      run(
         { id: "sticks", sku: "GR-CM-S12" },
         { id: "sticks", sku: "GR-CM-S12" },
         "sticks",
       ),
-    ).toMatchObject({
-      recurring_variant_id: "sticks",
-      recurring_sku: "GR-CM-S12",
-      renewal_shipping_required: false,
-      subscription_offer: { variant_id: "sticks" },
-    });
+    ).rejects.toThrow("Subscription quote unavailable");
   });
   it("does not expose a tin quote while the switch is off", async () => {
     process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED = "false";

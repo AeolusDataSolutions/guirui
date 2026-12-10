@@ -90,12 +90,12 @@ describe("buildProductJsonLd", () => {
           calculated_price: { calculated_amount: 39, currency_code: "cad" },
         },
         {
-          id: "var_sticks",
-          sku: "GR-CM-S12",
-          title: "12 Sticks",
+          id: "var_sold_out",
+          sku: "GR-CM-X00",
+          title: "Sold-out format",
           manage_inventory: true,
           inventory_quantity: 0,
-          metadata: { format: "sticks" },
+          metadata: { format: "tin" },
           calculated_price: { calculated_amount: 42, currency_code: "cad" },
         },
       ],
@@ -126,12 +126,12 @@ describe("buildProductJsonLd", () => {
       },
       {
         "@type": "Offer",
-        sku: "GR-CM-S12",
-        name: "12 Sticks",
+        sku: "GR-CM-X00",
+        name: "Sold-out format",
         price: 42,
         priceCurrency: "CAD",
         availability: "https://schema.org/OutOfStock",
-        url: "https://guiruimatcha.com/ca/products/ceremonial-matcha?v_id=var_sticks",
+        url: "https://guiruimatcha.com/ca/products/ceremonial-matcha?v_id=var_sold_out",
       },
     ])
   })

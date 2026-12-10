@@ -49,8 +49,6 @@ export const REFILL_SKUS = ["GR-CM-R30", "GR-HJ-R30"]
 
 const TIN_PACKAGING =
   "A brushed stainless steel tin with a replaceable sealed aluminium refill, shipped in a square protective box."
-const STICKS_PACKAGING =
-  "12 single-serve sticks of 2 g each, in matte white kraft paper with an aluminium-foil lining."
 const REFILL_PACKAGING =
   "The sealed aluminium refill from the Refillable Tin + 30g Refill, in a small box. Fits the Guirui tin; the tin is not included."
 const imageNote = "Product photos are placeholders."
@@ -72,7 +70,6 @@ export const RITUAL_SET_COPY = {
   },
 }
 const TIN_AND_REFILL_CUTOUT = `${STOREFRONT_URL}/images/products/guirui-tin-and-refill-cutout.webp`
-const STICKS_CUTOUT = `${STOREFRONT_URL}/images/products/guirui-sticks-cutout.webp`
 const TIN_CUTOUT_THUMBNAIL = `${STOREFRONT_URL}/images/products/guirui-tin-cutout.webp`
 
 function teaProduct(
@@ -85,16 +82,16 @@ function teaProduct(
     facts?: { sourcing: string; harvest: string; milling: string }
   },
   legacyHandle: string,
-  [tinSku, sticksSku, refillSku]: [string, string, string],
-  [tinPrices, sticksPrices, refillPrices]: [CatalogPrices, CatalogPrices, CatalogPrices],
+  [tinSku, refillSku]: [string, string],
+  [tinPrices, refillPrices]: [CatalogPrices, CatalogPrices],
 ): CatalogProduct {
   const grade = GRADES.find((entry) => entry.handle === legacyHandle)!
   const { packshotBackground, hoverImage, facts, ...catalogProduct } = product
   return {
     ...catalogProduct,
     description: product.description,
-    // One cut-out per format, set over the packshot background, and nothing else.
-    images: [TIN_AND_REFILL_CUTOUT, STICKS_CUTOUT],
+    // One cut-out, set over the packshot background, and nothing else.
+    images: [TIN_AND_REFILL_CUTOUT],
     thumbnail: TIN_CUTOUT_THUMBNAIL,
     metadata: {
       kind: grade.kind,
@@ -105,7 +102,6 @@ function teaProduct(
       grams_per_serving: GRAMS_PER_SERVING,
       contents: [
         "Refillable Tin + 30g Refill: steel tin with 30 g of tea powder in a replaceable sealed aluminium refill",
-        "12 Sticks: 12 single-serve sticks with 2 g of tea powder each",
       ],
       ...facts,
       packshot_background: packshotBackground,
@@ -121,15 +117,6 @@ function teaProduct(
         prices: tinPrices,
         metadata: { net_grams: 30, servings: 15, format: "tin", packaging: TIN_PACKAGING },
         images: [TIN_AND_REFILL_CUTOUT],
-      },
-      {
-        title: "12 Sticks",
-        sku: sticksSku,
-        weight: 60,
-        prices: sticksPrices,
-        metadata: { net_grams: 24, servings: 12, format: "sticks", packaging: STICKS_PACKAGING },
-        images: [STICKS_CUTOUT],
-        thumbnail: STICKS_CUTOUT,
       },
       {
         title: "30g Refill",
@@ -162,9 +149,9 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
       },
     },
     "03-grove-matcha",
-    [TRIO_TIN_SKUS[0], "GR-CM-S12", REFILL_SKUS[0]],
+    [TRIO_TIN_SKUS[0], REFILL_SKUS[0]],
     // Owner-approved 2026-12-02.
-    [{ usd: 38, cad: 52 }, { usd: 30, cad: 42 }, { usd: 28, cad: 39 }],
+    [{ usd: 38, cad: 52 }, { usd: 28, cad: 39 }],
   ),
   teaProduct(
     {
@@ -176,9 +163,9 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
       hoverImage: "/images/guirui/hojicha-powder-spoon.webp",
     },
     "06-ember-hojicha",
-    [TRIO_TIN_SKUS[1], "GR-HJ-S12", REFILL_SKUS[1]],
+    [TRIO_TIN_SKUS[1], REFILL_SKUS[1]],
     // The refill price is proposed; the owner confirms it before release.
-    [{ usd: 22, cad: 30 }, { usd: 18, cad: 25 }, { usd: 18, cad: 25 }],
+    [{ usd: 22, cad: 30 }, { usd: 18, cad: 25 }],
   ),
   {
     handle: "ritual-preparation-set",

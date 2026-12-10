@@ -1,6 +1,7 @@
 "use client"
 
 import { policyPaths, returnsPolicy, shippingPolicy } from "@lib/policies"
+import { packaging as packagingFacts } from "@lib/brand"
 import { methodsForProduct } from "@lib/preparation"
 import { initialVariant, isTea, metadataList, positiveNumber, servingsFor, useLabels } from "@lib/retail-catalog"
 import type { HttpTypes } from "@medusajs/types"
@@ -11,11 +12,8 @@ import Accordion from "./accordion"
 
 const linkClass = "underline underline-offset-4 hover:text-matcha-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
 
-function storageText(format: unknown) {
-  const use = format === "sticks"
-    ? "Use each stick as soon as it’s opened."
-    : "Use within about six weeks of opening."
-  return `Store sealed in a cool, dry, dark place. ${use}`
+function storageText() {
+  return "Store sealed in a cool, dry, dark place. Use within about six weeks of opening."
 }
 
 export default function ProductTabs({ product }: { product: HttpTypes.StoreProduct }) {
@@ -70,7 +68,7 @@ export default function ProductTabs({ product }: { product: HttpTypes.StoreProdu
                 { label: "Sourcing", value: fact("sourcing") },
                 { label: "Harvest", value: fact("harvest") },
                 { label: "Milling", value: fact("milling") },
-                { label: "Storage", value: storageText(variant?.metadata?.format) },
+                { label: "Storage", value: storageText() },
               ].map(({ label, value }) => value != null && (
                 <div key={label}>
                   <dt className="font-medium text-ink">{label}</dt>
@@ -95,6 +93,20 @@ export default function ProductTabs({ product }: { product: HttpTypes.StoreProdu
                 Explore the Brew guide
               </LocalizedClientLink>
             </p>
+          </Accordion.Item>
+          <Accordion.Item value="materials" title="Materials & recycling">
+            <div className="space-y-2 py-2">
+              <p>{packagingFacts.summary}</p>
+              <dl className="grid gap-y-2">
+                {packagingFacts.materials.map(({ part, material, disposal }) => (
+                  <div key={part}>
+                    <dt className="font-medium text-ink">{part}</dt>
+                    <dd>{material}. {disposal}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="text-storefront-small text-ink-muted">{packagingFacts.localNote}</p>
+            </div>
           </Accordion.Item>
         </>
       ) : (

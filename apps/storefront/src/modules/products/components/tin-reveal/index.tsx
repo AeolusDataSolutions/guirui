@@ -12,7 +12,7 @@ const LAYERS = ["shadow", "body", "refill", "lid", "front", "cap"] as const
 const PARTS = [
   { name: "Cap", text: "Slips down over the collar.", top: "9.5%" },
   { name: "Inner lid", text: "Closes the tin underneath the cap.", top: "27%" },
-  { name: "Sealed refill", text: "Aluminium, with 30 g of tea under a foil seal.", top: "49%" },
+  { name: "Sealed refill", text: "Aluminium can, with 30 g of tea under a foil seal.", top: "49%" },
   { name: "Tin", text: "Matte-white stainless steel with laser-etched Fanjing contours.", top: "82%" },
 ]
 
@@ -72,7 +72,7 @@ export default function TinReveal() {
           </h2>
           <p className="text-storefront-body text-ink-muted">
             The matte-white stainless steel tin holds a replaceable sealed refill.
-            Each tin ships in a square protective box.
+            Each tin ships in a cardboard box with a cardboard insert.
           </p>
         </div>
         <PartNames className="hidden gap-y-4 text-storefront-small small:grid" />

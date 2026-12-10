@@ -23,8 +23,8 @@ const legacyHandles = [
   "whisk-and-bowl-set", "ritual-starter", "tin-and-refill",
 ]
 const retail = {
-  "ceremonial-matcha": { "GR-CM-T30": [38, 52], "GR-CM-S12": [30, 42], "GR-CM-R30": [28, 39] },
-  "roasted-hojicha": { "GR-HJ-T30": [22, 30], "GR-HJ-S12": [18, 25], "GR-HJ-R30": [18, 25] },
+  "ceremonial-matcha": { "GR-CM-T30": [38, 52], "GR-CM-R30": [28, 39] },
+  "roasted-hojicha": { "GR-HJ-T30": [22, 30], "GR-HJ-R30": [18, 25] },
   "ritual-preparation-set": { "GR-SET-RP": [79, 109] },
   "bamboo-whisk": { "GR-WHISK": [24, 33] },
 }
@@ -169,18 +169,16 @@ medusaIntegrationTestRunner({
         ])]))
       }
       const linked = await imageLinks()
-      for (const [handle, tin, sticks, refill] of [
-        ["ceremonial-matcha", "GR-CM-T30", "GR-CM-S12", "GR-CM-R30"],
-        ["roasted-hojicha", "GR-HJ-T30", "GR-HJ-S12", "GR-HJ-R30"],
+      for (const [handle, tin, refill] of [
+        ["ceremonial-matcha", "GR-CM-T30", "GR-CM-R30"],
+        ["roasted-hojicha", "GR-HJ-T30", "GR-HJ-R30"],
       ]) {
-        expect(linked[handle]).toHaveLength(2)
+        expect(linked[handle]).toHaveLength(1)
         const [, tinImageSkus] = linked[handle].find(([file]) => file === "guirui-tin-and-refill-cutout.webp")!
         expect([...(tinImageSkus as string[])].sort()).toEqual([tin, refill].sort())
-        expect(linked[handle]).toContainEqual(["guirui-sticks-cutout.webp", [sticks]])
       }
       for (const handle of ["ceremonial-matcha", "roasted-hojicha"]) {
-        const sticks = catalog.get(handle)!.variants!.find((variant) => variant?.sku?.endsWith("S12"))
-        expect(sticks?.thumbnail).toMatch(/guirui-sticks-cutout\.webp$/)
+        expect(catalog.get(handle)!.variants!.some((variant) => variant?.sku?.endsWith("S12"))).toBe(false)
       }
       // Query doesn't return price-list prices through price_set.prices, so read
       // the list's prices from the pricing module.
@@ -214,13 +212,13 @@ medusaIntegrationTestRunner({
           return variant!.inventory_items![0]!.inventory_item_id!
         }),
       )
-      expect(new Set(inventoryItemIds).size).toBe(14)
+      expect(new Set(inventoryItemIds).size).toBe(12)
       const { data: levels } = await query().graph({
         entity: "inventory_level",
         fields: ["inventory_item_id", "stocked_quantity"],
         filters: { inventory_item_id: inventoryItemIds, location_id: warehouseId },
       })
-      expect(levels).toHaveLength(14)
+      expect(levels).toHaveLength(12)
       expect(levels.every((level) => Number(level.stocked_quantity) === 1000)).toBe(true)
 
       const [trio] = await getContainer().resolve(Modules.PROMOTION).listPromotions({ code: "TRIO" }, {
@@ -336,7 +334,7 @@ medusaIntegrationTestRunner({
           },
         })
       }
-      const launchPrices = { "GR-CM-T30": [32, 44], "GR-CM-S12": [26, 36] }
+      const launchPrices = { "GR-CM-T30": [32, 44] }
       const matchaVariants = teas.find(({ handle }) => handle === "ceremonial-matcha")!.variants!
       await updateProductVariantsWorkflow(args.container).run({
         input: {
