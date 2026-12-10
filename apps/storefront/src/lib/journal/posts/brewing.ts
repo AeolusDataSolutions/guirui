@@ -739,7 +739,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
       { type: "h2", text: "Why Grade 01/02 or Roasted Hojicha beats ceremonial tea in ovens" },
       {
         type: "p",
-        text: "Delicate first-harvest ceremonial matcha is milled for straight water, where subtle spring umami has room to breathe. Inside a cake batter rich with butter, sugar, and eggs, those quiet notes vanish. Grades 01 Mist or 02 Dew bring fuller leaf character and strong colour at a sensible price for kitchen use.",
+        text: "Delicate first-harvest ceremonial matcha is milled for straight water, where subtle spring umami has room to breathe. Inside a cake batter rich with butter, sugar, and eggs, those quiet notes vanish. Everyday and café grades bring fuller leaf character and strong colour at a sensible price for kitchen use.",
       },
       {
         type: "p",
@@ -754,8 +754,8 @@ export const BREWING_ARTICLES: JournalArticle[] = [
         caption: "Choosing matcha or hojicha by dessert type",
         headers: ["Dessert", "Best choice", "Kitchen tip"],
         rows: [
-          ["No-bake tiramisu, whipped cream, white chocolate ganache", "Matcha (01 Mist – 03 Grove)", "Keeps vivid green with zero oven heat; store covered in the dark"],
-          ["Baked sponge, cookies, financiers", "Matcha (01 Mist / 02 Dew) or Roasted Hojicha", "Bake at 160–170°C, avoid heavy baking soda, and sift into flour"],
+          ["No-bake tiramisu, whipped cream, white chocolate ganache", "Matcha (everyday to ceremonial grade)", "Keeps vivid green with zero oven heat; store covered in the dark"],
+          ["Baked sponge, cookies, financiers", "Matcha (everyday or café grade) or Roasted Hojicha", "Bake at 160–170°C, avoid heavy baking soda, and sift into flour"],
           ["Caramel puddings, choux pastry, brownies", "Roasted Hojicha", "Toasted caramel notes deepen cleanly under high oven heat"],
         ],
       },
@@ -765,7 +765,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
     faq: [
       {
         q: "Should I bake with expensive ceremonial matcha?",
-        a: "Usually no. Subtle spring umami disappears behind butter, flour, and sugar—save ceremonial matcha for bowls and lattes, and use Grades 01 Mist / 02 Dew or Roasted Hojicha for baking.",
+        a: "Usually no. Subtle spring umami disappears behind butter, flour, and sugar—save ceremonial matcha for bowls and lattes, and use an everyday or café grade, or Roasted Hojicha, for baking.",
       },
       {
         q: "Why did my matcha white chocolate ganache turn dull in a clear jar?",

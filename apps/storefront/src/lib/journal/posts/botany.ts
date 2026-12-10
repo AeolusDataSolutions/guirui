@@ -176,7 +176,7 @@ export const BOTANY_ARTICLES: JournalArticle[] = [
       },
       {
         type: "p",
-        text: "Across much of the tea trade, matcha is blended from multiple cultivars and multiple provinces so a tin hits the same house profile every month. We chose the opposite path. Every Guirui matcha grade—from 01 Mist through 05 Summit—is single-origin and single-cultivar, grown and milled from our family's mountain garden on Fanjing Mountain.",
+        text: "Across much of the tea trade, matcha is blended from multiple cultivars and multiple provinces so a tin hits the same house profile every month. We chose the opposite path. Every Guirui matcha grade is single-origin and single-cultivar, grown and milled from our family's mountain garden on Fanjing Mountain.",
       },
       {
         type: "p",
@@ -298,7 +298,7 @@ export const BOTANY_ARTICLES: JournalArticle[] = [
     title: "First harvest vs. second harvest matcha: what changes in the bowl",
     category: "botany",
     eyebrow: "Harvest",
-    dek: "Why spring shoots hold more sweetness, how summer harvests behave in lattes, and how our five grades map to both.",
+    dek: "Why spring shoots hold more sweetness, how summer harvests behave in lattes, and how our grades differ across both.",
     metaDescription:
       "Compare first-harvest spring matcha with second-harvest summer matcha: umami sweetness, colour, astringency, and which belongs in straight bowls vs. lattes.",
     publishedAt: "2026-06-10",
@@ -357,18 +357,18 @@ export const BOTANY_ARTICLES: JournalArticle[] = [
       },
       {
         type: "h2",
-        text: "How Guirui maps its five grades across both harvests",
+        text: "How Guirui grades matcha across both harvests",
       },
       {
         type: "p",
-        text: "We hand-pick only two harvests a year—spring and summer—and leave the bushes to rest rather than pushing late-season flushes. Rather than treating harvest timing as vague marketing, we map our five grades plainly:",
+        text: "We hand-pick only two harvests a year—spring and summer—and leave the bushes to rest rather than pushing late-season flushes. Rather than treating harvest timing as vague marketing, we describe each grade plainly:",
       },
       {
         type: "list",
         items: [
-          "01 Mist (15–25 µm) and 02 Dew (10–15 µm): Drawn from first or second harvests, milled for cafés and kitchens that want brisk tea character to stand up to milk, ice, or baking without paying for straight-bowl delicacy.",
-          "03 Grove (10–15 µm, our retail Ceremonial Matcha): Strictly first-harvest spring leaf, balanced for daily usucha with water as well as clean lattes.",
-          "04 Ridge and 05 Summit (5–10 µm): Strictly first-harvest spring leaf from select garden lots, milled ultra-fine for straight bowls and thick koicha.",
+          "Everyday and café grades (10–25 µm): Drawn from first or second harvests, milled for cafés and kitchens that want brisk tea character to stand up to milk, ice, or baking without paying for straight-bowl delicacy.",
+          "Ceremonial grade (10–15 µm): Strictly first-harvest spring leaf, balanced for daily usucha with water as well as clean lattes.",
+          "Fine and flagship ceremonial grades (5–10 µm): Strictly first-harvest spring leaf from select garden lots, milled ultra-fine for straight bowls and thick koicha.",
         ],
       },
       { type: "cta", href: "/products/ceremonial-matcha", label: "Shop First-Harvest Ceremonial Matcha" },
