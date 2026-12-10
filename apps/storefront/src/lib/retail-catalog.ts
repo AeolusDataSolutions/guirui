@@ -12,38 +12,13 @@ export function teaForRefill(handle: string) {
   return Object.keys(refillForTea).find((tea) => refillForTea[tea] === handle)
 }
 
-/** The public refill page uses the existing tea variant's prices, inventory and cart ID. */
-export function refillProduct(product?: HttpTypes.StoreProduct): HttpTypes.StoreProduct | undefined {
-  if (!product) return
-
-  const handle = refillForTea[product.handle]
-  const variant = product.variants?.find(({ metadata }) => metadata?.format === "refill")
-  if (!handle || !variant) return
-
-  const image = { id: "refill-cartridge", url: refillCartridgeImage, metadata: null, rank: 0 }
-  const tea = product.metadata?.kind === "hojicha" ? "our slow-roasted hojicha" : "our first-harvest ceremonial matcha"
-  return {
-    ...product,
-    handle,
-    title: `${product.title} Refill`,
-    subtitle: "30 g sealed refill cartridge",
-    description: `Refill your Guirui tin with 30 g of ${tea}. This pack contains one all-metal refill cartridge with a foil seal. The outer tin is sold separately.`,
-    thumbnail: refillCartridgeImage,
-    images: [image],
-    options: (product.options ?? []).flatMap((option) => {
-      const selection = variant.options?.find((value) => value.option_id === option.id)
-      if (!selection) return []
-      const values = (option.values ?? []).filter((value) => value.value === selection.value)
-      return values.length ? [{ ...option, values }] : []
-    }),
-    variants: [{ ...variant, thumbnail: refillCartridgeImage, images: [image] }],
-    metadata: {
-      ...product.metadata,
-      packshot_background: null,
-      contents: ["30 g of tea powder in a sealed refill cartridge"],
-    },
-  }
+/** The refill is a variant of the parent tea; there is no separate product page. */
+export function refillVariant(
+  product?: Pick<HttpTypes.StoreProduct, "variants">
+): HttpTypes.StoreProductVariant | undefined {
+  return product?.variants?.find(({ metadata }) => metadata?.format === "refill")
 }
+
 export const retailHandles = [...teaHandles, ...teawareHandles]
 
 export function productsInOrder<T extends Pick<HttpTypes.StoreProduct, "handle">>(

@@ -6,12 +6,12 @@ const REFILL_LINKS = [
   {
     handle: "ceremonial-matcha",
     title: "Ceremonial Matcha",
-    href: "/products/ceremonial-matcha-refill",
+    href: "/products/ceremonial-matcha?v_id=var_refill",
   },
   {
     handle: "roasted-hojicha",
     title: "Roasted Hojicha",
-    href: "/products/roasted-hojicha-refill",
+    href: "/products/roasted-hojicha?v_id=var_refill",
   },
 ]
 
@@ -23,10 +23,10 @@ describe("TinUnfold", () => {
     expect(screen.getByText("Keep the tin, refill the tea")).toBeInTheDocument()
     expect(
       screen.getByRole("link", { name: "Shop Ceremonial Matcha refill" })
-    ).toHaveAttribute("href", "/us/products/ceremonial-matcha-refill")
+    ).toHaveAttribute("href", "/us/products/ceremonial-matcha?v_id=var_refill")
     expect(
       screen.getByRole("link", { name: "Shop Roasted Hojicha refill" })
-    ).toHaveAttribute("href", "/us/products/roasted-hojicha-refill")
+    ).toHaveAttribute("href", "/us/products/roasted-hojicha?v_id=var_refill")
     expect(screen.queryByText("Slips down over the collar.")).not.toBeInTheDocument()
     expect(container.querySelectorAll("img")).toHaveLength(6)
   })

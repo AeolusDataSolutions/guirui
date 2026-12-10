@@ -72,9 +72,9 @@ describe("Lineup", () => {
     expect(refills).toHaveTextContent("Keep the tin, refill the tea")
     expect(
       screen.getByRole("link", { name: "Shop Ceremonial Matcha refill" })
-    ).toHaveAttribute("href", "/us/products/ceremonial-matcha-refill")
+    ).toHaveAttribute("href", "/us/products/ceremonial-matcha?v_id=var_ceremonial-matcha_refill")
     expect(
       screen.getByRole("link", { name: "Shop Roasted Hojicha refill" })
-    ).toHaveAttribute("href", "/us/products/roasted-hojicha-refill")
+    ).toHaveAttribute("href", "/us/products/roasted-hojicha?v_id=var_roasted-hojicha_refill")
   })
 })
