@@ -161,6 +161,48 @@ export const removeCartId = async () => {
   })
 }
 
+/**
+ * Carts created by the checkout split (see splitMixedSubscriptionCart),
+ * queued behind the active cart. Stored as a JSON array of cart ids;
+ * anything malformed reads as no queue rather than failing the page.
+ */
+export const getPendingCartIds = async (): Promise<string[]> => {
+  const cookies = await nextCookies()
+  const value = cookies.get("split_cart_ids")?.value
+
+  if (!value) {
+    return []
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(value)
+    return Array.isArray(parsed)
+      ? parsed.filter(
+          (id): id is string => typeof id === "string" && id.length > 0
+        )
+      : []
+  } catch {
+    return []
+  }
+}
+
+export const setPendingCartIds = async (cartIds: string[]) => {
+  const cookies = await nextCookies()
+  cookies.set("split_cart_ids", JSON.stringify(cartIds), {
+    maxAge: 60 * 60 * 24 * 7,
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  })
+}
+
+export const clearPendingCartIds = async () => {
+  const cookies = await nextCookies()
+  cookies.set("split_cart_ids", "", {
+    maxAge: -1,
+  })
+}
+
 /** Keeps the shopper's chosen country for visits that start without one in the address. */
 export const setCountryChoice = async (countryCode: string) => {
   const cookies = await nextCookies()

@@ -25,6 +25,7 @@ import {
   isSubscriptionCart,
   resolveSubscriptionLine,
   matchSubscriptionOrders,
+  planSubscriptionSplit,
   subscriptionDiscountAmount,
   subscriptionPrice,
   validateSubscriptionCart,
@@ -158,6 +159,43 @@ describe("cart rules", () => {
       null
     )
     assert.equal(checkAddToCart(null, "subscription"), null)
+  })
+
+  it("plans splits only for mixed or multiple-subscription carts", () => {
+    const empty = planSubscriptionSplit([])
+    assert.deepEqual(empty.subscriptionItems, [])
+    assert.deepEqual(empty.oneTimeItems, [])
+    assert.equal(empty.needsSplit, false)
+
+    const oneTimeOnly = planSubscriptionSplit([plain])
+    assert.equal(oneTimeOnly.needsSplit, false)
+    assert.deepEqual(oneTimeOnly.oneTimeItems, [plain])
+
+    const singleSub = planSubscriptionSplit([sub()])
+    assert.equal(singleSub.needsSplit, false)
+    assert.equal(singleSub.subscriptionItems.length, 1)
+
+    const mixed = planSubscriptionSplit([sub(), plain])
+    assert.equal(mixed.needsSplit, true)
+    assert.equal(mixed.subscriptionItems.length, 1)
+    assert.deepEqual(mixed.oneTimeItems, [plain])
+
+    const twoSubs = planSubscriptionSplit([sub(), { ...sub(), id: "li_2" }])
+    assert.equal(twoSubs.needsSplit, true)
+    assert.equal(twoSubs.subscriptionItems.length, 2)
+    assert.deepEqual(twoSubs.oneTimeItems, [])
+
+    const all = planSubscriptionSplit([
+      sub(),
+      { ...sub(), id: "li_2" },
+      plain,
+    ])
+    assert.equal(all.needsSplit, true)
+    assert.equal(all.subscriptionItems.length, 2)
+    assert.deepEqual(all.oneTimeItems, [plain])
+
+    assert.equal(planSubscriptionSplit(null).needsSplit, false)
+    assert.equal(planSubscriptionSplit(undefined).needsSplit, false)
   })
 
   it("words the mixed-cart notice as an automatic split at checkout", () => {

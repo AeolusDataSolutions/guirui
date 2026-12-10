@@ -27,11 +27,15 @@ import { HttpTypes } from "@medusajs/types"
 import { revalidateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import {
+  clearPendingCartIds,
   getAuthHeaders,
   getCacheOptions,
   getCacheTag,
   getCartId,
+  getPendingCartIds,
   removeCartId,
+  setCartId,
+  setPendingCartIds,
 } from "./cookies"
 
 const OFFER_REVALIDATE_SECONDS = 300
@@ -357,7 +361,23 @@ export async function placeSubscriptionOrder(
 
   revalidateTag(await getCacheTag("carts"))
   revalidateTag(await getCacheTag("orders"))
-  await removeCartId()
+
+  // A split checkout has more carts queued behind this one: the next
+  // pending cart becomes active instead of clearing the cookie state.
+  const pendingCartIds = await getPendingCartIds()
+  const [nextCartId, ...restCartIds] = pendingCartIds
+
+  if (nextCartId) {
+    await setCartId(nextCartId)
+    if (restCartIds.length > 0) {
+      await setPendingCartIds(restCartIds)
+    } else {
+      await clearPendingCartIds()
+    }
+  } else {
+    await clearPendingCartIds()
+    await removeCartId()
+  }
 
   redirect(
     `/${countryCode}/order/${result.order_id}/confirmed?subscription=${result.subscription_id}`

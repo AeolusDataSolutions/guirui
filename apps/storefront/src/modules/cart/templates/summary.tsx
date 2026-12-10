@@ -6,6 +6,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { HttpTypes } from "@medusajs/types"
 import {
   getCartDiscountLabel,
+  planSubscriptionSplit,
   validateSubscriptionCart,
 } from "@lib/util/subscriptions"
 
@@ -15,6 +16,12 @@ type SummaryProps = {
 }
 
 function getCheckoutStep(cart: HttpTypes.StoreCart) {
+  // A mixed/multiple-subscription cart separates at the address step, so
+  // checkout must start there even when the address is already saved.
+  if (planSubscriptionSplit(cart.items).needsSplit) {
+    return "address"
+  }
+
   if (!cart?.shipping_address?.address_1 || !cart.email) {
     return "address"
   } else if (cart?.shipping_methods?.length === 0) {
@@ -26,9 +33,12 @@ function getCheckoutStep(cart: HttpTypes.StoreCart) {
 
 const Summary = ({ cart, pendingReferralCode }: SummaryProps) => {
   const step = getCheckoutStep(cart)
-  // An invalid subscription cart (mixed items, quantity above one) cannot be
-  // checked out; the note beside the items says why.
-  const blocked = validateSubscriptionCart(cart) !== null
+  // Mixed/multiple-subscription carts are not blocked: they route to the
+  // address step (see getCheckoutStep) where the split runs. Only a
+  // subscription line that cannot split cleanly (quantity, unreadable
+  // cadence) blocks checkout; the note beside the items says why.
+  const issue = validateSubscriptionCart(cart)
+  const blocked = issue === "quantity" || issue === "invalid_cadence"
 
   return (
     <div className="flex flex-col gap-y-5">

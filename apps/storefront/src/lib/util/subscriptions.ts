@@ -130,6 +130,25 @@ export function isSubscriptionCart(cart: CartLike | null | undefined): boolean {
   return getSubscriptionItems(cart?.items).length > 0
 }
 
+/**
+ * How a cart's lines group for checkout: subscription lines each complete
+ * in their own cart, one-time lines stay together. A split is needed when
+ * the cart holds at least one subscription alongside one-time items, or
+ * more than one subscription.
+ */
+export function planSubscriptionSplit<T extends LineLike>(
+  items: readonly T[] | null | undefined
+): { subscriptionItems: T[]; oneTimeItems: T[]; needsSplit: boolean } {
+  const all = items ?? []
+  const subscriptionItems = getSubscriptionItems(all)
+  const oneTimeItems = all.filter((item) => !isSubscriptionItem(item))
+  const needsSplit =
+    subscriptionItems.length >= 1 &&
+    (oneTimeItems.length > 0 || subscriptionItems.length > 1)
+
+  return { subscriptionItems, oneTimeItems, needsSplit }
+}
+
 /** Null when the cart can be checked out as a subscription. */
 export function validateSubscriptionCart(
   cart: CartLike | null | undefined

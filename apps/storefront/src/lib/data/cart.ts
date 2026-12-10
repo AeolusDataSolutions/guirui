@@ -13,6 +13,7 @@ import { HttpTypes } from "@medusajs/types"
 import { revalidateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import {
+  clearPendingCartIds,
   getAuthHeaders,
   getCacheOptions,
   getCacheTag,
@@ -21,6 +22,7 @@ import {
   removeCartId,
   setCartId,
   setCountryChoice,
+  setPendingCartIds,
   setReferralCode,
 } from "./cookies"
 import { getRegion } from "./regions"
@@ -36,6 +38,7 @@ import {
   checkAddToCart,
   isSubscriptionCart,
   isSubscriptionsEnabled,
+  planSubscriptionSplit,
 } from "@lib/util/subscriptions"
 
 /**
@@ -650,6 +653,99 @@ export async function submitPromotionForm(
   }
 }
 
+/**
+ * Splits a mixed/multiple-subscription cart so each subscription line gets
+ * its own single-item cart (the only shape the subscribe flow completes):
+ * creates and attaches one cart per subscription line, copies the shipping
+ * method, syncs pricing, only then deletes the subscription lines from the
+ * original (which keeps the one-time items), switches the cart cookie to
+ * the first subscription cart and queues the rest (subscription carts
+ * first, the one-time original last). Any failure before the cookie switch
+ * throws and leaves the original cart untouched; orphan carts created
+ * along the way are harmless and invisible. Returns the first
+ * subscription cart id, or null when no split is needed.
+ */
+export async function splitMixedSubscriptionCart(
+  cart: HttpTypes.StoreCart
+): Promise<string | null> {
+  const plan = planSubscriptionSplit(cart.items)
+  if (!plan.needsSplit) {
+    return null
+  }
+
+  const headers = { ...(await getAuthHeaders()) }
+  const shippingOptionId = cart.shipping_methods?.[0]?.shipping_option_id
+  const subscriptionCartIds: string[] = []
+
+  for (const item of plan.subscriptionItems) {
+    const { cart: subscriptionCart } = await sdk.store.cart.create(
+      {
+        region_id: cart.region_id,
+        email: cart.email ?? undefined,
+        shipping_address: cart.shipping_address ?? undefined,
+        billing_address: cart.billing_address ?? undefined,
+      },
+      {},
+      headers
+    )
+
+    await sdk.store.cart.createLineItem(
+      subscriptionCart.id,
+      {
+        variant_id: item.variant_id as string,
+        quantity: 1,
+        ...(item.metadata ? { metadata: item.metadata } : {}),
+      },
+      {},
+      headers
+    )
+
+    if (shippingOptionId) {
+      await sdk.store.cart.addShippingMethod(
+        subscriptionCart.id,
+        { option_id: shippingOptionId },
+        {},
+        headers
+      )
+    }
+
+    // A failure here aborts the split before any cookie switch or deletion.
+    await sdk.client.fetch(
+      `/store/carts/${subscriptionCart.id}/attach-subscription-customer`,
+      {
+        method: "POST",
+        headers,
+        body: {},
+      }
+    )
+
+    // Pricing sync failure is reported by the sync itself, never fatal.
+    await syncSubscriptionPricing(subscriptionCart.id)
+
+    subscriptionCartIds.push(subscriptionCart.id)
+  }
+
+  for (const item of plan.subscriptionItems) {
+    await sdk.store.cart.deleteLineItem(cart.id, item.id, {}, headers)
+  }
+
+  const [firstSubscriptionCartId, ...restSubscriptionCartIds] =
+    subscriptionCartIds
+  await setCartId(firstSubscriptionCartId)
+  const queue = [
+    ...restSubscriptionCartIds,
+    ...(plan.oneTimeItems.length > 0 ? [cart.id] : []),
+  ]
+
+  if (queue.length > 0) {
+    await setPendingCartIds(queue)
+  } else {
+    await clearPendingCartIds()
+  }
+
+  return firstSubscriptionCartId
+}
+
 // TODO: Pass a POJO instead of a form entity here
 export async function setAddresses(currentState: unknown, formData: FormData) {
   try {
@@ -708,6 +804,12 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
           body: {},
         }
       )
+    }
+    // A mixed/multiple-subscription cart splits into one subscription cart
+    // per line at this point (subscriptions first, one-time cart last).
+    // Failures throw into the catch below, before any cookie switch.
+    if (cart && planSubscriptionSplit(cart.items).needsSplit) {
+      await splitMixedSubscriptionCart(cart)
     }
     // The cart has its email now, so an ambassador code held in the cookie can
     // go on. Never fails the step.

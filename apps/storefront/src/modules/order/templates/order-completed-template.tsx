@@ -16,6 +16,7 @@ import FulfillmentTracking, {
 } from "@modules/order/components/fulfillment-tracking"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { returnsPolicy } from "@lib/policies"
+import { getPendingCartIds } from "@lib/data/cookies"
 import { isSubscriptionEmailSignInEnabled } from "@lib/data/subscription-sign-in-flag"
 import { buildRegisterPrefillFromOrder } from "@lib/util/register-prefill"
 import { getSubscriptionItems } from "@lib/util/subscriptions"
@@ -48,6 +49,9 @@ export default async function OrderCompletedTemplate({
   // A guest subscription buyer verifies the order email in the subscription
   // block; the generic account prompt would only repeat that ask.
   const showAccountPrompt = !(guest && hasSubscriptionItem && emailSignInEnabled)
+  // A split checkout queues the remaining carts behind this order; while
+  // any remain, the confirmation page points back to checkout for them.
+  const pendingCartIds = await getPendingCartIds()
 
   return (
     <div className="bg-paper py-16 small:py-24 min-h-[calc(100vh-120px)]">
@@ -63,6 +67,25 @@ export default async function OrderCompletedTemplate({
               <span>Your order was placed successfully.</span>
             </h1>
           </div>
+          {pendingCartIds.length > 0 && (
+            <section
+              className="flex w-full flex-col gap-2 border-t border-mist pt-4"
+              data-testid="split-carts-notice"
+            >
+              <p className="font-serif text-lg">More items to check out</p>
+              <p className="font-sans text-sm text-ink-soft leading-relaxed">
+                Some items were split into a separate cart so they can check
+                out separately. Continue checkout to finish them.
+              </p>
+              <LocalizedClientLink
+                href="/checkout"
+                className="btn-ink w-fit"
+                data-testid="split-carts-checkout-link"
+              >
+                Continue checkout
+              </LocalizedClientLink>
+            </section>
+          )}
           {showAccountPrompt && (
             <AccountPrompt guest={guest} prefill={accountPrefill} />
           )}
