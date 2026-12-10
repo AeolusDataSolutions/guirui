@@ -45,6 +45,7 @@ import {
   setAddresses,
   updateRegion,
 } from "./cart"
+import { removeCartId } from "./cookies"
 import { getRegion } from "./regions"
 import { syncSubscriptionPricing } from "./subscriptions"
 
@@ -206,6 +207,38 @@ it("retrieveCart appends additive +sales_channel fields and rejects wholesale ca
     },
   })
   expect(await retrieveCart("cart_ws")).toBeNull()
+})
+
+it("retrieveCart clears the cookie and returns null for a completed cart", async () => {
+  retrieve.mockResolvedValue({
+    cart: {
+      id: "cart_1",
+      completed_at: "2026-12-10T00:00:00Z",
+      sales_channel: { metadata: null },
+    },
+  })
+  expect(await retrieveCart("cart_1")).toBeNull()
+  expect(removeCartId).toHaveBeenCalledTimes(1)
+
+  // An uncompleted cart is returned as today and the cookie is left alone.
+  vi.mocked(removeCartId).mockClear()
+  retrieve.mockResolvedValue({
+    cart: { id: "cart_1", completed_at: null, sales_channel: { metadata: null } },
+  })
+  expect(await retrieveCart("cart_1")).toMatchObject({ id: "cart_1" })
+  expect(removeCartId).not.toHaveBeenCalled()
+})
+
+it("retrieveCart still returns null when clearing a completed cart's cookie fails", async () => {
+  retrieve.mockResolvedValue({
+    cart: {
+      id: "cart_1",
+      completed_at: "2026-12-10T00:00:00Z",
+      sales_channel: { metadata: null },
+    },
+  })
+  vi.mocked(removeCartId).mockRejectedValue(new Error("cookie unavailable"))
+  await expect(retrieveCart("cart_1")).resolves.toBeNull()
 })
 
 it("setAddresses preserves shipping and billing address_2", async () => {

@@ -73,7 +73,14 @@ export async function retrieveCart(cartId?: string, fields?: string) {
       next,
       cache: "force-cache",
     })
-    .then(({ cart }: { cart: HttpTypes.StoreCart }) => {
+    .then(async ({ cart }: { cart: HttpTypes.StoreCart }) => {
+      // A completed cart is no cart: completion paths that bypass the
+      // browser submit would otherwise leave the cookie pointing at the
+      // purchased items indefinitely.
+      if (cart.completed_at) {
+        await removeCartId().catch(() => undefined)
+        return null
+      }
       const handle = (
         cart as { sales_channel?: { metadata?: { handle?: string } | null } | null }
       ).sales_channel?.metadata?.handle

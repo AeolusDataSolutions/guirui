@@ -66,7 +66,9 @@ it("shows the items-only subtotal and the free-shipping nudge", async () => {
     subtotal: 59,
     item_total: 38,
     item_tax_total: 0,
-  } as HttpTypes.StoreCart
+    discount_subtotal: 6,
+    total: 38,
+  } as unknown as HttpTypes.StoreCart
   const shippingOptions = [
     {
       id: "so_1",
@@ -82,7 +84,39 @@ it("shows the items-only subtotal and the free-shipping nudge", async () => {
   const subtotal = screen.getByTestId("cart-subtotal")
   expect(subtotal).toHaveTextContent("$44.00")
   expect(subtotal).toHaveAttribute("data-value", "44")
+  const discount = screen.getByTestId("cart-discount")
+  expect(discount).toHaveTextContent("- $6.00")
+  expect(discount).toHaveAttribute("data-value", "6")
   const dropdown = screen.getByTestId("nav-cart-dropdown")
   expect(dropdown).toHaveTextContent("away from free standard shipping")
   expect(dropdown).toHaveTextContent("$22.00")
+})
+
+it("shows a quantity badge on the thumbnail instead of a quantity text span", async () => {
+  const user = userEvent.setup()
+  const item = {
+    id: "line_1",
+    title: "Tin",
+    product_title: "Matcha",
+    product_handle: "matcha",
+    thumbnail: "/images/products/matcha.webp",
+    quantity: 3,
+    total: 81,
+    original_total: 90,
+    variant: { title: "Tin" },
+  } as HttpTypes.StoreCartLineItem
+  const cart = {
+    id: "cart_1",
+    items: [item],
+    currency_code: "usd",
+    item_subtotal: 90,
+    discount_subtotal: 9,
+    total: 81,
+  } as unknown as HttpTypes.StoreCart
+
+  render(<CartDropdown cart={cart} />)
+  await user.hover(screen.getByTestId("nav-cart-link"))
+
+  expect(screen.getByTestId("product-quantity")).toHaveTextContent("3")
+  expect(screen.queryByTestId("cart-item-quantity")).not.toBeInTheDocument()
 })
