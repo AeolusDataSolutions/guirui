@@ -10,8 +10,10 @@ import type {
   SubscriptionOffer,
   SubscriptionRenewalShippingQuote,
 } from "@lib/util/subscription-types"
+import { isPaymentStepReady } from "@lib/util/payment-ready"
 import { isSubscriptionCart } from "@lib/util/subscriptions"
 import { useState } from "react"
+import { useCheckoutPayment } from "../payment-wrapper/checkout-payment-context"
 import SubscriptionDisclosure from "../subscription-disclosure"
 
 const Review = ({
@@ -30,20 +32,15 @@ const Review = ({
 
   const isOpen = searchParams.get("step") === "review"
 
-  const paidByGiftcard = !!(
-    (cart as unknown as Record<string, unknown>)?.gift_cards && ((cart as unknown as Record<string, unknown>)?.gift_cards as unknown[])?.length > 0 && cart?.total === 0
-  )
-
-  // A payment collection alone is not enough: a cart change makes Medusa drop
-  // its payment sessions while the collection survives.
-  const hasPendingPaymentSession = !!cart.payment_collection?.payment_sessions?.some(
-    (session) => session.status === "pending"
-  )
+  // Stripe-like methods are ready once the shopper confirmed their details
+  // (kept in memory); cart changes that drop the payment session do not
+  // matter, as the PaymentIntent is only created at Place Order.
+  const { selectedProviderId, detailsConfirmed } = useCheckoutPayment()
 
   const previousStepsCompleted =
     cart.shipping_address &&
     (cart.shipping_methods?.length ?? 0) > 0 &&
-    (hasPendingPaymentSession || paidByGiftcard)
+    isPaymentStepReady({ cart, selectedProviderId, detailsConfirmed })
 
   return (
     <section className="bg-paper">

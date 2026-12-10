@@ -70,15 +70,15 @@ describe("formatPaymentMethodType", () => {
 describe("stored payment summary", () => {
   beforeEach(() => window.sessionStorage.clear())
 
-  it("round-trips for the same session id", () => {
-    writeStoredPaymentSummary("payses_1", {
+  it("round-trips for the same cart id", () => {
+    writeStoredPaymentSummary("cart_1", {
       type: "card",
       brand: "visa",
       last4: "4242",
       expMonth: 12,
       expYear: 2034,
     })
-    expect(readStoredPaymentSummary("payses_1")).toEqual({
+    expect(readStoredPaymentSummary("cart_1")).toEqual({
       type: "card",
       brand: "visa",
       last4: "4242",
@@ -87,19 +87,19 @@ describe("stored payment summary", () => {
     })
   })
 
-  it("ignores and clears a summary stored for a different session", () => {
-    writeStoredPaymentSummary("payses_1", { type: "apple_pay" })
-    expect(readStoredPaymentSummary("payses_2")).toBeNull()
-    expect(readStoredPaymentSummary("payses_1")).toBeNull()
+  it("ignores and clears a summary stored for a different cart", () => {
+    writeStoredPaymentSummary("cart_1", { type: "apple_pay" })
+    expect(readStoredPaymentSummary("cart_2")).toBeNull()
+    expect(readStoredPaymentSummary("cart_1")).toBeNull()
   })
 
   it("returns null for malformed storage", () => {
     window.sessionStorage.setItem("guirui:payment-summary", "{nope")
-    expect(readStoredPaymentSummary("payses_1")).toBeNull()
+    expect(readStoredPaymentSummary("cart_1")).toBeNull()
   })
 
   it("stores only whitelisted fields", () => {
-    writeStoredPaymentSummary("payses_1", {
+    writeStoredPaymentSummary("cart_1", {
       type: "card",
       brand: "visa",
       last4: "4242",
@@ -110,8 +110,8 @@ describe("stored payment summary", () => {
   })
 
   it("clear removes it", () => {
-    writeStoredPaymentSummary("payses_1", { type: "link" })
+    writeStoredPaymentSummary("cart_1", { type: "link" })
     clearStoredPaymentSummary()
-    expect(readStoredPaymentSummary("payses_1")).toBeNull()
+    expect(readStoredPaymentSummary("cart_1")).toBeNull()
   })
 })

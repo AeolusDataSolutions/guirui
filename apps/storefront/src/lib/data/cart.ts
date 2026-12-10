@@ -3,6 +3,7 @@
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
 import { normalizeEmail } from "@lib/util/normalize-email"
+import { reusableClientSecret } from "@lib/util/stripe-session"
 import {
   AUTOMATIC_DISCOUNT_REPLACED_MESSAGE,
   CODE_NOT_APPLIED_MESSAGE,
@@ -388,6 +389,40 @@ export async function initiatePaymentSession(
       return resp
     })
     .catch(medusaError)
+}
+
+/**
+ * The client secret of a pending payment session for `providerId` that is safe
+ * to confirm now: read fresh from Medusa, its amount equal to the current cart
+ * total. Null when there is none, so the caller starts a new session. Used at
+ * Place Order, where the PaymentIntent is created late (deferred intent).
+ */
+export async function getPendingPaymentClientSecret(
+  cartId: string,
+  providerId: string,
+  options: { requireSavedCard?: boolean } = {}
+): Promise<string | null> {
+  if (!/^cart_[A-Za-z0-9]+$/.test(cartId)) {
+    return null
+  }
+
+  const headers = {
+    ...(await getAuthHeaders()),
+  }
+
+  const cart = await sdk.client
+    .fetch<HttpTypes.StoreCartResponse>(`/store/carts/${cartId}`, {
+      method: "GET",
+      query: {
+        fields: "id,+total,*payment_collection,*payment_collection.payment_sessions",
+      },
+      headers,
+      cache: "no-store",
+    })
+    .then(({ cart }) => cart)
+    .catch(medusaError)
+
+  return reusableClientSecret(cart, providerId, options)
 }
 
 export async function applyPromotions(codes: string[]) {

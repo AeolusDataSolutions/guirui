@@ -33,7 +33,7 @@ export default async function CheckoutForm({
   }
 
   return (
-    <PaymentWrapper cart={cart}>
+    <PaymentWrapper cart={cart} availablePaymentMethods={paymentMethods}>
       <div className="w-full flex flex-col gap-y-12 small:gap-y-16 bg-paper text-ink">
         <Addresses cart={cart} customer={customer} />
 

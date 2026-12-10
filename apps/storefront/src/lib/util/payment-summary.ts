@@ -95,13 +95,13 @@ export const clearStoredPaymentSummary = (): void => {
 }
 
 export const writeStoredPaymentSummary = (
-  sessionId: string,
+  cartId: string,
   summary: PaymentSummary
 ): void => {
   try {
     window.sessionStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ sessionId, summary: pick(summary) })
+      JSON.stringify({ cartId, summary: pick(summary) })
     )
   } catch {
     // ignore
@@ -109,7 +109,7 @@ export const writeStoredPaymentSummary = (
 }
 
 export const readStoredPaymentSummary = (
-  sessionId: string
+  cartId: string
 ): PaymentSummary | null => {
   try {
     const raw = window.sessionStorage.getItem(STORAGE_KEY)
@@ -117,11 +117,11 @@ export const readStoredPaymentSummary = (
       return null
     }
     const parsed = JSON.parse(raw) as {
-      sessionId?: unknown
+      cartId?: unknown
       summary?: PaymentSummary
     }
     if (
-      parsed.sessionId !== sessionId ||
+      parsed.cartId !== cartId ||
       typeof parsed.summary?.type !== "string"
     ) {
       clearStoredPaymentSummary()

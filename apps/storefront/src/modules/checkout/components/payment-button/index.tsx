@@ -1,8 +1,15 @@
 "use client"
 
 import { isManual, isStripeLike } from "@lib/constants"
-import { placeOrder } from "@lib/data/cart"
-import { placeSubscriptionOrder } from "@lib/data/subscriptions"
+import {
+  getPendingPaymentClientSecret,
+  initiatePaymentSession,
+  placeOrder,
+} from "@lib/data/cart"
+import {
+  initiateSubscriptionPaymentSession,
+  placeSubscriptionOrder,
+} from "@lib/data/subscriptions"
 import { isSubscriptionCart } from "@lib/util/subscriptions"
 import { HttpTypes } from "@medusajs/types"
 import { EditorialButton } from "@modules/checkout/components/editorial-controls"
@@ -10,6 +17,7 @@ import { useElements, useStripe } from "@stripe/react-stripe-js"
 import { useParams } from "next/navigation"
 import React, { useState } from "react"
 import ErrorMessage from "../error-message"
+import { useCheckoutPayment } from "../payment-wrapper/checkout-payment-context"
 
 type PaymentButtonProps = {
   cart: HttpTypes.StoreCart
@@ -53,18 +61,25 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
     (cart.shipping_methods?.length ?? 0) < 1 ||
     (isSubscriptionCart(cart) && !subscriptionAcknowledged)
 
-  const paymentSession = cart.payment_collection?.payment_sessions?.[0]
+  // The shopper's choice decides, not whichever session Medusa lists first:
+  // a Stripe session no longer exists until Place Order. Only a cart with no
+  // choice at all (fully covered by a gift card) falls back to its session.
+  const { selectedProviderId } = useCheckoutPayment()
+  const providerId =
+    selectedProviderId ||
+    cart.payment_collection?.payment_sessions?.[0]?.provider_id
 
   switch (true) {
-    case isStripeLike(paymentSession?.provider_id):
+    case isStripeLike(providerId):
       return (
         <StripePaymentButton
           notReady={notReady}
           cart={cart}
+          providerId={providerId as string}
           data-testid={dataTestId}
         />
       )
-    case isManual(paymentSession?.provider_id):
+    case isManual(providerId):
       return (
         <ManualTestPaymentButton
           cart={cart}
@@ -81,12 +96,47 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
   }
 }
 
+/**
+ * A pending session for the provider whose amount matches the cart, created
+ * now if there is none (deferred intent: the PaymentIntent is made at Place
+ * Order, never earlier). Returns its client secret, or an error message.
+ */
+async function ensurePaymentSession(
+  cart: HttpTypes.StoreCart,
+  providerId: string
+): Promise<{ clientSecret: string } | { error: string }> {
+  const subscribing = isSubscriptionCart(cart)
+
+  const existing = await getPendingPaymentClientSecret(cart.id, providerId, {
+    requireSavedCard: subscribing,
+  })
+  if (existing) {
+    return { clientSecret: existing }
+  }
+
+  if (subscribing) {
+    const started = await initiateSubscriptionPaymentSession(cart, providerId)
+    if (!started.ok) {
+      return { error: started.error }
+    }
+  } else {
+    await initiatePaymentSession(cart, { provider_id: providerId })
+  }
+
+  const created = await getPendingPaymentClientSecret(cart.id, providerId)
+  return created
+    ? { clientSecret: created }
+    : { error: "Could not start the payment. Please try again." }
+}
+
 const StripePaymentButton = ({
   cart,
+  providerId,
   notReady,
   "data-testid": dataTestId,
 }: {
   cart: HttpTypes.StoreCart
+  providerId: string
   notReady: boolean
   "data-testid"?: string
 }) => {
@@ -113,10 +163,29 @@ const StripePaymentButton = ({
     }
 
     setSubmitting(true)
+    setErrorMessage(null)
 
-    await stripe
-      .confirmPayment({
+    try {
+      // Validates what the shopper entered and collects it for confirmation.
+      const { error: submitError } = await elements.submit()
+      if (submitError) {
+        setErrorMessage(
+          submitError.message ?? "Please check your payment details."
+        )
+        setSubmitting(false)
+        return
+      }
+
+      const session = await ensurePaymentSession(cart, providerId)
+      if ("error" in session) {
+        setErrorMessage(session.error)
+        setSubmitting(false)
+        return
+      }
+
+      const { error, paymentIntent } = await stripe.confirmPayment({
         elements,
+        clientSecret: session.clientSecret,
         confirmParams: {
           return_url: `${window.location.origin}/api/payment-return?cart_id=${cart.id}&country_code=${countryCode}`,
           payment_method_data: {
@@ -142,33 +211,38 @@ const StripePaymentButton = ({
         // card payments still complete inline.
         redirect: "if_required",
       })
-      .then(({ error, paymentIntent }) => {
-        if (error) {
-          const pi = error.payment_intent
 
-          if (
-            (pi && pi.status === "requires_capture") ||
-            (pi && pi.status === "succeeded")
-          ) {
-            onPaymentCompleted()
-            return
-          }
-
-          setErrorMessage(error.message || null)
-          setSubmitting(false)
-          return
-        }
+      if (error) {
+        const pi = error.payment_intent
 
         if (
-          paymentIntent.status === "requires_capture" ||
-          paymentIntent.status === "succeeded"
+          (pi && pi.status === "requires_capture") ||
+          (pi && pi.status === "succeeded")
         ) {
-          onPaymentCompleted()
+          await onPaymentCompleted()
           return
         }
 
+        setErrorMessage(error.message || null)
         setSubmitting(false)
-      })
+        return
+      }
+
+      if (
+        paymentIntent.status === "requires_capture" ||
+        paymentIntent.status === "succeeded"
+      ) {
+        await onPaymentCompleted()
+        return
+      }
+
+      setSubmitting(false)
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Could not place the order."
+      )
+      setSubmitting(false)
+    }
   }
 
   return (
