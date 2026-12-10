@@ -187,7 +187,7 @@ export function resolveSubscriptionLine<T extends LineLike>(
 export function describeCartIssue(issue: SubscriptionCartIssue): string {
   switch (issue) {
     case "mixed_cart":
-      return "A subscription is checked out on its own. Remove the other items from your cart, or remove the subscription, to continue."
+      return "Subscriptions check out separately. Continue and we'll separate your subscription from the other items when you check out."
     case "multiple_subscriptions":
       return "You can subscribe to one product at a time. Remove one of the subscriptions to continue."
     case "quantity":
@@ -197,20 +197,15 @@ export function describeCartIssue(issue: SubscriptionCartIssue): string {
   }
 }
 
-/** Why `adding` cannot go into a cart holding `items`, or null when it can. */
+/**
+ * Adding is never blocked: carts may hold one-time items and multiple
+ * subscriptions for browsing. Separation happens at checkout instead (see
+ * LEON-523 split), so there is no add-time conflict to report.
+ */
 export function checkAddToCart(
-  items: readonly LineLike[] | null | undefined,
-  adding: PurchaseMode
+  _items: readonly LineLike[] | null | undefined,
+  _adding: PurchaseMode
 ): CartConflictReason | null {
-  const current = items ?? []
-  const hasSubscription = current.some(isSubscriptionItem)
-
-  if (hasSubscription) {
-    return "cart_has_subscription"
-  }
-  if (adding === "subscription" && current.length > 0) {
-    return "cart_has_items"
-  }
   return null
 }
 

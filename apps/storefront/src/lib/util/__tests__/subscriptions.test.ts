@@ -13,6 +13,7 @@ import {
   checkAddToCart,
   deriveFirstRenewalDate,
   describeCartConflict,
+  describeCartIssue,
   formatCadence,
   formatDiscount,
   formatRenewalDate,
@@ -145,17 +146,25 @@ describe("cart rules", () => {
     )
   })
 
-  it("blocks adding across the subscription boundary", () => {
+  it("allows adding across the subscription boundary (split happens at checkout)", () => {
     assert.equal(checkAddToCart([], "subscription"), null)
     assert.equal(checkAddToCart([], "one_time"), null)
     assert.equal(checkAddToCart([plain], "one_time"), null)
-    assert.equal(checkAddToCart([plain], "subscription"), "cart_has_items")
-    assert.equal(checkAddToCart([sub()], "one_time"), "cart_has_subscription")
+    assert.equal(checkAddToCart([plain], "subscription"), null)
+    assert.equal(checkAddToCart([sub()], "one_time"), null)
+    assert.equal(checkAddToCart([sub()], "subscription"), null)
     assert.equal(
-      checkAddToCart([sub()], "subscription"),
-      "cart_has_subscription"
+      checkAddToCart([sub(), { ...sub(), id: "li_2" }], "one_time"),
+      null
     )
     assert.equal(checkAddToCart(null, "subscription"), null)
+  })
+
+  it("words the mixed-cart notice as an automatic split at checkout", () => {
+    assert.equal(
+      describeCartIssue("mixed_cart"),
+      "Subscriptions check out separately. Continue and we'll separate your subscription from the other items when you check out."
+    )
   })
 
   it("words the conflict for each direction", () => {
