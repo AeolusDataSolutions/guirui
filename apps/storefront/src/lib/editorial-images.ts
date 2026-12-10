@@ -11,6 +11,7 @@ export function resolveProductImage(image?: string | null) {
   // Refresh cached storefront variants when the same catalog image URL gets new artwork.
   if (
     path === "/images/products/guirui-tin-cutout.webp" ||
+    path === "/images/products/guirui-refill-cutout.webp" ||
     path === "/images/products/guirui-tin-and-refill-cutout.webp"
   ) {
     return `${path}?finish=matte-white-studio-v2`

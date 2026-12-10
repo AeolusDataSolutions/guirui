@@ -33,11 +33,16 @@ const Thumbnail: React.FC<ThumbnailProps> = ({
 }) => {
   // Starter-tin variants have no thumbnail of their own and the product
   // image list leads with refill art, so a tin line resolves to the known
-  // tin cut-out instead of the fallback image.
+  // tin cut-out instead of the fallback image. Refill variants carry the
+  // tin+refill composite as their thumbnail in the catalog seed, so a
+  // refill line resolves to the refill-only cut-out instead.
   const initialImage =
-    variantFormat === "tin" && !thumbnail
-      ? resolveProductImage("/images/products/guirui-tin-cutout.webp")
-      : resolveProductImage(thumbnail || images?.[0]?.url)
+    variantFormat === "refill" &&
+    (!thumbnail || thumbnail.includes("guirui-tin-and-refill-cutout.webp"))
+      ? resolveProductImage("/images/products/guirui-refill-cutout.webp")
+      : variantFormat === "tin" && !thumbnail
+        ? resolveProductImage("/images/products/guirui-tin-cutout.webp")
+        : resolveProductImage(thumbnail || images?.[0]?.url)
   const packshotBackground =
     variantFormat === "tin" ? getPackshotBackground(product) : null
   const showComposite = !!packshotBackground && !!initialImage

@@ -237,3 +237,39 @@ it("shows the tin cutout composite for a starter-tin item in the drawer", async 
   expect(srcs).toContain("/images/products/packshot-bg.webp")
   expect(screen.queryByTestId("product-quantity")).not.toBeInTheDocument()
 })
+
+it("overrides the composite thumbnail with the refill-only cutout for a refill item in the drawer", async () => {
+  const user = userEvent.setup()
+  const item = {
+    id: "line_1",
+    title: "30g Refill",
+    product_title: "Ceremonial Matcha",
+    product_handle: "ceremonial-matcha",
+    thumbnail: "/images/products/guirui-tin-and-refill-cutout.webp",
+    quantity: 1,
+    variant: {
+      id: "var_refill",
+      title: "30g Refill",
+      metadata: { format: "refill" },
+      product: {
+        images: [{ url: "/images/products/guirui-tin-and-refill-cutout.webp" }],
+        metadata: {
+          packshot_background: "/images/products/packshot-bg.webp",
+        },
+      },
+    },
+  } as unknown as HttpTypes.StoreCartLineItem
+  const cart = { id: "cart_1", items: [item], currency_code: "usd" } as HttpTypes.StoreCart
+
+  const { container } = render(<CartDropdown cart={cart} />)
+  await user.hover(screen.getByTestId("nav-cart-link"))
+
+  const srcs = Array.from(container.querySelectorAll("img")).map((img) =>
+    img.getAttribute("src")
+  )
+  expect(srcs).toContain(
+    "/images/products/guirui-refill-cutout.webp?finish=matte-white-studio-v2"
+  )
+  expect(srcs.some((src) => src?.includes("guirui-tin-and-refill-cutout"))).toBe(false)
+  expect(srcs).not.toContain("/images/products/packshot-bg.webp")
+})

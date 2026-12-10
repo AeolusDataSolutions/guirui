@@ -158,4 +158,34 @@ describe("cart Item quantity badge and prices", () => {
     expect(srcs).toContain("/images/products/packshot-bg.webp")
     expect(screen.queryByTestId("product-quantity")).not.toBeInTheDocument()
   })
+
+  it("overrides the composite thumbnail with the refill-only cutout for a refill preview row", () => {
+    const { container } = renderItem(
+      makeItem({
+        quantity: 1,
+        thumbnail: "/images/products/guirui-tin-and-refill-cutout.webp",
+        variant: {
+          id: "var_refill",
+          manage_inventory: false,
+          metadata: { format: "refill" },
+          product: {
+            images: [{ url: "/images/products/guirui-tin-and-refill-cutout.webp" }],
+            metadata: {
+              packshot_background: "/images/products/packshot-bg.webp",
+            },
+          },
+        },
+      }),
+      "preview"
+    )
+
+    const srcs = Array.from(container.querySelectorAll("img")).map((img) =>
+      img.getAttribute("src")
+    )
+    expect(srcs).toContain(
+      "/images/products/guirui-refill-cutout.webp?finish=matte-white-studio-v2"
+    )
+    expect(srcs.some((src) => src?.includes("guirui-tin-and-refill-cutout"))).toBe(false)
+    expect(srcs).not.toContain("/images/products/packshot-bg.webp")
+  })
 })
