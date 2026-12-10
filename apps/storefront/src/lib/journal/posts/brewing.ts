@@ -736,7 +736,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
         type: "p",
         text: "For vivid green desserts, skip the oven entirely. Folding sifted matcha into whipped cream, mascarpone tiramisu, pastry cream after it cools, or white chocolate ganache keeps chlorophyll intact and fragrant. Because UV and bright kitchen light also fade green pigments over hours, store finished no-bake desserts covered in opaque containers inside the fridge.",
       },
-      { type: "h2", text: "Why Grade 01/02 or Roasted Hojicha beats ceremonial tea in ovens" },
+      { type: "h2", text: "Why everyday matcha or Roasted Hojicha beats ceremonial tea in ovens" },
       {
         type: "p",
         text: "Delicate first-harvest ceremonial matcha is milled for straight water, where subtle spring umami has room to breathe. Inside a cake batter rich with butter, sugar, and eggs, those quiet notes vanish. Everyday and café grades bring fuller leaf character and strong colour at a sensible price for kitchen use.",
