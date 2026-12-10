@@ -10,7 +10,7 @@ const OrderConfirmationHeader = ({ order }: { order: HttpTypes.StoreOrder }) => 
       <span>Thank you!</span>
       <span>Your order was placed successfully.</span>
     </h1>
-    <dl className="grid grid-cols-1 gap-x-8 gap-y-3 font-sans text-sm text-ink-soft xsmall:grid-cols-2 small:grid-cols-3">
+    <dl className="grid grid-cols-1 gap-x-8 gap-y-3 font-sans text-sm text-ink-soft xsmall:grid-cols-2 small:grid-cols-[auto_auto_1fr]">
       <div className="flex flex-col gap-1">
         <dt className="label-eyebrow">Order number</dt>
         <dd className="font-medium tabular-nums text-matcha" data-testid="order-id">

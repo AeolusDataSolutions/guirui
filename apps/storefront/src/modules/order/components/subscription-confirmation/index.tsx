@@ -78,7 +78,7 @@ export default async function SubscriptionConfirmation({
 
   return (
     <section
-      className="flex flex-col gap-3 border-t border-mist pt-4 text-ink"
+      className="flex flex-col gap-3 text-ink"
       data-testid="subscription-confirmation"
     >
       <p className="font-serif text-lg">Your subscription is set up.</p>

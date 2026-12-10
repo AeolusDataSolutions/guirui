@@ -41,13 +41,19 @@ const ShippingDetails = ({ order, layout = "columns" }: ShippingDetailsProps) =>
           </Text>
         </div>
 
-        <div className="flex flex-col gap-1" data-testid="shipping-contact-summary">
-          <Text className="label-eyebrow mb-1">Contact</Text>
-          <Text className="font-sans text-sm text-ink-soft">
-            {order.shipping_address?.phone}
-          </Text>
-          <Text className="font-sans text-sm text-ink-soft">{order.email}</Text>
-        </div>
+        {/* Stacked (confirmation page): the header already shows the email,
+            so contact only appears when there is a phone number. */}
+        {(!stacked || order.shipping_address?.phone) && (
+          <div className="flex flex-col gap-1" data-testid="shipping-contact-summary">
+            <Text className="label-eyebrow mb-1">Contact</Text>
+            <Text className="font-sans text-sm text-ink-soft">
+              {order.shipping_address?.phone}
+            </Text>
+            {!stacked && (
+              <Text className="font-sans text-sm text-ink-soft">{order.email}</Text>
+            )}
+          </div>
+        )}
 
         <div className="flex flex-col gap-1" data-testid="shipping-method-summary">
           <Text className="label-eyebrow mb-1">Method</Text>

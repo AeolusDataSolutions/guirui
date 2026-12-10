@@ -1,7 +1,6 @@
 import { cookies as nextCookies } from "next/headers"
 
 import CartTotals from "@modules/common/components/cart-totals"
-import Help from "@modules/order/components/help"
 import Items from "@modules/order/components/items"
 import OnboardingCta from "@modules/order/components/onboarding-cta"
 import OrderConfirmationHeader from "@modules/order/components/order-confirmation-header"
@@ -15,8 +14,6 @@ import AccountPrompt from "@modules/order/components/account-prompt"
 import FulfillmentTracking, {
   type TrackingFulfillment,
 } from "@modules/order/components/fulfillment-tracking"
-import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { returnsPolicy } from "@lib/policies"
 import { getLivePendingCarts } from "@lib/data/pending-carts"
 import { isSubscriptionEmailSignInEnabled } from "@lib/data/subscription-sign-in-flag"
 import { buildRegisterPrefillFromOrder } from "@lib/util/register-prefill"
@@ -79,7 +76,7 @@ export default async function OrderCompletedTemplate({
             <CartTotals totals={order} />
           </div>
           <div
-            className="grid grid-cols-1 gap-10 border-t border-mist pt-8 small:grid-cols-2 small:gap-12"
+            className="grid grid-cols-1 gap-10 small:grid-cols-2 small:gap-12"
             data-testid="delivery-payment"
           >
             <ShippingDetails order={order} layout="stacked" />
@@ -92,20 +89,6 @@ export default async function OrderCompletedTemplate({
             {showAccountPrompt && (
               <AccountPrompt guest={guest} prefill={accountPrefill} />
             )}
-            <section
-              className="flex flex-col gap-y-2 text-sm text-ink-soft"
-              data-testid="returns-summary"
-            >
-              <h2 className="editorial-heading text-storefront-mobile-heading">Returns</h2>
-              <p className="leading-relaxed">{returnsPolicy.summary}</p>
-              <LocalizedClientLink
-                href={returnsPolicy.path}
-                className="underline underline-offset-4 text-ink hover:text-matcha w-fit transition-colors"
-              >
-                Read our returns policy
-              </LocalizedClientLink>
-            </section>
-            <Help />
           </div>
         </div>
       </div>

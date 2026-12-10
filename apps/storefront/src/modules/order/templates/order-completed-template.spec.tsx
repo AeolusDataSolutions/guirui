@@ -141,7 +141,6 @@ describe("order confirmation", () => {
       "fulfillment-tracking",
       "flight-credit",
       "account-prompt",
-      "returns-summary",
     ]
     const nodes = ids.map((id) => screen.getByTestId(id))
     for (let i = 1; i < nodes.length; i++) {
@@ -150,6 +149,12 @@ describe("order confirmation", () => {
           Node.DOCUMENT_POSITION_FOLLOWING
       ).toBeTruthy()
     }
+  })
+
+  it("does not repeat the returns policy or the order email below the header", async () => {
+    await renderTemplate()
+    expect(screen.queryByTestId("returns-summary")).toBeNull()
+    expect(screen.queryByTestId("shipping-contact-summary")).toBeNull()
   })
 
   it("shows card details with brand, last4 and expiry in payment", async () => {
