@@ -8,6 +8,8 @@ const {
   requestHeaders,
   revalidateTag,
   redirect,
+  retrieveOrder,
+  retrieveOrderSubscription,
 } = vi.hoisted(() => ({
   fetchMock: vi.fn(),
   setAuthToken: vi.fn(),
@@ -16,23 +18,30 @@ const {
   requestHeaders: vi.fn(),
   revalidateTag: vi.fn(),
   redirect: vi.fn(),
+  retrieveOrder: vi.fn(),
+  retrieveOrderSubscription: vi.fn(),
 }))
 
 vi.mock("server-only", () => ({}))
 vi.mock("@lib/config", () => ({ sdk: { client: { fetch: fetchMock } } }))
 vi.mock("./cookies", () => ({ getCacheTag, setAuthToken }))
 vi.mock("./customer", () => ({ transferCart }))
+vi.mock("./orders", () => ({ retrieveOrder }))
+vi.mock("./subscriptions", () => ({ retrieveOrderSubscription }))
 vi.mock("next/cache", () => ({ revalidateTag }))
 vi.mock("next/headers", () => ({ headers: requestHeaders }))
 vi.mock("next/navigation", () => ({ redirect }))
 
 import {
   requestSubscriptionSignInCode,
+  requestSubscriptionSignInCodeForOrder,
   retrySubscriptionCheckoutCartTransfer,
   verifySubscriptionSignInForAccount,
   verifySubscriptionSignInForCheckout,
+  verifySubscriptionSignInForOrder,
 } from "./subscription-sign-in"
 import {
+  CODE_REQUIRED_MESSAGE,
   EMAIL_REQUIRED_MESSAGE,
   REQUEST_ERROR_MESSAGE,
   SIGN_IN_DISABLED_MESSAGE,
@@ -296,6 +305,126 @@ describe("retrying the cart transfer", () => {
     await retrySubscriptionCheckoutCartTransfer(null, retryData)
 
     expect(redirect).toHaveBeenCalledWith("/ca/checkout")
+  })
+})
+
+describe("order-bound subscription sign-in", () => {
+  const order = {
+    id: "order_1",
+    email: "Buyer@Example.com ",
+    currency_code: "cad",
+    display_id: 42,
+  }
+
+  function orderForm(overrides: Record<string, string> = {}): FormData {
+    const data = new FormData()
+    data.set("order_id", "order_1")
+    data.set("subscription_id", "sub_hint")
+    data.set("code", "123456")
+    // Forged client-supplied fields that must be ignored entirely.
+    data.set("email", "attacker@example.com")
+    data.set("destination", "https://evil.example/steal")
+    data.set("country_code", "us")
+
+    for (const [key, value] of Object.entries(overrides)) {
+      data.set(key, value)
+    }
+
+    return data
+  }
+
+  it("sends the code only to the order email, ignoring a forged email field", async () => {
+    retrieveOrder.mockResolvedValue(order)
+    fetchMock.mockResolvedValue({})
+
+    const result = await requestSubscriptionSignInCodeForOrder(null, orderForm())
+
+    expect(retrieveOrder).toHaveBeenCalledWith("order_1")
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/store/subscription-sign-in/request",
+      { method: "POST", body: { email: "buyer@example.com" } }
+    )
+    expect(result).toEqual({ state: "code_sent", email: "buyer@example.com" })
+    expect(setAuthToken).not.toHaveBeenCalled()
+  })
+
+  it("returns a generic request error without calling the challenge endpoint for an unknown order", async () => {
+    retrieveOrder.mockRejectedValue(new Error("Order not found"))
+
+    const result = await requestSubscriptionSignInCodeForOrder(null, orderForm())
+
+    expect(result).toEqual({ state: "error", error: REQUEST_ERROR_MESSAGE })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(setAuthToken).not.toHaveBeenCalled()
+
+    retrieveOrder.mockResolvedValue({ id: "order_1", currency_code: "cad" })
+    const noEmail = await requestSubscriptionSignInCodeForOrder(null, orderForm())
+    expect(noEmail).toEqual({ state: "error", error: REQUEST_ERROR_MESSAGE })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("verifies against the order email and derives the destination after signing in", async () => {
+    retrieveOrder.mockResolvedValue(order)
+    fetchMock.mockResolvedValue({ token: "customer_token" })
+    retrieveOrderSubscription.mockResolvedValue({ id: "sub_9" })
+
+    await verifySubscriptionSignInForOrder(null, orderForm())
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/store/subscription-sign-in/verify",
+      {
+        method: "POST",
+        body: { email: "buyer@example.com", code: "123456" },
+      }
+    )
+    expect(setAuthToken).toHaveBeenCalledWith("customer_token")
+    expect(retrieveOrderSubscription).toHaveBeenCalledWith({
+      displayId: 42,
+      subscriptionId: "sub_hint",
+    })
+    expect(setAuthToken.mock.invocationCallOrder[0]).toBeLessThan(
+      retrieveOrderSubscription.mock.invocationCallOrder[0]
+    )
+    expect(redirect).toHaveBeenCalledWith("/ca/account/subscriptions/sub_9")
+    expect(transferCart).not.toHaveBeenCalled()
+  })
+
+  it("falls back to the localized list path when no subscription is found", async () => {
+    retrieveOrder.mockResolvedValue({ ...order, currency_code: "usd" })
+    fetchMock.mockResolvedValue({ token: "customer_token" })
+    retrieveOrderSubscription.mockResolvedValue(null)
+
+    await verifySubscriptionSignInForOrder(null, orderForm())
+
+    expect(redirect).toHaveBeenCalledWith("/us/account/subscriptions")
+  })
+
+  it("returns a generic verify error without calling the challenge endpoint for an unknown order", async () => {
+    retrieveOrder.mockRejectedValue(new Error("Order not found"))
+
+    const result = await verifySubscriptionSignInForOrder(null, orderForm())
+
+    expect(result).toEqual({ state: "error", error: VERIFY_ERROR_MESSAGE })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(setAuthToken).not.toHaveBeenCalled()
+    expect(redirect).not.toHaveBeenCalled()
+  })
+
+  it("validates the code before calling the API, keeping the order email", async () => {
+    retrieveOrder.mockResolvedValue(order)
+
+    const result = await verifySubscriptionSignInForOrder(
+      null,
+      orderForm({ code: "123" })
+    )
+
+    expect(result).toEqual({
+      state: "error",
+      error: CODE_REQUIRED_MESSAGE,
+      email: "buyer@example.com",
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(setAuthToken).not.toHaveBeenCalled()
   })
 })
 

@@ -15,7 +15,24 @@ vi.mock("@lib/data/subscriptions", () => ({
 }))
 
 vi.mock("@modules/account/components/subscription-sign-in", () => ({
-  default: () => <div data-testid="subscription-verify-form" />,
+  default: (props: {
+    mode?: string
+    orderId?: string
+    subscriptionId?: string | null
+    lockedEmail?: string
+    destination?: string
+    defaultEmail?: string
+  }) => (
+    <div
+      data-testid="subscription-verify-form"
+      data-mode={props.mode ?? ""}
+      data-order-id={props.orderId ?? ""}
+      data-subscription-id={props.subscriptionId ?? ""}
+      data-locked-email={props.lockedEmail ?? ""}
+      data-destination={props.destination ?? ""}
+      data-default-email={props.defaultEmail ?? ""}
+    />
+  ),
 }))
 
 vi.mock("next/navigation", () => ({
@@ -73,6 +90,11 @@ describe("SubscriptionConfirmation post-purchase verification", () => {
     expect(
       screen.queryByTestId("manage-subscription-link")
     ).not.toBeInTheDocument()
+    const form = screen.getByTestId("subscription-verify-form")
+    expect(form).toHaveAttribute("data-mode", "order")
+    expect(form).toHaveAttribute("data-order-id", "order_1")
+    expect(form).toHaveAttribute("data-locked-email", "buyer@example.com")
+    expect(form).toHaveAttribute("data-subscription-id", "sub_1")
   })
 
   it("keeps the manage link for a guest when email sign-in is disabled", async () => {

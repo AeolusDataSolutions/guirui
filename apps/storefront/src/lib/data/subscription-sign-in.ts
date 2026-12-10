@@ -20,7 +20,9 @@ import { redirect } from "next/navigation"
 import { isIP } from "node:net"
 import { getCacheTag, setAuthToken } from "./cookies"
 import { transferCart } from "./customer"
+import { retrieveOrder } from "./orders"
 import { isSubscriptionEmailSignInEnabled } from "./subscription-sign-in-flag"
+import { retrieveOrderSubscription } from "./subscriptions"
 
 function readText(formData: FormData, key: string): string {
   const value = formData.get(key)
@@ -208,6 +210,108 @@ export async function verifySubscriptionSignInForCheckout(
 
   revalidateTag(await getCacheTag("customers"))
   revalidateTag(await getCacheTag("carts"))
+  redirect(destination)
+}
+
+type OrderBoundEmail = {
+  order: Awaited<ReturnType<typeof retrieveOrder>>
+  email: string
+}
+
+/**
+ * Resolves the only email an order-bound verification may use: the address
+ * persisted on the order named by `order_id`. Any email submitted by the
+ * browser is ignored entirely, so a code can never be steered to another
+ * inbox. Returns null for a missing, unreadable, or email-less order.
+ */
+async function readOrderEmail(
+  formData: FormData
+): Promise<OrderBoundEmail | null> {
+  const orderId = readText(formData, "order_id").trim()
+  if (!orderId) return null
+
+  const order = await retrieveOrder(orderId).catch(() => null)
+  const email = normalizeEmail(order?.email)
+
+  return order && email && isValidEmail(email) ? { order, email } : null
+}
+
+/**
+ * Requests a code for the order's own email (post-purchase verification).
+ * Unknown orders get the same generic failure as a backend error, without
+ * ever calling the challenge endpoint with a client-supplied address.
+ */
+export async function requestSubscriptionSignInCodeForOrder(
+  _currentState: SubscriptionSignInState,
+  formData: FormData
+): Promise<SubscriptionSignInState> {
+  if (!isSubscriptionEmailSignInEnabled()) {
+    return { state: "error", error: SIGN_IN_DISABLED_MESSAGE }
+  }
+
+  const resolved = await readOrderEmail(formData)
+
+  if (!resolved) {
+    return { state: "error", error: REQUEST_ERROR_MESSAGE }
+  }
+
+  if (!(await requestCode(resolved.email))) {
+    return { state: "error", error: REQUEST_ERROR_MESSAGE, email: resolved.email }
+  }
+
+  return { state: "code_sent", email: resolved.email }
+}
+
+/**
+ * Verifies a code against the order's email, then derives the destination
+ * server-side from the now-authenticated subscription lookup — never from
+ * client-supplied form fields. Falls back to the localized subscriptions
+ * list when no subscription can be resolved for the order.
+ */
+export async function verifySubscriptionSignInForOrder(
+  _currentState: SubscriptionSignInState,
+  formData: FormData
+): Promise<SubscriptionSignInState> {
+  if (!isSubscriptionEmailSignInEnabled()) {
+    return { state: "error", error: SIGN_IN_DISABLED_MESSAGE }
+  }
+
+  const resolved = await readOrderEmail(formData)
+
+  if (!resolved) {
+    return { state: "error", error: VERIFY_ERROR_MESSAGE }
+  }
+
+  const code = normalizeSubscriptionSignInCode(readText(formData, "code"))
+
+  if (!code) {
+    return { state: "error", error: CODE_REQUIRED_MESSAGE, email: resolved.email }
+  }
+
+  const verified = await verifyCode(resolved.email, code)
+
+  if ("error" in verified) {
+    return { state: "error", error: verified.error, email: resolved.email }
+  }
+
+  await setAuthToken(verified.token)
+
+  const country =
+    resolved.order.currency_code?.toLowerCase() === "cad" ? "ca" : "us"
+  let destination = `/${country}/account/subscriptions`
+  const subscription = await retrieveOrderSubscription({
+    displayId:
+      typeof resolved.order.display_id === "number"
+        ? resolved.order.display_id
+        : null,
+    subscriptionId: readText(formData, "subscription_id").trim() || null,
+  }).catch(() => null)
+
+  if (subscription?.id) {
+    destination = `/${country}/account/subscriptions/${subscription.id}`
+  }
+
+  revalidateTag(await getCacheTag("customers"))
   redirect(destination)
 }
 

@@ -63,12 +63,6 @@ export default async function OrderCompletedTemplate({
               <span>Your order was placed successfully.</span>
             </h1>
           </div>
-          <SubscriptionConfirmation
-            order={order}
-            subscriptionId={subscriptionId}
-            guest={guest}
-            emailSignInEnabled={emailSignInEnabled}
-          />
           {showAccountPrompt && (
             <AccountPrompt guest={guest} prefill={accountPrefill} />
           )}
@@ -82,6 +76,12 @@ export default async function OrderCompletedTemplate({
             </h2>
             <Items order={order} />
             <CartTotals totals={order} />
+            <SubscriptionConfirmation
+              order={order}
+              subscriptionId={subscriptionId}
+              guest={guest}
+              emailSignInEnabled={emailSignInEnabled}
+            />
           </div>
           <ShippingDetails order={order} />
           <PaymentDetails order={order} />

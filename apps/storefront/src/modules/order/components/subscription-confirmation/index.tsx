@@ -78,10 +78,10 @@ export default async function SubscriptionConfirmation({
 
   return (
     <section
-      className="flex flex-col gap-3 bg-paper-deep p-5 small:p-6 text-ink"
+      className="flex flex-col gap-3 border-t border-mist pt-4 text-ink"
       data-testid="subscription-confirmation"
     >
-      <p className="editorial-heading text-storefront-mobile-heading">Your subscription is set up.</p>
+      <p className="font-serif text-lg">Your subscription is set up.</p>
       <p className="font-sans text-sm text-ink-soft leading-relaxed">
         {buildSubscriptionConfirmationCopy({
           cadence: effectiveCadence,
@@ -91,7 +91,7 @@ export default async function SubscriptionConfirmation({
       </p>
       {guest && emailSignInEnabled ? (
         <>
-          <h2 className="editorial-heading text-ink text-storefront-mobile-heading">
+          <h2 className="font-sans text-sm font-medium text-ink">
             Verify your email to manage your subscription
           </h2>
           <p className="font-sans text-sm leading-relaxed text-ink-soft">
@@ -100,10 +100,11 @@ export default async function SubscriptionConfirmation({
             your subscription renews with.
           </p>
           <SubscriptionSignIn
-            mode="account"
+            mode="order"
             countryCode={order.currency_code?.toLowerCase() === "cad" ? "ca" : "us"}
-            destination={managePath}
-            defaultEmail={order.email ?? undefined}
+            orderId={order.id}
+            subscriptionId={subscription?.id}
+            lockedEmail={order.email ?? undefined}
           />
         </>
       ) : (
