@@ -16,7 +16,9 @@ import FulfillmentTracking, {
 } from "@modules/order/components/fulfillment-tracking"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { returnsPolicy } from "@lib/policies"
+import { isSubscriptionEmailSignInEnabled } from "@lib/data/subscription-sign-in-flag"
 import { buildRegisterPrefillFromOrder } from "@lib/util/register-prefill"
+import { getSubscriptionItems } from "@lib/util/subscriptions"
 import { HttpTypes } from "@medusajs/types"
 
 type OrderCompletedTemplateProps = {
@@ -41,6 +43,11 @@ export default async function OrderCompletedTemplate({
 
   const isOnboarding = cookies.get("_medusa_onboarding")?.value === "true"
   const accountPrefill = guest ? buildRegisterPrefillFromOrder(order) : null
+  const emailSignInEnabled = isSubscriptionEmailSignInEnabled()
+  const hasSubscriptionItem = getSubscriptionItems(order.items).length > 0
+  // A guest subscription buyer verifies the order email in the subscription
+  // block; the generic account prompt would only repeat that ask.
+  const showAccountPrompt = !(guest && hasSubscriptionItem && emailSignInEnabled)
 
   return (
     <div className="bg-paper py-16 small:py-24 min-h-[calc(100vh-120px)]">
@@ -59,8 +66,12 @@ export default async function OrderCompletedTemplate({
           <SubscriptionConfirmation
             order={order}
             subscriptionId={subscriptionId}
+            guest={guest}
+            emailSignInEnabled={emailSignInEnabled}
           />
-          <AccountPrompt guest={guest} prefill={accountPrefill} />
+          {showAccountPrompt && (
+            <AccountPrompt guest={guest} prefill={accountPrefill} />
+          )}
           <NextSteps />
           <FlightCredit items={order.items} code={flightCreditCode} />
           <FulfillmentTracking fulfillments={fulfillments} />

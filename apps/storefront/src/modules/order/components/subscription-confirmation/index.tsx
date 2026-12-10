@@ -8,12 +8,17 @@ import {
   isSubscriptionsEnabled,
 } from "@lib/util/subscriptions"
 import { HttpTypes } from "@medusajs/types"
+import SubscriptionSignIn from "@modules/account/components/subscription-sign-in"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 type SubscriptionConfirmationProps = {
   order: HttpTypes.StoreOrder
   /** From the redirect after subscribing. Untrusted: validated on lookup. */
   subscriptionId: string | null
+  /** True when no customer session is signed in. */
+  guest: boolean
+  /** Email-code sign-in enabled: guests verify the order email here instead of managing directly. */
+  emailSignInEnabled?: boolean
 }
 
 /**
@@ -24,6 +29,8 @@ type SubscriptionConfirmationProps = {
 export default async function SubscriptionConfirmation({
   order,
   subscriptionId,
+  guest,
+  emailSignInEnabled = false,
 }: SubscriptionConfirmationProps) {
   if (!isSubscriptionsEnabled()) {
     return null
@@ -65,6 +72,10 @@ export default async function SubscriptionConfirmation({
         !subscription.variant_title.includes("Tin")
     )
 
+  const managePath = subscription
+    ? `/account/subscriptions/${subscription.id}`
+    : "/account/subscriptions"
+
   return (
     <section
       className="flex flex-col gap-3 bg-paper-deep p-5 small:p-6 text-ink"
@@ -78,17 +89,32 @@ export default async function SubscriptionConfirmation({
           starterToRefill,
         })}
       </p>
-      <LocalizedClientLink
-        href={
-          subscription
-            ? `/account/subscriptions/${subscription.id}`
-            : "/account/subscriptions"
-        }
-        className="btn-ink w-fit"
-        data-testid="manage-subscription-link"
-      >
-        Manage subscription
-      </LocalizedClientLink>
+      {guest && emailSignInEnabled ? (
+        <>
+          <h2 className="editorial-heading text-ink text-storefront-mobile-heading">
+            Verify your email to manage your subscription
+          </h2>
+          <p className="font-sans text-sm leading-relaxed text-ink-soft">
+            Enter the code we email to the address on this order to sign in,
+            then you can pause, skip or cancel deliveries and update the card
+            your subscription renews with.
+          </p>
+          <SubscriptionSignIn
+            mode="account"
+            countryCode={order.currency_code?.toLowerCase() === "cad" ? "ca" : "us"}
+            destination={managePath}
+            defaultEmail={order.email ?? undefined}
+          />
+        </>
+      ) : (
+        <LocalizedClientLink
+          href={managePath}
+          className="btn-ink w-fit"
+          data-testid="manage-subscription-link"
+        >
+          Manage subscription
+        </LocalizedClientLink>
+      )}
     </section>
   )
 }
