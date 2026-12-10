@@ -47,6 +47,7 @@ const guestCustomer = authenticate("customer", ["session", "bearer"], {
 export const subscriptionGuardMiddlewares: MiddlewareRoute[] = [
   { matcher: "/store/carts/:id/retail-subscription-shipping-quote", method: "GET", middlewares: [guestCustomer] },
   { matcher: "/store/carts/:id/subscribe", method: "POST", middlewares: [guestCustomer, (req, res, next) => guardCart(req, res, next, true)] },
+  { matcher: "/store/carts/:id/attach-subscription-customer", method: "POST", middlewares: [guestCustomer] },
   { matcher: "/store/carts/:id/sync-subscription-pricing", method: "POST", middlewares: [guestCustomer, (req, res, next) => guardCart(req, res, next, false)] },
   { matcher: "/store/payment-collections/:id/payment-sessions", method: "POST", middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }), guardPayment] },
   { matcher: "/store/customers/me/subscriptions/:id/cancel", method: "POST", middlewares: [customer] },
