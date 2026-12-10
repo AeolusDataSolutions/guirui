@@ -653,6 +653,45 @@ export async function submitPromotionForm(
   }
 }
 
+type SplitAddressSource = {
+  first_name?: string | null
+  last_name?: string | null
+  company?: string | null
+  address_1?: string | null
+  address_2?: string | null
+  city?: string | null
+  province?: string | null
+  postal_code?: string | null
+  country_code?: string | null
+  phone?: string | null
+}
+
+/**
+ * Copies only the storefront address fields into a cart-create payload.
+ * Persisted cart addresses carry entity fields (id, timestamps, cart_id)
+ * that Medusa's strict cart-create validator rejects verbatim.
+ */
+function copySplitAddress(
+  address: SplitAddressSource | null | undefined
+): SplitAddressSource | undefined {
+  if (!address) {
+    return undefined
+  }
+
+  return {
+    first_name: address.first_name,
+    last_name: address.last_name,
+    company: address.company,
+    address_1: address.address_1,
+    address_2: address.address_2,
+    city: address.city,
+    province: address.province,
+    postal_code: address.postal_code,
+    country_code: address.country_code,
+    phone: address.phone,
+  }
+}
+
 /**
  * Splits a mixed/multiple-subscription cart so each subscription line gets
  * its own single-item cart (the only shape the subscribe flow completes):
@@ -682,8 +721,8 @@ export async function splitMixedSubscriptionCart(
       {
         region_id: cart.region_id,
         email: cart.email ?? undefined,
-        shipping_address: cart.shipping_address ?? undefined,
-        billing_address: cart.billing_address ?? undefined,
+        shipping_address: copySplitAddress(cart.shipping_address),
+        billing_address: copySplitAddress(cart.billing_address),
       },
       {},
       headers

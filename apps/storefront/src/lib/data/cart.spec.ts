@@ -216,6 +216,10 @@ it("setAddresses splits a mixed cart into per-subscription carts and queues the 
     },
   })
   const address = {
+    id: "addr_1",
+    created_at: "2026-12-10T00:00:00Z",
+    updated_at: "2026-12-10T00:00:00Z",
+    cart_id: "cart_1",
     first_name: "Aya",
     last_name: "Liang",
     address_1: "1 Main St",
@@ -265,6 +269,23 @@ it("setAddresses splits a mixed cart into per-subscription carts and queues the 
     email: "buyer@example.com",
     shipping_address: expect.objectContaining({ city: "Toronto" }),
   })
+  // Entity fields from the source addresses must not leak into cart create:
+  // Medusa's strict validator rejects them ("Unrecognized fields: 'id'").
+  const sanitized = {
+    first_name: "Aya",
+    last_name: "Liang",
+    company: null,
+    address_1: "1 Main St",
+    address_2: "",
+    city: "Toronto",
+    province: "ON",
+    postal_code: "M5V 1J1",
+    country_code: "ca",
+    phone: null,
+  }
+  expect(createCart.mock.calls[0][0].shipping_address).toEqual(sanitized)
+  expect(createCart.mock.calls[0][0].billing_address).toEqual(sanitized)
+  expect(createCart.mock.calls[0][0].shipping_address).not.toHaveProperty("id")
   expect(createLineItem).toHaveBeenCalledWith(
     "sub_cart_1",
     expect.objectContaining({
