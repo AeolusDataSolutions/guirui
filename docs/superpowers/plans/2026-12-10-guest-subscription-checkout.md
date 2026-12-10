@@ -284,6 +284,23 @@ link to `step=address`; quantity-issue cart renders disabled button.
 Checkout-page redirect is verified by orchestrator e2e in Chrome.
 Commit: `fix(storefront): let mixed carts reach the checkout address step`.
 
+### Task 10 (user follow-up): editable quantities on subscription lines
+
+**Files:**
+- Modify (via `pnpm patch @reorderjs/reorder`): `validate-subscription-cart.js` (quantity ≥ 1), `process-renewal-cycle.js` (drop quantity-1 condition; pass `quantity` to the renewal-shipping selector) → `patches/@reorderjs__reorder@1.1.1.patch`
+- Modify: `apps/backend/src/workflows/retail-subscriptions/enrollment.ts` (remove quantity-1 rejection)
+- Modify: `apps/backend/src/utils/retail-renewal-shipping.ts` (`quantity` input, discounted total = discounted unit × quantity)
+- Modify: `apps/storefront/src/lib/util/subscriptions.ts` (`canChangeQuantity` → always true; `validateSubscriptionCart` no longer returns `"quantity"`)
+- Modify: `apps/storefront/src/lib/data/cart.ts` (`addToCart`: subscription uses the requested quantity instead of forcing 1)
+- Modify: `apps/storefront/src/modules/products/components/product-actions/index.tsx` (stepper enabled in subscribe mode; `selectedQuantity` no longer forced to 1)
+- Tests: backend enrollment spec (quantity-2 refill resolves), renewal-shipping spec if one exists (quantity scales discounted total), storefront util tests (canChangeQuantity/validate cases), cart item spec (selector renders for subscription line)
+
+- [ ] **Step 1: Failing tests first** (backend enrollment qty-2 case; util canChangeQuantity/validate cases; cart item selector-for-subscription case). Plugin patch has no unit harness — its two hunks are verified by diff review + typecheck + orchestrator e2e.
+- [ ] **Step 2: Run red.**
+- [ ] **Step 3: Implement** per Files. For the plugin: `export PATH="/opt/homebrew/opt/node@22/bin:$PATH"; pnpm patch @reorderjs/reorder`, edit the two dist files (`workflows/steps/validate-subscription-cart.js` quantity condition → `< 1` invalid with updated message; `workflows/steps/process-renewal-cycle.js` renewal-shipping condition drops `Number(renewalItems[0].quantity) !== 1` and adds `quantity: Number(renewalItems[0].quantity ?? 1)` to the selector call), then `pnpm patch-commit <dir>`. Verify the resulting patch file contains only these hunks plus the pre-existing ones.
+- [ ] **Step 4: Run green** (affected specs + backend typecheck + storefront typecheck). Do not run `medusa build`; orchestrator restarts the stack (plugin reload) and e2e-verifies quantity-2 subscription creation in Chrome.
+- [ ] **Step 5: Commit** (two commits: `fix(backend): support quantity above 1 on subscription lines` for backend+plugin patch, `feat(storefront): editable quantities on subscription lines` for storefront — adjust add lists to actuals).
+
 ### Task 9c (e2e discovery): sanitize addresses copied by the split
 
 Live Chrome e2e: address submit failed with "Invalid request: Unrecognized

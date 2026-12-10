@@ -228,3 +228,35 @@ Two defects spotted on the live confirmation page:
    (no standalone box), with the verify prompt as a sub-block under it. The
    generic account prompt remains suppressed for guest subscription orders
    with email sign-in enabled.
+
+## Follow-up (2026-12-10): editable quantities on subscription lines
+
+Subscription line quantities were fixed at 1 in three places: storefront
+`canChangeQuantity` (fixed "1" box instead of the selector), our backend
+enrollment guard, and the Reorder plugin's validate step. Everything
+downstream already handles quantity: plugin pricing sync computes totals as
+unit × quantity, renewal orders are built with the source line's quantity,
+and inventory reservations scale by quantity. The two plugin hard checks
+are the validate step's `quantity !== 1` throw and the renewal-shipping
+step's `quantity !== 1` throw (the latter feeds our own
+`resolveRetailRenewalShipping` selector, which prices a single unit).
+
+Quantity support therefore changes exactly those points:
+
+- **Plugin patch** (`patches/@reorderjs__reorder@1.1.1.patch`, via
+  `pnpm patch`): validate accepts quantity ≥ 1; renewal shipping drops the
+  quantity condition and passes `quantity` to our selector.
+- **Backend**: enrollment no longer rejects quantity ≠ 1;
+  `resolveRetailRenewalShipping` accepts `quantity` (default 1) and
+  computes the discounted total as discounted unit × quantity for
+  threshold/context purposes.
+- **Storefront**: `canChangeQuantity` always true (cart selector renders
+  for subscription lines), `validateSubscriptionCart` no longer raises the
+  quantity issue, PDP subscription adds use the PDP quantity instead of
+  forcing 1, and the PDP stepper is enabled in subscribe mode. Unit-price
+  displays (PDP radio "per 30g refill") remain per-unit.
+
+Renewal *execution* at quantity 2 (scheduled job creating the renewal
+order) is not time-travel-verified locally; initial order + subscription
+creation at quantity 2 is. The plugin path is quantity-aware by
+construction (see above) and covered by the patch review.
