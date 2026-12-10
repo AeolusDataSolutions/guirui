@@ -112,10 +112,28 @@ describe("Payment session recovery", () => {
     expect(mocks.initiatePaymentSession).not.toHaveBeenCalled()
   })
 
-  it("does not auto-start when no method was selected", () => {
+  it("does not auto-start when several methods exist and none was selected", () => {
+    mocks.step = "payment"
+    render(
+      <Payment
+        cart={makeCart([])}
+        availablePaymentMethods={[{ id: PROVIDER }, { id: "pp_system_default" }]}
+      />
+    )
+    expect(mocks.initiatePaymentSession).not.toHaveBeenCalled()
+  })
+
+  it("preselects the only method and starts its session when remounted without one", async () => {
+    // A cart change remounts Payment after Medusa dropped the session, so
+    // there is no session to remember the provider from.
     mocks.step = "payment"
     render(ui(makeCart([])))
-    expect(mocks.initiatePaymentSession).not.toHaveBeenCalled()
+    await waitFor(() =>
+      expect(mocks.initiatePaymentSession).toHaveBeenCalledTimes(1)
+    )
+    expect(mocks.initiatePaymentSession.mock.calls[0][1]).toEqual({
+      provider_id: PROVIDER,
+    })
   })
 
   it("surfaces an auto-start failure and does not retry", async () => {

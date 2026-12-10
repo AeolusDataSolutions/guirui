@@ -45,8 +45,14 @@ const Payment = ({
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [paymentComplete, setPaymentComplete] = useState(false)
+  // With a single method on offer it is preselected: a cart change remounts
+  // this step after Medusa dropped the session, leaving no provider to
+  // remember, and the shopper has no real choice to make anyway.
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState(
-    activeSession?.provider_id ?? ""
+    activeSession?.provider_id ??
+      (availablePaymentMethods?.length === 1
+        ? availablePaymentMethods[0].id
+        : "")
   )
 
   // What the shopper entered, for the collapsed summary. Never holds more than
