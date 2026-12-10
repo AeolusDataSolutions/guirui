@@ -256,7 +256,7 @@ const CartDropdownContent = ({
                                 className="block"
                               />
                             </div>
-                            <div className="flex shrink-0 justify-end">
+                            <div className="flex shrink-0 justify-end whitespace-nowrap">
                               <LineItemPrice
                                 item={item}
                                 style="tight"

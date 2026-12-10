@@ -1,6 +1,6 @@
 "use client"
 
-import { Table, Text, clx } from "@modules/common/components/ui"
+import { Text, clx } from "@modules/common/components/ui"
 import { updateLineItem } from "@lib/data/cart"
 import { HttpTypes } from "@medusajs/types"
 import { canChangeQuantity } from "@lib/util/subscriptions"
@@ -60,10 +60,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
     <LocalizedClientLink
       href={`/products/${item.product_handle}`}
       aria-label={itemTitle}
-      className={clx("flex", {
-        "w-16": type === "preview",
-        "w-10 xsmall:w-14 small:w-24": type === "full",
-      })}
+      className="flex w-10 xsmall:w-14 small:w-24"
     >
       <Thumbnail
         thumbnail={item.thumbnail}
@@ -93,6 +90,40 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
     </>
   )
 
+  const itemControls = (
+    <>
+      <div className="mt-2 flex gap-2 items-center small:gap-[3px] max-xsmall:flex-col max-xsmall:items-start max-xsmall:gap-1">
+        <DeleteButton
+          id={item.id}
+          itemName={itemName}
+          compact
+          onError={setError}
+          data-testid="product-delete-button"
+        />
+        {quantityEditable ? (
+          <QuantityStepper
+            value={item.quantity}
+            onChange={changeQuantity}
+            max={maxQuantity}
+            disabled={updating}
+            decreaseLabel={`Decrease quantity for ${itemName}`}
+            increaseLabel={`Increase quantity for ${itemName}`}
+            outputLabel={`Quantity for ${itemName}`}
+          />
+        ) : (
+          <span
+            className="inline-flex min-h-control w-16 items-center justify-center bg-paper-deep text-storefront-small text-ink-muted tabular-nums"
+            data-testid="subscription-fixed-quantity"
+          >
+            1
+          </span>
+        )}
+        {updating && <Spinner />}
+      </div>
+      <ErrorMessage error={error} data-testid="product-error-message" />
+    </>
+  )
+
   if (type === "full") {
     return (
       <div
@@ -102,35 +133,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
         <div className="w-14 small:w-24 max-xsmall:w-12">{thumbnailLink}</div>
         <div className="flex min-w-0 flex-col max-small:[overflow-wrap:anywhere]">
           {itemDetails}
-          <div className="mt-2 flex gap-2 items-center small:gap-[3px] max-xsmall:flex-col max-xsmall:items-start max-xsmall:gap-1">
-            <DeleteButton
-              id={item.id}
-              itemName={itemName}
-              compact
-              onError={setError}
-              data-testid="product-delete-button"
-            />
-            {quantityEditable ? (
-              <QuantityStepper
-                value={item.quantity}
-                onChange={changeQuantity}
-                max={maxQuantity}
-                disabled={updating}
-                decreaseLabel={`Decrease quantity for ${itemName}`}
-                increaseLabel={`Increase quantity for ${itemName}`}
-                outputLabel={`Quantity for ${itemName}`}
-              />
-            ) : (
-              <span
-                className="inline-flex min-h-control w-16 items-center justify-center bg-paper-deep text-storefront-small text-ink-muted tabular-nums"
-                data-testid="subscription-fixed-quantity"
-              >
-                1
-              </span>
-            )}
-            {updating && <Spinner />}
-          </div>
-          <ErrorMessage error={error} data-testid="product-error-message" />
+          {itemControls}
         </div>
         <div className="text-sm tabular-nums max-xsmall:[overflow-wrap:anywhere]">
           <LineItemPrice
@@ -144,26 +147,23 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
   }
 
   return (
-    <Table.Row
-      className="w-full border-b border-mist hover:bg-paper-deep/35 transition-colors"
+    <div
+      className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4 border-b border-mist py-4"
       data-testid="product-row"
     >
-      <Table.Cell className="!pl-0 w-14 small:w-24 py-4">
-        {thumbnailLink}
-      </Table.Cell>
-
-      <Table.Cell className="text-left py-4">{itemDetails}</Table.Cell>
-
-      <Table.Cell className="!pr-0 py-4 text-sm tabular-nums">
-        <span className="!pr-0 flex flex-col items-end h-full justify-center">
-          <LineItemPrice
-            item={item}
-            style="tight"
-            currencyCode={currencyCode}
-          />
-        </span>
-      </Table.Cell>
-    </Table.Row>
+      <div className="w-14 small:w-24 max-xsmall:w-12">{thumbnailLink}</div>
+      <div className="flex min-w-0 flex-col max-small:[overflow-wrap:anywhere]">
+        {itemDetails}
+        {itemControls}
+      </div>
+      <div className="text-sm tabular-nums whitespace-nowrap shrink-0">
+        <LineItemPrice
+          item={item}
+          style="tight"
+          currencyCode={currencyCode}
+        />
+      </div>
+    </div>
   )
 }
 

@@ -32,16 +32,7 @@ const makeItem = (overrides: Record<string, unknown> = {}) =>
 const renderItem = (
   item: HttpTypes.StoreCartLineItem,
   type: "full" | "preview"
-) =>
-  type === "preview"
-    ? render(
-        <table>
-          <tbody>
-            <Item item={item} type={type} currencyCode="usd" />
-          </tbody>
-        </table>
-      )
-    : render(<Item item={item} type={type} currencyCode="usd" />)
+) => render(<Item item={item} type={type} currencyCode="usd" />)
 
 describe("cart Item quantity badge and prices", () => {
   it("shows the quantity stepper and no badge or unit price at quantity 1 in full view", () => {
@@ -109,24 +100,54 @@ describe("cart Item quantity badge and prices", () => {
     ).not.toBeInTheDocument()
   })
 
-  it("shows no badge and no unit price above quantity 1 in preview", () => {
+  it("shows the quantity stepper, no badge, and a nowrap price above quantity 1 in preview", () => {
     renderItem(
       makeItem({ quantity: 3, total: 81, original_total: 90 }),
       "preview"
     )
 
+    expect(screen.getByTestId("product-row").tagName).toBe("DIV")
     expect(screen.queryByTestId("product-quantity")).not.toBeInTheDocument()
     expect(screen.queryByTestId("product-unit-price")).not.toBeInTheDocument()
     expect(
       screen.queryByTestId("product-unit-original-price")
     ).not.toBeInTheDocument()
     expect(
-      screen.queryByRole("button", { name: /quantity for Ceremonial Matcha/i })
-    ).not.toBeInTheDocument()
+      screen.getByRole("button", { name: "Decrease quantity for Ceremonial Matcha" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Increase quantity for Ceremonial Matcha" })
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText("Quantity for Ceremonial Matcha")).toHaveTextContent("3")
+    expect(screen.getByTestId("product-delete-button")).toBeInTheDocument()
+    expect(
+      screen.getByTestId("product-price").closest(".whitespace-nowrap")
+    ).not.toBeNull()
     expect(screen.getByTestId("product-original-price")).toHaveTextContent(
       "$90.00"
     )
     expect(screen.getByTestId("product-price")).toHaveTextContent("$81.00")
+  })
+
+  it("shows fixed quantity and no stepper buttons for a subscription preview row", () => {
+    renderItem(
+      makeItem({
+        quantity: 1,
+        metadata: {
+          is_subscription: true,
+          frequency_interval: "week",
+          frequency_value: 4,
+        },
+      }),
+      "preview"
+    )
+
+    expect(screen.getByTestId("product-row").tagName).toBe("DIV")
+    expect(screen.getByTestId("subscription-fixed-quantity")).toHaveTextContent("1")
+    expect(
+      screen.queryByRole("button", { name: /quantity for Ceremonial Matcha/i })
+    ).not.toBeInTheDocument()
+    expect(screen.getByTestId("product-delete-button")).toBeInTheDocument()
   })
 
   it("shows the tin cutout composite for a starter-tin preview row", () => {

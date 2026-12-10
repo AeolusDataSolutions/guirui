@@ -162,6 +162,9 @@ it("edits the quantity of a one-time item in the drawer", async () => {
 
   await user.click(increase)
 
+  expect(
+    row.getByTestId("product-price").closest(".whitespace-nowrap")
+  ).not.toBeNull()
   expect(updateLineItem).toHaveBeenCalledWith({ lineId: "line_1", quantity: 2 })
   expect(cartStatus()).toHaveTextContent(
     "Quantity for Ceremonial Matcha, 30g Refillable Tin updated to 2."
