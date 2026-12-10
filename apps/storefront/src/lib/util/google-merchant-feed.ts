@@ -4,7 +4,6 @@ import {
   isTea,
   productsInOrder,
   refillCartridgeImage,
-  refillForTea,
   retailHandles,
 } from "@lib/retail-catalog"
 import { getCanonicalBase, normalizeCountryCode } from "@lib/util/seo"
@@ -139,14 +138,6 @@ const buildItemLink = ({
 }): string => {
   const cleanBase = baseUrl.replace(/\/+$/, "")
   const country = normalizeCountryCode(countryCode)
-  const format = variant.metadata?.format
-  const refillHandle =
-    format === "refill" ? refillForTea[product.handle] : undefined
-
-  if (refillHandle) {
-    return `${cleanBase}/${country}/products/${encodeURIComponent(refillHandle)}`
-  }
-
   const baseProductUrl = `${cleanBase}/${country}/products/${encodeURIComponent(product.handle)}`
   if (
     (product.variants?.length ?? 0) > 1 &&

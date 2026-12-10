@@ -65,9 +65,7 @@ const isValidCtaHref = (href: string): boolean => {
   if (glossary) return glossaryIds.includes(glossary[1])
   return [
     "/products/ceremonial-matcha",
-    "/products/ceremonial-matcha-refill",
     "/products/roasted-hojicha",
-    "/products/roasted-hojicha-refill",
     "/products/ritual-preparation-set",
   ].includes(href)
 }

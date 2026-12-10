@@ -10,7 +10,6 @@ import {
 import { family, isFamilyPageReady } from "@lib/family"
 import { JOURNAL_ARTICLES } from "@lib/journal/articles"
 import { methodPath, PREP_METHOD_ORDER } from "@lib/preparation"
-import { refillForTea } from "@lib/retail-catalog"
 import { buildAlternates, canonicalUrl } from "@lib/util/seo"
 
 export const revalidate = 3600
@@ -70,23 +69,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   )
 
   const productPages: MetadataRoute.Sitemap = products.flatMap((entry) => {
-    const items = toRegionalItems(
+    return toRegionalItems(
       `/products/${encodeURIComponent(entry.handle)}`,
       countries,
       entry.updatedAt
     )
-    const refillHandle = entry.hasRefill ? refillForTea[entry.handle] : undefined
-    if (!refillHandle) {
-      return items
-    }
-    return [
-      ...items,
-      ...toRegionalItems(
-        `/products/${encodeURIComponent(refillHandle)}`,
-        countries,
-        entry.updatedAt
-      ),
-    ]
   })
 
   return [
