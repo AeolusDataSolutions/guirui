@@ -158,3 +158,8 @@ Two defects found on the live confirmation/cart pages:
    discount label) and the shared `QuantityBadge` on thumbnails, replacing
    its "Quantity: n" text span — one totals story and one quantity
    treatment across every cart surface.
+   Live verification then showed restricted-field retrieves
+   (`getOrSetCart` fetches only `id,region_id,metadata`) omit
+   `completed_at`, so the check missed there and add-to-cart posted to the
+   completed cart. `retrieveCart` therefore always requests
+   `completed_at` in addition to caller fields.

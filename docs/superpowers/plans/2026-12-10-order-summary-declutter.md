@@ -379,6 +379,19 @@ git commit -m "fix(storefront): clear completed carts and align drawer totals wi
 
 (Adjust add list to actual files incl. any dropdown spec updated. Orchestrator visually verifies cart page (empty after completion), drawer totals, and confirmation in Chrome.)
 
+### Task 9b: Always fetch `completed_at` in `retrieveCart`
+
+Discovered live: `getOrSetCart` calls `retrieveCart(undefined, "id,region_id,metadata")` — with restricted fields the API omits `completed_at`, so the Task 9 completion check missed and add-to-cart posted line items to the completed cart (400). Fix inside `retrieveCart`: ensure `completed_at` is always among requested fields (append `+completed_at` when absent, alongside the existing `sales_channel` append logic) so restricted-field callers get the same completed-cart handling.
+
+- [ ] **Step 1: Failing test** in `cart.spec.ts`: `retrieveCart` with restricted fields where the mocked fetch returns a completed cart → still `null` + cookie cleared, and the outgoing query fields include `completed_at`.
+- [ ] **Step 2: Run red**, implement the fields append, **run green** (cart spec + cart page/dropdown specs + typecheck).
+- [ ] **Step 3: Commit**
+
+```bash
+git add apps/storefront/src/lib/data/cart.ts apps/storefront/src/lib/data/cart.spec.ts
+git commit -m "fix(storefront): always fetch completed_at when retrieving carts"
+```
+
 ---
 
 ## Follow-up (2026-12-10): Variant A — quantity badge + inline line total
