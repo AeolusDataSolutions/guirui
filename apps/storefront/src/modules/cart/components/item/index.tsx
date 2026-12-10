@@ -54,48 +54,48 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
   // A subscription is one item per delivery, so its quantity is fixed.
   const quantityEditable = canChangeQuantity(item)
 
-  return (
-    <Table.Row
-      className="w-full border-b border-mist hover:bg-paper-deep/35 transition-colors"
-      data-testid="product-row"
+  const thumbnailLink = (
+    <LocalizedClientLink
+      href={`/products/${item.product_handle}`}
+      aria-label={itemTitle}
+      className={clx("relative flex", {
+        "w-16": type === "preview",
+        "w-10 xsmall:w-14 small:w-24": type === "full",
+      })}
     >
-      <Table.Cell className={clx("!pl-0 w-14 small:w-24 py-4", {
-        "max-xsmall:w-12": type === "full",
-      })}>
-        <LocalizedClientLink
-          href={`/products/${item.product_handle}`}
-          aria-label={itemTitle}
-          className={clx("relative flex", {
-            "w-16": type === "preview",
-            "w-10 xsmall:w-14 small:w-24": type === "full",
-          })}
-        >
-          <Thumbnail
-            thumbnail={item.thumbnail}
-            images={item.variant?.product?.images}
-            size="square"
-            alt=""
-          />
-          <QuantityBadge quantity={item.quantity} />
-        </LocalizedClientLink>
-      </Table.Cell>
+      <Thumbnail
+        thumbnail={item.thumbnail}
+        images={item.variant?.product?.images}
+        size="square"
+        alt=""
+      />
+      <QuantityBadge quantity={item.quantity} />
+    </LocalizedClientLink>
+  )
 
-      <Table.Cell className={clx("text-left py-4", {
-        "max-small:[overflow-wrap:anywhere]": type === "full",
-      })}>
-        <Text
-          className="font-serif text-base small:text-lg text-ink leading-snug"
-          data-testid="product-title"
-        >
-          {itemTitle}
-        </Text>
-        <LineItemOptions variant={item.variant} data-testid="product-variant" />
-        <SubscriptionLineLabel item={item} />
-      </Table.Cell>
+  const itemDetails = (
+    <>
+      <Text
+        className="font-serif text-base small:text-lg text-ink leading-snug"
+        data-testid="product-title"
+      >
+        {itemTitle}
+      </Text>
+      <LineItemOptions variant={item.variant} data-testid="product-variant" />
+      <SubscriptionLineLabel item={item} />
+    </>
+  )
 
-      {type === "full" && (
-        <Table.Cell className="py-4 max-xsmall:px-0 [overflow-wrap:anywhere]">
-          <div className="flex gap-2 items-center small:w-28 small:gap-[3px] max-xsmall:flex-col max-xsmall:items-start max-xsmall:gap-1">
+  if (type === "full") {
+    return (
+      <div
+        className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4 border-b border-mist py-4 transition-colors hover:bg-paper-deep/35"
+        data-testid="product-row"
+      >
+        <div className="w-14 small:w-24 max-xsmall:w-12">{thumbnailLink}</div>
+        <div className="flex min-w-0 flex-col max-small:[overflow-wrap:anywhere]">
+          {itemDetails}
+          <div className="mt-2 flex gap-2 items-center small:gap-[3px] max-xsmall:flex-col max-xsmall:items-start max-xsmall:gap-1">
             <DeleteButton
               id={item.id}
               itemName={itemName}
@@ -137,17 +137,31 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
             {updating && <Spinner />}
           </div>
           <ErrorMessage error={error} data-testid="product-error-message" />
-        </Table.Cell>
-      )}
+        </div>
+        <div className="text-sm tabular-nums max-xsmall:[overflow-wrap:anywhere]">
+          <LineItemPrice
+            item={item}
+            style="tight"
+            currencyCode={currencyCode}
+          />
+        </div>
+      </div>
+    )
+  }
 
-      <Table.Cell className={clx("!pr-0 py-4 text-sm tabular-nums", {
-        "max-xsmall:[overflow-wrap:anywhere]": type === "full",
-      })}>
-        <span
-          className={clx("!pr-0", {
-            "flex flex-col items-end h-full justify-center": type === "preview",
-          })}
-        >
+  return (
+    <Table.Row
+      className="w-full border-b border-mist hover:bg-paper-deep/35 transition-colors"
+      data-testid="product-row"
+    >
+      <Table.Cell className="!pl-0 w-14 small:w-24 py-4">
+        {thumbnailLink}
+      </Table.Cell>
+
+      <Table.Cell className="text-left py-4">{itemDetails}</Table.Cell>
+
+      <Table.Cell className="!pr-0 py-4 text-sm tabular-nums">
+        <span className="!pr-0 flex flex-col items-end h-full justify-center">
           <LineItemPrice
             item={item}
             style="tight"

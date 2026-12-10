@@ -16,41 +16,31 @@ const ItemsTemplate = ({ cart }: ItemsTemplateProps) => {
       <div className="pb-6 border-b border-mist flex flex-col gap-2">
         <h1 className="display text-storefront-section small:text-storefront-display">Cart</h1>
       </div>
-      <Table className="max-xsmall:table-fixed">
-        <Table.Header className="border-t-0 [&_tr]:border-b [&_tr]:border-mist">
-          <Table.Row className="hover:bg-transparent">
-            <Table.HeaderCell scope="col" className="!pl-0 label-eyebrow font-normal h-11 max-xsmall:w-12">
-              Item
-            </Table.HeaderCell>
-            <Table.HeaderCell className="h-11"></Table.HeaderCell>
-            <Table.HeaderCell scope="col" className="label-eyebrow font-normal h-11 max-xsmall:w-16 max-xsmall:px-0">
-              Quantity
-            </Table.HeaderCell>
-            <Table.HeaderCell scope="col" className="!pr-0 text-right label-eyebrow font-normal h-11 max-xsmall:w-20">
-              Total
-            </Table.HeaderCell>
-          </Table.Row>
-        </Table.Header>
-        <Table.Body className="[&_tr]:border-mist">
-          {items
-            ? items
-                .sort((a, b) => {
-                  return (a.created_at ?? "") > (b.created_at ?? "") ? -1 : 1
-                })
-                .map((item) => {
-                  return (
-                    <Item
-                      key={item.id}
-                      item={item}
-                      currencyCode={cart?.currency_code}
-                    />
-                  )
-                })
-            : repeat(5).map((i) => {
-                return <SkeletonLineItem key={i} />
-              })}
-        </Table.Body>
-      </Table>
+      {items ? (
+        <div className="flex flex-col">
+          {[...items]
+            .sort((a, b) => {
+              return (a.created_at ?? "") > (b.created_at ?? "") ? -1 : 1
+            })
+            .map((item) => {
+              return (
+                <Item
+                  key={item.id}
+                  item={item}
+                  currencyCode={cart?.currency_code}
+                />
+              )
+            })}
+        </div>
+      ) : (
+        <Table>
+          <Table.Body>
+            {repeat(5).map((i) => {
+              return <SkeletonLineItem key={i} />
+            })}
+          </Table.Body>
+        </Table>
+      )}
     </div>
   )
 }

@@ -31,18 +31,21 @@ const renderItem = (
   item: HttpTypes.StoreCartLineItem,
   type: "full" | "preview"
 ) =>
-  render(
-    <table>
-      <tbody>
-        <Item item={item} type={type} currencyCode="usd" />
-      </tbody>
-    </table>
-  )
+  type === "preview"
+    ? render(
+        <table>
+          <tbody>
+            <Item item={item} type={type} currencyCode="usd" />
+          </tbody>
+        </table>
+      )
+    : render(<Item item={item} type={type} currencyCode="usd" />)
 
 describe("cart Item quantity badge and prices", () => {
   it("shows no badge and no unit price at quantity 1 in full view", () => {
     renderItem(makeItem(), "full")
 
+    expect(screen.getByTestId("product-row").tagName).toBe("DIV")
     expect(screen.queryByTestId("product-quantity")).not.toBeInTheDocument()
     expect(screen.queryByTestId("product-unit-price")).not.toBeInTheDocument()
     expect(
@@ -57,6 +60,8 @@ describe("cart Item quantity badge and prices", () => {
   it("shows a quantity badge and no unit price above quantity 1 in full view", () => {
     renderItem(makeItem({ quantity: 3, total: 81, original_total: 90 }), "full")
 
+    expect(screen.getByTestId("product-row").tagName).toBe("DIV")
+    expect(screen.getByTestId("product-select-button")).toBeInTheDocument()
     expect(screen.getByTestId("product-quantity")).toHaveTextContent("3")
     expect(screen.queryByTestId("product-unit-price")).not.toBeInTheDocument()
     expect(
