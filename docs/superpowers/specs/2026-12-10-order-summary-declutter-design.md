@@ -138,3 +138,23 @@ unit block stacked over line total above quantity 1). Rollout scope:
   "Quantity: n" label), totals math/labels, wholesale app (out of scope),
   `LineItemUnitPrice` component itself (becomes unused by retail surfaces;
   left in place), skeleton rows updated only if column counts require.
+
+## Follow-up (2026-12-10): stale completed cart + drawer alignment
+
+Two defects found on the live confirmation/cart pages:
+
+1. **Completed cart lingers.** `retrieveCart` returns completed carts
+   unchanged, so any completion path that bypasses the browser submit
+   (API/webhook completion, tab closed mid-submit) leaves the cart cookie
+   pointing at a completed cart: header count and cart page keep showing the
+   purchased item. `retrieveCart` now treats a completed cart as no cart:
+   it clears the cart cookie and returns `null` (callers already handle
+   null — `getOrSetCart` creates a fresh cart, cart page/drawer render
+   empty). Uncompleted carts are untouched.
+2. **Drawer totals diverge.** The cart dropdown rendered a custom
+   pre-discount "Subtotal (excl. taxes)" from `item_subtotal` alone, while
+   cart/checkout/confirmation use `CartTotals` (discount row, net values).
+   The dropdown now renders the same `CartTotals` (with the subscription
+   discount label) and the shared `QuantityBadge` on thumbnails, replacing
+   its "Quantity: n" text span — one totals story and one quantity
+   treatment across every cart surface.

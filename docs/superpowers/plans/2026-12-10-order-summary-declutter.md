@@ -355,6 +355,30 @@ git commit -m "feat(storefront): quantity badge and single line total on cart it
 - [ ] **Step 1:** Full storefront suite `pnpm --filter @dtc/storefront run test` and `pnpm --filter @dtc/storefront run typecheck` — expected PASS; report unrelated failures by name if any.
 - [ ] **Step 2:** `git status --short` clean (except deleted/restored wholesale-generated files, noted). Orchestrator visually verifies cart page + checkout summary in the connected Chrome and finishes the guest-subscription e2e on the confirmation page.
 
+### Task 9: Clear completed carts + align cart drawer totals/badge
+
+**Files:**
+- Modify: `apps/storefront/src/lib/data/cart.ts` (`retrieveCart`)
+- Modify: `apps/storefront/src/modules/layout/components/cart-dropdown/index.tsx`
+- Test: `apps/storefront/src/lib/data/cart.spec.ts` (extend `retrieveCart` cases following its existing mocks); update any cart-dropdown spec assertions on the removed quantity span/subtotal row (search first)
+
+**Interfaces:**
+- `retrieveCart` returns `null` and clears the cart cookie (`removeCartId()`, failures swallowed) when the fetched cart has `completed_at` set; otherwise behavior identical.
+- Drawer totals block uses `<CartTotals totals={cartState} discountLabel={getCartDiscountLabel(cartState)} />` in place of the custom subtotal row; drawer thumbnails render `<QuantityBadge quantity={item.quantity} />` inside the (now `relative`) thumbnail link; the "Quantity: n" span is removed.
+
+- [ ] **Step 1: Failing tests.** `retrieveCart`: mocked fetch returns a cart with `completed_at` set → resolves `null` and `removeCartId` called; uncompleted cart returns as today (existing cases). Drawer spec (if present): quantity badge testid present at quantity 3, `cart-item-quantity` text absent, `cart-subtotal` value is the pre-discount `item_subtotal` (CartTotals semantics) and discount row renders for a discounted cart.
+- [ ] **Step 2: Run red** (cart.spec + dropdown spec if present).
+- [ ] **Step 3: Implement.** (a) In `retrieveCart`'s `.then`, before the wholesale-handle check: if `cart.completed_at`, `await removeCartId().catch(() => undefined)` and return `null`. (b) Drawer: import `CartTotals`, `QuantityBadge`, `getCartDiscountLabel`; add `relative` to the thumbnail link className and render the badge after `Thumbnail`; delete the quantity span; replace the subtotal row div with `<CartTotals totals={cartState} discountLabel={getCartDiscountLabel(cartState)} />`; delete the now-unused `subtotal` const and `convertToLocale` import if unused elsewhere in the file.
+- [ ] **Step 4: Run green** (affected specs + full storefront suite + typecheck).
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/storefront/src/lib/data/cart.ts apps/storefront/src/lib/data/cart.spec.ts apps/storefront/src/modules/layout/components/cart-dropdown/index.tsx
+git commit -m "fix(storefront): clear completed carts and align drawer totals with cart summary"
+```
+
+(Adjust add list to actual files incl. any dropdown spec updated. Orchestrator visually verifies cart page (empty after completion), drawer totals, and confirmation in Chrome.)
+
 ---
 
 ## Follow-up (2026-12-10): Variant A — quantity badge + inline line total
