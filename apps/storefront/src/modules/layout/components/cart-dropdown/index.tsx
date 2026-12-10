@@ -5,7 +5,6 @@ import { useLatestCart } from "@lib/cart-store"
 import { updateLineItem } from "@lib/data/cart"
 import { getCartDiscountLabel, isSubscriptionItem } from "@lib/util/subscriptions"
 import { ShoppingBag } from "@medusajs/icons"
-import CartItemSelect from "@modules/cart/components/cart-item-select"
 import CartStatus, { useCartStatus } from "@modules/cart/components/cart-status"
 import SubscriptionLineLabel from "@modules/cart/components/subscription-line-label"
 import { getCartItemName } from "@modules/cart/util/item-name"
@@ -16,7 +15,7 @@ import DeleteButton from "@modules/common/components/delete-button"
 import LineItemOptions from "@modules/common/components/line-item-options"
 import LineItemPrice from "@modules/common/components/line-item-price"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import QuantityBadge from "@modules/common/components/quantity-badge"
+import QuantityStepper from "@modules/common/components/quantity-stepper"
 import Spinner from "@modules/common/icons/spinner"
 import ShippingPriceNudge from "@modules/shipping/components/free-shipping-price-nudge"
 import Thumbnail from "@modules/products/components/thumbnail"
@@ -98,20 +97,15 @@ const CartDrawerQuantityControl = ({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-2">
-        <CartItemSelect
+        <QuantityStepper
           value={item.quantity}
-          onChange={(value) => changeQuantity(parseInt(value.target.value))}
-          aria-label={`Quantity for ${itemName}`}
+          onChange={changeQuantity}
+          max={10}
           disabled={updating}
-          className="w-16"
-          data-testid="product-select-button"
-        >
-          {Array.from({ length: 10 }, (_, i) => (
-            <option value={i + 1} key={i}>
-              {i + 1}
-            </option>
-          ))}
-        </CartItemSelect>
+          decreaseLabel={`Decrease quantity for ${itemName}`}
+          increaseLabel={`Increase quantity for ${itemName}`}
+          outputLabel={`Quantity for ${itemName}`}
+        />
         {updating && <Spinner />}
       </div>
       <ErrorMessage error={error} data-testid="product-error-message" />
@@ -223,7 +217,7 @@ const CartDropdownContent = ({
                     >
                       <LocalizedClientLink
                         href={`/products/${item.product_handle}`}
-                        className="relative w-24"
+                        className="w-24"
                         aria-label={item.product_title || item.title}
                       >
                         <Thumbnail
@@ -232,7 +226,6 @@ const CartDropdownContent = ({
                           size="square"
                           alt=""
                         />
-                        <QuantityBadge quantity={item.quantity} />
                       </LocalizedClientLink>
                       <div className="flex flex-col justify-between flex-1">
                         <div className="flex flex-col flex-1">

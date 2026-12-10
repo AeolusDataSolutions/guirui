@@ -4,7 +4,6 @@ import { Table, Text, clx } from "@modules/common/components/ui"
 import { updateLineItem } from "@lib/data/cart"
 import { HttpTypes } from "@medusajs/types"
 import { canChangeQuantity } from "@lib/util/subscriptions"
-import CartItemSelect from "@modules/cart/components/cart-item-select"
 import { useCartStatus } from "@modules/cart/components/cart-status"
 import SubscriptionLineLabel from "@modules/cart/components/subscription-line-label"
 import { getCartItemName } from "@modules/cart/util/item-name"
@@ -14,6 +13,7 @@ import LineItemOptions from "@modules/common/components/line-item-options"
 import LineItemPrice from "@modules/common/components/line-item-price"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import QuantityBadge from "@modules/common/components/quantity-badge"
+import QuantityStepper from "@modules/common/components/quantity-stepper"
 import Spinner from "@modules/common/icons/spinner"
 import Thumbnail from "@modules/products/components/thumbnail"
 import { useState } from "react"
@@ -54,11 +54,13 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
   // A subscription is one item per delivery, so its quantity is fixed.
   const quantityEditable = canChangeQuantity(item)
 
-  const thumbnailLink = (
+  // The badge shows quantity only where it is not already editable:
+  // preview rows keep it, full rows use the stepper instead.
+  const renderThumbnailLink = (showBadge: boolean) => (
     <LocalizedClientLink
       href={`/products/${item.product_handle}`}
       aria-label={itemTitle}
-      className={clx("relative flex", {
+      className={clx(showBadge ? "relative flex" : "flex", {
         "w-16": type === "preview",
         "w-10 xsmall:w-14 small:w-24": type === "full",
       })}
@@ -69,7 +71,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
         size="square"
         alt=""
       />
-      <QuantityBadge quantity={item.quantity} />
+      {showBadge && <QuantityBadge quantity={item.quantity} />}
     </LocalizedClientLink>
   )
 
@@ -92,7 +94,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
         className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4 border-b border-mist py-4 transition-colors hover:bg-paper-deep/35"
         data-testid="product-row"
       >
-        <div className="w-14 small:w-24 max-xsmall:w-12">{thumbnailLink}</div>
+        <div className="w-14 small:w-24 max-xsmall:w-12">{renderThumbnailLink(false)}</div>
         <div className="flex min-w-0 flex-col max-small:[overflow-wrap:anywhere]">
           {itemDetails}
           <div className="mt-2 flex gap-2 items-center small:gap-[3px] max-xsmall:flex-col max-xsmall:items-start max-xsmall:gap-1">
@@ -104,28 +106,15 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
               data-testid="product-delete-button"
             />
             {quantityEditable ? (
-              <CartItemSelect
+              <QuantityStepper
                 value={item.quantity}
-                onChange={(value) =>
-                  changeQuantity(parseInt(value.target.value))
-                }
-                aria-label={`Quantity for ${itemName}`}
+                onChange={changeQuantity}
+                max={maxQuantity}
                 disabled={updating}
-                className="w-16"
-                data-testid="product-select-button"
-              >
-                {/* TODO: Update this with the v2 way of managing inventory */}
-                {Array.from(
-                  {
-                    length: Math.min(maxQuantity, 10),
-                  },
-                  (_, i) => (
-                    <option value={i + 1} key={i}>
-                      {i + 1}
-                    </option>
-                  )
-                )}
-              </CartItemSelect>
+                decreaseLabel={`Decrease quantity for ${itemName}`}
+                increaseLabel={`Increase quantity for ${itemName}`}
+                outputLabel={`Quantity for ${itemName}`}
+              />
             ) : (
               <span
                 className="inline-flex min-h-control w-16 items-center justify-center bg-paper-deep text-storefront-small text-ink-muted tabular-nums"
@@ -155,7 +144,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
       data-testid="product-row"
     >
       <Table.Cell className="!pl-0 w-14 small:w-24 py-4">
-        {thumbnailLink}
+        {renderThumbnailLink(true)}
       </Table.Cell>
 
       <Table.Cell className="text-left py-4">{itemDetails}</Table.Cell>

@@ -24,6 +24,13 @@ const item = {
 } as HttpTypes.StoreCartLineItem
 const cart = { id: "cart_1", items: [item], currency_code: "usd" } as HttpTypes.StoreCart
 
+// The quantity stepper's <output> also has the status role; the mounted
+// announcement region is the sr-only CartStatus node.
+const cartStatus = () =>
+  screen
+    .getAllByRole("status")
+    .find((el) => el.classList.contains("sr-only"))
+
 describe("cart item accessibility", () => {
   beforeEach(() => {
     vi.mocked(deleteLineItem).mockReset().mockResolvedValue(undefined)
@@ -33,7 +40,13 @@ describe("cart item accessibility", () => {
   it("names the quantity, remove button, and thumbnail link from the item", () => {
     render(<CartTemplate cart={cart} customer={null} />)
 
-    expect(screen.getByTestId("product-select-button")).toHaveAccessibleName(`Quantity for ${itemName}`)
+    expect(screen.getByLabelText(`Quantity for ${itemName}`)).toHaveTextContent("1")
+    expect(
+      screen.getByRole("button", { name: `Increase quantity for ${itemName}` })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: `Decrease quantity for ${itemName}` })
+    ).toBeDisabled()
     const removeButton = screen.getByTestId("product-delete-button")
     expect(removeButton).toHaveAccessibleName(`Remove ${itemName}`)
     expect(removeButton).toHaveAttribute("type", "button")
@@ -47,10 +60,12 @@ describe("cart item accessibility", () => {
   it("announces successful quantity changes in a mounted status", async () => {
     const user = userEvent.setup()
     render(<CartTemplate cart={cart} customer={null} />)
-    const status = screen.getByRole("status")
+    const status = cartStatus()
     expect(status).toBeEmptyDOMElement()
 
-    await user.selectOptions(screen.getByRole("combobox"), "2")
+    await user.click(
+      screen.getByRole("button", { name: `Increase quantity for ${itemName}` })
+    )
 
     expect(updateLineItem).toHaveBeenCalledWith({ lineId: item.id, quantity: 2 })
     expect(status).toHaveTextContent(`Quantity for ${itemName} updated to 2.`)
@@ -59,7 +74,7 @@ describe("cart item accessibility", () => {
   it("keeps the removal announcement mounted when the last row disappears", async () => {
     const user = userEvent.setup()
     const { rerender } = render(<CartTemplate cart={cart} customer={null} />)
-    const status = screen.getByRole("status")
+    const status = cartStatus()
     expect(status).toBeEmptyDOMElement()
 
     await user.click(screen.getByTestId("product-delete-button"))
@@ -67,7 +82,7 @@ describe("cart item accessibility", () => {
     rerender(<CartTemplate cart={{ ...cart, items: [] }} customer={null} />)
 
     expect(screen.queryByTestId("product-row")).not.toBeInTheDocument()
-    expect(screen.getByRole("status")).toBe(status)
+    expect(cartStatus()).toBe(status)
     expect(status).toHaveTextContent(`Removed ${itemName} from your cart.`)
   })
 
@@ -76,13 +91,15 @@ describe("cart item accessibility", () => {
     const user = userEvent.setup()
     render(<CartTemplate cart={cart} customer={null} />)
 
-    await user.selectOptions(screen.getByRole("combobox"), "2")
+    await user.click(
+      screen.getByRole("button", { name: `Increase quantity for ${itemName}` })
+    )
 
     expect(screen.getByTestId("product-error-message")).toBe(screen.getByRole("alert"))
     expect(screen.getByRole("alert")).toBeVisible()
     expect(screen.getByRole("alert")).toHaveTextContent("Couldn’t change the quantity. Please try again.")
-    expect(screen.getByRole("combobox")).toHaveValue("1")
-    expect(screen.getByRole("status")).toBeEmptyDOMElement()
+    expect(screen.getByLabelText(`Quantity for ${itemName}`)).toHaveTextContent("1")
+    expect(cartStatus()).toBeEmptyDOMElement()
   })
 
   it("shows and announces a failed removal and allows retrying", async () => {
@@ -96,10 +113,10 @@ describe("cart item accessibility", () => {
     expect(screen.getByRole("alert")).toBeVisible()
     expect(screen.getByRole("alert")).toHaveTextContent(/couldn’t remove/i)
     expect(button).toBeEnabled()
-    expect(screen.getByRole("status")).toBeEmptyDOMElement()
+    expect(cartStatus()).toBeEmptyDOMElement()
 
     await user.click(button)
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
-    expect(screen.getByRole("status")).toHaveTextContent(`Removed ${itemName} from your cart.`)
+    expect(cartStatus()).toHaveTextContent(`Removed ${itemName} from your cart.`)
   })
 })

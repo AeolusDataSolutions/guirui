@@ -10,6 +10,13 @@ vi.mock("@lib/data/cart", () => ({
   updateLineItem: vi.fn(),
 }))
 
+// The quantity stepper's <output> also has the status role; the mounted
+// announcement region is the sr-only CartStatus node.
+const cartStatus = () =>
+  screen
+    .getAllByRole("status")
+    .find((el) => el.classList.contains("sr-only"))
+
 it("names the dropdown controls, reports a failed removal, and announces a successful retry", async () => {
   const user = userEvent.setup()
   vi.mocked(deleteLineItem)
@@ -27,7 +34,7 @@ it("names the dropdown controls, reports a failed removal, and announces a succe
   } as HttpTypes.StoreCartLineItem
   const cart = { id: "cart_1", items: [item], currency_code: "usd" } as HttpTypes.StoreCart
   const { rerender } = render(<CartDropdown cart={cart} />)
-  const status = screen.getByRole("status")
+  const status = cartStatus()
   expect(status).toBeEmptyDOMElement()
   await user.hover(screen.getByTestId("nav-cart-link"))
   const row = within(screen.getByTestId("cart-item"))
@@ -47,7 +54,7 @@ it("names the dropdown controls, reports a failed removal, and announces a succe
   rerender(<CartDropdown cart={{ ...cart, items: [] }} />)
 
   expect(screen.queryByTestId("cart-item")).not.toBeInTheDocument()
-  expect(screen.getByRole("status")).toBe(status)
+  expect(cartStatus()).toBe(status)
   expect(status).toHaveTextContent("Removed Ceremonial Matcha, 30g Refillable Tin from your cart.")
 })
 
@@ -96,7 +103,7 @@ it("shows the net compact subtotal and the free-shipping nudge", async () => {
   expect(dropdown).toHaveTextContent("$22.00")
 })
 
-it("shows a quantity badge on the thumbnail instead of a quantity text span", async () => {
+it("shows a quantity stepper on the thumbnail row instead of a badge or quantity text span", async () => {
   const user = userEvent.setup()
   const item = {
     id: "line_1",
@@ -121,8 +128,12 @@ it("shows a quantity badge on the thumbnail instead of a quantity text span", as
   render(<CartDropdown cart={cart} />)
   await user.hover(screen.getByTestId("nav-cart-link"))
 
-  expect(screen.getByTestId("product-quantity")).toHaveTextContent("3")
+  expect(screen.queryByTestId("product-quantity")).not.toBeInTheDocument()
   expect(screen.queryByTestId("cart-item-quantity")).not.toBeInTheDocument()
+  expect(
+    screen.getByRole("button", { name: "Increase quantity for Matcha, Tin" })
+  ).toBeInTheDocument()
+  expect(screen.getByLabelText("Quantity for Matcha, Tin")).toHaveTextContent("3")
 })
 
 it("edits the quantity of a one-time item in the drawer", async () => {
@@ -143,16 +154,16 @@ it("edits the quantity of a one-time item in the drawer", async () => {
   await user.hover(screen.getByTestId("nav-cart-link"))
   const row = within(screen.getByTestId("cart-item"))
 
-  const select = row.getByTestId("product-select-button")
-  expect(select).toHaveAccessibleName(
-    "Quantity for Ceremonial Matcha, 30g Refillable Tin"
-  )
+  const increase = row.getByRole("button", {
+    name: "Increase quantity for Ceremonial Matcha, 30g Refillable Tin",
+  })
   expect(row.queryByTestId("subscription-fixed-quantity")).not.toBeInTheDocument()
+  expect(row.queryByRole("combobox")).not.toBeInTheDocument()
 
-  await user.selectOptions(select, "2")
+  await user.click(increase)
 
   expect(updateLineItem).toHaveBeenCalledWith({ lineId: "line_1", quantity: 2 })
-  expect(screen.getByRole("status")).toHaveTextContent(
+  expect(cartStatus()).toHaveTextContent(
     "Quantity for Ceremonial Matcha, 30g Refillable Tin updated to 2."
   )
 })
@@ -181,4 +192,7 @@ it("shows a fixed quantity of one for a subscription item in the drawer", async 
 
   expect(row.getByTestId("subscription-fixed-quantity")).toHaveTextContent("1")
   expect(row.queryByTestId("product-select-button")).not.toBeInTheDocument()
+  expect(
+    row.queryByRole("button", { name: /quantity for/i })
+  ).not.toBeInTheDocument()
 })
