@@ -14,6 +14,7 @@ import {
   describeCartIssue,
   getSubscriptionItems,
   isSubscriptionCart,
+  planSubscriptionSplit,
   resolveSubscriptionLine,
   validateSubscriptionCart,
 } from "@lib/util/subscriptions"
@@ -84,9 +85,18 @@ export default async function Checkout({
 
   if (subscriptionCart) {
     const issue = validateSubscriptionCart(cart)
+    // Mixed/multiple-subscription carts separate at the address step
+    // (setAddresses splits them), so they must reach the address form
+    // instead of the blocked notice. Offer/quote fetch is skipped here;
+    // it runs on the split carts after submit.
+    const needsSplit = planSubscriptionSplit(cart.items).needsSplit
 
     if (!isSubscriptionEnrollmentEnabled(cart.shipping_address?.country_code || countryCode)) {
       subscriptionNotice = "New subscriptions are not available right now. Remove the subscription from your cart to continue."
+    } else if (needsSplit) {
+      if (step !== "address") {
+        redirect(`/${countryCode}/checkout?step=address`)
+      }
     } else if (issue) {
       subscriptionNotice = describeCartIssue(issue)
     } else if (!needsCartTransfer) {

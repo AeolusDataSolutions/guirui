@@ -35,10 +35,11 @@ const Summary = ({ cart, pendingReferralCode }: SummaryProps) => {
   const step = getCheckoutStep(cart)
   // Mixed/multiple-subscription carts are not blocked: they route to the
   // address step (see getCheckoutStep) where the split runs. Only a
-  // subscription line that cannot split cleanly (quantity, unreadable
-  // cadence) blocks checkout; the note beside the items says why.
+  // validation issue on a cart that does not split blocks checkout; the
+  // note beside the items says why.
   const issue = validateSubscriptionCart(cart)
-  const blocked = issue === "quantity" || issue === "invalid_cadence"
+  const blocked =
+    issue !== null && !planSubscriptionSplit(cart.items).needsSplit
 
   return (
     <div className="flex flex-col gap-y-5">
