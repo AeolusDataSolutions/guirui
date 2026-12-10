@@ -55,7 +55,7 @@ function makeCatalog(currency: "usd" | "cad"): HttpTypes.StoreProduct[] {
             format: "tin",
             packaging: "Brushed steel tin with sealed refill.",
           },
-          calculated_price: price(38, 52),
+          calculated_price: price(38, 45),
         },
         {
           id: "var_cm_refill",
@@ -64,7 +64,7 @@ function makeCatalog(currency: "usd" | "cad"): HttpTypes.StoreProduct[] {
           weight: 55,
           manage_inventory: false,
           metadata: { format: "refill" },
-          calculated_price: price(28, 39),
+          calculated_price: price(28, 35),
         },
       ],
     },
@@ -110,7 +110,7 @@ function makeCatalog(currency: "usd" | "cad"): HttpTypes.StoreProduct[] {
           title: "Default",
           weight: Math.round(900 * (mult > 0 ? 1 : 1)),
           manage_inventory: false,
-          calculated_price: price(79, 109),
+          calculated_price: price(79, 99),
         },
       ],
     },
@@ -184,9 +184,9 @@ describe("buildMerchantFeedItems", () => {
     })
 
     expect(items.map((item) => item.price)).toEqual([
-      "52.00 CAD",
+      "45.00 CAD",
       "30.00 CAD",
-      "109.00 CAD",
+      "99.00 CAD",
     ])
     expect(items[0].link).toBe(
       "https://guiruimatcha.com/ca/products/ceremonial-matcha"

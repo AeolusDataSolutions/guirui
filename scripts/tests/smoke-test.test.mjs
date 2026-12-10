@@ -320,9 +320,9 @@ test("skips the wholesale section when WHOLESALE_URL is unset", async () => {
 })
 
 const retailCatalog = {
-  "ceremonial-matcha": { "GR-CM-T30": [38, 52], "GR-CM-R30": [28, 39] },
+  "ceremonial-matcha": { "GR-CM-T30": [38, 45], "GR-CM-R30": [28, 35] },
   "roasted-hojicha": { "GR-HJ-T30": [22, 30], "GR-HJ-R30": [18, 25] },
-  "ritual-preparation-set": { "GR-SET-RP": [79, 109] },
+  "ritual-preparation-set": { "GR-SET-RP": [79, 99] },
 }
 
 function retailBackend(lineItems, { wrongCadPrice = false, missingHandle, publishedWhisk = false, oldFreeShipping = false } = {}) {
@@ -412,7 +412,7 @@ test("fails on a missing set, wrong CAD price, and published standalone whisk", 
     assert.equal(code, 1, output)
     assert.match(output, /FAIL .*ritual-preparation-set is published/)
     assert.match(output, /FAIL .*standalone bamboo whisk is unpublished/)
-    assert.match(output, /FAIL .*GR-CM-R30 costs 39 CAD \(got 40\)/)
+    assert.match(output, /FAIL .*GR-CM-R30 costs 35 CAD \(got 36\)/)
   } finally {
     b.close()
   }

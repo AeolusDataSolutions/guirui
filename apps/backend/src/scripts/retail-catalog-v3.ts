@@ -54,7 +54,7 @@ const REFILL_PACKAGING =
 const imageNote = "Product photos are placeholders."
 
 export const RITUAL_SET_SKU = "GR-SET-RP"
-export const RITUAL_SET_PRICES = { usd: 79, cad: 109 } satisfies CatalogPrices
+export const RITUAL_SET_PRICES = { usd: 79, cad: 99 } satisfies CatalogPrices
 
 export const RITUAL_SET_COPY = {
   subtitle: "Four tools for preparing matcha",
@@ -150,8 +150,8 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
     },
     "03-grove-matcha",
     [TRIO_TIN_SKUS[0], REFILL_SKUS[0]],
-    // Owner-approved 2026-12-02.
-    [{ usd: 38, cad: 52 }, { usd: 28, cad: 39 }],
+    // Owner-approved 2026-12-02; Canadian prices lowered 2026-12-10.
+    [{ usd: 38, cad: 45 }, { usd: 28, cad: 35 }],
   ),
   teaProduct(
     {
