@@ -99,6 +99,20 @@ describe("retail subscription enrollment", () => {
     // An unlinked guest cart still needs the attach step first.
     await expect(assertEnrollment(container, { ...cart, customer_id: undefined }, undefined, true, { allowLinkedCustomer: true })).rejects.toThrow("Cart not found")
   })
+  it("allows an anonymous linked guest on a completed cart only with the completed allowance", async () => {
+    const completedCart = { ...cart, completed_at: "2026-01-01T00:00:00Z" }
+    // Without the completed allowance, anonymous linked guests stay rejected
+    // on completed carts (the plugin's allow_completed path is submit-only).
+    await expect(assertEnrollment(container, completedCart, undefined, true, { allowLinkedCustomer: true })).rejects.toThrow("Cart not found")
+    // The allowance alone does not link a cart; allowLinkedCustomer is still required.
+    await expect(assertEnrollment(container, completedCart, undefined, true, { allowCompletedLinkedGuest: true })).rejects.toThrow("Cart not found")
+    // With both, a completed linked cart resolves like the signed-in owner case.
+    await expect(assertEnrollment(container, completedCart, undefined, true, { allowLinkedCustomer: true, allowCompletedLinkedGuest: true })).resolves.toMatchObject({ shipping_option_id: "so_1" })
+    // A mismatched signed-in caller still fails closed with the allowance.
+    await expect(assertEnrollment(container, completedCart, "cus_2", true, { allowLinkedCustomer: true, allowCompletedLinkedGuest: true })).rejects.toThrow("Cart not found")
+    // An unlinked completed cart stays rejected even with the allowance.
+    await expect(assertEnrollment(container, { ...completedCart, customer_id: undefined }, undefined, true, { allowLinkedCustomer: true, allowCompletedLinkedGuest: true })).rejects.toThrow("Cart not found")
+  })
   it("rejects a cadence absent from the active variant offer", async () => {
     const item = { ...cart.items[0], metadata: { ...cart.items[0].metadata, frequency_value: 8 } }
     await expect(assertEnrollment(container, { ...cart, items: [item] }, "cus_1", true)).rejects.toThrow()

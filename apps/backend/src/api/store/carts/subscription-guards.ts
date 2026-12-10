@@ -23,7 +23,15 @@ async function guardCart(req: MedusaRequest, res: MedusaResponse, next: MedusaNe
       if (links.length) { res.status(200).json({ type: "order", order: { id: orderId }, subscription }); return }
     }
   }
-  await assertEnrollment(req.scope, cart, customerId, isSubmit, { allowGuest: !isSubmit, allowLinkedCustomer: true })
+  // An anonymous submitter on a linked cart — including one the payment
+  // webhook already completed, which the plugin subscribes with
+  // allow_completed — needs the Stripe account holder ensured here too:
+  // initiation created none for anonymous callers.
+  if (isSubmit && !customerId && cart.customer_id) {
+    const providerId = expectedSubscriptionProviderId(cart.shipping_address?.country_code)
+    if (providerId) await ensureSubscriptionAccountHolder(req.scope, { customerId: cart.customer_id, providerId })
+  }
+  await assertEnrollment(req.scope, cart, customerId, isSubmit, { allowGuest: !isSubmit, allowLinkedCustomer: true, allowCompletedLinkedGuest: isSubmit })
   if (isSubmit) assertInitializedSubscriptionProvider(cart)
   next()
 }

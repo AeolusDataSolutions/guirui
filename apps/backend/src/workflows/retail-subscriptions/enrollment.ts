@@ -20,7 +20,7 @@ export function hasSubscription(cart: Cart): boolean {
   return (cart.items ?? []).some((item) => item.metadata?.is_subscription === true || item.metadata?.is_subscription === "true")
 }
 
-export async function assertEnrollment(container: MedusaContainer, cart: Cart, customerId: string | undefined, requireShipping: boolean, options: { allowGuest?: boolean; allowLinkedCustomer?: boolean } = {}) {
+export async function assertEnrollment(container: MedusaContainer, cart: Cart, customerId: string | undefined, requireShipping: boolean, options: { allowGuest?: boolean; allowLinkedCustomer?: boolean; allowCompletedLinkedGuest?: boolean } = {}) {
   const invalid = (message: string): never => { throw new MedusaError(MedusaError.Types.INVALID_DATA, message) }
   // Pricing a cart is safe: it only rewrites that cart's own discount and
   // reports two booleans. Guest carts are often already linked to a customer
@@ -30,7 +30,7 @@ export async function assertEnrollment(container: MedusaContainer, cart: Cart, c
   // cart already linked to a customer, and a signed-in caller must match it.
   const ownsCart = Boolean(customerId) && cart.customer_id === customerId
   const guestPricing = options.allowGuest && !customerId && !cart.completed_at
-  const linkedGuest = options.allowLinkedCustomer && !customerId && !!cart.customer_id && !cart.completed_at
+  const linkedGuest = options.allowLinkedCustomer && !customerId && !!cart.customer_id && (!cart.completed_at || options.allowCompletedLinkedGuest)
   if (!ownsCart && !guestPricing && !linkedGuest) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "Cart not found")
   }
