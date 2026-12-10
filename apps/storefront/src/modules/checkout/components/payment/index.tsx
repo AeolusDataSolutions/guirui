@@ -6,6 +6,15 @@ import {
   initiateSubscriptionPaymentSession,
   prepareSubscriptionPayment,
 } from "@lib/data/subscriptions"
+import {
+  clearStoredPaymentSummary,
+  formatCardExpiry,
+  formatCardLabel,
+  formatPaymentMethodType,
+  readStoredPaymentSummary,
+  writeStoredPaymentSummary,
+  type PaymentSummary,
+} from "@lib/util/payment-summary"
 import { isSubscriptionCart } from "@lib/util/subscriptions"
 import { CreditCard } from "@medusajs/icons"
 import {
@@ -17,6 +26,7 @@ import ErrorMessage from "@modules/checkout/components/error-message"
 import PaymentContainer, {
   StripePaymentContainer,
 } from "@modules/checkout/components/payment-container"
+import type { CapturePaymentPreview } from "@modules/checkout/components/payment-container/payment-preview-capture"
 import { HttpTypes } from "@medusajs/types"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -38,6 +48,25 @@ const Payment = ({
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState(
     activeSession?.provider_id ?? ""
   )
+
+  // What the shopper entered, for the collapsed summary. Never holds more than
+  // brand / last4 / expiry / method type.
+  const [paymentSummary, setPaymentSummary] = useState<PaymentSummary | null>(
+    null
+  )
+  const [paymentType, setPaymentType] = useState<string | null>(null)
+  const capturePreviewRef = useRef<CapturePaymentPreview | null>(null)
+
+  const activeSessionId = activeSession?.id
+  const activeProviderId = activeSession?.provider_id
+
+  // Restore after a reload, and drop the summary when the session or its
+  // provider changes (a stored summary for another session is cleared).
+  useEffect(() => {
+    setPaymentSummary(
+      activeSessionId ? readStoredPaymentSummary(activeSessionId) : null
+    )
+  }, [activeSessionId, activeProviderId])
 
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -65,6 +94,9 @@ const Payment = ({
   const setPaymentMethod = async (method: string) => {
     setError(null)
     setSelectedPaymentMethod(method)
+    setPaymentSummary(null)
+    setPaymentType(null)
+    clearStoredPaymentSummary()
     if (isStripeLike(method)) {
       try {
         await startPaymentSession(method)
@@ -116,6 +148,46 @@ const Payment = ({
     })
   }
 
+  // Records what to show in the collapsed summary. Returns "invalid" when the
+  // Payment Element rejects the details (the shopper stays on this step).
+  // Card details are read only for type "card": the preview calls would
+  // reopen a wallet's payment sheet.
+  const capturePaymentSummary = async (
+    sessionId: string
+  ): Promise<"ok" | "invalid"> => {
+    if (!paymentType) {
+      return "ok"
+    }
+
+    let next: PaymentSummary = { type: paymentType }
+    if (paymentType === "card" && capturePreviewRef.current) {
+      const result = await capturePreviewRef.current()
+      if (result.status === "error") {
+        setError(result.message)
+        return "invalid"
+      }
+      if (result.card) {
+        next = result.card
+      }
+    }
+
+    setPaymentSummary(next)
+    writeStoredPaymentSummary(sessionId, next)
+    return "ok"
+  }
+
+  const summaryMethodLabel = paymentSummary
+    ? formatPaymentMethodType(paymentSummary.type)
+    : paymentInfoMap[activeSession?.provider_id ?? ""]?.title ||
+      activeSession?.provider_id
+  const summaryCardLabel =
+    paymentSummary?.type === "card" && paymentSummary.last4
+      ? formatCardLabel(paymentSummary.brand, paymentSummary.last4)
+      : null
+  const summaryExpiry = summaryCardLabel
+    ? formatCardExpiry(paymentSummary?.expMonth, paymentSummary?.expYear)
+    : null
+
   const handleSubmit = async () => {
     setIsLoading(true)
     try {
@@ -130,6 +202,12 @@ const Payment = ({
       }
 
       if (!shouldInputPaymentDetails) {
+        if (activeSession && isStripeLike(selectedPaymentMethod)) {
+          const outcome = await capturePaymentSummary(activeSession.id)
+          if (outcome === "invalid") {
+            return
+          }
+        }
         return router.push(
           pathname + "?" + createQueryString("step", "review"),
           {
@@ -187,6 +265,8 @@ const Payment = ({
                         paymentInfoMap={paymentInfoMap}
                         setError={setError}
                         setPaymentComplete={setPaymentComplete}
+                        onPaymentTypeChange={setPaymentType}
+                        captureRef={capturePreviewRef}
                       />
                     ) : (
                       <PaymentContainer
@@ -239,24 +319,28 @@ const Payment = ({
                   className="font-medium text-ink"
                   data-testid="payment-method-summary"
                 >
-                  {paymentInfoMap[activeSession?.provider_id]?.title ||
-                    activeSession?.provider_id}
+                  {summaryMethodLabel}
                 </p>
               </div>
-              <div className="flex flex-col">
-                <p className="label-eyebrow mb-1.5">Payment details</p>
-                <div
-                  className="flex gap-2.5 items-center text-ink-soft"
-                  data-testid="payment-details-summary"
-                >
-                  <span className="flex items-center justify-center h-8 w-fit px-2.5 border border-mist bg-paper-light text-ink">
-                    {paymentInfoMap[selectedPaymentMethod]?.icon || (
-                      <CreditCard />
+              {summaryCardLabel && (
+                <div className="flex flex-col">
+                  <p className="label-eyebrow mb-1.5">Payment details</p>
+                  <div
+                    className="flex gap-2.5 items-center text-ink-soft"
+                    data-testid="payment-details-summary"
+                  >
+                    <span className="flex items-center justify-center h-8 w-fit px-2.5 border border-mist bg-paper-light text-ink">
+                      {paymentInfoMap[selectedPaymentMethod]?.icon || (
+                        <CreditCard />
+                      )}
+                    </span>
+                    <span className="text-ink">{summaryCardLabel}</span>
+                    {summaryExpiry && (
+                      <span className="text-ink-soft/70">{summaryExpiry}</span>
                     )}
-                  </span>
-                  <span>Another step will appear</span>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           ) : paidByGiftcard ? (
             <div className="flex flex-col font-sans text-sm text-ink-soft">

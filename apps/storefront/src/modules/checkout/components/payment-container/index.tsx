@@ -7,6 +7,10 @@ import { isManual } from "@lib/constants"
 import SkeletonCardDetails from "@modules/skeletons/components/skeleton-card-details"
 import { PaymentElement } from "@stripe/react-stripe-js"
 import PaymentTest from "../payment-test"
+import {
+  PaymentPreviewCapture,
+  type CapturePaymentPreviewRef,
+} from "./payment-preview-capture"
 import { StripeContext } from "../payment-wrapper/stripe-wrapper"
 
 type PaymentContainerProps = {
@@ -74,9 +78,13 @@ export const StripePaymentContainer = ({
   disabled = false,
   setError,
   setPaymentComplete,
+  onPaymentTypeChange,
+  captureRef,
 }: Omit<PaymentContainerProps, "children"> & {
   setError: (error: string | null) => void
   setPaymentComplete: (complete: boolean) => void
+  onPaymentTypeChange?: (type: string) => void
+  captureRef?: CapturePaymentPreviewRef
 }) => {
   const stripeReady = useContext(StripeContext)
 
@@ -93,11 +101,13 @@ export const StripePaymentContainer = ({
             <span className="block font-sans text-sm font-medium text-ink mb-3">
               Enter your payment details:
             </span>
+            {captureRef && <PaymentPreviewCapture captureRef={captureRef} />}
             <PaymentElement
               options={PAYMENT_ELEMENT_OPTIONS}
               onChange={(e) => {
                 setError(null)
                 setPaymentComplete(e.complete)
+                onPaymentTypeChange?.(e.value.type)
               }}
               // Without a handler Stripe.js reports a failed mount as an
               // unhandled "payment Element loaderror" and the option renders
