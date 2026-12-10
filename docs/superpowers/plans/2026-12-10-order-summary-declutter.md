@@ -392,6 +392,27 @@ git commit -m "fix(storefront): refill variants use the refill-only cutout thumb
 
 (Backend catalog-seed correction is a separate follow-up, out of scope for this frontend fix.)
 
+### Task 17: Enrich starter-tin line items with product metadata for the composite thumbnail
+
+**Files:**
+- Modify: `apps/storefront/src/lib/data/cart.ts` (`retrieveCart`: when a line is a starter-tin variant and `variant.product` lacks `metadata.packshot_background`, fetch the full product (`/store/products/${id}` with `fields=id,handle,metadata,*images`) and merge it onto `item.variant.product`; dedupe by product id and swallow per-product failures)
+- Modify: `apps/storefront/src/modules/cart/components/item/index.tsx` (details controls gap: `mt-2 flex gap-3 items-center` instead of `gap-2 small:gap-[3px]`)
+- Test: `apps/storefront/src/lib/data/cart.spec.ts` (tin item with `variant.product: {id}` triggers product fetch and merged metadata/images; refill-only items do not fetch)
+
+**Interfaces:**
+- Produces: `retrieveCart` returns items whose `variant.product` includes full `metadata`/`images` for starter-tin lines, so `Thumbnail`'s `getPackshotBackground(product)` resolves and the composite renders. Non-tin items and items already carrying the background incur no extra fetch.
+
+- [ ] **Step 1: Failing tests.** Cart with tin item (`variant.metadata.format = "tin"`, `variant.product = { id: "prod_tin" }`): mock product retrieve returns `metadata.packshot_background`; assert `/store/products/prod_tin` fetched and merged `variant.product.metadata.packshot_background` present. Refill item with composite thumbnail: no product fetch.
+- [ ] **Step 2: Run red** (cart spec).
+- [ ] **Step 3: Implement** per Interfaces + controls gap change.
+- [ ] **Step 4: Run green** (cart spec + cart page/drawer specs + typecheck).
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/storefront/src/lib/data/cart.ts apps/storefront/src/lib/data/cart.spec.ts apps/storefront/src/modules/cart/components/item/index.tsx
+git commit -m "fix(storefront): enrich starter-tin line items for composite thumbnails"
+```
+
 **Files:**
 - Modify: `apps/storefront/src/modules/products/components/thumbnail/index.tsx` (optional `variantFormat?: string` + composite render for starter tins)
 - Modify: `apps/storefront/src/modules/cart/components/item/index.tsx` (pass `variantFormat` from `item.variant?.metadata?.format`; remove badge from preview thumbnail link too; full row already badge-less)
