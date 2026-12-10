@@ -17,7 +17,10 @@ import {
   resolveSubscriptionLine,
   validateSubscriptionCart,
 } from "@lib/util/subscriptions"
-import { needsSubscriptionCartTransfer } from "@lib/util/subscription-sign-in"
+import {
+  needsSubscriptionCartTransfer,
+  subscriptionCheckoutGate,
+} from "@lib/util/subscription-sign-in"
 import CheckoutTracker from "@modules/checkout/components/checkout-tracker"
 import SubscriptionBlocked from "@modules/checkout/components/subscription-blocked"
 import SubscriptionGate from "@modules/checkout/components/subscription-gate"
@@ -70,9 +73,11 @@ export default async function Checkout({
     customer?.id
   )
 
-  // A subscription cart is checked out on its own, by a signed in customer,
-  // under the offer it was bought with. Anything else gets a clear stop here
-  // rather than a failure at the final step.
+  // A subscription cart is checked out under the offer it was bought with.
+  // Guests check out directly (the subscription binds to the customer record
+  // for the checkout email); only a signed-in identity mismatch gets the
+  // transfer prompt. Anything else gets a clear stop here rather than a
+  // failure at the final step.
   let subscriptionNotice: string | null = null
   let subscriptionOffer = null
   let renewalShippingQuote = null
@@ -84,7 +89,7 @@ export default async function Checkout({
       subscriptionNotice = "New subscriptions are not available right now. Remove the subscription from your cart to continue."
     } else if (issue) {
       subscriptionNotice = describeCartIssue(issue)
-    } else if (customer && !needsCartTransfer) {
+    } else if (!needsCartTransfer) {
       const item = getSubscriptionItems(cart.items)[0]
       const offer = item?.product_id && item.variant_id
         ? await getSubscriptionOffer(item.product_id, item.variant_id, true, cart.region_id ?? undefined) : null
@@ -101,7 +106,6 @@ export default async function Checkout({
     }
   }
 
-  const needsSignIn = subscriptionCart && !customer && !subscriptionNotice
   const checkoutDestination = `/${countryCode}/checkout${
     step ? `?step=${encodeURIComponent(step)}` : ""
   }`
@@ -116,7 +120,11 @@ export default async function Checkout({
       <h1 className="sr-only">Checkout</h1>
       {subscriptionNotice ? (
         <SubscriptionBlocked message={subscriptionNotice} />
-      ) : needsSignIn || needsCartTransfer ? (
+      ) : subscriptionCheckoutGate({
+          isSubscriptionCart: subscriptionCart,
+          needsCartTransfer,
+          hasSubscriptionNotice: !!subscriptionNotice,
+        }) === "transfer" ? (
         <SubscriptionGate
           enabled={emailSignInEnabled}
           countryCode={countryCode}

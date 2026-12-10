@@ -682,6 +682,21 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
         phone: formData.get("billing_address.phone"),
       }
     await updateCart(data)
+    // A subscription cart needs a linked customer before payment: guest
+    // checkout binds the subscription to the customer record for the email
+    // just saved, so attach (find or create) it now. A failure surfaces as
+    // the form error rather than failing later at payment.
+    const cart = await retrieveCart(cartId)
+    if (cart && isSubscriptionCart(cart) && !cart.customer_id) {
+      await sdk.client.fetch(
+        `/store/carts/${cartId}/attach-subscription-customer`,
+        {
+          method: "POST",
+          headers: { ...(await getAuthHeaders()) },
+          body: {},
+        }
+      )
+    }
     // The cart has its email now, so an ambassador code held in the cookie can
     // go on. Never fails the step.
     await applyReferralCode(cartId)
