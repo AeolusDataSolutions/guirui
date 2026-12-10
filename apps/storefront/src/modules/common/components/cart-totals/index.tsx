@@ -61,12 +61,14 @@ const CartTotals: React.FC<CartTotalsProps> = ({
             </span>
           </div>
         )}
-        <div className="flex justify-between gap-3">
-          <span>Taxes</span>
-          <span data-testid="cart-taxes" data-value={tax_total || 0}>
-            {convertToLocale({ amount: tax_total ?? 0, currency_code })}
-          </span>
-        </div>
+        {!!tax_total && (
+          <div className="flex justify-between gap-3">
+            <span>Taxes</span>
+            <span data-testid="cart-taxes" data-value={tax_total || 0}>
+              {convertToLocale({ amount: tax_total ?? 0, currency_code })}
+            </span>
+          </div>
+        )}
       </div>
       <div className="my-4 h-px bg-mist" />
       <div className="flex items-baseline justify-between gap-3 text-storefront-body font-medium text-ink tabular-nums">
