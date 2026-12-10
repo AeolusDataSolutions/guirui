@@ -1,0 +1,160 @@
+# Guest Subscription Checkout Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Guests can buy a subscription through normal checkout (bound to a customer record created from the checkout email); email verification moves to post-purchase; management stays authenticated.
+
+**Architecture:** Backend relaxes enrollment ownership only for anonymous callers on carts already linked to a customer and not completed, adds a find-or-create attach endpoint so guest carts get that link at address-step time (the Reorder plugin requires `cart.customer_id` before completion), and the storefront removes the guest checkout gate (keeping the signed-in cart-transfer gate) while adding a post-purchase email-verify block to the subscription confirmation.
+
+**Tech Stack:** Medusa v2 backend (routes thin, logic in `workflows/retail-subscriptions/`, core-flows workflows for mutations), Next.js storefront, Vitest/Jest, pnpm 9.15.2, Node 22 (`/opt/homebrew/opt/node@22/bin` first on PATH).
+
+**Spec:** `docs/superpowers/specs/2026-12-10-guest-subscription-checkout-design.md` (Linear LEON-523, related LEON-487)
+
+## Global Constraints
+
+- Branch `test/staging-local-test` in `~/dev/guirui-staging-local-test`; do not switch branches/worktrees. Do not kill/restart the running dev server (orchestrator restarts for e2e). No `pnpm install`.
+- Before backend code: load `building-with-medusa` references `reference/api-routes.md` and `reference/workflows.md`; verify `createCustomersWorkflow` / `updateCartsWorkflow` input shapes from `@medusajs/core-flows` types in `node_modules` — do not guess signatures.
+- Storefront API calls via Medusa JS SDK (`sdk.client.fetch` for custom routes, plain-object bodies, never `JSON.stringify`, never raw `fetch`).
+- Prices as-is, never divided/multiplied. No `.env*` edits by implementer (orchestrator flips `SUBSCRIPTION_EMAIL_SIGN_IN_ENABLED=true` locally after implementation; never print env values). No lockfile edits.
+- Keep the enrollment kill-switches and all existing validations (single item, qty 1, cadence/offer, country/region, provider-per-country). Mismatched signed-in callers must still fail closed everywhere.
+- TDD per task: failing test first, run it red, implement, run green, commit only that task's files (`fix(storefront):` / `fix(backend):` conventional messages as specified per task).
+
+## Review Focus
+
+1. Guest + linked cart + payment initiation: succeeds (cart-id possession, uncompleted).
+2. Guest + unlinked cart + payment initiation/enrollment: still rejected (attach must happen first; fail closed).
+3. Signed-in customer mismatched to `cart.customer_id`: rejected everywhere (transfer gate path unchanged).
+4. Completed cart replay (`/subscribe` retry): owner or anonymous-linked returns existing order/subscription; anonymous-unlinked rejected.
+5. Attach endpoint abuse cases: non-subscription cart, completed cart, missing email, duplicate-email customers, already-linked mismatch — all reject/idempotent as specified, never create a password identity.
+6. Post-purchase: guest+enabled sees verify form and no manage link; guest+disabled and signed-in see manage link; generic AccountPrompt suppressed only in the guest+enabled+subscription case.
+
+---
+
+### Task 1: Backend linked-guest enrollment allowance
+
+**Files:**
+- Modify: `apps/backend/src/workflows/retail-subscriptions/enrollment.ts:23-33`
+- Modify: `apps/backend/src/api/store/carts/subscription-guards.ts`
+- Modify: `apps/backend/src/api/store/carts/[id]/retail-subscription-shipping-quote/route.ts` (auth + options only; read it first)
+- Test: `apps/backend/src/workflows/retail-subscriptions/__tests__/enrollment.unit.spec.ts`
+
+**Interfaces:**
+- Consumes: existing `assertEnrollment(container, cart, customerId, requireShipping, options)` and spec fixtures (`cart`, `guestCart` helpers already in the spec).
+- Produces: options gain `allowLinkedCustomer?: boolean`. Semantics: anonymous caller (`customerId` undefined) + `cart.customer_id` set + cart not completed ⇒ ownership passes. Everything else unchanged.
+
+- [ ] **Step 1: Add failing enrollment cases** (follow the spec's existing cart/query mocks): linked guest (`customer_id` set, passes `undefined` caller with `{ allowLinkedCustomer: true }`, `requireShipping: true`) resolves like the signed-in case; linked guest on a completed cart rejects; mismatched signed-in caller (`cus_2`) with `{ allowLinkedCustomer: true }` still rejects with "Cart not found".
+- [ ] **Step 2: Run red.** `export PATH="/opt/homebrew/opt/node@22/bin:$PATH"; pnpm --filter @dtc/backend run test:unit -- src/workflows/retail-subscriptions/__tests__/enrollment.unit.spec.ts` — expected FAIL on the linked-guest resolve case.
+- [ ] **Step 3: Implement the option** in `assertEnrollment`:
+
+```ts
+export async function assertEnrollment(container: MedusaContainer, cart: Cart, customerId: string | undefined, requireShipping: boolean, options: { allowGuest?: boolean; allowLinkedCustomer?: boolean } = {}) {
+  const invalid = (message: string): never => { throw new MedusaError(MedusaError.Types.INVALID_DATA, message) }
+  // Pricing a cart is safe: it only rewrites that cart's own discount and
+  // reports two booleans. Guest carts are often already linked to a customer
+  // record created from the email typed at checkout, so "guest" means an
+  // anonymous caller, not a cart without a customer. Enrolling stays strict
+  // about identity consistency: an anonymous caller may only proceed on a
+  // cart already linked to a customer, and a signed-in caller must match it.
+  const ownsCart = Boolean(customerId) && cart.customer_id === customerId
+  const guestPricing = options.allowGuest && !customerId && !cart.completed_at
+  const linkedGuest = options.allowLinkedCustomer && !customerId && !!cart.customer_id && !cart.completed_at
+  if (!ownsCart && !guestPricing && !linkedGuest) {
+    throw new MedusaError(MedusaError.Types.NOT_FOUND, "Cart not found")
+  }
+  // ... rest unchanged
+```
+
+- [ ] **Step 4: Relax the guards** in `subscription-guards.ts`:
+  - `guardCart`: completed-replay branch — allow when caller owns the cart **or** caller is anonymous and `cart.customer_id` is set; use `const ownerId = customerId ?? cart.customer_id` for the subscription lookup filter. Non-completed path: `assertEnrollment(..., { allowGuest: !isSubmit, allowLinkedCustomer: true })`.
+  - `guardPayment`: `assertEnrollment(req.scope, cart, actorId, true, { allowLinkedCustomer: true })`.
+  - Middleware: `/subscribe` POST uses `guestCustomer` (allow-unauthenticated) instead of `customer`; shipping-quote GET likewise uses `guestCustomer`; update the line-39 comment to cover linked-guest submit.
+  - Shipping-quote route: pass `{ allowLinkedCustomer: true }` to its `assertEnrollment` call.
+- [ ] **Step 5: Run green + quote suite:** enrollment spec, then `pnpm --filter @dtc/backend run test:unit -- src/api/store/retail-subscription-quote` — expected PASS.
+- [ ] **Step 6: Commit**
+
+```bash
+git add apps/backend/src/workflows/retail-subscriptions/enrollment.ts apps/backend/src/workflows/retail-subscriptions/__tests__/enrollment.unit.spec.ts apps/backend/src/api/store/carts/subscription-guards.ts "apps/backend/src/api/store/carts/[id]/retail-subscription-shipping-quote/route.ts"
+git commit -m "feat(backend): allow linked-guest subscription carts through enrollment guards"
+```
+
+### Task 2: Backend attach-guest-customer endpoint
+
+**Files:**
+- Create: `apps/backend/src/workflows/retail-subscriptions/attach-guest-customer.ts`
+- Create: `apps/backend/src/workflows/retail-subscriptions/__tests__/attach-guest-customer.unit.spec.ts`
+- Create: `apps/backend/src/api/store/carts/[id]/attach-subscription-customer/route.ts`
+- Modify: `apps/backend/src/api/store/carts/subscription-guards.ts` (register matcher)
+
+**Interfaces:**
+- Produces: `planGuestCustomerAttach(input)` pure decision; `attachGuestCustomerToSubscriptionCart(container, { cartId, callerCustomerId }) -> { customerId, created }`; `POST /store/carts/:id/attach-subscription-customer` → `{ customer_id, created }`.
+- Consumes: `enrollmentCart`/`hasSubscription` from `enrollment.ts`; `createCustomersWorkflow` + `updateCartsWorkflow` from `@medusajs/medusa/core-flows` (verify input shapes from package types first).
+
+- [ ] **Step 1: Write planner tests first.** Pure cases: already-linked + anonymous → `already-linked`; already-linked + mismatched caller → `reject-mismatch`; no cart customer + caller set (no other existing) → `link` caller; no caller + email + one existing → `link` existing; no caller + email + zero existing → `create`; no caller + no email → `reject-no-email`; any case with >1 existing email matches → `reject-mismatch` (fail closed).
+- [ ] **Step 2: Run red** (new spec file) with the Task 1 unit command pattern.
+- [ ] **Step 3: Implement planner + executor.** Executor: load cart via `enrollmentCart` plus a query for `email, shipping_address.first_name/last_name/company` (enrollmentCart's field list lacks email — fetch what you need); reject non-subscription carts (`hasSubscription` false → INVALID_DATA "Not a subscription cart") and completed carts (INVALID_DATA); normalize email trim/lowercase; find existing customers by email via `query.graph`; apply planner:
+  - mismatch → `MedusaError(NOT_FOUND, "Cart not found")` (no existence leak, consistent with guards)
+  - no-email → `MedusaError(INVALID_DATA, "A checkout email is required to complete a subscription purchase.")`
+  - link/create → `updateCartsWorkflow` sets `customer_id`; create first via `createCustomersWorkflow` with `{ email, first_name, last_name, company }` from shipping address (customer record only, no password/auth identity). Return `{ customerId, created }`.
+- [ ] **Step 4: Thin route + middleware.** Route: `POST` handler on plain `MedusaRequest`, reads `req.params.id` and optional `req.auth_context?.actor_id`, calls executor, `res.json({ customer_id, created })`. Register in `subscription-guards.ts`: `{ matcher: "/store/carts/:id/attach-subscription-customer", method: "POST", middlewares: [guestCustomer] }`.
+- [ ] **Step 5: Run green** (planner spec + enrollment spec).
+- [ ] **Step 6: Commit**
+
+```bash
+git add apps/backend/src/workflows/retail-subscriptions/attach-guest-customer.ts apps/backend/src/workflows/retail-subscriptions/__tests__/attach-guest-customer.unit.spec.ts "apps/backend/src/api/store/carts/[id]/attach-subscription-customer/route.ts" apps/backend/src/api/store/carts/subscription-guards.ts
+git commit -m "feat(backend): attach checkout-email customer to guest subscription carts"
+```
+
+### Task 3: Storefront — drop guest gate, attach at address step
+
+**Files:**
+- Modify: `apps/storefront/src/lib/util/subscription-sign-in.ts` (+ tests in `src/lib/util/__tests__/subscription-sign-in.test.ts`)
+- Modify: `apps/storefront/src/app/[countryCode]/(checkout)/checkout/page.tsx`
+- Modify: `apps/storefront/src/lib/data/cart.ts` (`setAddresses`)
+
+**Interfaces:**
+- Produces: `subscriptionCheckoutGate({ isSubscriptionCart, needsCartTransfer, hasSubscriptionNotice }): "transfer" | null` in `lib/util/subscription-sign-in.ts` (client-safe).
+- Consumes: attach endpoint from Task 2 via `sdk.client.fetch` (plain-object body `{}`).
+
+- [ ] **Step 1: Predicate tests first** (existing node test file style): guest sub cart, no transfer, no notice → `null`; signed-in mismatch (`needsCartTransfer: true`) → `"transfer"`; notice present → `null`; non-subscription cart → `null`.
+- [ ] **Step 2: Run red:** `export PATH="/opt/homebrew/opt/node@22/bin:$PATH"; pnpm --filter @dtc/storefront exec vitest run src/lib/util/__tests__/subscription-sign-in.test.ts` — wait, this suite runs under `node --test` (see package.json `test` script: `node --test "src/lib/util/__tests__/*.test.ts" ...`). Run: `cd apps/storefront && export PATH="/opt/homebrew/opt/node@22/bin:$PATH" && node --test src/lib/util/__tests__/subscription-sign-in.test.ts` — expected FAIL (function missing).
+- [ ] **Step 3: Implement predicate + page changes.**
+  - `subscription-sign-in.ts`: add the predicate with a comment that guests are no longer gated (identity is established by the checkout email; only the signed-in-mismatch transfer needs the gate).
+  - `checkout/page.tsx`: delete `needsSignIn`; change the offer/quote fetch condition from `customer && !needsCartTransfer` to `!needsCartTransfer`; render becomes notice → `SubscriptionBlocked`, else `subscriptionCheckoutGate(...) === "transfer"` → `SubscriptionGate` (with `cartTransferPending`), else `CheckoutForm`. Update the lines 73-75 comment to match.
+  - `cart.ts` `setAddresses`: after `await updateCart(data)` (line 684) and before `applyReferralCode`, if the (re-fetched) cart `isSubscriptionCart` and has no `customer_id`, `POST` the attach endpoint via `sdk.client.fetch` with `getAuthHeaders()`. Fetch the cart following this file's existing retrieve patterns. Let attach errors throw into the action's existing catch (form error state); referral remains never-fail.
+- [ ] **Step 4: Run green** (predicate node test + `pnpm --filter @dtc/storefront run typecheck`).
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/storefront/src/lib/util/subscription-sign-in.ts apps/storefront/src/lib/util/__tests__/subscription-sign-in.test.ts "apps/storefront/src/app/[countryCode]/(checkout)/checkout/page.tsx" apps/storefront/src/lib/data/cart.ts
+git commit -m "feat(storefront): let guests check out subscription carts, attach customer at address step"
+```
+
+### Task 4: Storefront — post-purchase email verification prompt
+
+**Files:**
+- Modify: `apps/storefront/src/modules/order/components/subscription-confirmation/index.tsx`
+- Modify: `apps/storefront/src/modules/order/templates/order-completed-template.tsx`
+- Create: `apps/storefront/src/modules/order/components/subscription-confirmation/index.spec.tsx`
+
+**Interfaces:**
+- Produces: props `guest: boolean`, `emailSignInEnabled?: boolean` on `SubscriptionConfirmation`. Guest+enabled renders `SubscriptionSignIn mode="account"` with destination = manage path; all other cases keep the existing manage link byte-identical.
+
+- [ ] **Step 1: Write the failing spec.** Mock `@lib/data/subscriptions` (`retrieveOrderSubscription` resolves a minimal subscription) and `@modules/account/components/subscription-sign-in` (default → `<div data-testid="subscription-verify-form" />`). `vi.stubEnv("NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED", "true")`. Await the async server component and render its result. Cases: guest+enabled → verify form present, manage link absent; guest+disabled → manage link present, no form; signed-in+enabled → manage link present, no form.
+- [ ] **Step 2: Run red:** `pnpm --filter @dtc/storefront exec vitest run src/modules/order/components/subscription-confirmation/index.spec.tsx` (Node 22 PATH) — expected FAIL (props/behavior missing).
+- [ ] **Step 3: Implement.**
+  - `SubscriptionConfirmation`: extract `managePath`; when `guest && emailSignInEnabled`, render inside the existing section after the copy paragraph: heading "Verify your email to manage your subscription", one explainer sentence (same email as this order; code signs you in to pause/skip/cancel and update the renewal card), then `<SubscriptionSignIn mode="account" countryCode={order.currency_code?.toLowerCase() === "cad" ? "ca" : "us"} destination={managePath} defaultEmail={order.email ?? undefined} />`; otherwise the existing `LocalizedClientLink` unchanged.
+  - Template: import `isSubscriptionEmailSignInEnabled` from `@lib/data/subscription-sign-in-flag` and `getSubscriptionItems` from `@lib/util/subscriptions`; compute `hasSubscriptionItem`; pass `guest` + flag to `SubscriptionConfirmation`; render `AccountPrompt` only when not (`guest && hasSubscriptionItem && emailSignInEnabled`).
+- [ ] **Step 4: Run green** (new spec + typecheck).
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/storefront/src/modules/order/components/subscription-confirmation/index.tsx apps/storefront/src/modules/order/components/subscription-confirmation/index.spec.tsx apps/storefront/src/modules/order/templates/order-completed-template.tsx
+git commit -m "feat(storefront): prompt guests to verify email after subscribing"
+```
+
+### Task 5: Verification (no code changes expected)
+
+- [ ] **Step 1:** Backend unit: `pnpm --filter @dtc/backend run test:unit -- src/workflows/retail-subscriptions` and the quote route spec — expected PASS.
+- [ ] **Step 2:** Backend typecheck: `pnpm --filter @dtc/backend run typecheck` — expected PASS. Do **not** run `medusa build` while the orchestrator's dev server runs from this workdir (shared `.medusa` output); the running `medusa develop` compiles/lints on change — report any errors it logs.
+- [ ] **Step 3:** Storefront: `pnpm --filter @dtc/storefront run test` (full) and `pnpm --filter @dtc/storefront run typecheck` — expected PASS; report any unrelated failures by name.
+- [ ] **Step 4:** `git status --short` — expected clean except possibly wholesale-generated files from the running dev server (delete/restore and note; never stage). Orchestrator performs env flag flip + restart + browser e2e afterwards.

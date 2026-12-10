@@ -1,0 +1,149 @@
+# Guest Subscription Checkout — Design
+
+**Linear:** LEON-523 ([Storefront] Allow guest subscription checkout with post-purchase email verification](https://linear.app/leon-personal/issue/LEON-523/storefront-allow-guest-subscription-checkout-with-post-purchase-email)), related to LEON-487
+**Status:** Approved (option b, 2026-12-10)
+**Branch:** `test/staging-local-test` in `~/dev/guirui-staging-local-test`
+
+## Intent and why
+
+Today a guest with a subscription cart never sees the checkout form: the
+checkout page swaps in a sign-in gate (`checkout/page.tsx` `needsSignIn`),
+and backend enrollment requires the authenticated caller to own the cart
+(`subscription-guards.ts`, `enrollment.ts`). That puts the hardest friction
+on the highest-value purchase path, and — with email sign-in enabled — makes
+checkout completion depend on email-code delivery.
+
+Decision (approved): **sell first, verify after purchase.** Guests may buy a
+subscription through the normal checkout form. The subscription binds to the
+customer record created from the checkout email. Authentication stays a hard
+requirement exactly where it belongs: managing the subscription (pause, skip,
+cancel, payment method) in the account area.
+
+## Current-state constraints (verified)
+
+- The Reorder plugin's subscribe workflow (`POST /store/carts/:id/subscribe`,
+  vendored in `@reorderjs/reorder`) validates `cart.customer_id` **before**
+  completing the cart and throws without it. Guest carts must therefore be
+  linked to a customer record before payment/submit.
+- Medusa guest checkout already creates/links a customer from the typed
+  checkout email at completion for one-time orders; the backend enrollment
+  comment in `enrollment.ts` acknowledges this linkage.
+- Existing primitives to reuse: cart-transfer gate for signed-in identity
+  mismatch (`needsSubscriptionCartTransfer`), passwordless email sign-in
+  (`SubscriptionSignIn` modes `checkout`/`account`, backend identity
+  resolution in `utils/subscription-email-sign-in/identity.ts` which can find
+  or create+claim customers by verified email), guest-allowed pricing sync.
+
+## Design
+
+### Backend
+
+1. **`assertEnrollment` gains `allowLinkedCustomer`.** Ownership passes when
+   any of: caller owns the cart (existing); anonymous pricing on an
+   uncompleted cart (existing `allowGuest`); **new:** anonymous caller, cart
+   not completed, and `cart.customer_id` is set (cart already linked to a
+   customer record). Signed-in callers who don't match `cart.customer_id`
+   still fail closed. All other validations unchanged (single subscription
+   item, quantity 1 for refill/starter SKUs, cadence present in an enabled
+   offer, country allowlist + region match, provider per country).
+2. **Guards (`subscription-guards.ts`):**
+   - `POST /store/carts/:id/payment-sessions` (`guardPayment`): pass
+     `allowLinkedCustomer` — this is the guest payment-initiation path
+     (cart-id possession is already checked storefront-side; pricing sync
+     already allows guests by the same precedent).
+   - `POST /store/carts/:id/subscribe`: middleware `allowUnauthenticated`;
+     `guardCart(isSubmit)` passes `allowLinkedCustomer`. Completed-cart
+     replay branch: returns the existing order/subscription when the caller
+     owns the cart **or** the caller is anonymous and the cart has a linked
+     customer (idempotent retry by the purchaser who owns the cart cookie).
+   - `GET retail-subscription-shipping-quote`: middleware allows
+     unauthenticated; route passes `allowLinkedCustomer`.
+   - Cancel and account management routes unchanged (customer auth required).
+3. **New attach endpoint** `POST /store/carts/:id/attach-subscription-customer`
+   (guest-allowed middleware). Finds or creates the customer record for the
+   cart's checkout email and links it to the cart, so the plugin's
+   `customer_id` requirement is met before payment:
+   - Logic lives in `workflows/retail-subscriptions/attach-guest-customer.ts`
+     (plain async functions over the container, following `enrollment.ts` /
+     `identity.ts` precedent); the route stays thin.
+   - A pure planner decides: already-linked (no-op / mismatch reject),
+     link caller (signed-in), link existing customer by email, or
+     create-and-link. Multiple customers matching one email fail closed.
+   - Creation uses `createCustomersWorkflow` with email + shipping name
+     (customer record only — **no password/auth identity**), then
+     `updateCartsWorkflow` sets `cart.customer_id`. Later, the existing
+     email-code sign-in identity resolution claims such customers
+     (`has_account` becomes true only after verification), so no
+     pre-hijack of a future password registration: attaching only links a
+     cart; management still requires proving email ownership.
+   - Only subscription carts, only uncompleted carts. If the cart already has
+     a different customer than an authenticated caller, reject as not found
+     (consistent with guard style, no existence leak).
+
+### Storefront
+
+4. **Checkout page:** remove the guest `needsSignIn` gate. Guests with a
+   valid subscription cart go straight to `CheckoutForm`. Keep:
+   - `SubscriptionBlocked` for validation/enrollment-off notices (unchanged
+     precedence).
+   - The cart-transfer gate when a **signed-in** customer's identity doesn't
+     match the cart's customer (`needsCartTransfer`) — that prompt verifies
+     ownership of the cart email before transferring; it stays.
+   - Offer + renewal-shipping-quote fetching for guests too (currently only
+     when `customer && !needsCartTransfer`); condition becomes
+     `!needsCartTransfer`.
+   - The decision is extracted to a pure predicate in
+     `lib/util/subscription-sign-in.ts` for node-tested coverage.
+5. **Address step (`setAddresses` in `lib/data/cart.ts`):** after the cart
+   email/address is saved, if this is a subscription cart without
+   `customer_id`, call the attach endpoint via the SDK. Failure surfaces as
+   the address form's error (same pattern as the existing try/catch) and
+   blocks progression — payment/subscribe would fail closed in the plugin
+   without a linked customer, so failing early at the address step is the
+   honest place.
+6. **Post-purchase verification:** in `SubscriptionConfirmation`, when the
+   buyer is a guest and email sign-in is enabled, replace the manage link
+   with a "Verify your email to manage your subscription" block reusing
+   `SubscriptionSignIn mode="account"` (destination = the manage path,
+   default email = order email). Signed-in buyers and disabled-flag cases
+   keep the existing manage link. `OrderCompletedTemplate` passes `guest`
+   (already a prop) and the flag, and suppresses the generic `AccountPrompt`
+   for subscription orders in that case (the verify block supersedes it).
+
+### Configuration
+
+- `SUBSCRIPTION_EMAIL_SIGN_IN_ENABLED=true` in **both** backend and
+  storefront envs (backend boot validates SMTP + Redis + JWT; already
+  satisfied locally). Locally set in gitignored envs. Staging follow-up
+  (not code): set the same in both Coolify services.
+- Kill-switch unchanged: `SUBSCRIPTION_ENROLLMENT_ENABLED=false` (backend)
+  and/or storefront enrollment flags stop new subscriptions as today.
+
+## Security notes
+
+- Anonymous linked-customer paths require cart-id possession (guest pricing
+  precedent) plus the cart being uncompleted; completed-cart replay returns
+  only the caller's own order/subscription ids.
+- Linking a cart to an existing customer by typed email grants no account
+  access: management still requires email-code verification or password
+  sign-in. A mismatched authenticated caller is always rejected.
+- No password is ever created for guest-attached customers.
+
+## Non-goals
+
+- Changing one-time guest checkout, PDP/cart display, or pricing math.
+- Patching the vendored Reorder plugin.
+- Account creation/registration flow changes.
+- Enabling the flag in deployed environments (ops follow-up, documented).
+
+## Verification
+
+- Backend unit: linked-guest enrollment passes, mismatched/unlinked/completed
+  still throw; attach planner cases; shipping-quote/payment guards via diff
+  review + existing suites.
+- Storefront unit: gate predicate table; confirmation verify-block rendering
+  (guest+enabled, guest+disabled, signed-in).
+- Full storefront suite + typecheck; backend unit suites + typecheck.
+- Local e2e (orchestrator): guest adds refill subscription → checkout form
+  renders (no gate) → address step attaches customer → Stripe test payment →
+  confirmation shows verify block → email code sign-in reaches manage page.
