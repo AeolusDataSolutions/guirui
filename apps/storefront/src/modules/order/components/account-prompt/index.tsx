@@ -23,7 +23,7 @@ const AccountPrompt = ({
 
   return (
     <section
-      className="bg-paper-deep p-5 small:p-6 flex flex-col gap-y-3"
+      className="flex flex-col gap-y-2 border border-mist p-4 small:flex-row small:items-center small:justify-between small:gap-6"
       data-testid="account-prompt"
     >
       <p className="font-sans text-sm text-ink-soft leading-relaxed">
@@ -32,7 +32,7 @@ const AccountPrompt = ({
       </p>
       <LocalizedClientLink
         href="/account?view=register"
-        className="btn-secondary w-fit"
+        className="btn-secondary w-fit shrink-0"
         data-testid="account-prompt-link"
         onClick={() => {
           if (prefill) {

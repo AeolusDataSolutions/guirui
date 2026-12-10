@@ -1,0 +1,36 @@
+import { formatOrderDate } from "@lib/util/order-date"
+import { HttpTypes } from "@medusajs/types"
+
+const OrderConfirmationHeader = ({ order }: { order: HttpTypes.StoreOrder }) => (
+  <header
+    className="flex flex-col gap-y-5 pb-6 border-b border-mist"
+    data-testid="order-confirmation-header"
+  >
+    <h1 className="display flex flex-col gap-y-1 text-storefront-section small:text-storefront-display">
+      <span>Thank you!</span>
+      <span>Your order was placed successfully.</span>
+    </h1>
+    <dl className="grid grid-cols-1 gap-x-8 gap-y-3 font-sans text-sm text-ink-soft xsmall:grid-cols-2 small:grid-cols-3">
+      <div className="flex flex-col gap-1">
+        <dt className="label-eyebrow">Order number</dt>
+        <dd className="font-medium tabular-nums text-matcha" data-testid="order-id">
+          {order.display_id}
+        </dd>
+      </div>
+      <div className="flex flex-col gap-1">
+        <dt className="label-eyebrow">Order date</dt>
+        <dd className="text-ink" data-testid="order-date">
+          {formatOrderDate(order.created_at)}
+        </dd>
+      </div>
+      <div className="flex min-w-0 flex-col gap-1 xsmall:col-span-2 small:col-span-1">
+        <dt className="label-eyebrow">Confirmation sent to</dt>
+        <dd className="break-words font-medium text-ink" data-testid="order-email">
+          {order.email}
+        </dd>
+      </div>
+    </dl>
+  </header>
+)
+
+export default OrderConfirmationHeader

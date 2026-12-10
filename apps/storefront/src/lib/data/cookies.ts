@@ -6,6 +6,7 @@ import {
   decodeAttribution,
   type LandingAttribution,
 } from "@lib/util/attribution"
+import { advancePendingQueue } from "@lib/util/pending-carts"
 import { REF_COOKIE, REF_MAX_AGE_SECONDS } from "@lib/util/referral"
 import { COUNTRY_COOKIE } from "@lib/util/visitor-country"
 
@@ -201,6 +202,30 @@ export const clearPendingCartIds = async () => {
   cookies.set("split_cart_ids", "", {
     maxAge: -1,
   })
+}
+
+/**
+ * Advances the split-checkout queue after `completedCartId` was checked out:
+ * the next queued cart becomes the active cart and the rest stay queued;
+ * with none left the queue and the cart cookie are cleared.
+ */
+export const advanceCartQueue = async (completedCartId: string) => {
+  const { nextCartId, rest } = advancePendingQueue(
+    await getPendingCartIds(),
+    completedCartId
+  )
+
+  if (nextCartId) {
+    await setCartId(nextCartId)
+    if (rest.length > 0) {
+      await setPendingCartIds(rest)
+    } else {
+      await clearPendingCartIds()
+    }
+  } else {
+    await clearPendingCartIds()
+    await removeCartId()
+  }
 }
 
 /** Keeps the shopper's chosen country for visits that start without one in the address. */

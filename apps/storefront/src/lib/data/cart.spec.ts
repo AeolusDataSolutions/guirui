@@ -1,8 +1,9 @@
-import { beforeEach, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const clearReferralIfMatches = vi.fn()
 const retrieve = vi.fn()
 const update = vi.fn()
+const advanceCartQueue = vi.fn()
 const complete = vi.fn()
 const setReferralCode = vi.fn()
 const createCart = vi.fn()
@@ -32,7 +33,7 @@ vi.mock("./cookies", () => ({
   getCartId: async () => "cart_1",
   removeCartId: vi.fn(),
   setCartId: vi.fn(),
-  getPendingCartIds: vi.fn(async () => []),
+  advanceCartQueue: (...a: unknown[]) => advanceCartQueue(...a),
   setPendingCartIds: vi.fn(),
   clearPendingCartIds: vi.fn(),
   setCountryChoice: vi.fn(),
@@ -57,6 +58,7 @@ import {
   updateRegion,
 } from "./cart"
 import { removeCartId, setCartId, setPendingCartIds } from "./cookies"
+import { redirect } from "next/navigation"
 import { getRegion } from "./regions"
 import { syncSubscriptionPricing } from "./subscriptions"
 
@@ -517,4 +519,30 @@ it("leaves one-time carts alone on a region change", async () => {
   expect(syncSubscriptionPricing).not.toHaveBeenCalled()
 
   delete process.env.NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED
+})
+
+describe("placeOrder pending-cart queue", () => {
+  const order = {
+    type: "order",
+    order: { id: "order_1", shipping_address: { country_code: "CA" } },
+  }
+
+  it("advances the split-checkout queue past the completed cart", async () => {
+    complete.mockResolvedValue(order)
+    await placeOrder("cart_1")
+    expect(advanceCartQueue).toHaveBeenCalledWith("cart_1")
+    expect(redirect).toHaveBeenCalledWith("/ca/order/order_1/confirmed")
+  })
+
+  it("uses the cookie cart when no id is passed", async () => {
+    complete.mockResolvedValue(order)
+    await placeOrder()
+    expect(advanceCartQueue).toHaveBeenCalledWith("cart_1")
+  })
+
+  it("leaves the queue alone when completion fails", async () => {
+    complete.mockRejectedValue(completeRefusal("Cart is pending approval"))
+    await expect(placeOrder("cart_1")).rejects.toThrow()
+    expect(advanceCartQueue).not.toHaveBeenCalled()
+  })
 })

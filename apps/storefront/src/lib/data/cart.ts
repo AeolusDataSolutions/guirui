@@ -14,6 +14,7 @@ import { HttpTypes } from "@medusajs/types"
 import { revalidateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import {
+  advanceCartQueue,
   clearPendingCartIds,
   getAuthHeaders,
   getCacheOptions,
@@ -944,7 +945,8 @@ export async function placeOrder(cartId?: string) {
     const orderCacheTag = await getCacheTag("orders")
     revalidateTag(orderCacheTag)
 
-    removeCartId()
+    // Drops this cart from a split-checkout queue and moves on to the next.
+    await advanceCartQueue(id)
     redirect(`/${countryCode}/order/${cartRes?.order.id}/confirmed`)
   }
 
