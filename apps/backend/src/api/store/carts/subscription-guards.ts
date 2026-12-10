@@ -3,6 +3,7 @@ import type { AuthenticatedMedusaRequest, MedusaNextFunction, MedusaRequest, Med
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { assertEnrollment, assertInitializedSubscriptionProvider, assertSubscriptionProvider, enrollmentCart, expectedSubscriptionProviderId, hasSubscription } from "../../../workflows/retail-subscriptions/enrollment"
 import { ensureSubscriptionAccountHolder } from "../../../workflows/retail-subscriptions/attach-guest-customer"
+import { assertGuestPaymentMethodIsThisPayment } from "../../../workflows/retail-subscriptions/guest-payment-method"
 
 async function guardCart(req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction, isSubmit: boolean) {
   const cart = await enrollmentCart(req.scope, { id: req.params.id })
@@ -32,7 +33,12 @@ async function guardCart(req: MedusaRequest, res: MedusaResponse, next: MedusaNe
     if (providerId) await ensureSubscriptionAccountHolder(req.scope, { customerId: cart.customer_id, providerId })
   }
   await assertEnrollment(req.scope, cart, customerId, isSubmit, { allowGuest: !isSubmit, allowLinkedCustomer: true, allowCompletedLinkedGuest: isSubmit })
-  if (isSubmit) assertInitializedSubscriptionProvider(cart)
+  if (isSubmit) {
+    assertInitializedSubscriptionProvider(cart)
+    // The plugin falls back to the customer's newest saved card when the
+    // session names none; for guest records pin it to this payment's card.
+    await assertGuestPaymentMethodIsThisPayment(req.scope, cart)
+  }
   next()
 }
 

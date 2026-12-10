@@ -226,8 +226,9 @@ async function validateEnrollmentPayment(cartId: string): Promise<SubscriptionCa
 
 /**
  * Starts a payment session for a subscription cart. The price is synced first,
- * and Stripe sessions are created with setup_future_usage "off_session" so the
- * card is saved and renewals can be charged without the customer present.
+ * and the session is created with setup_future_usage "off_session" and the
+ * cart's customer, so the card is saved and renewals can be charged without
+ * the customer present.
  */
 export async function initiateSubscriptionPaymentSession(
   cart: HttpTypes.StoreCart,
@@ -241,17 +242,14 @@ export async function initiateSubscriptionPaymentSession(
   }
 
   try {
-    await sdk.store.payment.initiatePaymentSession(
-      cart,
-      {
-        provider_id: providerId,
-        ...(isStripeLike(providerId)
-          ? { data: { setup_future_usage: "off_session" } }
-          : {}),
-      },
-      {},
-      { ...(await getAuthHeaders()) }
-    )
+    // Medusa's standard route only attaches a Stripe customer for signed-in
+    // callers, so guests would not get their card saved. This route attaches
+    // the cart's customer and sets setup_future_usage itself.
+    await sdk.client.fetch(`/store/carts/${cart.id}/subscription-payment-session`, {
+      method: "POST",
+      headers: { ...(await getAuthHeaders()) },
+      body: { provider_id: providerId },
+    })
     revalidateTag(await getCacheTag("carts"))
     return { ok: true }
   } catch (error) {
