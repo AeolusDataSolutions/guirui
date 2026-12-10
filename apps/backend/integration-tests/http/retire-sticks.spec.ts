@@ -3,6 +3,10 @@ import { ContainerRegistrationKeys, ProductStatus } from "@medusajs/framework/ut
 import { createProductsWorkflow, createShippingProfilesWorkflow } from "@medusajs/medusa/core-flows"
 import retireSticks from "../../src/migration-scripts/release-2026-12-14-retire-sticks"
 
+type SubscriptionService = {
+  createSubscriptions: (input: Record<string, unknown>) => Promise<unknown>
+}
+
 jest.setTimeout(120 * 1000)
 
 const TIN_IMAGE = "http://localhost:8000/images/products/guirui-tin-and-refill-cutout.webp"
@@ -64,7 +68,9 @@ medusaIntegrationTestRunner({
     }
 
     const startSubscription = async (variantId: string, productId: string, status: string) => {
-      await getContainer().resolve("subscription").createSubscriptions({
+      // Typed locally: the module's generated container types aren't present in CI.
+      const subscriptions = getContainer().resolve<SubscriptionService>("subscription")
+      await subscriptions.createSubscriptions({
         reference: `SUB-${status}`,
         status,
         customer_id: "cus_1",
