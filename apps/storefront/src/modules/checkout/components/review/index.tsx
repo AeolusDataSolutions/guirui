@@ -34,10 +34,16 @@ const Review = ({
     (cart as unknown as Record<string, unknown>)?.gift_cards && ((cart as unknown as Record<string, unknown>)?.gift_cards as unknown[])?.length > 0 && cart?.total === 0
   )
 
+  // A payment collection alone is not enough: a cart change makes Medusa drop
+  // its payment sessions while the collection survives.
+  const hasPendingPaymentSession = !!cart.payment_collection?.payment_sessions?.some(
+    (session) => session.status === "pending"
+  )
+
   const previousStepsCompleted =
     cart.shipping_address &&
     (cart.shipping_methods?.length ?? 0) > 0 &&
-    (cart.payment_collection || paidByGiftcard)
+    (hasPendingPaymentSession || paidByGiftcard)
 
   return (
     <section className="bg-paper">

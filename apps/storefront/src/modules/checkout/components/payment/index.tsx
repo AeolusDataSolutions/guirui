@@ -79,15 +79,21 @@ const Payment = ({
 
   // Subscription carts sync their price first and save the card for renewals
   // (Stripe setup_future_usage); other carts start the session as before.
+  const sessionStartInFlight = useRef(false)
   const startPaymentSession = async (providerId: string) => {
-    if (!subscribing) {
-      await initiatePaymentSession(cart, { provider_id: providerId })
-      return
-    }
+    sessionStartInFlight.current = true
+    try {
+      if (!subscribing) {
+        await initiatePaymentSession(cart, { provider_id: providerId })
+        return
+      }
 
-    const result = await initiateSubscriptionPaymentSession(cart, providerId)
-    if (!result.ok) {
-      throw new Error(result.error)
+      const result = await initiateSubscriptionPaymentSession(cart, providerId)
+      if (!result.ok) {
+        throw new Error(result.error)
+      }
+    } finally {
+      sessionStartInFlight.current = false
     }
   }
 
@@ -141,6 +147,58 @@ const Payment = ({
     },
     [searchParams]
   )
+
+  const hasShippingMethods = (cart?.shipping_methods?.length ?? 0) !== 0
+
+  // A cart change (quantity, promo, removal) makes Medusa drop the payment
+  // sessions. On Review that leaves nothing to pay with, so reopen Payment.
+  const reopenedPayment = useRef(false)
+  useEffect(() => {
+    if (activeSession) {
+      reopenedPayment.current = false
+      return
+    }
+    if (
+      step === "review" &&
+      hasShippingMethods &&
+      !paidByGiftcard &&
+      !reopenedPayment.current
+    ) {
+      reopenedPayment.current = true
+      router.replace(pathname + "?" + createQueryString("step", "payment"), {
+        scroll: false,
+      })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSession, step, hasShippingMethods, paidByGiftcard])
+
+  // On the open Payment step with a Stripe-like method selected but no
+  // session (just dropped by a cart change), start a new one so the Payment
+  // Element shows straight away. At most once per missing-session episode.
+  const autoStartedSession = useRef(false)
+  useEffect(() => {
+    if (activeSession) {
+      autoStartedSession.current = false
+      return
+    }
+    if (
+      !isOpen ||
+      !hasShippingMethods ||
+      paidByGiftcard ||
+      !isStripeLike(selectedPaymentMethod) ||
+      isLoading ||
+      sessionStartInFlight.current ||
+      autoStartedSession.current
+    ) {
+      return
+    }
+    autoStartedSession.current = true
+    setError(null)
+    startPaymentSession(selectedPaymentMethod).catch((err) => {
+      setError(err instanceof Error ? err.message : String(err))
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSession, isOpen, hasShippingMethods, paidByGiftcard, selectedPaymentMethod, isLoading])
 
   const handleEdit = () => {
     router.push(pathname + "?" + createQueryString("step", "payment"), {
