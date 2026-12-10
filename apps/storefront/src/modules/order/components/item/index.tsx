@@ -35,16 +35,18 @@ const Item = ({ item, currencyCode }: ItemProps) => {
 
       <Table.Cell className="!pr-0 py-4 text-sm tabular-nums">
         <span className="!pr-0 flex flex-col items-end h-full justify-center">
-          <span className="flex gap-x-1 text-xs text-ink-muted">
-            <Text className="text-ink-muted">
-              <span data-testid="product-quantity">{item.quantity}</span>x{" "}
-            </Text>
-            <LineItemUnitPrice
-              item={item}
-              style="tight"
-              currencyCode={currencyCode}
-            />
-          </span>
+          {item.quantity > 1 && (
+            <span className="flex gap-x-1 text-xs text-ink-muted">
+              <Text className="text-ink-muted">
+                <span data-testid="product-quantity">{item.quantity}</span>x{" "}
+              </Text>
+              <LineItemUnitPrice
+                item={item}
+                style="tight"
+                currencyCode={currencyCode}
+              />
+            </span>
+          )}
 
           <LineItemPrice
             item={item}
