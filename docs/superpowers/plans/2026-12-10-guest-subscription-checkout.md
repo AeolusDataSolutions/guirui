@@ -204,6 +204,36 @@ git add apps/backend/src/workflows/retail-subscriptions/enrollment.ts apps/backe
 git commit -m "feat(backend): allow linked-guest subscribe on completed carts"
 ```
 
+### Task 9: Split mixed carts at the address step
+
+**Files:**
+- Modify: `apps/storefront/src/lib/data/cookies.ts` (pending split-cart cookie helpers mirroring cart-id helpers)
+- Modify: `apps/storefront/src/lib/util/subscriptions.ts` (`planSubscriptionSplit` pure helper)
+- Modify: `apps/storefront/src/lib/data/cart.ts` (`splitMixedSubscriptionCart`, wired into `setAddresses` after attach)
+- Modify: `apps/storefront/src/lib/data/subscriptions.ts` (`placeSubscriptionOrder` pending-cart pop on success)
+- Modify: `apps/storefront/src/modules/cart/templates/summary.tsx` (`getCheckoutStep`: mixed/multiple subscription cart → `"address"`)
+- Modify: `apps/storefront/src/modules/order/templates/order-completed-template.tsx` (pending-carts notice when split cookie non-empty)
+- Test: `apps/storefront/src/lib/util/__tests__/subscriptions.test.ts` (planner), `apps/storefront/src/lib/data/cart.spec.ts` (split orchestration mocks)
+
+**Interfaces:**
+- Produces: `planSubscriptionSplit(items) -> { subscriptionItems, oneTimeItems, needsSplit }` (pure; needsSplit when subscriptionItems.length ≥ 1 and (oneTimeItems.length > 0 or subscriptionItems.length > 1)).
+- Cookies: `getPendingCartIds(): Promise<string[]>`, `setPendingCartIds(ids)`, `clearPendingCartIds()` on cookie `split_cart_ids` (JSON array, same attrs as cart cookie).
+- `splitMixedSubscriptionCart(cart)`: for each subscription item create a cart (`sdk.store.cart.create` with region_id, email, shipping/billing addresses copy), add the line with its metadata (`createLineItem`), copy shipping method when present (`sdk.store.cart.update` with `shipping_methods`), call attach endpoint + `syncSubscriptionPricing` (failures: attach failure aborts before cookie switch; sync failures ignored per existing pattern). Then delete subscription lines from the original cart, set active cookie to first subscription cart, store the remaining queue (other subscription carts, then original if it still has one-time items) via pending cookie. Returns first cart id or null when no split needed.
+- `placeSubscriptionOrder` success: pending queue pop (next cart becomes active; empty queue → existing `removeCartId()` + clear pending).
+
+- [ ] **Step 1: Failing tests.** Planner table cases (empty, one-time only, single sub only → no split; sub+one-time, two subs, sub+sub+one-time → split with correct grouping). Orchestration (mocked sdk cart create/lineItem/delete/update + attach fetch): mixed cart → creates per-subscription carts, deletes sub lines from original, switches cookie + pending queue order [sub carts…, original]; single-sub cart → no-op null.
+- [ ] **Step 2: Run red.**
+- [ ] **Step 3: Implement** per Interfaces. In `setAddresses`, after the attach block: fetch cart, if `planSubscriptionSplit(cart.items).needsSplit`, `await splitMixedSubscriptionCart(cart)` (errors throw into the action's existing catch so the form shows them and no cookie switch has happened). Redirect target unchanged (delivery step of the now-active subscription cart).
+- [ ] **Step 4: Run green** (util + cart specs, full storefront suite, typecheck).
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/storefront/src/lib/data/cookies.ts apps/storefront/src/lib/util/subscriptions.ts apps/storefront/src/lib/data/cart.ts apps/storefront/src/lib/data/cart.spec.ts apps/storefront/src/lib/util/__tests__/subscriptions.test.ts apps/storefront/src/lib/data/subscriptions.ts apps/storefront/src/modules/cart/templates/summary.tsx apps/storefront/src/modules/order/templates/order-completed-template.tsx
+git commit -m "feat(storefront): split mixed carts at checkout address step"
+```
+
+(Adjust add list to actuals. Orchestrator e2e-verifies in Chrome: mixed cart → address submit → subscription checkout first → confirmation notice → one-time cart checkout.)
+
 ### Task 8 (review follow-up): order-bound email verification + subscription block inside Summary
 
 **Files:**

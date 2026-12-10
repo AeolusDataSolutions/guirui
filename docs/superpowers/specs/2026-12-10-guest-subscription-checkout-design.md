@@ -178,6 +178,36 @@ Permit anonymous linked-guest submission on completed carts
 holder there too, so `/subscribe` can still create the subscription for the
 completed order. Unlinked or mismatched callers remain rejected.
 
+## Follow-up (2026-12-10): mixed and multiple-subscription carts split at checkout
+
+Add-time conflicts are removed (LEON-522 Task 12): a cart may hold one-time
+items and multiple subscriptions for browsing. The Reorder plugin still only
+completes **one subscription item in a subscription-only cart**, so checkout
+separates mixed carts server-side at the address step:
+
+- `setAddresses`, after saving address/email and attaching the guest
+  customer to the original cart, checks for a mixed/multiple cart. If split
+  is needed, it creates one subscription-only cart per subscription line
+  (copying region, email, shipping/billing addresses and shipping method;
+  line item metadata preserved; guest attach + pricing sync applied per new
+  cart), deletes the subscription lines from the original cart (which keeps
+  the one-time items), switches the cart cookie to the first subscription
+  cart, and queues the rest (remaining subscription carts, then the
+  one-time original last) in a `split_cart_ids` httpOnly cookie.
+- Each subscription cart then completes through the existing single-item
+  flow. On successful subscription placement, the next pending cart becomes
+  the active cart (cookie pop) instead of clearing it; the confirmation page
+  shows a "items in another cart" notice while pending carts remain.
+  Exhausting the queue clears cookie state exactly as today.
+- Direct `/checkout?step=payment` arrival with a mixed cart still shows the
+  blocked notice; the cart page's checkout button routes mixed carts to the
+  address step so the split runs. Failures during split surface as the
+  address form's error before any cookie switch (orphan server-side carts
+  are harmless and invisible).
+
+Backend plugin/guards unchanged: every split cart individually satisfies the
+existing single-item rules.
+
 ## Follow-up (2026-12-10): bind post-purchase verification to the order email; subscription block inside Summary
 
 Two defects spotted on the live confirmation page:

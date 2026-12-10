@@ -163,3 +163,27 @@ Two defects found on the live confirmation/cart pages:
    `completed_at`, so the check missed there and add-to-cart posted to the
    completed cart. `retrieveCart` therefore always requests
    `completed_at` in addition to caller fields.
+
+## Follow-up (2026-12-10): compact cart totals, Dawn-style cart list, mixed carts
+
+1. **Compact totals on cart surfaces.** Full `CartTotals` (shipping/discount/
+   taxes/total rows) is misleading before delivery method and tax address are
+   known — a pre-checkout "Total" that checkout revises. `CartTotals` gains a
+   `compact` variant: single net subtotal row (`item_subtotal −
+   discount_subtotal`) plus "Shipping & taxes calculated at checkout" caption.
+   Used by the cart drawer and cart page summary; checkout and confirmation
+   keep the full ledger.
+2. **Cart page list layout.** The full cart item's table-cell row (with its
+   column headers) becomes a Dawn-style list: thumbnail with quantity badge,
+   title/variant/subscription label, quantity controls and remove, line
+   price at right. No Item/Quantity/Total header row. Preview items keep
+   their table-row structure (checkout summary tables).
+3. **Mixed carts (LEON-523).** `checkAddToCart` no longer blocks adds:
+   carts may hold one-time items and multiple subscriptions for browsing.
+   Checkout separates them at the address step (see LEON-523 design): a
+   server-action split creates one subscription-only cart per subscription
+   line (attach + pricing sync applied), removes subscription lines from the
+   original cart, and queues the resulting carts (subscriptions first) in a
+   pending-cart cookie. Each subscription completes through the existing
+   single-item plugin flow; the one-time cart completes last. The checkout
+   mixed-cart notice copy is updated to describe the automatic split.

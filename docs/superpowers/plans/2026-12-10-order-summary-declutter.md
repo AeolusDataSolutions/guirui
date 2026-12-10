@@ -379,6 +379,74 @@ git commit -m "fix(storefront): clear completed carts and align drawer totals wi
 
 (Adjust add list to actual files incl. any dropdown spec updated. Orchestrator visually verifies cart page (empty after completion), drawer totals, and confirmation in Chrome.)
 
+### Task 10: Compact cart totals variant
+
+**Files:**
+- Modify: `apps/storefront/src/modules/common/components/cart-totals/index.tsx` (+ its spec)
+- Modify: `apps/storefront/src/modules/layout/components/cart-dropdown/index.tsx` (use `variant="compact"`)
+- Modify: `apps/storefront/src/modules/cart/templates/summary.tsx` (use `variant="compact"`)
+
+**Interfaces:**
+- Produces: `CartTotalsProps.variant?: "full" | "compact"` (default `"full"`, behavior unchanged). Compact renders one row: label `Subtotal`, value `item_subtotal − discount_subtotal` (clamped ≥ 0) with `data-testid="cart-subtotal"` and `data-value` = net amount, plus caption `Shipping & taxes calculated at checkout`. No shipping/discount/taxes/total rows or dividers in compact mode.
+
+- [ ] **Step 1: Failing tests** in the existing cart-totals spec: compact renders net subtotal + caption and none of `cart-shipping`/`cart-discount`/`cart-taxes`/`cart-total`; compact with a discount nets it out; full-mode cases unchanged.
+- [ ] **Step 2: Run red.**
+- [ ] **Step 3: Implement** the variant branch in CartTotals; switch drawer + cart summary to `variant="compact"` (keep their discount-label plumbing harmless — compact ignores it). Update drawer/cart-page spec assertions that assumed gross subtotal `data-value` to net values.
+- [ ] **Step 4: Run green** (cart-totals + drawer + cart page specs, typecheck).
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/storefront/src/modules/common/components/cart-totals/index.tsx apps/storefront/src/modules/common/components/cart-totals/index.spec.tsx apps/storefront/src/modules/layout/components/cart-dropdown/index.tsx apps/storefront/src/modules/cart/templates/summary.tsx
+git commit -m "feat(storefront): compact subtotal-only totals for cart surfaces"
+```
+
+(Adjust add list to actuals incl. any spec touched.)
+
+### Task 11: Dawn-style cart page list layout
+
+**Files:**
+- Modify: `apps/storefront/src/modules/cart/templates/items.tsx` (no table/headers; heading + rows)
+- Modify: `apps/storefront/src/modules/cart/components/item/index.tsx` (full mode only: div grid layout, no `Table.Cell` semantics; preview mode unchanged)
+- Test: cart item spec + cart page spec (update wrappers/assertions as needed)
+
+**Interfaces:**
+- Full item row: grid `[thumbnail+QuantityBadge | title/variant/subscription label + quantity controls + remove + error | line price right]`, all existing testids preserved (`product-title`, `product-variant`, `product-select-button`, `subscription-fixed-quantity`, `product-delete-button`, `product-error-message`, price testids from `LineItemPrice`). No `Item/Quantity/Total` header row on the cart page. Preview rendering byte-identical.
+
+- [ ] **Step 1: Failing/updated tests:** cart item spec full-mode cases render without table ancestors (adjust wrapper), assert badge/price/controls; cart page spec still finds quantity select by accessible name and updates quantity (existing behavior).
+- [ ] **Step 2: Run red.**
+- [ ] **Step 3: Implement** the full-mode div layout (responsive: stack controls under details on small screens, price top-right; reuse existing tokens/spacing). Items template renders rows in a divided list with the existing Cart heading.
+- [ ] **Step 4: Run green** (cart item + cart page + order item specs, typecheck).
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/storefront/src/modules/cart/components/item/index.tsx apps/storefront/src/modules/cart/components/item/index.spec.tsx apps/storefront/src/modules/cart/templates/items.tsx apps/storefront/src/modules/cart/templates/index.spec.tsx
+git commit -m "feat(storefront): Dawn-style cart list layout"
+```
+
+(Adjust add list to actuals.)
+
+### Task 12: Relax add-to-cart subscription conflicts
+
+**Files:**
+- Modify: `apps/storefront/src/lib/util/subscriptions.ts` (`checkAddToCart`, `describeCartIssue` mixed copy)
+- Test: `apps/storefront/src/lib/util/__tests__/subscriptions.test.ts`
+
+**Interfaces:**
+- `checkAddToCart` always returns `null` (mixed/multiple-subscription carts are allowed in the cart; separation happens at checkout — see LEON-523 Task 9 split). `describeCartConflict` left in place (now unreachable from PDP) or removed only if it becomes unused elsewhere — check usages first. `describeCartIssue("mixed_cart")` copy becomes: "Subscriptions check out separately. Continue and we'll separate your subscription from the other items when you check out."
+
+- [ ] **Step 1: Failing tests:** update `checkAddToCart` cases (subscription present + one-time add → null; plain items + subscription add → null; multiple subscriptions → null).
+- [ ] **Step 2: Run red** (`node --test src/lib/util/__tests__/subscriptions.test.ts` from apps/storefront).
+- [ ] **Step 3: Implement** + copy change; update any other test asserting the old copy.
+- [ ] **Step 4: Run green** (util tests + storefront typecheck).
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/storefront/src/lib/util/subscriptions.ts apps/storefront/src/lib/util/__tests__/subscriptions.test.ts
+git commit -m "feat(storefront): allow mixed carts, split at checkout"
+```
+
+(split-at-checkout is LEON-523 Task 9 in its plan; this task only removes the add-time block.)
+
 ### Task 9b: Always fetch `completed_at` in `retrieveCart`
 
 Discovered live: `getOrSetCart` calls `retrieveCart(undefined, "id,region_id,metadata")` — with restricted fields the API omits `completed_at`, so the Task 9 completion check missed and add-to-cart posted line items to the completed cart (400). Fix inside `retrieveCart`: ensure `completed_at` is always among requested fields (append `+completed_at` when absent, alongside the existing `sales_channel` append logic) so restricted-field callers get the same completed-cart handling.
