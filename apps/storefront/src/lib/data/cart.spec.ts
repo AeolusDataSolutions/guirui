@@ -429,6 +429,106 @@ it("retrieveCart fetches completed_at even with restricted fields and clears com
   )
 })
 
+it("retrieveCart enriches starter-tin items with the full product", async () => {
+  const tinItem = {
+    id: "li_tin",
+    quantity: 1,
+    variant: {
+      id: "var_tin",
+      metadata: { format: "tin" },
+      product: { id: "prod_tin" },
+    },
+  }
+  retrieve.mockImplementation(async (url: unknown) => {
+    if (String(url).startsWith("/store/products/")) {
+      return {
+        product: {
+          id: "prod_tin",
+          handle: "ceremonial-matcha",
+          metadata: { packshot_background: "/images/guirui/white-camellia.webp" },
+          images: [{ url: "/images/products/guirui-tin-and-refill-cutout.webp" }],
+        },
+      }
+    }
+    return {
+      cart: {
+        id: "cart_1",
+        completed_at: null,
+        sales_channel: { metadata: null },
+        items: [tinItem],
+      },
+    }
+  })
+
+  const cart = await retrieveCart("cart_1")
+
+  expect(retrieve).toHaveBeenCalledWith(
+    "/store/products/prod_tin",
+    expect.objectContaining({
+      method: "GET",
+      query: { fields: "id,handle,metadata,*images" },
+    })
+  )
+  const product = cart?.items?.[0].variant?.product as {
+    id?: string
+    metadata?: Record<string, unknown> | null
+    images?: { url?: string }[] | null
+  }
+  expect(product?.id).toBe("prod_tin")
+  expect(product?.metadata?.packshot_background).toBe(
+    "/images/guirui/white-camellia.webp"
+  )
+  expect(product?.images).toEqual([
+    { url: "/images/products/guirui-tin-and-refill-cutout.webp" },
+  ])
+})
+
+it("retrieveCart does not fetch products for refill items or tins already carrying the background", async () => {
+  const refillItem = {
+    id: "li_refill",
+    quantity: 1,
+    variant: {
+      id: "var_refill",
+      metadata: { format: "refill" },
+      product: { id: "prod_tin" },
+    },
+  }
+  retrieve.mockResolvedValue({
+    cart: {
+      id: "cart_1",
+      completed_at: null,
+      sales_channel: { metadata: null },
+      items: [refillItem],
+    },
+  })
+  await retrieveCart("cart_1")
+  expect(retrieve).toHaveBeenCalledTimes(1)
+
+  vi.mocked(retrieve).mockClear()
+  const enrichedTinItem = {
+    id: "li_tin",
+    quantity: 1,
+    variant: {
+      id: "var_tin",
+      metadata: { format: "tin" },
+      product: {
+        id: "prod_tin",
+        metadata: { packshot_background: "/images/guirui/white-camellia.webp" },
+      },
+    },
+  }
+  retrieve.mockResolvedValue({
+    cart: {
+      id: "cart_1",
+      completed_at: null,
+      sales_channel: { metadata: null },
+      items: [enrichedTinItem],
+    },
+  })
+  await retrieveCart("cart_1")
+  expect(retrieve).toHaveBeenCalledTimes(1)
+})
+
 it("retrieveCart still returns null when clearing a completed cart's cookie fails", async () => {
   retrieve.mockResolvedValue({
     cart: {

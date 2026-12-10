@@ -92,7 +92,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
 
   const itemControls = (
     <>
-      <div className="mt-2 flex gap-2 items-center small:gap-[3px] max-xsmall:flex-col max-xsmall:items-start max-xsmall:gap-1">
+      <div className="mt-2 flex gap-3 items-center max-xsmall:flex-col max-xsmall:items-start max-xsmall:gap-1">
         <DeleteButton
           id={item.id}
           itemName={itemName}

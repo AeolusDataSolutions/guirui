@@ -46,6 +46,68 @@ import {
  * @param cartId - optional - The ID of the cart to retrieve.
  * @returns The cart object if found, or null if not found.
  */
+/**
+ * Starter-tin line items arrive with a stub `variant.product` ({ id } only),
+ * so the composite thumbnail's packshot background never resolves. Fetch the
+ * full product for those lines (deduped by product id) and merge it onto the
+ * stub. Best-effort: a failed fetch leaves the cart untouched.
+ */
+async function enrichStarterTinProducts(
+  cart: HttpTypes.StoreCart,
+  headers: Record<string, string>
+): Promise<void> {
+  const productIds = new Set<string>()
+
+  for (const item of cart.items ?? []) {
+    const variant = item.variant as
+      | {
+          metadata?: Record<string, unknown> | null
+          product?: {
+            id?: string
+            metadata?: Record<string, unknown> | null
+          } | null
+        }
+      | undefined
+    if (variant?.metadata?.format !== "tin") continue
+    const productId = variant.product?.id
+    if (!productId || variant.product?.metadata?.packshot_background) continue
+    productIds.add(productId)
+  }
+
+  for (const productId of Array.from(productIds)) {
+    try {
+      const { product } = await sdk.client.fetch<{
+        product: HttpTypes.StoreProduct
+      }>(`/store/products/${productId}`, {
+        method: "GET",
+        query: { fields: "id,handle,metadata,*images" },
+        headers,
+        next: await getCacheOptions("products"),
+        cache: "force-cache",
+      })
+      if (!product) continue
+
+      for (const item of cart.items ?? []) {
+        const variant = item.variant as
+          | {
+              metadata?: Record<string, unknown> | null
+              product?: { id?: string } | null
+            }
+          | undefined
+        if (
+          variant?.metadata?.format === "tin" &&
+          variant.product &&
+          variant.product.id === productId
+        ) {
+          Object.assign(variant.product, product)
+        }
+      }
+    } catch {
+      // Enrichment is best-effort; the bare cut-out still renders.
+    }
+  }
+}
+
 export async function retrieveCart(cartId?: string, fields?: string) {
   const id = cartId || (await getCartId())
   fields ??=
@@ -92,7 +154,9 @@ export async function retrieveCart(cartId?: string, fields?: string) {
       const handle = (
         cart as { sales_channel?: { metadata?: { handle?: string } | null } | null }
       ).sales_channel?.metadata?.handle
-      return handle === "wholesale" ? null : cart
+      if (handle === "wholesale") return null
+      await enrichStarterTinProducts(cart, headers)
+      return cart
     })
     .catch(() => null)
 }
