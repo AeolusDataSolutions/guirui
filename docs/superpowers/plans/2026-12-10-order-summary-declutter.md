@@ -370,7 +370,27 @@ git commit -m "feat(storefront): quantity badge and single line total on cart it
 - [ ] **Step 2: Run red** (cart.spec + dropdown spec if present).
 - [ ] **Step 3: Implement.** (a) In `retrieveCart`'s `.then`, before the wholesale-handle check: if `cart.completed_at`, `await removeCartId().catch(() => undefined)` and return `null`. (b) Drawer: import `CartTotals`, `QuantityBadge`, `getCartDiscountLabel`; add `relative` to the thumbnail link className and render the badge after `Thumbnail`; delete the quantity span; replace the subtotal row div with `<CartTotals totals={cartState} discountLabel={getCartDiscountLabel(cartState)} />`; delete the now-unused `subtotal` const and `convertToLocale` import if unused elsewhere in the file.
 - [ ] **Step 4: Run green** (affected specs + full storefront suite + typecheck).
-### Task 14: Variant-aware thumbnails; badge removed from preview rows
+### Task 15: Override composite thumbnail on refill variants
+
+**Files:**
+- Modify: `apps/storefront/src/modules/products/components/thumbnail/index.tsx` (refill variant overrides composite thumbnail to the refill-only asset)
+- Modify: `apps/storefront/src/modules/cart/components/item/index.tsx` (pass `variantFormat`/`product` as in Task 14 — already wired)
+- Test: `apps/storefront/src/modules/cart/components/item/index.spec.tsx`, `apps/storefront/src/modules/layout/components/cart-dropdown/index.spec.tsx` (refill variant with composite thumbnail → refill-only src; starter tin with null thumbnail → tin composite as before)
+
+**Interfaces:**
+- `Thumbnail` behavior for `variantFormat === "refill"`: if `item.thumbnail` is null **or** points at the composite (`guirui-tin-and-refill-cutout.webp`), resolve to `/images/products/guirui-refill-cutout.webp?finish=matte-white-studio-v2` (via `resolveProductImage`, so the cache-busting query is consistent). No composite background on refills. Existing non-tin/non-refill behavior unchanged.
+- `variantFormat === "tin"` unchanged from Task 14 (tin composite with packshot background).
+
+- [ ] **Step 1: Failing tests.** Refill variant with `thumbnail = ".../guirui-tin-and-refill-cutout.webp"` → asserts image src contains `guirui-refill-cutout.webp` (and not the composite path); starter tin unchanged. Run red (cart item + drawer specs).
+- [ ] **Step 2: Implement** the refill override branch in Thumbnail (resolve via `resolveProductImage("/images/products/guirui-refill-cutout.webp")`). Run green (affected specs + full storefront suite + typecheck).
+- [ ] **Step 3: Commit**
+
+```bash
+git add apps/storefront/src/modules/products/components/thumbnail/index.tsx apps/storefront/src/modules/cart/components/item/index.spec.tsx apps/storefront/src/modules/layout/components/cart-dropdown/index.spec.tsx
+git commit -m "fix(storefront): refill variants use the refill-only cutout thumbnail"
+```
+
+(Backend catalog-seed correction is a separate follow-up, out of scope for this frontend fix.)
 
 **Files:**
 - Modify: `apps/storefront/src/modules/products/components/thumbnail/index.tsx` (optional `variantFormat?: string` + composite render for starter tins)

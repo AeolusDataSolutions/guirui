@@ -166,6 +166,30 @@ Two defects found on the live confirmation/cart pages:
 
 ## Follow-up (2026-12-10): variant-correct thumbnails, badge removed from editable preview rows
 
+Backend seed is mixed up: `teaProduct` in `apps/backend/src/scripts/
+retail-catalog-v3.ts` assigns the tin+refill composite
+(`guirui-tin-and-refill-cutout.webp`) to **both** variants' `images` and to
+the refill variant's `thumbnail`, and the starter variant's own
+`thumbnail` is null. So the refill variant itself carries the composite
+image (the reported swap), and the starter variant's image list leads
+with that same composite. Frontend fix is authoritative (no DB writes):
+
+- `Thumbnail` gets `variantFormat` + `product` props. Starter tins
+  (`format === "tin"`) resolve to `guirui-tin-cutout.webp` and render as
+  the same composite the PDP gallery uses (background + inset cut-out).
+- Refill variants (`format === "refill"`) now **override the composite**
+  `item.thumbnail` too — not just the null case: the composite is the tin
+  + refill art, which belongs on starter tins only. Refill lines show the
+  refill-only cut-out (`refillCartridgeImage` if present, else
+  `guirui-tin-and-refill-cutout.webp` is intentionally **not** used since
+  that asset is the composite). `refillCartridgeImage` is the
+  `refill-cartridge` asset in `@lib/retail-catalog` used by the PDP
+  gallery for refill variants.
+- Preview rows no longer carry a quantity badge (they're editable);
+  badge remains only on order/confirmation items.
+
+## Follow-up (2026-12-10): variant-correct thumbnails, badge removed from editable preview rows
+
 1. **Thumbnail correctness.** Starter-tin variants (`metadata.format ===
    "tin"`) have `thumbnail: null`, and `Thumbnail`'s fallback to the
    product's other images can show refill-only (or tin-only) art on cart
