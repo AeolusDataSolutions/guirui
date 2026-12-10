@@ -709,3 +709,21 @@ git commit -m "feat(storefront): inline strikethrough pair for tight line-item p
 - [ ] **Step 1:** Run all three LEON-522 specs (order item, cart totals, line-item-price) — expected PASS.
 - [ ] **Step 2:** Run full storefront suite `pnpm --filter @dtc/storefront run test` and `pnpm --filter @dtc/storefront run typecheck` — expected PASS. Any failure in unrelated suites must be reported by name, checked against a clean tree if needed, and not silently fixed.
 - [ ] **Step 3:** `git status --short` — expected clean (no temp preview page; delete wholesale-generated `AGENTS.md`/`CLAUDE.md` and restore `next-env.d.ts` if the dev server regenerated them, and note it). Visual screenshot verification is performed by the orchestrator after implementation.
+
+### Task 16: Preview rows get the shared stepper and non-overflowing prices
+
+**Files:**
+- Modify: `apps/storefront/src/modules/cart/components/item/index.tsx` (preview mode: grid row with thumbnail/title/price + stepper/remove instead of the table-cell row)
+- Test: `apps/storefront/src/modules/cart/components/item/index.spec.tsx`, `apps/storefront/src/modules/layout/components/cart-dropdown/index.spec.tsx` (preview one-time shows stepper; price cell nowrap; subscription fixed-1 remains)
+
+**Interfaces:**
+- Preview row is a `grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4 border-b border-mist py-4` (same proportions as full row, compact thumbnail). Details cell keeps title/variant/subscription label and hosts the stepper (one-time) or fixed-1 (subscription) plus the existing delete button. Price cell `text-sm tabular-nums whitespace-nowrap shrink-0` so the strikethrough pair never wraps or overflows the panel. Thumbnail link loses the preview `w-16` forcing (thumbnail size still square).
+
+- [ ] **Step 1: Failing tests.** Preview one-time row shows QuantityStepper buttons (decrease/increase for item), no select, price cell has `whitespace-nowrap`; subscription preview keeps fixed-1 with no buttons. Run red (cart item + drawer specs).
+- [ ] **Step 2: Implement** the preview grid layout reusing the same stepper + delete + error pieces as the full row (extract a shared details+controls fragment if it reduces duplication, keeping testids). Run green (affected specs + full storefront suite + typecheck).
+- [ ] **Step 3: Commit**
+
+```bash
+git add apps/storefront/src/modules/cart/components/item/index.tsx apps/storefront/src/modules/cart/components/item/index.spec.tsx apps/storefront/src/modules/layout/components/cart-dropdown/index.spec.tsx
+git commit -m "fix(storefront): preview rows use shared stepper with non-overflowing prices"
+```
