@@ -3,7 +3,6 @@ import { Table, Text } from "@modules/common/components/ui"
 
 import LineItemOptions from "@modules/common/components/line-item-options"
 import LineItemPrice from "@modules/common/components/line-item-price"
-import LineItemUnitPrice from "@modules/common/components/line-item-unit-price"
 import Thumbnail from "@modules/products/components/thumbnail"
 
 type ItemProps = {
@@ -18,8 +17,19 @@ const Item = ({ item, currencyCode }: ItemProps) => {
       data-testid="product-row"
     >
       <Table.Cell className="!pl-0 py-4 pr-4 w-20 small:w-24">
-        <div className="flex w-16">
+        <div className="relative flex w-16">
           <Thumbnail thumbnail={item.thumbnail} size="square" />
+          {item.quantity > 1 && (
+            <span
+              role="img"
+              aria-label={`Quantity ${item.quantity}`}
+              className="absolute -bottom-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-xs text-paper tabular-nums"
+            >
+              <span aria-hidden="true" data-testid="product-quantity">
+                {item.quantity}
+              </span>
+            </span>
+          )}
         </div>
       </Table.Cell>
 
@@ -35,19 +45,6 @@ const Item = ({ item, currencyCode }: ItemProps) => {
 
       <Table.Cell className="!pr-0 py-4 text-sm tabular-nums">
         <span className="!pr-0 flex flex-col items-end h-full justify-center">
-          {item.quantity > 1 && (
-            <span className="flex gap-x-1 text-xs text-ink-muted">
-              <Text className="text-ink-muted">
-                <span data-testid="product-quantity">{item.quantity}</span>x{" "}
-              </Text>
-              <LineItemUnitPrice
-                item={item}
-                style="tight"
-                currencyCode={currencyCode}
-              />
-            </span>
-          )}
-
           <LineItemPrice
             item={item}
             style="tight"
