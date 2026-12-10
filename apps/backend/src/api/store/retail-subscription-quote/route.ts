@@ -58,7 +58,13 @@ export async function GET(req: MedusaStoreRequest, res: MedusaResponse) {
   const country =
     currency === "usd" ? "us" : currency === "cad" ? "ca" : undefined;
   const refillSku = starterRefillSkus[variant?.sku ?? ""] ?? variant?.sku;
-  const validSku = refillSku === "GR-CM-R30" || refillSku === "GR-HJ-R30";
+  // Refills renew as themselves; 12 Sticks renew as the same box; starter
+  // tins renew as their matching refill through the map above.
+  const validSku =
+    refillSku === "GR-CM-R30" ||
+    refillSku === "GR-HJ-R30" ||
+    refillSku === "GR-CM-S12" ||
+    refillSku === "GR-HJ-S12";
   const unavailable = () => {
     throw new MedusaError(
       MedusaError.Types.NOT_FOUND,
@@ -180,7 +186,9 @@ export async function GET(req: MedusaStoreRequest, res: MedusaResponse) {
           }
         : null,
     },
-    renewal_shipping_required: process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED === "true",
+    // Only a starter tin renews as a different product the customer has not
+    // bought yet, so only that offer needs the renewal shipping amount.
+    renewal_shipping_required: refill.id !== variant.id,
     recurring_variant_id: refill.id,
     recurring_sku: refill.sku,
     recurring_unit_amount: amount,

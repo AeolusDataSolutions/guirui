@@ -5,7 +5,11 @@ describe("retail subscription quote", () => {
   afterEach(() => {
     process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED = old;
   });
-  const run = async (overrides: Record<string, unknown> = {}) => {
+  const run = async (
+    overrides: Record<string, unknown> = {},
+    renewalOverrides: Record<string, unknown> = {},
+    variantId = "tin",
+  ) => {
     const graph = jest.fn(async ({ entity }: { entity: string }) => {
       if (entity === "region")
         return {
@@ -59,13 +63,14 @@ describe("retail subscription quote", () => {
             sku: "GR-CM-R30",
             product: { id: "prod" },
             calculated_price: { calculated_amount: 30 },
+            ...renewalOverrides,
           },
         ],
       };
     });
     const json = jest.fn();
     const req = {
-      query: { product_id: "prod", variant_id: "tin", region_id: "reg" },
+      query: { product_id: "prod", variant_id: variantId, region_id: "reg" },
       publishable_key_context: { sales_channel_ids: ["sc"] },
       scope: { resolve: () => ({ graph }) },
     };
@@ -80,6 +85,21 @@ describe("retail subscription quote", () => {
       recurring_unit_amount: 30,
       currency_code: "usd",
       subscription_offer: { source_offer_id: "offer", variant_id: "tin" },
+    });
+  });
+  it("quotes a 12 Sticks subscription against itself", async () => {
+    process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED = "false";
+    expect(
+      await run(
+        { id: "sticks", sku: "GR-CM-S12" },
+        { id: "sticks", sku: "GR-CM-S12" },
+        "sticks",
+      ),
+    ).toMatchObject({
+      recurring_variant_id: "sticks",
+      recurring_sku: "GR-CM-S12",
+      renewal_shipping_required: false,
+      subscription_offer: { variant_id: "sticks" },
     });
   });
   it("does not expose a tin quote while the switch is off", async () => {
