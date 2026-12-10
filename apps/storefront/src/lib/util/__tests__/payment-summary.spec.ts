@@ -58,7 +58,8 @@ describe("formatPaymentMethodType", () => {
     ["google_pay", "Google Pay"],
     ["link", "Link"],
     ["klarna", "Klarna"],
-    ["afterpay_clearpay", "Afterpay / Clearpay"],
+    ["afterpay_clearpay", "Afterpay"],
+    ["acss_debit", "Pre-authorized debit"],
     ["cashapp", "Cash App"],
     ["some_new_method", "Some New Method"],
   ])("%s -> %s", (type, label) => {
