@@ -149,7 +149,7 @@ export const WHOLESALE_GUIDES: readonly WholesaleGuide[] = [
       },
       {
         type: "p",
-        text: "03 Grove (first harvest, 10–15 µm) is the same tea we tin for our retail Ceremonial Matcha. Picking only the spring harvest softens the edges, bringing creamy texture and clean umami that shines in unsweetened oat lattes and straight usucha bowls. 04 Ridge (first harvest, 5–10 µm) steps down to ultra-fine milling, producing thick microfoam, bright jade colour, and a lingering sweet finish built for dedicated tea bars. 05 Summit (first harvest, 5–10 µm) is our flagship spring selection, reserved for straight usucha, thick koicha service, and quiet tasting flights where nothing stands between the leaf and warm water.",
+        text: "03 Grove (first harvest, 10–15 µm) is milled from strictly first-harvest spring leaf. Picking only the spring harvest softens the edges, bringing creamy texture and clean umami that shines in unsweetened oat lattes and straight usucha bowls. 04 Ridge (first harvest, 5–10 µm) steps down to ultra-fine milling, producing thick microfoam, bright jade colour, and a lingering sweet finish built for dedicated tea bars. 05 Summit (first harvest, 5–10 µm) is our flagship spring selection, reserved for straight usucha, thick koicha service, and quiet tasting flights where nothing stands between the leaf and warm water.",
       },
       {
         type: "table",
@@ -195,14 +195,6 @@ export const WHOLESALE_GUIDES: readonly WholesaleGuide[] = [
       {
         type: "p",
         text: "Most coffee bars we partner with run a simple two-bag setup rather than stocking all five grades at once. They pour 02 Dew as the everyday latte base—where its 10–15 µm grind dissolves cleanly and keeps drink cost predictable—and keep a second 1 kg bag of 03 Grove or 04 Ridge on the bar for guests who order straight matcha with water, sparkling tonic, or unsweetened oat milk. If your café also runs an in-house bakery programme, pairing 01 Mist for pastry doughs and fillings with 02 Dew on espresso bar keeps food-cost math tidy without sacrificing latte texture.",
-      },
-      {
-        type: "h2",
-        text: "Bridging café pours and retail tins",
-      },
-      {
-        type: "p",
-        text: "Because 03 Grove is identical to our retail Ceremonial tin, cafés that serve 03 Grove on bar can also stock the retail tin on their shelf with a straightforward story: the tea guests just drank is the exact tea they can take home. Before locking in your menu, order our free 6 × 20 g sample box and taste 01 through 05 side by side in your own pitchers.",
       },
       { type: "cta", href: "/apply", label: "Apply to order a 6 × 20 g sample box" },
     ],

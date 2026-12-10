@@ -149,22 +149,22 @@ export const CRAFT_ARTICLES: JournalArticle[] = [
       },
       {
         type: "h2",
-        text: "How Guirui grades 01 Mist through 05 Summit",
+        text: "How we grade our matcha",
       },
       {
         type: "p",
-        text: "Rather than hiding behind vague labels, we number our five single-origin, single-cultivar grades from 01 Mist to 05 Summit and publish the harvest window and micron range for each. Every grade comes from our family garden on Fanjing Mountain; they differ by harvest selection and how finely each batch is milled.",
+        text: "Rather than hiding behind vague labels, we publish the harvest window and micron range behind every grade we sell. Every grade comes from our family garden on Fanjing Mountain; they differ by harvest selection and how finely each batch is milled.",
       },
       {
         type: "table",
-        caption: "Guirui Matcha grade specifications",
+        caption: "Matcha grades by harvest and particle size",
         headers: ["Grade", "Harvest", "Particle size", "Best use"],
         rows: [
-          ["01 Mist", "First or second", "15–25 µm", "Everyday lattes and baking"],
-          ["02 Dew", "First or second", "10–15 µm", "Cafés, iced lattes, daily bowls"],
-          ["03 Grove (Retail Ceremonial)", "First harvest", "10–15 µm", "Everyday usucha and refined lattes"],
-          ["04 Ridge", "First harvest", "5–10 µm", "Usucha and thick koicha"],
-          ["05 Summit", "First harvest", "5–10 µm", "Koicha and straight tasting"],
+          ["Everyday", "First or second", "15–25 µm", "Everyday lattes and baking"],
+          ["Café", "First or second", "10–15 µm", "Cafés, iced lattes, daily bowls"],
+          ["Ceremonial", "First harvest", "10–15 µm", "Everyday usucha and refined lattes"],
+          ["Fine ceremonial", "First harvest", "5–10 µm", "Usucha and thick koicha"],
+          ["Flagship ceremonial", "First harvest", "5–10 µm", "Koicha and straight tasting"],
         ],
       },
       {
@@ -173,14 +173,14 @@ export const CRAFT_ARTICLES: JournalArticle[] = [
       },
       {
         type: "p",
-        text: "A finer, higher-numbered grade is not automatically better for every recipe. If you whisk matcha into oat milk or bake it into shortbread, 01 Mist or 02 Dew brings clean tea character that holds its own beside dairy and sugar. If you drink straight usucha with just warm water—or knead thick koicha—03 Grove, 04 Ridge, and 05 Summit give you the velvety suspension and quiet sweetness that straight water demands.",
+        text: "A finer grade is not automatically better for every recipe. If you whisk matcha into oat milk or bake it into shortbread, an everyday or café grade brings clean tea character that holds its own beside dairy and sugar. If you drink straight usucha with just warm water—or knead thick koicha—a ceremonial grade gives you the velvety suspension and quiet sweetness that straight water demands.",
       },
       {
         type: "p",
         text: "When you know the harvest and the micron range, you no longer have to guess what 'ceremonial' means on someone else's label. You can pick the tin that fits how you actually drink.",
       },
       { type: "cta", href: "/journal/first-harvest-vs-second-harvest-matcha", label: "First vs. second harvest" },
-      { type: "cta", href: "/products/ceremonial-matcha", label: "Shop Grade 03 Grove (Ceremonial)" },
+      { type: "cta", href: "/products/ceremonial-matcha", label: "Shop Ceremonial Matcha" },
     ],
     faq: [
       {
@@ -188,12 +188,8 @@ export const CRAFT_ARTICLES: JournalArticle[] = [
         a: "No universal standard exists for letter grades like AA or AAA. Always check harvest timing, origin, deveining quality, and intended preparation instead.",
       },
       {
-        q: "Should I use 05 Summit for iced lattes?",
-        a: "You can, though milk and ice mute subtle first-harvest aromatics. Grades like 02 Dew or 03 Grove are milled to blend smoothly into milk while keeping bright green colour and clean tea body.",
-      },
-      {
-        q: "Why does Guirui still call 03 Grove 'Ceremonial Matcha' on the retail tin?",
-        a: "Shoppers looking for a straight-drinking daily matcha often search for the word 'ceremonial.' We pair that familiar name with the exact grade number, harvest, and micron range so nothing is left vague.",
+        q: "Should I use a flagship ceremonial grade for iced lattes?",
+        a: "You can, though milk and ice mute subtle first-harvest aromatics. Café and ceremonial grades are milled to blend smoothly into milk while keeping bright green colour and clean tea body.",
       },
     ],
     relatedSlugs: [
@@ -553,7 +549,7 @@ export const CRAFT_ARTICLES: JournalArticle[] = [
       },
       {
         q: "Is regular green tea powder the same as culinary matcha?",
-        a: "No. Genuine culinary-grade matcha (such as our 01 Mist) is still grown under shade and milled from deveined tencha—just from later harvests or slightly larger 15–25 µm particle ranges suited to baking and lattes.",
+        a: "No. Genuine culinary-grade matcha is still grown under shade and milled from deveined tencha—just from later harvests or slightly larger 15–25 µm particle ranges suited to baking and lattes.",
       },
       {
         q: "Why does true matcha clump in the tin if it is so fine?",
