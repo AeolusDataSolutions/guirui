@@ -1,11 +1,14 @@
-import { deleteLineItem } from "@lib/data/cart"
+import { deleteLineItem, updateLineItem } from "@lib/data/cart"
 import type { HttpTypes } from "@medusajs/types"
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { expect, it, vi } from "vitest"
 import CartDropdown from "./index"
 
-vi.mock("@lib/data/cart", () => ({ deleteLineItem: vi.fn() }))
+vi.mock("@lib/data/cart", () => ({
+  deleteLineItem: vi.fn(),
+  updateLineItem: vi.fn(),
+}))
 
 it("names the dropdown controls, reports a failed removal, and announces a successful retry", async () => {
   const user = userEvent.setup()
@@ -120,4 +123,62 @@ it("shows a quantity badge on the thumbnail instead of a quantity text span", as
 
   expect(screen.getByTestId("product-quantity")).toHaveTextContent("3")
   expect(screen.queryByTestId("cart-item-quantity")).not.toBeInTheDocument()
+})
+
+it("edits the quantity of a one-time item in the drawer", async () => {
+  const user = userEvent.setup()
+  vi.mocked(updateLineItem).mockResolvedValue(undefined as never)
+  const item = {
+    id: "line_1",
+    title: "30g Refillable Tin",
+    product_title: "Ceremonial Matcha",
+    product_handle: "ceremonial-matcha",
+    thumbnail: "/images/products/matcha.webp",
+    quantity: 1,
+    variant: { title: "30g Refillable Tin" },
+  } as HttpTypes.StoreCartLineItem
+  const cart = { id: "cart_1", items: [item], currency_code: "usd" } as HttpTypes.StoreCart
+
+  render(<CartDropdown cart={cart} />)
+  await user.hover(screen.getByTestId("nav-cart-link"))
+  const row = within(screen.getByTestId("cart-item"))
+
+  const select = row.getByTestId("product-select-button")
+  expect(select).toHaveAccessibleName(
+    "Quantity for Ceremonial Matcha, 30g Refillable Tin"
+  )
+  expect(row.queryByTestId("subscription-fixed-quantity")).not.toBeInTheDocument()
+
+  await user.selectOptions(select, "2")
+
+  expect(updateLineItem).toHaveBeenCalledWith({ lineId: "line_1", quantity: 2 })
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Quantity for Ceremonial Matcha, 30g Refillable Tin updated to 2."
+  )
+})
+
+it("shows a fixed quantity of one for a subscription item in the drawer", async () => {
+  const user = userEvent.setup()
+  const item = {
+    id: "line_1",
+    title: "30g Refillable Tin",
+    product_title: "Ceremonial Matcha",
+    product_handle: "ceremonial-matcha",
+    thumbnail: "/images/products/matcha.webp",
+    quantity: 1,
+    metadata: {
+      is_subscription: true,
+      frequency_interval: "week",
+      frequency_value: 4,
+    },
+    variant: { title: "30g Refillable Tin" },
+  } as unknown as HttpTypes.StoreCartLineItem
+  const cart = { id: "cart_1", items: [item], currency_code: "usd" } as HttpTypes.StoreCart
+
+  render(<CartDropdown cart={cart} />)
+  await user.hover(screen.getByTestId("nav-cart-link"))
+  const row = within(screen.getByTestId("cart-item"))
+
+  expect(row.getByTestId("subscription-fixed-quantity")).toHaveTextContent("1")
+  expect(row.queryByTestId("product-select-button")).not.toBeInTheDocument()
 })

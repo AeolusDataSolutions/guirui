@@ -2,18 +2,22 @@
 
 import { Transition } from "@headlessui/react"
 import { useLatestCart } from "@lib/cart-store"
-import { getCartDiscountLabel } from "@lib/util/subscriptions"
+import { updateLineItem } from "@lib/data/cart"
+import { getCartDiscountLabel, isSubscriptionItem } from "@lib/util/subscriptions"
 import { ShoppingBag } from "@medusajs/icons"
-import CartStatus from "@modules/cart/components/cart-status"
+import CartItemSelect from "@modules/cart/components/cart-item-select"
+import CartStatus, { useCartStatus } from "@modules/cart/components/cart-status"
 import SubscriptionLineLabel from "@modules/cart/components/subscription-line-label"
 import { getCartItemName } from "@modules/cart/util/item-name"
 import { HttpTypes } from "@medusajs/types"
+import ErrorMessage from "@modules/checkout/components/error-message"
 import CartTotals from "@modules/common/components/cart-totals"
 import DeleteButton from "@modules/common/components/delete-button"
 import LineItemOptions from "@modules/common/components/line-item-options"
 import LineItemPrice from "@modules/common/components/line-item-price"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import QuantityBadge from "@modules/common/components/quantity-badge"
+import Spinner from "@modules/common/icons/spinner"
 import ShippingPriceNudge from "@modules/shipping/components/free-shipping-price-nudge"
 import Thumbnail from "@modules/products/components/thumbnail"
 import { SHOW_HEADER_EVENT } from "@modules/layout/components/auto-hide-header"
@@ -45,6 +49,73 @@ function CartDropdown({ cart, shippingOptions = [] }: CartDropdownProps) {
     <CartStatus>
       <CartDropdownContent cart={cart} shippingOptions={shippingOptions} />
     </CartStatus>
+  )
+}
+
+/**
+ * Quantity control for one drawer row, mirroring the cart page item: a
+ * select for one-time items, a fixed "1" for subscription lines (one item
+ * per delivery, so their quantity never changes).
+ */
+const CartDrawerQuantityControl = ({
+  item,
+}: {
+  item: HttpTypes.StoreCartLineItem
+}) => {
+  const [updating, setUpdating] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const announce = useCartStatus()
+  const itemName = getCartItemName(item)
+
+  if (isSubscriptionItem(item)) {
+    return (
+      <span
+        className="inline-flex min-h-control w-16 items-center justify-center bg-paper-deep text-storefront-small text-ink-muted tabular-nums"
+        data-testid="subscription-fixed-quantity"
+      >
+        1
+      </span>
+    )
+  }
+
+  const changeQuantity = async (quantity: number) => {
+    setError(null)
+    setUpdating(true)
+
+    try {
+      await updateLineItem({
+        lineId: item.id,
+        quantity,
+      })
+      announce(`Quantity for ${itemName} updated to ${quantity}.`)
+    } catch {
+      setError("Couldn’t change the quantity. Please try again.")
+    } finally {
+      setUpdating(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-2">
+        <CartItemSelect
+          value={item.quantity}
+          onChange={(value) => changeQuantity(parseInt(value.target.value))}
+          aria-label={`Quantity for ${itemName}`}
+          disabled={updating}
+          className="w-16"
+          data-testid="product-select-button"
+        >
+          {Array.from({ length: 10 }, (_, i) => (
+            <option value={i + 1} key={i}>
+              {i + 1}
+            </option>
+          ))}
+        </CartItemSelect>
+        {updating && <Spinner />}
+      </div>
+      <ErrorMessage error={error} data-testid="product-error-message" />
+    </div>
   )
 }
 
@@ -195,6 +266,7 @@ const CartDropdownContent = ({
                             </div>
                           </div>
                         </div>
+                        <CartDrawerQuantityControl item={item} />
                         <DeleteButton
                           id={item.id}
                           itemName={getCartItemName(item)}
