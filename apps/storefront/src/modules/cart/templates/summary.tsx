@@ -37,7 +37,7 @@ const Summary = ({ cart, pendingReferralCode }: SummaryProps) => {
       </div>
       <DiscountCode cart={cart} pendingReferralCode={pendingReferralCode} />
       <div className="h-px w-full bg-mist" />
-      <CartTotals totals={cart} discountLabel={getCartDiscountLabel(cart)} />
+      <CartTotals totals={cart} discountLabel={getCartDiscountLabel(cart)} variant="compact" />
       {blocked ? (
         <button
           type="button"

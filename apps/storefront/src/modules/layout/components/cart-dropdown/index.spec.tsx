@@ -48,7 +48,7 @@ it("names the dropdown controls, reports a failed removal, and announces a succe
   expect(status).toHaveTextContent("Removed Ceremonial Matcha, 30g Refillable Tin from your cart.")
 })
 
-it("shows the items-only subtotal and the free-shipping nudge", async () => {
+it("shows the net compact subtotal and the free-shipping nudge", async () => {
   const user = userEvent.setup()
   const item = {
     id: "line_1",
@@ -82,11 +82,12 @@ it("shows the items-only subtotal and the free-shipping nudge", async () => {
   await user.hover(screen.getByTestId("nav-cart-link"))
 
   const subtotal = screen.getByTestId("cart-subtotal")
-  expect(subtotal).toHaveTextContent("$44.00")
-  expect(subtotal).toHaveAttribute("data-value", "44")
-  const discount = screen.getByTestId("cart-discount")
-  expect(discount).toHaveTextContent("- $6.00")
-  expect(discount).toHaveAttribute("data-value", "6")
+  expect(subtotal).toHaveTextContent("$38.00")
+  expect(subtotal).toHaveAttribute("data-value", "38")
+  expect(screen.queryByTestId("cart-discount")).not.toBeInTheDocument()
+  expect(
+    screen.getByText("Shipping & taxes calculated at checkout")
+  ).toBeInTheDocument()
   const dropdown = screen.getByTestId("nav-cart-dropdown")
   expect(dropdown).toHaveTextContent("away from free standard shipping")
   expect(dropdown).toHaveTextContent("$22.00")

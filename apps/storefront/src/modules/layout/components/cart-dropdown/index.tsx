@@ -216,6 +216,7 @@ const CartDropdownContent = ({
                 <CartTotals
                   totals={cartState}
                   discountLabel={getCartDiscountLabel(cartState)}
+                  variant="compact"
                 />
                 <LocalizedClientLink href="/cart" className="btn-ink w-full" data-testid="go-to-cart-button">
                   Go to cart

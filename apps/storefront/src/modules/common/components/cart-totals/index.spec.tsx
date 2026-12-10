@@ -47,3 +47,52 @@ describe("CartTotals taxes row", () => {
     expect(screen.getByTestId("cart-taxes")).toHaveTextContent("$2.50")
   })
 })
+
+describe("CartTotals compact variant", () => {
+  it("renders only the net subtotal and the shipping/taxes caption", () => {
+    render(<CartTotals totals={makeTotals()} variant="compact" />)
+
+    expect(screen.getByTestId("cart-subtotal")).toHaveTextContent("$27.00")
+    expect(screen.getByTestId("cart-subtotal")).toHaveAttribute(
+      "data-value",
+      "27"
+    )
+    expect(
+      screen.getByText("Shipping & taxes calculated at checkout")
+    ).toBeInTheDocument()
+    expect(screen.queryByTestId("cart-shipping")).not.toBeInTheDocument()
+    expect(screen.queryByTestId("cart-discount")).not.toBeInTheDocument()
+    expect(screen.queryByTestId("cart-taxes")).not.toBeInTheDocument()
+    expect(screen.queryByTestId("cart-total")).not.toBeInTheDocument()
+  })
+
+  it("shows the gross subtotal when there is no discount", () => {
+    render(
+      <CartTotals
+        totals={makeTotals({ discount_subtotal: 0 })}
+        variant="compact"
+      />
+    )
+
+    expect(screen.getByTestId("cart-subtotal")).toHaveTextContent("$30.00")
+    expect(screen.getByTestId("cart-subtotal")).toHaveAttribute(
+      "data-value",
+      "30"
+    )
+  })
+
+  it("clamps the net subtotal at zero when the discount exceeds it", () => {
+    render(
+      <CartTotals
+        totals={makeTotals({ item_subtotal: 3, discount_subtotal: 30 })}
+        variant="compact"
+      />
+    )
+
+    expect(screen.getByTestId("cart-subtotal")).toHaveTextContent("$0.00")
+    expect(screen.getByTestId("cart-subtotal")).toHaveAttribute(
+      "data-value",
+      "0"
+    )
+  })
+})
