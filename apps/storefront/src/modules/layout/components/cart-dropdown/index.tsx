@@ -225,6 +225,12 @@ const CartDropdownContent = ({
                           images={item.variant?.product?.images}
                           size="square"
                           alt=""
+                          variantFormat={
+                            typeof item.variant?.metadata?.format === "string"
+                              ? item.variant.metadata.format
+                              : null
+                          }
+                          product={item.variant?.product}
                         />
                       </LocalizedClientLink>
                       <div className="flex flex-col justify-between flex-1">

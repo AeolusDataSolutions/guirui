@@ -196,3 +196,44 @@ it("shows a fixed quantity of one for a subscription item in the drawer", async 
     row.queryByRole("button", { name: /quantity for/i })
   ).not.toBeInTheDocument()
 })
+
+it("shows the tin cutout composite for a starter-tin item in the drawer", async () => {
+  const user = userEvent.setup()
+  const item = {
+    id: "line_1",
+    title: "30g Refillable Tin",
+    product_title: "Ceremonial Matcha",
+    product_handle: "ceremonial-matcha",
+    thumbnail: null,
+    quantity: 1,
+    metadata: {
+      is_subscription: true,
+      frequency_interval: "week",
+      frequency_value: 4,
+    },
+    variant: {
+      id: "var_tin",
+      title: "30g Refillable Tin",
+      metadata: { format: "tin" },
+      product: {
+        images: [{ url: "/images/products/guirui-tin-and-refill-cutout.webp" }],
+        metadata: {
+          packshot_background: "/images/products/packshot-bg.webp",
+        },
+      },
+    },
+  } as unknown as HttpTypes.StoreCartLineItem
+  const cart = { id: "cart_1", items: [item], currency_code: "usd" } as HttpTypes.StoreCart
+
+  const { container } = render(<CartDropdown cart={cart} />)
+  await user.hover(screen.getByTestId("nav-cart-link"))
+
+  const srcs = Array.from(container.querySelectorAll("img")).map((img) =>
+    img.getAttribute("src")
+  )
+  expect(srcs).toContain(
+    "/images/products/guirui-tin-cutout.webp?finish=matte-white-studio-v2"
+  )
+  expect(srcs).toContain("/images/products/packshot-bg.webp")
+  expect(screen.queryByTestId("product-quantity")).not.toBeInTheDocument()
+})

@@ -12,7 +12,6 @@ import DeleteButton from "@modules/common/components/delete-button"
 import LineItemOptions from "@modules/common/components/line-item-options"
 import LineItemPrice from "@modules/common/components/line-item-price"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import QuantityBadge from "@modules/common/components/quantity-badge"
 import QuantityStepper from "@modules/common/components/quantity-stepper"
 import Spinner from "@modules/common/icons/spinner"
 import Thumbnail from "@modules/products/components/thumbnail"
@@ -54,13 +53,14 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
   // A subscription is one item per delivery, so its quantity is fixed.
   const quantityEditable = canChangeQuantity(item)
 
-  // The badge shows quantity only where it is not already editable:
-  // preview rows keep it, full rows use the stepper instead.
-  const renderThumbnailLink = (showBadge: boolean) => (
+  // Quantity is edited in place on every cart surface now, so no surface
+  // here carries a badge; the stepper (full) / read-only preview total is
+  // the only place the number lives. The badge remains on order items.
+  const thumbnailLink = (
     <LocalizedClientLink
       href={`/products/${item.product_handle}`}
       aria-label={itemTitle}
-      className={clx(showBadge ? "relative flex" : "flex", {
+      className={clx("flex", {
         "w-16": type === "preview",
         "w-10 xsmall:w-14 small:w-24": type === "full",
       })}
@@ -70,8 +70,13 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
         images={item.variant?.product?.images}
         size="square"
         alt=""
+        variantFormat={
+          typeof item.variant?.metadata?.format === "string"
+            ? item.variant.metadata.format
+            : null
+        }
+        product={item.variant?.product}
       />
-      {showBadge && <QuantityBadge quantity={item.quantity} />}
     </LocalizedClientLink>
   )
 
@@ -94,7 +99,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
         className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4 border-b border-mist py-4 transition-colors hover:bg-paper-deep/35"
         data-testid="product-row"
       >
-        <div className="w-14 small:w-24 max-xsmall:w-12">{renderThumbnailLink(false)}</div>
+        <div className="w-14 small:w-24 max-xsmall:w-12">{thumbnailLink}</div>
         <div className="flex min-w-0 flex-col max-small:[overflow-wrap:anywhere]">
           {itemDetails}
           <div className="mt-2 flex gap-2 items-center small:gap-[3px] max-xsmall:flex-col max-xsmall:items-start max-xsmall:gap-1">
@@ -144,7 +149,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
       data-testid="product-row"
     >
       <Table.Cell className="!pl-0 w-14 small:w-24 py-4">
-        {renderThumbnailLink(true)}
+        {thumbnailLink}
       </Table.Cell>
 
       <Table.Cell className="text-left py-4">{itemDetails}</Table.Cell>

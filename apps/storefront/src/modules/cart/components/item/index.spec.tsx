@@ -109,13 +109,13 @@ describe("cart Item quantity badge and prices", () => {
     ).not.toBeInTheDocument()
   })
 
-  it("shows a quantity badge and no unit price above quantity 1 in preview", () => {
+  it("shows no badge and no unit price above quantity 1 in preview", () => {
     renderItem(
       makeItem({ quantity: 3, total: 81, original_total: 90 }),
       "preview"
     )
 
-    expect(screen.getByTestId("product-quantity")).toHaveTextContent("3")
+    expect(screen.queryByTestId("product-quantity")).not.toBeInTheDocument()
     expect(screen.queryByTestId("product-unit-price")).not.toBeInTheDocument()
     expect(
       screen.queryByTestId("product-unit-original-price")
@@ -127,5 +127,35 @@ describe("cart Item quantity badge and prices", () => {
       "$90.00"
     )
     expect(screen.getByTestId("product-price")).toHaveTextContent("$81.00")
+  })
+
+  it("shows the tin cutout composite for a starter-tin preview row", () => {
+    const { container } = renderItem(
+      makeItem({
+        quantity: 1,
+        thumbnail: null,
+        variant: {
+          id: "var_tin",
+          manage_inventory: false,
+          metadata: { format: "tin" },
+          product: {
+            images: [{ url: "/images/products/guirui-tin-and-refill-cutout.webp" }],
+            metadata: {
+              packshot_background: "/images/products/packshot-bg.webp",
+            },
+          },
+        },
+      }),
+      "preview"
+    )
+
+    const srcs = Array.from(container.querySelectorAll("img")).map((img) =>
+      img.getAttribute("src")
+    )
+    expect(srcs).toContain(
+      "/images/products/guirui-tin-cutout.webp?finish=matte-white-studio-v2"
+    )
+    expect(srcs).toContain("/images/products/packshot-bg.webp")
+    expect(screen.queryByTestId("product-quantity")).not.toBeInTheDocument()
   })
 })
