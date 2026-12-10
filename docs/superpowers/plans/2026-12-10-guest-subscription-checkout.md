@@ -158,3 +158,27 @@ git commit -m "feat(storefront): prompt guests to verify email after subscribing
 - [ ] **Step 2:** Backend typecheck: `pnpm --filter @dtc/backend run typecheck` — expected PASS. Do **not** run `medusa build` while the orchestrator's dev server runs from this workdir (shared `.medusa` output); the running `medusa develop` compiles/lints on change — report any errors it logs.
 - [ ] **Step 3:** Storefront: `pnpm --filter @dtc/storefront run test` (full) and `pnpm --filter @dtc/storefront run typecheck` — expected PASS; report any unrelated failures by name.
 - [ ] **Step 4:** `git status --short` — expected clean except possibly wholesale-generated files from the running dev server (delete/restore and note; never stage). Orchestrator performs env flag flip + restart + browser e2e afterwards.
+
+### Task 6 (e2e discovery): ensure Stripe account holder for linked-guest payment initiation
+
+**Files:**
+- Modify: `apps/backend/src/workflows/retail-subscriptions/enrollment.ts` (export provider derivation)
+- Modify: `apps/backend/src/workflows/retail-subscriptions/attach-guest-customer.ts` (holder helper)
+- Modify: `apps/backend/src/api/store/carts/subscription-guards.ts` (`guardPayment`)
+- Create: `apps/backend/src/workflows/retail-subscriptions/__tests__/attach-guest-customer-account-holder.unit.spec.ts` (or extend the existing attach spec file — follow its mocking pattern)
+
+**Interfaces:**
+- Produces: `expectedSubscriptionProviderId(countryCode)` from `enrollment.ts` (`us` → `pp_stripe_stripe`, `ca` → `pp_stripe_stripe-ca`, else `undefined`); `assertSubscriptionProvider` refactored to use it with identical behavior. `ensureSubscriptionAccountHolder(container, { customerId, providerId }) -> { id, created }` in `attach-guest-customer.ts`.
+
+- [ ] **Step 1: Failing tests.** Helper cases with a fake container (resolve switch on `ContainerRegistrationKeys.QUERY` / `Modules.PAYMENT` / `ContainerRegistrationKeys.LINK`): existing holder for provider (customer query returns `account_holders` with matching `provider_id` + `external_id`) → `{ created: false }`, no create/link calls; missing holder → `createAccountHolder` called once with `{ provider_id, context: { customer } }` (assert customer id/email passed through) and remote link created with `{ [Modules.CUSTOMER]: { customer_id }, [Modules.PAYMENT]: { account_holder_id } }` (match the link shape in `src/workflows/hooks/cart-created.ts`); unknown customer → throws NOT_FOUND. Plus provider-mapping cases in the enrollment spec if not already covered.
+- [ ] **Step 2: Run red** (backend unit for the new/existing specs).
+- [ ] **Step 3: Implement.** Helper queries the customer via `query.graph` (`id,email,first_name,last_name,company_name,phone,billing_address.*,account_holders.id,account_holders.provider_id,account_holders.external_id`), returns existing holder if `external_id` present, else `paymentModule.createAccountHolder({ provider_id: providerId, context: { customer } })` then remote-link create. In `guardPayment`, after `assertSubscriptionProvider` passes: if no actor id and `cart.customer_id`, `await ensureSubscriptionAccountHolder(req.scope, { customerId: cart.customer_id, providerId: expectedSubscriptionProviderId(cart.shipping_address?.country_code) })` (skip when provider derivation is undefined — `assertSubscriptionProvider` has already thrown in that case).
+- [ ] **Step 4: Run green** (helper + enrollment + quote suites, backend typecheck).
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/backend/src/workflows/retail-subscriptions/enrollment.ts apps/backend/src/workflows/retail-subscriptions/attach-guest-customer.ts apps/backend/src/api/store/carts/subscription-guards.ts apps/backend/src/workflows/retail-subscriptions/__tests__/enrollment.unit.spec.ts apps/backend/src/workflows/retail-subscriptions/__tests__/attach-guest-customer.unit.spec.ts
+git commit -m "feat(backend): ensure Stripe account holder for linked-guest subscription payments"
+```
+
+(Adjust the `git add` list to the spec file you actually created/extended. Do not run `medusa build` — dev server compiles on change; orchestrator restarts and re-runs e2e.)

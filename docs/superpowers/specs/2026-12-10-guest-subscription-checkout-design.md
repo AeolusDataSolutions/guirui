@@ -147,3 +147,23 @@ cancel, payment method) in the account area.
 - Local e2e (orchestrator): guest adds refill subscription → checkout form
   renders (no gate) → address step attaches customer → Stripe test payment →
   confirmation shows verify block → email code sign-in reaches manage page.
+
+## E2E discovery (2026-12-10): payment account holder for linked guests
+
+Driving a real guest checkout in Chrome exposed a missing piece: Medusa's
+payment initiation creates the Stripe account holder (Stripe customer) only
+for authenticated callers. A linked-guest cart therefore gets a PaymentIntent
+with no customer, no saved payment method can be resolved, and the Reorder
+plugin's validate step rejects `/subscribe` ("requires a saved payment
+account holder"). Signed-in flow is unaffected.
+
+Fix: in `guardPayment`, for anonymous callers on a cart with a linked
+customer, ensure an account holder exists for the country-expected provider
+(`pp_stripe_stripe` US / `pp_stripe_stripe-ca` CA) before the core initiate
+handler runs — create via the payment module service
+(`createAccountHolder` with the customer context, which creates the Stripe
+customer) and link it to the customer via remote link, reusing the existing
+holder when present. Initiation then attaches the Stripe customer to the PI,
+confirmation saves the card to it (`setup_future_usage=off_session`), and the
+plugin resolves the saved method. Mismatched signed-in callers remain
+rejected by the unchanged ownership checks before this point.
