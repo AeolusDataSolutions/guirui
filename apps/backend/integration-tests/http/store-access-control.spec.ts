@@ -23,7 +23,8 @@ medusaIntegrationTestRunner({
     const asCustomer = (token: string) => ({
       headers: { ...w.retail.headers.headers, Authorization: `Bearer ${token}` },
     })
-    const attempt = (promise: Promise<unknown>) => promise.catch((error: any) => error.response)
+    const attempt = async (promise: Promise<unknown>): Promise<any> =>
+      promise.catch((error: any) => error.response)
 
     beforeAll(async () => {
       const container = getContainer()

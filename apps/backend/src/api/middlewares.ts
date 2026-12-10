@@ -46,6 +46,7 @@ import { stripReservedCartMetadata } from '../utils/cart-metadata-guard'
 import { guardStaffOnlyReturnFields } from '../utils/return-guard'
 import { guardCompletedCartPayment } from './middlewares/guard-completed-cart-payment'
 import { guardOrderOwner } from './middlewares/guard-order-owner'
+import { guardPaginationQuery } from './middlewares/guard-pagination-query'
 
 const ADMIN_CSP =
   "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
@@ -298,7 +299,7 @@ export default defineMiddlewares({
   routes: [
     {
       matcher: '/*',
-      middlewares: [securityHeadersMiddleware, rateLimitMiddleware],
+      middlewares: [securityHeadersMiddleware, rateLimitMiddleware, guardPaginationQuery],
     },
     {
       method: ['GET'],
