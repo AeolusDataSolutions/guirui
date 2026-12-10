@@ -229,6 +229,26 @@ it("retrieveCart clears the cookie and returns null for a completed cart", async
   expect(removeCartId).not.toHaveBeenCalled()
 })
 
+it("retrieveCart fetches completed_at even with restricted fields and clears completed carts", async () => {
+  retrieve.mockResolvedValue({
+    cart: {
+      id: "cart_1",
+      completed_at: "2026-12-10T00:00:00Z",
+      sales_channel: { metadata: null },
+    },
+  })
+  expect(await retrieveCart("cart_1", "id,region_id,metadata")).toBeNull()
+  expect(removeCartId).toHaveBeenCalledTimes(1)
+  expect(retrieve).toHaveBeenCalledWith(
+    "/store/carts/cart_1",
+    expect.objectContaining({
+      query: {
+        fields: expect.stringContaining("completed_at"),
+      },
+    })
+  )
+})
+
 it("retrieveCart still returns null when clearing a completed cart's cookie fails", async () => {
   retrieve.mockResolvedValue({
     cart: {

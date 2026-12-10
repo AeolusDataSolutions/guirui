@@ -47,9 +47,14 @@ export async function retrieveCart(cartId?: string, fields?: string) {
   const id = cartId || (await getCartId())
   fields ??=
     "*items, *region, *items.product, *items.variant, *items.thumbnail, *items.metadata, +items.total, *promotions, +shipping_methods.name"
-  const requestedFields = fields.includes("sales_channel")
+  let requestedFields = fields.includes("sales_channel")
     ? fields
     : `${fields},+sales_channel.id,+sales_channel.metadata`
+  // The completed-cart check below must see completed_at even when a caller
+  // passes restricted fields (the API omits unrequested fields entirely).
+  if (!requestedFields.includes("completed_at")) {
+    requestedFields = `${requestedFields},+completed_at`
+  }
 
   if (!id) {
     return null
