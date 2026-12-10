@@ -21,23 +21,23 @@ const LineItemPrice = ({
 
   if (style === "tight") {
     return (
-      <div className="flex items-baseline justify-end gap-x-2 text-ui-fg-subtle">
-        {hasReducedPrice && (
-          <span
-            className="line-through text-ui-fg-muted"
-            data-testid="product-original-price"
-          >
-            {convertToLocale({ amount: originalPrice, currency_code: currencyCode })}
-          </span>
-        )}
+      <div className="flex flex-col items-end text-ui-fg-subtle">
         <span
-          className={clx("text-base-regular", {
+          className={clx("text-base-regular whitespace-nowrap", {
             "text-ui-fg-interactive": hasReducedPrice,
           })}
           data-testid="product-price"
         >
           {convertToLocale({ amount: currentPrice, currency_code: currencyCode })}
         </span>
+        {hasReducedPrice && (
+          <span
+            className="whitespace-nowrap text-xs line-through text-ui-fg-muted"
+            data-testid="product-original-price"
+          >
+            {convertToLocale({ amount: originalPrice, currency_code: currencyCode })}
+          </span>
+        )}
       </div>
     )
   }

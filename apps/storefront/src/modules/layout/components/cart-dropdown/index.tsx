@@ -69,7 +69,7 @@ const CartDrawerQuantityControl = ({
   if (isSubscriptionItem(item)) {
     return (
       <span
-        className="inline-flex min-h-control w-16 items-center justify-center bg-paper-deep text-storefront-small text-ink-muted tabular-nums"
+        className="inline-flex h-8 w-16 items-center justify-center bg-paper-deep text-storefront-small text-ink-muted tabular-nums"
         data-testid="subscription-fixed-quantity"
       >
         1
@@ -105,6 +105,7 @@ const CartDrawerQuantityControl = ({
           decreaseLabel={`Decrease quantity for ${itemName}`}
           increaseLabel={`Increase quantity for ${itemName}`}
           outputLabel={`Quantity for ${itemName}`}
+          size="compact"
         />
         {updating && <Spinner />}
       </div>
@@ -230,7 +231,6 @@ const CartDropdownContent = ({
                               ? item.variant.metadata.format
                               : null
                           }
-                          product={item.variant?.product}
                         />
                       </LocalizedClientLink>
                       <div className="flex flex-col justify-between flex-1">

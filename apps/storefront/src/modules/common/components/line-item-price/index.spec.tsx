@@ -8,18 +8,23 @@ const makeItem = (total: number, originalTotal: number) =>
   ({ total, original_total: originalTotal }) as unknown as HttpTypes.StoreOrderLineItem
 
 describe("LineItemPrice tight", () => {
-  it("renders original and final prices inline when discounted", () => {
+  it("stacks the final price above the struck original, right-aligned", () => {
     render(
       <LineItemPrice item={makeItem(27, 30)} currencyCode="usd" style="tight" />
     )
 
-    expect(screen.getByTestId("product-original-price")).toHaveTextContent("$30.00")
-    expect(screen.getByTestId("product-price")).toHaveTextContent("$27.00")
-    expect(screen.getByTestId("product-price").parentElement).toHaveClass(
-      "flex",
-      "items-baseline",
-      "justify-end"
-    )
+    const original = screen.getByTestId("product-original-price")
+    const price = screen.getByTestId("product-price")
+    expect(original).toHaveTextContent("$30.00")
+    expect(price).toHaveTextContent("$27.00")
+    const container = price.parentElement as HTMLElement
+    expect(container).toHaveClass("flex", "flex-col", "items-end")
+    expect(original.parentElement).toBe(container)
+    expect(
+      price.compareDocumentPosition(original) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+    expect(price).toHaveClass("whitespace-nowrap")
+    expect(original).toHaveClass("whitespace-nowrap", "line-through")
   })
 
   it("renders only the final price when not discounted", () => {

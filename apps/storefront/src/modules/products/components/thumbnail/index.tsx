@@ -1,5 +1,5 @@
 import { resolveProductImage } from "@lib/editorial-images"
-import { getPackshotBackground, isCutoutImage } from "@lib/util/packshot"
+import { isCutoutImage } from "@lib/util/packshot"
 import { clx } from "@modules/common/components/ui"
 import Image from "next/image"
 import React from "react"
@@ -14,10 +14,8 @@ type ThumbnailProps = {
   className?: string
   alt?: string
   "data-testid"?: string
-  /** Variant `metadata.format`; starter tins ("tin") get the cutout composite. */
+  /** Variant `metadata.format`; starter tins ("tin") and refills resolve to their cut-outs. */
   variantFormat?: string | null
-  /** Product carrying `metadata.packshot_background` for the tin composite. */
-  product?: { metadata?: Record<string, unknown> | null } | null
 }
 
 const Thumbnail: React.FC<ThumbnailProps> = ({
@@ -29,7 +27,6 @@ const Thumbnail: React.FC<ThumbnailProps> = ({
   alt = "Thumbnail",
   "data-testid": dataTestid,
   variantFormat,
-  product,
 }) => {
   // Starter-tin variants have no thumbnail of their own and the product
   // image list leads with refill art, so a tin line resolves to the known
@@ -43,9 +40,6 @@ const Thumbnail: React.FC<ThumbnailProps> = ({
       : variantFormat === "tin" && !thumbnail
         ? resolveProductImage("/images/products/guirui-tin-cutout.webp")
         : resolveProductImage(thumbnail || images?.[0]?.url)
-  const packshotBackground =
-    variantFormat === "tin" ? getPackshotBackground(product) : null
-  const showComposite = !!packshotBackground && !!initialImage
 
   return (
     <div
@@ -65,33 +59,7 @@ const Thumbnail: React.FC<ThumbnailProps> = ({
       )}
       data-testid={dataTestid}
     >
-      {showComposite ? (
-        <>
-          <Image
-            src={packshotBackground}
-            alt=""
-            className="object-cover object-center"
-            draggable={false}
-            sizes="(max-width: 576px) 280px, (max-width: 768px) 360px, (max-width: 992px) 480px, 800px"
-            fill
-          />
-          <div
-            className="absolute -bottom-[18%] left-1/2 h-[63%] -translate-x-1/2"
-            style={{ aspectRatio: "1200 / 1060" }}
-          >
-            <Image
-              src={initialImage}
-              alt={alt}
-              className="object-contain object-bottom"
-              draggable={false}
-              sizes="(max-width: 576px) 280px, (max-width: 768px) 360px, (max-width: 992px) 480px, 800px"
-              fill
-            />
-          </div>
-        </>
-      ) : (
-        <ImageOrPlaceholder image={initialImage} size={size} alt={alt} />
-      )}
+      <ImageOrPlaceholder image={initialImage} size={size} alt={alt} />
     </div>
   )
 }

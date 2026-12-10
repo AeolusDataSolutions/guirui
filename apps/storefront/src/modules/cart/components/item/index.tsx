@@ -72,7 +72,6 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
             ? item.variant.metadata.format
             : null
         }
-        product={item.variant?.product}
       />
     </LocalizedClientLink>
   )
@@ -90,16 +89,10 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
     </>
   )
 
+  const compact = type === "preview"
   const itemControls = (
     <>
-      <div className="mt-2 flex gap-3 items-center max-xsmall:flex-col max-xsmall:items-start max-xsmall:gap-1">
-        <DeleteButton
-          id={item.id}
-          itemName={itemName}
-          compact
-          onError={setError}
-          data-testid="product-delete-button"
-        />
+      <div className="mt-2 flex items-center gap-3">
         {quantityEditable ? (
           <QuantityStepper
             value={item.quantity}
@@ -109,15 +102,27 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
             decreaseLabel={`Decrease quantity for ${itemName}`}
             increaseLabel={`Increase quantity for ${itemName}`}
             outputLabel={`Quantity for ${itemName}`}
+            size={compact ? "compact" : "default"}
           />
         ) : (
           <span
-            className="inline-flex min-h-control w-16 items-center justify-center bg-paper-deep text-storefront-small text-ink-muted tabular-nums"
+            className={clx(
+              "inline-flex w-16 items-center justify-center bg-paper-deep text-storefront-small text-ink-muted tabular-nums",
+              compact ? "h-8" : "min-h-control"
+            )}
             data-testid="subscription-fixed-quantity"
           >
             1
           </span>
         )}
+        <DeleteButton
+          id={item.id}
+          itemName={itemName}
+          compact
+          className="shrink-0"
+          onError={setError}
+          data-testid="product-delete-button"
+        />
         {updating && <Spinner />}
       </div>
       <ErrorMessage error={error} data-testid="product-error-message" />

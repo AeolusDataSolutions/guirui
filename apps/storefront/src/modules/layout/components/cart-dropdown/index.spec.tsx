@@ -200,7 +200,7 @@ it("shows a fixed quantity of one for a subscription item in the drawer", async 
   ).not.toBeInTheDocument()
 })
 
-it("shows the tin cutout composite for a starter-tin item in the drawer", async () => {
+it("shows only the plain tin cutout, never the packshot background, for a starter-tin item in the drawer", async () => {
   const user = userEvent.setup()
   const item = {
     id: "line_1",
@@ -237,7 +237,7 @@ it("shows the tin cutout composite for a starter-tin item in the drawer", async 
   expect(srcs).toContain(
     "/images/products/guirui-tin-cutout.webp?finish=matte-white-studio-v2"
   )
-  expect(srcs).toContain("/images/products/packshot-bg.webp")
+  expect(srcs).not.toContain("/images/products/packshot-bg.webp")
   expect(screen.queryByTestId("product-quantity")).not.toBeInTheDocument()
 })
 

@@ -150,7 +150,7 @@ describe("cart Item quantity badge and prices", () => {
     expect(screen.getByTestId("product-delete-button")).toBeInTheDocument()
   })
 
-  it("shows the tin cutout composite for a starter-tin preview row", () => {
+  it("shows only the plain tin cutout, never the packshot background, for a starter-tin preview row", () => {
     const { container } = renderItem(
       makeItem({
         quantity: 1,
@@ -176,8 +176,54 @@ describe("cart Item quantity badge and prices", () => {
     expect(srcs).toContain(
       "/images/products/guirui-tin-cutout.webp?finish=matte-white-studio-v2"
     )
-    expect(srcs).toContain("/images/products/packshot-bg.webp")
+    expect(srcs).not.toContain("/images/products/packshot-bg.webp")
+    expect(srcs).toHaveLength(1)
     expect(screen.queryByTestId("product-quantity")).not.toBeInTheDocument()
+  })
+
+  it("renders the stepper then the delete button in one non-wrapping row, compact in preview", () => {
+    renderItem(makeItem(), "preview")
+
+    const decrease = screen.getByRole("button", {
+      name: "Decrease quantity for Ceremonial Matcha",
+    })
+    const stepper = decrease.parentElement as HTMLElement
+    expect(stepper).toHaveClass("h-8")
+    expect(stepper).not.toHaveClass("h-control")
+    const del = screen.getByTestId("product-delete-button")
+    const row = stepper.parentElement as HTMLElement
+    expect(row).toHaveClass("flex", "items-center", "gap-3")
+    expect(row.className).not.toMatch(/max-xsmall/)
+    expect(del.parentElement?.parentElement).toBe(row)
+    expect(del.parentElement).toHaveClass("shrink-0")
+    expect(
+      stepper.compareDocumentPosition(del.parentElement as HTMLElement) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  it("keeps the default stepper size on the full cart page", () => {
+    renderItem(makeItem(), "full")
+
+    const stepper = screen.getByRole("button", {
+      name: "Decrease quantity for Ceremonial Matcha",
+    }).parentElement as HTMLElement
+    expect(stepper).toHaveClass("h-control")
+  })
+
+  it("matches the compact height for the subscription pill in preview", () => {
+    renderItem(
+      makeItem({
+        metadata: {
+          is_subscription: true,
+          frequency_interval: "week",
+          frequency_value: 4,
+        },
+      }),
+      "preview"
+    )
+
+    expect(screen.getByTestId("subscription-fixed-quantity")).toHaveClass("h-8")
   })
 
   it("overrides the composite thumbnail with the refill-only cutout for a refill preview row", () => {
