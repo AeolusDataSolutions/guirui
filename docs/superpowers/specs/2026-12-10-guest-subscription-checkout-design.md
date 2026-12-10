@@ -167,3 +167,13 @@ holder when present. Initiation then attaches the Stripe customer to the PI,
 confirmation saves the card to it (`setup_future_usage=off_session`), and the
 plugin resolves the saved method. Mismatched signed-in callers remain
 rejected by the unchanged ownership checks before this point.
+
+Follow-up from the same e2e: a guest cart can complete (order placed) before
+`/subscribe` runs — e.g. the payment webhook or a retry completes the cart
+first. The plugin workflow explicitly supports this (`allow_completed`), and
+signed-in owners already pass via the completed-replay branch, but linked
+guests were rejected because `linkedGuest` required an uncompleted cart.
+Permit anonymous linked-guest submission on completed carts
+(`allowCompletedLinkedGuest`, submit path only) and ensure the account
+holder there too, so `/subscribe` can still create the subscription for the
+completed order. Unlinked or mismatched callers remain rejected.

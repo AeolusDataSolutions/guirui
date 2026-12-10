@@ -182,3 +182,24 @@ git commit -m "feat(backend): ensure Stripe account holder for linked-guest subs
 ```
 
 (Adjust the `git add` list to the spec file you actually created/extended. Do not run `medusa build` — dev server compiles on change; orchestrator restarts and re-runs e2e.)
+
+### Task 7 (e2e discovery): linked-guest subscribe on completed carts
+
+**Files:**
+- Modify: `apps/backend/src/workflows/retail-subscriptions/enrollment.ts`
+- Modify: `apps/backend/src/api/store/carts/subscription-guards.ts` (`guardCart` only)
+- Test: `apps/backend/src/workflows/retail-subscriptions/__tests__/enrollment.unit.spec.ts` (extend)
+
+**Interfaces:**
+- Produces: `assertEnrollment` option `allowCompletedLinkedGuest?: boolean`. Ownership passes for anonymous callers when the cart has a linked customer and (cart uncompleted under `allowLinkedCustomer`, or cart completed under `allowCompletedLinkedGuest`).
+
+- [ ] **Step 1: Failing tests.** Completed cart with `customer_id`: anonymous + `{ allowLinkedCustomer: true }` (no completed allowance) still rejects; anonymous + `{ allowLinkedCustomer: true, allowCompletedLinkedGuest: true }` resolves like the signed-in completed case in the existing fixtures; mismatched signed-in caller with completed allowance still rejects.
+- [ ] **Step 2: Run red** (enrollment spec).
+- [ ] **Step 3: Implement.** (a) `linkedGuest` becomes `options.allowLinkedCustomer && !customerId && !!cart.customer_id && (!cart.completed_at || options.allowCompletedLinkedGuest)`. (b) In `guardCart`, when `isSubmit && !customerId && cart.customer_id`, ensure the account holder (provider from `expectedSubscriptionProviderId(cart.shipping_address?.country_code)`, skip if undefined) **before** the `assertEnrollment` call, and pass `{ allowGuest: !isSubmit, allowLinkedCustomer: true, allowCompletedLinkedGuest: isSubmit }`. The completed-replay early return for existing subscriptions stays first.
+- [ ] **Step 4: Run green** (enrollment + attach + quote suites, backend typecheck).
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/backend/src/workflows/retail-subscriptions/enrollment.ts apps/backend/src/workflows/retail-subscriptions/__tests__/enrollment.unit.spec.ts apps/backend/src/api/store/carts/subscription-guards.ts
+git commit -m "feat(backend): allow linked-guest subscribe on completed carts"
+```
