@@ -6,7 +6,9 @@ import {
   mapStripeAddressToApplication,
   type ApplicationAddressFields,
 } from "@/lib/util/application-address"
-import { AddressElement, Elements } from "@stripe/react-stripe-js"
+import { stripeAppearance } from "@/modules/checkout/components/payment-wrapper/stripe-wrapper"
+import { AddressElement, Elements, PaymentElement } from "@stripe/react-stripe-js"
+import type { StripeElementsOptions } from "@stripe/stripe-js"
 import { type ReactNode, useMemo, useState } from "react"
 
 type Props = {
@@ -14,6 +16,24 @@ type Props = {
   onChange: (next: ApplicationAddressFields) => void
   fallback: ReactNode
 }
+
+// Stripe only offers address suggestions when a Payment Element shares the
+// Elements group, as on retail checkout. Nothing is charged: this inert one is
+// hidden and never confirmed. Setup mode needs no amount.
+const HIDDEN_PAYMENT_ELEMENT_OPTIONS = { layout: "accordion" as const }
+
+const elementsOptions = (country: string): StripeElementsOptions => ({
+  mode: "setup",
+  currency: country.toLowerCase() === "ca" ? "cad" : "usd",
+  appearance: {
+    ...stripeAppearance,
+    rules: {
+      ...stripeAppearance?.rules,
+      // Match the form's own labels.
+      ".Label": { fontSize: "14px", fontWeight: "500", color: "#34352A" },
+    },
+  },
+})
 
 const HIDDEN_KEYS = [
   "name",
@@ -35,9 +55,18 @@ export default function ApplicationAddressField({
   fallback,
 }: Props) {
   const [loadFailed, setLoadFailed] = useState(false)
+  // Stripe's Elements cannot switch accounts after mount, so the account and
+  // Elements options are fixed at first render. The element's own country
+  // dropdown still switches US/CA suggestions.
   const stripePromise = useMemo(
     () => stripeForRegion(null, fields.country),
-    [fields.country]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  )
+  const elementOptions = useMemo(
+    () => elementsOptions(fields.country),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
   )
   // Defaults are captured once per mount; later edits come from the element itself.
   const options = useMemo(
@@ -60,7 +89,7 @@ export default function ApplicationAddressField({
       className="min-w-0 sm:col-span-2"
       data-testid="application-stripe-address"
     >
-      <Elements stripe={stripePromise}>
+      <Elements stripe={stripePromise} options={elementOptions}>
         <AddressElement
           options={options}
           onChange={(event) => {
@@ -69,6 +98,18 @@ export default function ApplicationAddressField({
           }}
           onLoadError={() => setLoadFailed(true)}
         />
+        <div
+          aria-hidden="true"
+          ref={(el) => {
+            if (el) el.inert = true
+          }}
+          className="pointer-events-none fixed -left-[9999px] top-0 h-px w-px overflow-hidden opacity-0"
+        >
+          <PaymentElement
+            options={HIDDEN_PAYMENT_ELEMENT_OPTIONS}
+            onLoadError={() => {}}
+          />
+        </div>
       </Elements>
       {HIDDEN_KEYS.map((key) => (
         <input key={key} type="hidden" name={key} value={fields[key]} />
