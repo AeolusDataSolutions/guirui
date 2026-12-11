@@ -12,12 +12,11 @@ import { planOrderTransfer, type TransferRejection } from "./plan"
 
 export type RequestOrderTransferByNumberInput = {
   order_number: number
-  email: string
   customer_id: string
 }
 
 export const TRANSFER_NOT_FOUND_MESSAGE =
-  "We couldn't find an order with that number and email."
+  "We couldn't find an order with that number under your account email."
 export const TRANSFER_ALREADY_YOURS_MESSAGE = "This order is already in your account."
 
 const REJECTIONS: Record<TransferRejection, () => MedusaError> = {
@@ -47,6 +46,13 @@ const resolveTransferOrderStep = createStep(
         }
       | undefined
 
+    const { data: customers } = await query.graph({
+      entity: "customer",
+      fields: ["id", "email"],
+      filters: { id: input.customer_id },
+    })
+    const accountEmail = (customers[0] as { email?: string | null } | undefined)?.email ?? null
+
     let owner: { id: string; hasAccount: boolean } | null = null
     if (order?.customer_id) {
       const { data } = await query.graph({
@@ -60,7 +66,7 @@ const resolveTransferOrderStep = createStep(
 
     const plan = planOrderTransfer({
       callerId: input.customer_id,
-      email: input.email,
+      accountEmail,
       order: order
         ? {
             email: order.email,
@@ -74,14 +80,14 @@ const resolveTransferOrderStep = createStep(
 
     if (plan.action === "reject") throw REJECTIONS[plan.reason]()
     if (!order) throw REJECTIONS["not-found"]()
-    return new StepResponse({ order_id: order.id })
+    return new StepResponse({ order_id: order.id, email: (accountEmail as string).trim() })
   },
 )
 
 /**
  * Starts Medusa's own order transfer (which emails the confirmation link to
- * the order's email) for an order the shopper names by order number and the
- * email used at checkout, instead of by internal id.
+ * the order's email) for an order the shopper names by order number. The order
+ * email must match the signed-in customer's account email.
  */
 export const requestOrderTransferByNumberWorkflow = createWorkflow(
   "request-order-transfer-by-number",
@@ -96,9 +102,9 @@ export const requestOrderTransferByNumberWorkflow = createWorkflow(
     requestOrderTransferWorkflow.runAsStep({ input: transferInput })
 
     return new WorkflowResponse(
-      transform({ input }, ({ input }) => ({
+      transform({ input, target }, ({ input, target }) => ({
         order_number: input.order_number,
-        email: input.email.trim(),
+        email: target.email,
       })),
     )
   },

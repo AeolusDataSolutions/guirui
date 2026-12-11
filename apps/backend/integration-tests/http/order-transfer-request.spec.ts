@@ -7,7 +7,7 @@ import { buildWholesaleWorld, placeOrderThrough } from "../utils/wholesale-world
 
 jest.setTimeout(240_000)
 
-const NOT_FOUND = "We couldn't find an order with that number and email."
+const NOT_FOUND = "We couldn't find an order with that number under your account email."
 
 medusaIntegrationTestRunner({
   testSuite: ({ api, getContainer }) => {
@@ -81,28 +81,36 @@ medusaIntegrationTestRunner({
     })
 
     it("requires an authenticated customer", async () => {
-      const res = await request(world.retail.headers, { order_number: 1, email: "a@example.com" })
+      const res = await request(world.retail.headers, { order_number: 1 })
       expect(res.status).toBe(401)
     })
 
     it("rejects an order number that is not a number", async () => {
       const { headers } = await register(uniqueEmail("badnum"))
-      const res = await request(headers, { order_number: "order_01ABC", email: "a@example.com" })
+      const res = await request(headers, { order_number: "order_01ABC" })
       expect(res.status).toBe(400)
     })
 
-    it("requests a transfer to the caller for the order with that number and email", async () => {
-      const email = uniqueEmail("guest")
+    it("rejects a client-supplied email field", async () => {
+      const email = uniqueEmail("extra")
       const order = await guestOrder(email)
-      const { customer, headers } = await register(uniqueEmail("account"))
+      const { headers } = await register(email)
 
-      const res = await request(headers, {
-        order_number: order.display_id,
-        email: ` ${email.toUpperCase()} `,
-      })
+      const res = await request(headers, { order_number: order.display_id, email })
+
+      expect(res.status).toBe(400)
+      expect(await transferChanges(order.id)).toHaveLength(0)
+    })
+
+    it("requests a transfer to the caller for the order placed with their account email", async () => {
+      const email = uniqueEmail("guest")
+      const order = await guestOrder(email.toUpperCase())
+      const { customer, headers } = await register(email)
+
+      const res = await request(headers, { order_number: order.display_id })
 
       expect(res.status).toBe(200)
-      expect(res.data).toEqual({ order_number: order.display_id, email: email.toUpperCase() })
+      expect(res.data).toEqual({ order_number: order.display_id, email })
 
       const changes = await transferChanges(order.id)
       expect(changes).toHaveLength(1)
@@ -114,24 +122,20 @@ medusaIntegrationTestRunner({
     it("reads #N and padded text as the order number", async () => {
       const email = uniqueEmail("hash")
       const order = await guestOrder(email)
-      const { headers } = await register(uniqueEmail("hashacct"))
+      const { headers } = await register(email)
 
-      const res = await request(headers, { order_number: ` #${order.display_id} `, email })
+      const res = await request(headers, { order_number: ` #${order.display_id} ` })
 
       expect(res.status).toBe(200)
       expect(await transferChanges(order.id)).toHaveLength(1)
     })
 
-    it("answers the same 404 for a wrong email and a wrong number, and creates nothing", async () => {
-      const email = uniqueEmail("hidden")
-      const order = await guestOrder(email)
+    it("answers the same 404 when the order email is not the account email and for a wrong number, and creates nothing", async () => {
+      const order = await guestOrder(uniqueEmail("hidden"))
       const { headers } = await register(uniqueEmail("snoop"))
 
-      const wrongEmail = await request(headers, {
-        order_number: order.display_id,
-        email: uniqueEmail("not-it"),
-      })
-      const wrongNumber = await request(headers, { order_number: 987654, email })
+      const wrongEmail = await request(headers, { order_number: order.display_id })
+      const wrongNumber = await request(headers, { order_number: 987654 })
 
       expect(wrongEmail.status).toBe(404)
       expect(wrongNumber.status).toBe(404)
@@ -148,7 +152,7 @@ medusaIntegrationTestRunner({
         .resolve<any>(Modules.ORDER)
         .updateOrders(order.id, { customer_id: customer.id })
 
-      const res = await request(headers, { order_number: order.display_id, email })
+      const res = await request(headers, { order_number: order.display_id })
 
       expect(res.status).toBe(409)
       expect(res.data.message).toBe("This order is already in your account.")

@@ -2,7 +2,7 @@ import { planOrderTransfer, type TransferFacts } from "../plan"
 
 const facts = (overrides: Partial<TransferFacts> = {}): TransferFacts => ({
   callerId: "cus_me",
-  email: " Buyer@Example.com ",
+  accountEmail: " Buyer@Example.com ",
   order: {
     email: "buyer@example.com",
     status: "pending",
@@ -32,8 +32,12 @@ describe("planOrderTransfer", () => {
     expect(planOrderTransfer(facts({ order: null, owner: null }))).toEqual(notFound)
   })
 
-  it("answers not-found for a wrong email, exactly like a wrong number", () => {
-    expect(planOrderTransfer(facts({ email: "other@example.com" }))).toEqual(notFound)
+  it("answers not-found when the order email differs from the account email, exactly like a wrong number", () => {
+    expect(planOrderTransfer(facts({ accountEmail: "other@example.com" }))).toEqual(notFound)
+  })
+
+  it("answers not-found when the account has no readable email", () => {
+    expect(planOrderTransfer(facts({ accountEmail: null }))).toEqual(notFound)
   })
 
   it("answers not-found for wholesale and canceled orders", () => {
@@ -63,7 +67,7 @@ describe("planOrderTransfer", () => {
     })
     expect(
       planOrderTransfer(
-        facts({ email: "x@example.com", order: own, owner: { id: "cus_me", hasAccount: true } }),
+        facts({ accountEmail: "x@example.com", order: own, owner: { id: "cus_me", hasAccount: true } }),
       ),
     ).toEqual(notFound)
   })

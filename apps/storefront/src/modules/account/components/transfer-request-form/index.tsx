@@ -6,12 +6,12 @@ import { SubmitButton } from "@modules/checkout/components/submit-button"
 import { useActionState, useEffect, useState } from "react"
 
 type TransferRequestFormProps = {
-  /** The signed-in customer's email, offered as the likely checkout email. */
-  defaultEmail?: string | null
+  /** The signed-in customer's email, which the order must have been placed with. */
+  accountEmail?: string | null
 }
 
 export default function TransferRequestForm({
-  defaultEmail,
+  accountEmail,
 }: TransferRequestFormProps) {
   const [showSuccess, setShowSuccess] = useState(false)
 
@@ -34,8 +34,9 @@ export default function TransferRequestForm({
           <h3 className="editorial-heading text-storefront-mobile-heading">Order transfers</h3>
           <p className="font-sans text-sm text-ink-soft leading-relaxed">
             Can&apos;t find an order?
-            <br /> Add a past guest order to your account with its order number
-            and the email you used at checkout.
+            <br /> Add a past guest order placed with{" "}
+            {accountEmail ?? "your account email"}. We&apos;ll email you a link
+            to confirm.
           </p>
         </div>
         <form
@@ -53,19 +54,6 @@ export default function TransferRequestForm({
               placeholder="e.g. 9"
               inputMode="numeric"
               autoComplete="off"
-              required
-            />
-            <label className="sr-only" htmlFor="transfer-email">
-              Email used at checkout
-            </label>
-            <Input
-              id="transfer-email"
-              className="w-full"
-              name="email"
-              type="email"
-              placeholder="Email used at checkout"
-              defaultValue={defaultEmail ?? ""}
-              autoComplete="email"
               required
             />
             <SubmitButton

@@ -69,36 +69,31 @@ const TRANSFER_FALLBACK_ERROR =
 
 /**
  * Asks the backend to move a past guest order into the signed-in account. The
- * shopper names the order by the number on their confirmation and the email
- * used at checkout; the confirmation link is emailed to that address.
+ * shopper names the order by the number on their confirmation; the backend
+ * matches it against the account email and emails the confirmation link there.
  */
 export const createTransferRequest = async (
   _state: TransferRequestState,
   formData: FormData
 ): Promise<TransferRequestState> => {
   const orderNumber = String(formData.get("order_number") ?? "").trim()
-  const email = String(formData.get("email") ?? "").trim()
 
   if (!orderNumber) {
     return { success: false, error: "Enter your order number.", email: null }
-  }
-  if (!email) {
-    return {
-      success: false,
-      error: "Enter the email you used at checkout.",
-      email: null,
-    }
   }
 
   const headers = await getAuthHeaders()
 
   try {
-    await sdk.client.fetch("/store/orders/transfer-request", {
-      method: "POST",
-      headers,
-      body: { order_number: orderNumber, email },
-    })
-    return { success: true, error: null, email }
+    const result = await sdk.client.fetch<{ order_number: number; email: string }>(
+      "/store/orders/transfer-request",
+      {
+        method: "POST",
+        headers,
+        body: { order_number: orderNumber },
+      }
+    )
+    return { success: true, error: null, email: result.email }
   } catch (err) {
     // The backend words its refusals for shoppers; anything without an HTTP
     // status (a network failure) gets the generic line instead.

@@ -32,7 +32,7 @@ export default async function Orders() {
       </div>
       <div className="flex flex-col gap-y-8">
         <OrderOverview orders={orders} />
-        <TransferRequestForm defaultEmail={customer?.email} />
+        <TransferRequestForm accountEmail={customer?.email} />
       </div>
     </div>
   )

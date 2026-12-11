@@ -20,17 +20,18 @@ beforeEach(() => {
 })
 
 describe("TransferRequestForm", () => {
-  it("asks for the order number and the checkout email, prefilled with the account email", () => {
-    render(<TransferRequestForm defaultEmail="me@example.com" />)
+  it("asks only for the order number and names the account email", () => {
+    render(<TransferRequestForm accountEmail="me@example.com" />)
 
     expect(screen.getByPlaceholderText("e.g. 9")).toHaveAttribute("name", "order_number")
-    expect(screen.getByLabelText("Email used at checkout")).toHaveValue("me@example.com")
-    expect(screen.queryByPlaceholderText("Order ID")).not.toBeInTheDocument()
+    expect(screen.queryByLabelText("Email used at checkout")).not.toBeInTheDocument()
+    expect(document.querySelector('input[name="email"]')).toBeNull()
+    expect(screen.getByText(/placed with me@example\.com/)).toBeInTheDocument()
   })
 
   it("tells the shopper where the confirmation link went", async () => {
     createTransferRequest.mockResolvedValue({ success: true, error: null, email: "me@example.com" })
-    render(<TransferRequestForm defaultEmail="me@example.com" />)
+    render(<TransferRequestForm accountEmail="me@example.com" />)
 
     await userEvent.type(screen.getByPlaceholderText("e.g. 9"), "9")
     await userEvent.click(screen.getByRole("button", { name: "Request transfer" }))
@@ -41,19 +42,13 @@ describe("TransferRequestForm", () => {
   })
 
   it("shows the friendly error from the backend", async () => {
-    createTransferRequest.mockResolvedValue({
-      success: false,
-      error: "We couldn't find an order with that number and email.",
-      email: null,
-    })
-    render(<TransferRequestForm />)
+    const message = "We couldn't find an order with that number under your account email."
+    createTransferRequest.mockResolvedValue({ success: false, error: message, email: null })
+    render(<TransferRequestForm accountEmail="me@example.com" />)
 
     await userEvent.type(screen.getByPlaceholderText("e.g. 9"), "9")
-    await userEvent.type(screen.getByLabelText("Email used at checkout"), "a@example.com")
     await userEvent.click(screen.getByRole("button", { name: "Request transfer" }))
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "We couldn't find an order with that number and email."
-    )
+    expect(await screen.findByRole("alert")).toHaveTextContent(message)
   })
 })
