@@ -1,6 +1,6 @@
 import { deleteLineItem, updateLineItem } from "@lib/data/cart"
 import type { HttpTypes } from "@medusajs/types"
-import { render, screen, within } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { expect, it, vi } from "vitest"
 import CartDropdown from "./index"
@@ -21,7 +21,7 @@ it("names the dropdown controls, reports a failed removal, and announces a succe
   const user = userEvent.setup()
   vi.mocked(deleteLineItem)
     .mockRejectedValueOnce(new Error("Cart unavailable"))
-    .mockResolvedValueOnce(undefined)
+    .mockResolvedValueOnce(null)
   const title = "Ceremonial Matcha"
   const item = {
     id: "line_1",
@@ -275,4 +275,56 @@ it("overrides the composite thumbnail with the refill-only cutout for a refill i
   )
   expect(srcs.some((src) => src?.includes("guirui-tin-and-refill-cutout"))).toBe(false)
   expect(srcs).not.toContain("/images/products/packshot-bg.webp")
+})
+
+const stepperItem = {
+  id: "line_1",
+  title: "Refillable Tin + 30g Refill",
+  product_title: "Ceremonial Matcha",
+  product_handle: "ceremonial-matcha",
+  quantity: 2,
+  variant: { title: "30g Refill" },
+} as HttpTypes.StoreCartLineItem
+const stepperCart = (quantity: number) =>
+  ({
+    id: "cart_1",
+    items: [{ ...stepperItem, quantity }],
+    currency_code: "usd",
+  }) as HttpTypes.StoreCart
+
+it("keeps the quantity stepper out of any link and updates the line in place", async () => {
+  const user = userEvent.setup()
+  vi.mocked(updateLineItem).mockResolvedValue(stepperCart(3))
+  render(<CartDropdown cart={stepperCart(2)} />)
+  await user.hover(screen.getByTestId("nav-cart-link"))
+  const row = within(screen.getByTestId("cart-item"))
+  const increase = row.getByRole("button", { name: /Increase quantity/ })
+  const decrease = row.getByRole("button", { name: /Decrease quantity/ })
+
+  expect(increase.closest("a")).toBeNull()
+  expect(decrease.closest("a")).toBeNull()
+
+  await user.click(increase)
+
+  expect(updateLineItem).toHaveBeenCalledWith({ lineId: "line_1", quantity: 3 })
+  expect(await row.findByLabelText(/Quantity for/)).toHaveTextContent("3")
+  expect(screen.getByTestId("nav-cart-dropdown")).toBeVisible()
+
+  await user.click(decrease)
+  expect(updateLineItem).toHaveBeenLastCalledWith({ lineId: "line_1", quantity: 2 })
+})
+
+it("stays open when the stepper button loses focus under the pointer", async () => {
+  const user = userEvent.setup()
+  render(<CartDropdown cart={stepperCart(2)} />)
+  await user.hover(screen.getByTestId("nav-cart-link"))
+  const increase = screen.getByRole("button", { name: /Increase quantity/ })
+  await user.hover(increase)
+
+  // Disabling the focused button while a quantity request is pending drops
+  // focus to the body: a blur with no related target.
+  fireEvent.blur(increase, { relatedTarget: null })
+  await new Promise((resolve) => setTimeout(resolve, 400))
+
+  expect(screen.getByTestId("nav-cart-dropdown")).toBeInTheDocument()
 })

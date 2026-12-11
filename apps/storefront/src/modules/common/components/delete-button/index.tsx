@@ -1,3 +1,4 @@
+import { publishCart } from "@lib/cart-store"
 import { deleteLineItem } from "@lib/data/cart"
 import { Spinner, Trash } from "@medusajs/icons"
 import { useCartStatus } from "@modules/cart/components/cart-status"
@@ -33,7 +34,7 @@ const DeleteButton = ({
     reportError(null)
     setIsDeleting(true)
     try {
-      await deleteLineItem(id)
+      publishCart(await deleteLineItem(id))
       announce(`Removed ${itemName} from your cart.`)
     } catch {
       reportError("Couldn’t remove this item. Please try again.")

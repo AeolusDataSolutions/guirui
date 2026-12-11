@@ -33,8 +33,8 @@ const cartStatus = () =>
 
 describe("cart item accessibility", () => {
   beforeEach(() => {
-    vi.mocked(deleteLineItem).mockReset().mockResolvedValue(undefined)
-    vi.mocked(updateLineItem).mockReset().mockResolvedValue(undefined)
+    vi.mocked(deleteLineItem).mockReset().mockResolvedValue(null)
+    vi.mocked(updateLineItem).mockReset().mockResolvedValue(null)
   })
 
   it("names the quantity, remove button, and thumbnail link from the item", () => {

@@ -1,7 +1,7 @@
 "use client"
 
 import { Transition } from "@headlessui/react"
-import { useLatestCart } from "@lib/cart-store"
+import { publishCart, useLatestCart } from "@lib/cart-store"
 import { updateLineItem } from "@lib/data/cart"
 import { getCartDiscountLabel, isSubscriptionItem } from "@lib/util/subscriptions"
 import { ShoppingBag } from "@medusajs/icons"
@@ -82,10 +82,7 @@ const CartDrawerQuantityControl = ({
     setUpdating(true)
 
     try {
-      await updateLineItem({
-        lineId: item.id,
-        quantity,
-      })
+      publishCart(await updateLineItem({ lineId: item.id, quantity }))
       announce(`Quantity for ${itemName} updated to ${quantity}.`)
     } catch {
       setError("Couldn’t change the quantity. Please try again.")
@@ -121,6 +118,7 @@ const CartDropdownContent = ({
   const cartState = useLatestCart(serverCart)
   const [cartDropdownOpen, setCartDropdownOpen] = useState(false)
   const timer = useRef<number | undefined>(undefined)
+  const pointerInside = useRef(false)
 
   const totalItems =
     cartState?.items?.reduce((acc, item) => {
@@ -168,13 +166,18 @@ const CartDropdownContent = ({
       ref={dropdownRef}
       className="relative z-50 flex h-full items-center"
       onMouseEnter={() => {
+        pointerInside.current = true
         cancelTimer()
         setCartDropdownOpen(true)
       }}
       onMouseLeave={() => {
+        pointerInside.current = false
         if (!dropdownRef.current?.contains(document.activeElement)) close()
       }}
       onBlur={(event) => {
+        // A pending stepper button is disabled, which drops focus to the body
+        // with no related target; that is not the visitor leaving.
+        if (pointerInside.current) return
         if (!event.currentTarget.contains(event.relatedTarget)) close()
       }}
       onFocus={cancelTimer}

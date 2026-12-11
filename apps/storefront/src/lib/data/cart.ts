@@ -326,6 +326,10 @@ export async function updateLineItem({
       revalidateTag(fulfillmentCacheTag)
     })
     .catch(medusaError)
+
+  // Hand the fresh cart back so the client can publish it to the header
+  // (see lib/cart-store); read after revalidateTag, so it is not the cached one.
+  return retrieveCart(cartId)
 }
 
 export async function deleteLineItem(lineId: string) {
@@ -353,6 +357,8 @@ export async function deleteLineItem(lineId: string) {
       revalidateTag(fulfillmentCacheTag)
     })
     .catch(medusaError)
+
+  return retrieveCart(cartId)
 }
 
 export async function setShippingMethod({
