@@ -25,6 +25,7 @@ import { StoreCreateReview } from './store/reviews/validators'
 import { StoreListReviewsQuery } from './store/products/[id]/reviews/validators'
 import { AdminListReviewsQuery, AdminReviewAction } from './admin/reviews/validators'
 import { StoreClaimOrder } from './store/customers/me/claim-order/validators'
+import { StoreRequestOrderTransferByNumber } from './store/orders/transfer-request/validators'
 import { StoreOrderHelp } from './store/order-help/validators'
 import { StoreOrderLinkReturn } from './store/order-links/[token]/returns/validators'
 import { AdminListOrderHelpQuery } from './admin/order-help/validators'
@@ -65,9 +66,10 @@ const RATE_LIMIT_MAX_BUCKETS = 10_000
 const AUTH_RATE_LIMIT_MAX = 20
 const SENSITIVE_AUTH_RATE_LIMIT_MAX = 5
 const NEWSLETTER_RATE_LIMIT_MAX = 5
+const ORDER_TRANSFER_RATE_LIMIT_MAX = 5
 
 type AuthRateLimitTier = 'auth' | 'sensitive-auth'
-type RateLimitTier = AuthRateLimitTier | 'newsletter'
+type RateLimitTier = AuthRateLimitTier | 'newsletter' | 'order-transfer'
 
 type RateLimitBucket = {
   count: number
@@ -156,6 +158,15 @@ const getRateLimitTier = (req: MedusaRequest): RateLimitTier | null => {
     return 'newsletter'
   }
 
+  // Each accepted request emails the order's owner, so the number-and-email
+  // guesses are capped per client.
+  if (
+    req.method === 'POST' &&
+    (path === '/store/orders/transfer-request' || path === '/store/orders/transfer-request/')
+  ) {
+    return 'order-transfer'
+  }
+
   return getAuthRateLimitTier(path)
 }
 
@@ -164,13 +175,23 @@ const getRateLimitMax = (tier: RateLimitTier): number => {
     return NEWSLETTER_RATE_LIMIT_MAX
   }
 
+  if (tier === 'order-transfer') {
+    return ORDER_TRANSFER_RATE_LIMIT_MAX
+  }
+
   return tier === 'sensitive-auth' ? SENSITIVE_AUTH_RATE_LIMIT_MAX : AUTH_RATE_LIMIT_MAX
 }
 
 const getRateLimitMessage = (tier: RateLimitTier): string => {
-  return tier === 'newsletter'
-    ? 'Too many newsletter signups. Try again later.'
-    : 'Too many authentication attempts. Try again later.'
+  if (tier === 'newsletter') {
+    return 'Too many newsletter signups. Try again later.'
+  }
+
+  if (tier === 'order-transfer') {
+    return 'Too many transfer requests. Try again later.'
+  }
+
+  return 'Too many authentication attempts. Try again later.'
 }
 
 const getClientKey = (req: MedusaRequest): string => {
@@ -386,6 +407,14 @@ export default defineMiddlewares({
       middlewares: [
         authenticate('customer', ['session', 'bearer']),
         validateAndTransformBody(StoreClaimOrder),
+      ],
+    },
+    {
+      method: ['POST'],
+      matcher: '/store/orders/transfer-request',
+      middlewares: [
+        authenticate('customer', ['session', 'bearer']),
+        validateAndTransformBody(StoreRequestOrderTransferByNumber),
       ],
     },
     {

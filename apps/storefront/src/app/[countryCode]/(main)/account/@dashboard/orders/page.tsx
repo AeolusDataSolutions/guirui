@@ -3,6 +3,7 @@ import { Metadata } from "next"
 import OrderOverview from "@modules/account/components/order-overview"
 import { notFound } from "next/navigation"
 import { listOrders } from "@lib/data/orders"
+import { retrieveCustomer } from "@lib/data/customer"
 import TransferRequestForm from "@modules/account/components/transfer-request-form"
 
 export const metadata: Metadata = {
@@ -11,7 +12,10 @@ export const metadata: Metadata = {
 }
 
 export default async function Orders() {
-  const orders = await listOrders()
+  const [orders, customer] = await Promise.all([
+    listOrders(),
+    retrieveCustomer(),
+  ])
 
   if (!orders) {
     notFound()
@@ -28,7 +32,7 @@ export default async function Orders() {
       </div>
       <div className="flex flex-col gap-y-8">
         <OrderOverview orders={orders} />
-        <TransferRequestForm />
+        <TransferRequestForm defaultEmail={customer?.email} />
       </div>
     </div>
   )

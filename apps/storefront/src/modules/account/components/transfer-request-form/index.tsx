@@ -2,25 +2,30 @@
 import { createTransferRequest } from "@lib/data/orders"
 import { CheckCircleMiniSolid, XCircleSolid } from "@medusajs/icons"
 import { IconButton, Input, Text } from "@modules/common/components/ui"
-import { useActionState } from "react"
-// TODO: Re-add Toaster component when needed
 import { SubmitButton } from "@modules/checkout/components/submit-button"
-import { useEffect, useState } from "react"
+import { useActionState, useEffect, useState } from "react"
 
-export default function TransferRequestForm() {
+type TransferRequestFormProps = {
+  /** The signed-in customer's email, offered as the likely checkout email. */
+  defaultEmail?: string | null
+}
+
+export default function TransferRequestForm({
+  defaultEmail,
+}: TransferRequestFormProps) {
   const [showSuccess, setShowSuccess] = useState(false)
 
   const [state, formAction] = useActionState(createTransferRequest, {
     success: false,
     error: null,
-    order: null,
+    email: null,
   })
 
   useEffect(() => {
-    if (state.success && state.order) {
+    if (state.success && state.email) {
       setShowSuccess(true)
     }
-  }, [state.success, state.order])
+  }, [state])
 
   return (
     <div className="border-t border-mist pt-8 flex flex-col gap-y-4 w-full">
@@ -28,8 +33,9 @@ export default function TransferRequestForm() {
         <div className="flex flex-col gap-y-1.5">
           <h3 className="editorial-heading text-storefront-mobile-heading">Order transfers</h3>
           <p className="font-sans text-sm text-ink-soft leading-relaxed">
-            Can&apos;t find the order you are looking for?
-            <br /> Connect an order to your account.
+            Can&apos;t find an order?
+            <br /> Add a past guest order to your account with its order number
+            and the email you used at checkout.
           </p>
         </div>
         <form
@@ -37,7 +43,31 @@ export default function TransferRequestForm() {
           className="flex flex-col gap-y-1 sm:items-end"
         >
           <div className="flex flex-col gap-y-3 w-full">
-            <Input className="w-full" name="order_id" placeholder="Order ID" />
+            <label className="sr-only" htmlFor="transfer-order-number">
+              Order number
+            </label>
+            <Input
+              id="transfer-order-number"
+              className="w-full"
+              name="order_number"
+              placeholder="e.g. 9"
+              inputMode="numeric"
+              autoComplete="off"
+              required
+            />
+            <label className="sr-only" htmlFor="transfer-email">
+              Email used at checkout
+            </label>
+            <Input
+              id="transfer-email"
+              className="w-full"
+              name="email"
+              type="email"
+              placeholder="Email used at checkout"
+              defaultValue={defaultEmail ?? ""}
+              autoComplete="email"
+              required
+            />
             <SubmitButton
               variant="secondary"
               size="small"
@@ -59,10 +89,10 @@ export default function TransferRequestForm() {
             <CheckCircleMiniSolid className="w-4 h-4 text-matcha shrink-0" />
             <div className="flex flex-col gap-y-1">
               <Text className="text-sm font-medium text-ink">
-                Transfer for order {state.order?.id} requested
+                Transfer requested
               </Text>
               <Text className="text-xs text-ink-soft">
-                Transfer request email sent to {state.order?.email}
+                Check {state.email} for a link to confirm the transfer.
               </Text>
             </div>
           </div>

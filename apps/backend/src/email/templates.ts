@@ -206,6 +206,14 @@ function buildServiceEmail(payload: EmailEventPayload) {
     case "Requested Order Help":
       return message("We received your support request", `Thanks for getting in touch about${order}. Our team will follow up by email. You can reply here to add anything to your request.`,
         summary("Support request", [line("Reference", p.Reference)]))
+    case "Order Transfer Requested": {
+      const confirm = action("Review the transfer", p.ConfirmURL)
+      if (!confirm) return undefined
+      return message("Confirm adding your Guirui order to an account",
+        `Someone signed in to a Guirui account asked to add${order} to that account.`,
+        "If that was you, review the request below, sign in, and accept it. The order will then appear in that account.", confirm,
+        "If you didn’t ask for this, decline it on that page or ignore this email. Nothing changes until it is accepted.")
+    }
     case "Requested Password Reset": {
       const reset = action("Reset your password", p.ResetURL)
       if (!reset) return undefined

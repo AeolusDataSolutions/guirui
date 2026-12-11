@@ -58,37 +58,57 @@ export const listOrders = async (
     .catch((err) => medusaError(err))
 }
 
-export const createTransferRequest = async (
-  state: {
-    success: boolean
-    error: string | null
-    order: HttpTypes.StoreOrder | null
-  },
-  formData: FormData
-): Promise<{
+export type TransferRequestState = {
   success: boolean
   error: string | null
-  order: HttpTypes.StoreOrder | null
-}> => {
-  const id = formData.get("order_id") as string
+  email: string | null
+}
 
-  if (!id) {
-    return { success: false, error: "Order ID is required", order: null }
+const TRANSFER_FALLBACK_ERROR =
+  "We couldn't send the transfer request. Please try again in a moment."
+
+/**
+ * Asks the backend to move a past guest order into the signed-in account. The
+ * shopper names the order by the number on their confirmation and the email
+ * used at checkout; the confirmation link is emailed to that address.
+ */
+export const createTransferRequest = async (
+  _state: TransferRequestState,
+  formData: FormData
+): Promise<TransferRequestState> => {
+  const orderNumber = String(formData.get("order_number") ?? "").trim()
+  const email = String(formData.get("email") ?? "").trim()
+
+  if (!orderNumber) {
+    return { success: false, error: "Enter your order number.", email: null }
+  }
+  if (!email) {
+    return {
+      success: false,
+      error: "Enter the email you used at checkout.",
+      email: null,
+    }
   }
 
   const headers = await getAuthHeaders()
 
-  return await sdk.store.order
-    .requestTransfer(
-      id,
-      {},
-      {
-        fields: "id, email",
-      },
-      headers
-    )
-    .then(({ order }) => ({ success: true, error: null, order }))
-    .catch((err) => ({ success: false, error: err.message, order: null }))
+  try {
+    await sdk.client.fetch("/store/orders/transfer-request", {
+      method: "POST",
+      headers,
+      body: { order_number: orderNumber, email },
+    })
+    return { success: true, error: null, email }
+  } catch (err) {
+    // The backend words its refusals for shoppers; anything without an HTTP
+    // status (a network failure) gets the generic line instead.
+    const failure = err as { status?: number; message?: string }
+    const friendly =
+      typeof failure.status === "number" && failure.message
+        ? failure.message
+        : TRANSFER_FALLBACK_ERROR
+    return { success: false, error: friendly, email: null }
+  }
 }
 
 export const acceptTransferRequest = async (id: string, token: string) => {

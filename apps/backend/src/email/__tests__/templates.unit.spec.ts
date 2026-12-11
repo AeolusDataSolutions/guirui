@@ -340,3 +340,23 @@ it("uses updated welcome copy on Wholesale Application Approved", async () => {
 it("tells shipped-order customers how to recycle the box", async () => {
   expect(await render("Shipped Order")).toContain("Your order ships in a cardboard box with a cardboard insert. Flatten both for recycling.")
 })
+
+it("renders the order transfer confirmation with a review link, and nothing without one", async () => {
+  const email = await renderServiceEmail({
+    metricName: "Order Transfer Requested",
+    profile: { email: "buyer@example.com" },
+    properties: {
+      OrderNumber: 9,
+      ConfirmURL: "https://shop.example/us/order/order_1/transfer/tok-1",
+    },
+  })
+  expect(email?.subject).toBe("Confirm adding your Guirui order to an account")
+  expect(email?.text).toContain("order 9")
+  expect(email?.text).toContain("Review the transfer: https://shop.example/us/order/order_1/transfer/tok-1")
+
+  expect(await renderServiceEmail({
+    metricName: "Order Transfer Requested",
+    profile: { email: "buyer@example.com" },
+    properties: { OrderNumber: 9 },
+  })).toBeUndefined()
+})
