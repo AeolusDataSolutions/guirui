@@ -18,3 +18,9 @@ export function formatOrderNumber(order: OrderNumberSource): string {
   if (displayId === null || displayId === undefined || displayId === "") return ""
   return `#${displayId}`
 }
+
+/** The bare public code (GR-7K3M9Q), or null when the order has none. */
+export function readOrderCode(order: OrderNumberSource): string | null {
+  const raw = order.order_code
+  return (typeof raw === "string" ? raw : raw?.code)?.trim() || null
+}

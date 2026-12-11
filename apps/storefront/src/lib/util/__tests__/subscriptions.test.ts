@@ -25,6 +25,7 @@ import {
   isSubscriptionCart,
   resolveSubscriptionLine,
   matchSubscriptionOrders,
+  referenceMatchesOrder,
   planSubscriptionSplit,
   subscriptionDiscountAmount,
   subscriptionPrice,
@@ -437,6 +438,41 @@ describe("account helpers", () => {
         ["o1", "first"],
       ]
     )
+  })
+
+  it("matches the first order by order code for new references and by display id for old ones", () => {
+    const orders = [
+      {
+        id: "o1",
+        display_id: 41,
+        order_code: "GR-XGTM4D",
+        created_at: "2026-11-01T00:00:00Z",
+        total: 45,
+        currency_code: "usd",
+        metadata: null,
+      },
+      {
+        id: "o2",
+        display_id: 42,
+        order_code: "GR-AAAAAA",
+        created_at: "2026-11-02T00:00:00Z",
+        total: 45,
+        currency_code: "usd",
+        metadata: null,
+      },
+    ]
+    const byCode = matchSubscriptionOrders(orders, {
+      id: "sub_1",
+      reference: "SUB-XGTM4D",
+    })
+    assert.deepEqual(byCode.map((m) => m.order.id), ["o1"])
+    const legacy = matchSubscriptionOrders(orders, {
+      id: "sub_2",
+      reference: "SUB-42",
+    })
+    assert.deepEqual(legacy.map((m) => m.order.id), ["o2"])
+    assert.equal(referenceMatchesOrder("SUB-41", { display_id: 41 }), true)
+    assert.equal(referenceMatchesOrder("SUB-XGTM4D", { display_id: 41 }), false)
   })
 
   it("builds a non empty cancellation reason", () => {

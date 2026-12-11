@@ -1,5 +1,6 @@
 "use server"
 
+import { readOrderCode } from "@lib/util/order-number"
 import { sdk } from "@lib/config"
 import { normalizeEmail } from "@lib/util/normalize-email"
 import { safeLocalRedirectPath } from "@lib/util/safe-redirect"
@@ -304,6 +305,7 @@ export async function verifySubscriptionSignInForOrder(
       typeof resolved.order.display_id === "number"
         ? resolved.order.display_id
         : null,
+    orderCode: readOrderCode(resolved.order),
     subscriptionId: readText(formData, "subscription_id").trim() || null,
   }).catch(() => null)
 

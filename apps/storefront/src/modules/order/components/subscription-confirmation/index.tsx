@@ -1,3 +1,4 @@
+import { readOrderCode } from "@lib/util/order-number"
 import { retrieveOrderSubscription } from "@lib/data/subscriptions"
 import {
   buildSubscriptionConfirmationCopy,
@@ -43,6 +44,7 @@ export default async function SubscriptionConfirmation({
 
   const subscription = await retrieveOrderSubscription({
     displayId: typeof order.display_id === "number" ? order.display_id : null,
+    orderCode: readOrderCode(order),
     subscriptionId,
   }).catch(() => null)
 

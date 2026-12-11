@@ -477,10 +477,25 @@ export function getAvailableActions(
   }
 }
 
-/** Reference used by the backend for a subscription's first order: SUB-<display id>. */
-function referenceDisplayId(reference: string): number | null {
-  const match = /^SUB-(\d+)$/.exec(reference)
-  return match ? Number(match[1]) : null
+/**
+ * Whether a subscription reference names this order as its first order.
+ * New subscriptions are SUB-<order code without GR->; ones made before that
+ * are SUB-<display id>. Both keep working.
+ */
+export function referenceMatchesOrder(
+  reference: string,
+  order: { display_id?: number | null; order_code?: string | null }
+): boolean {
+  const code = order.order_code?.trim().toUpperCase().replace(/^GR-/, "")
+  if (code && reference.toUpperCase() === `SUB-${code}`) {
+    return true
+  }
+  const legacy = /^SUB-(\d+)$/.exec(reference)
+  return (
+    legacy !== null &&
+    typeof order.display_id === "number" &&
+    Number(legacy[1]) === order.display_id
+  )
 }
 
 /** Orders that belong to a subscription, newest first, with their kind. */
@@ -488,8 +503,6 @@ export function matchSubscriptionOrders(
   orders: readonly SubscriptionOrderLike[],
   subscription: Pick<SubscriptionSummary, "id" | "reference">
 ): Array<{ order: SubscriptionOrderLike; kind: SubscriptionOrderKind }> {
-  const firstDisplayId = referenceDisplayId(subscription.reference)
-
   const matched: Array<{
     order: SubscriptionOrderLike
     kind: SubscriptionOrderKind
@@ -498,7 +511,7 @@ export function matchSubscriptionOrders(
   for (const order of orders) {
     if (order.metadata?.subscription_id === subscription.id) {
       matched.push({ order, kind: "renewal" })
-    } else if (firstDisplayId !== null && order.display_id === firstDisplayId) {
+    } else if (referenceMatchesOrder(subscription.reference, order)) {
       matched.push({ order, kind: "first" })
     }
   }

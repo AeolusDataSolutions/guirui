@@ -380,6 +380,7 @@ describe("order-bound subscription sign-in", () => {
     expect(setAuthToken).toHaveBeenCalledWith("customer_token")
     expect(retrieveOrderSubscription).toHaveBeenCalledWith({
       displayId: 42,
+      orderCode: null,
       subscriptionId: "sub_hint",
     })
     expect(setAuthToken.mock.invocationCallOrder[0]).toBeLessThan(

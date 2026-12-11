@@ -21,7 +21,7 @@ import type {
   SubscriptionRenewalShippingQuote,
   SubscriptionSummary,
 } from "@lib/util/subscription-types"
-import { formatRenewalDate, getSubscriptionItems, isSubscriptionsEnabled, resolveSubscriptionLine } from "@lib/util/subscriptions"
+import { formatRenewalDate, getSubscriptionItems, isSubscriptionsEnabled, referenceMatchesOrder, resolveSubscriptionLine } from "@lib/util/subscriptions"
 import { isSubscriptionEnrollmentEnabled } from "./subscription-enrollment"
 import { HttpTypes } from "@medusajs/types"
 import { revalidateTag } from "next/cache"
@@ -475,22 +475,27 @@ export async function listSubscriptionOrders(): Promise<
 
 /**
  * The subscription created by an order, for the confirmation page. Uses the id
- * from the redirect when present, otherwise the SUB-<display id> reference.
+ * from the redirect when present, otherwise the SUB-<order code> reference
+ * (SUB-<display id> for subscriptions made before order codes).
  */
 export async function retrieveOrderSubscription(input: {
   displayId: number | null
+  orderCode?: string | null
   subscriptionId?: string | null
 }): Promise<SubscriptionDetail | null> {
   if (input.subscriptionId) {
     return retrieveSubscription(input.subscriptionId)
   }
-  if (input.displayId === null) {
+  if (input.displayId === null && !input.orderCode) {
     return null
   }
 
   const summaries = await listSubscriptions()
-  const match = summaries?.find(
-    (summary) => summary.reference === `SUB-${input.displayId}`
+  const match = summaries?.find((summary) =>
+    referenceMatchesOrder(summary.reference, {
+      display_id: input.displayId,
+      order_code: input.orderCode,
+    })
   )
   return match ? retrieveSubscription(match.id) : null
 }
