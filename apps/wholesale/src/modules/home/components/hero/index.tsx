@@ -14,9 +14,6 @@ export default async function Hero({ access }: { access: CompanyAccess }) {
         <p className="mt-6 max-w-lg text-base leading-relaxed text-ink-soft sm:text-lg">
           {t("Home.description")}
         </p>
-        <p className="mt-2 max-w-lg text-sm leading-relaxed text-ink-soft">
-          {t("Home.sampleOffer")}
-        </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <CatalogActions access={access} />
         </div>
