@@ -1,15 +1,20 @@
 import { acceptTransferRequest } from "@lib/data/orders"
 import { Text } from "@modules/common/components/ui"
 import TransferImage from "@modules/order/components/transfer-image"
+import { redirect } from "next/navigation"
 
-export default async function TransferPage({
+export default async function TransferAcceptPage({
   params,
 }: {
-  params: { id: string; token: string }
+  params: Promise<{ countryCode: string; id: string; token: string }>
 }) {
-  const { id, token } = params
+  const { countryCode, id, token } = await params
 
-  const { success, error } = await acceptTransferRequest(id, token)
+  const { success } = await acceptTransferRequest(id, token)
+
+  if (success) {
+    redirect(`/${countryCode}/account/orders/details/${id}`)
+  }
 
   return (
     <div className="bg-paper py-16 small:py-24">
@@ -17,31 +22,14 @@ export default async function TransferPage({
         <div className="flex flex-col gap-y-6 items-start">
           <TransferImage />
           <div className="flex flex-col gap-y-4 w-full">
-            {success && (
-              <>
-                <h1 className="display text-storefront-section small:text-storefront-display">
-                  Order transfered!
-                </h1>
-                <Text className="font-sans text-sm text-ink-soft leading-relaxed">
-                  Order {id} has been successfully transfered to the new owner.
-                </Text>
-              </>
-            )}
-            {!success && (
-              <>
-                <Text className="font-sans text-sm text-ink-soft leading-relaxed">
-                  There was an error accepting the transfer. Please try again.
-                </Text>
-                {error && (
-                  <Text
-                    role="alert"
-                    className="bg-ember/10 border border-ember/30 text-ember p-3 text-sm"
-                  >
-                    Error message: {error}
-                  </Text>
-                )}
-              </>
-            )}
+            <h1 className="display text-storefront-section small:text-storefront-display">
+              We couldn&#39;t add this order
+            </h1>
+            <Text className="font-sans text-sm text-ink-soft leading-relaxed">
+              The link may have expired or already been used. Make sure
+              you&#39;re signed in to the account that requested it, or request
+              the transfer again from your account&#39;s Orders page.
+            </Text>
           </div>
         </div>
       </div>

@@ -2,7 +2,8 @@
 
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
-import { getAuthHeaders, getCacheOptions } from "./cookies"
+import { revalidateTag } from "next/cache"
+import { getAuthHeaders, getCacheOptions, getCacheTag } from "./cookies"
 import { HttpTypes } from "@medusajs/types"
 
 export const retrieveOrder = async (id: string) => {
@@ -109,10 +110,17 @@ export const createTransferRequest = async (
 export const acceptTransferRequest = async (id: string, token: string) => {
   const headers = await getAuthHeaders()
 
-  return await sdk.store.order
+  const result = await sdk.store.order
     .acceptTransfer(id, { token }, {}, headers)
     .then(({ order }) => ({ success: true, error: null, order }))
     .catch((err) => ({ success: false, error: err.message, order: null }))
+
+  if (result.success) {
+    // The order now belongs to this account: drop cached order lists.
+    revalidateTag(await getCacheTag("orders"))
+  }
+
+  return result
 }
 
 export const declineTransferRequest = async (id: string, token: string) => {

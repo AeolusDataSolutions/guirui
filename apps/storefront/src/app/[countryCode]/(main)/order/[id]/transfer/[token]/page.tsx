@@ -1,3 +1,5 @@
+import { retrieveCustomer } from "@lib/data/customer"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Text } from "@modules/common/components/ui"
 import TransferActions from "@modules/order/components/transfer-actions"
 import TransferImage from "@modules/order/components/transfer-image"
@@ -5,9 +7,10 @@ import TransferImage from "@modules/order/components/transfer-image"
 export default async function TransferPage({
   params,
 }: {
-  params: { id: string; token: string }
+  params: Promise<{ id: string; token: string }>
 }) {
-  const { id, token } = params
+  const { id, token } = await params
+  const customer = await retrieveCustomer().catch(() => null)
 
   return (
     <div className="bg-paper py-16 small:py-24">
@@ -16,24 +19,27 @@ export default async function TransferPage({
           <TransferImage />
           <div className="flex flex-col gap-y-4 w-full">
             <h1 className="display text-storefront-section small:text-storefront-display">
-              Transfer request for order {id}
+              Add this order to your account
             </h1>
-            <Text className="font-sans text-sm text-ink-soft leading-relaxed">
-              You&#39;ve received a request to transfer ownership of your order
-              ({id}). If you agree to this request, you can approve the transfer
-              by clicking the button below.
-            </Text>
-            <div className="w-full h-px bg-mist" />
-            <Text className="font-sans text-sm text-ink-soft leading-relaxed">
-              If you accept, the new owner will take over all responsibilities
-              and permissions associated with this order.
-            </Text>
-            <Text className="font-sans text-sm text-ink-soft leading-relaxed">
-              If you do not recognize this request or wish to retain ownership,
-              no further action is required.
-            </Text>
-            <div className="w-full h-px bg-mist" />
-            <TransferActions id={id} token={token} />
+            {customer ? (
+              <>
+                <Text className="font-sans text-sm text-ink-soft leading-relaxed">
+                  Confirm to add your guest order to {customer.email}. You can
+                  then track it and start returns from your account.
+                </Text>
+                <TransferActions id={id} token={token} />
+              </>
+            ) : (
+              <>
+                <Text className="font-sans text-sm text-ink-soft leading-relaxed">
+                  Sign in to the account that requested this order, then open
+                  the link in your email again.
+                </Text>
+                <LocalizedClientLink href="/account" className="btn-ink w-fit">
+                  Sign in
+                </LocalizedClientLink>
+              </>
+            )}
           </div>
         </div>
       </div>
