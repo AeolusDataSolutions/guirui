@@ -60,9 +60,8 @@ export default function TinUnfold({ refillLinks }: { refillLinks: RefillLink[] }
           Keep the tin, refill the tea
         </h3>
         <p className="text-storefront-body text-ink-soft">
-          Every tin is made to stay on your counter. When it runs low, drop in a
-          30 g refill. The cartridge is all metal and goes in the recycling once
-          it’s empty, and a refill costs less than a new tin.
+          We design our tin with reusability in mind to reduce waste and carbon
+          footprint. When it runs low, drop in a refill.
         </p>
         {refillLinks.length > 0 && (
           <div className="flex flex-wrap gap-x-6 gap-y-2 pt-2">
