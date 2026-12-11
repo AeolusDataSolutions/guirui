@@ -6,6 +6,7 @@ import { flightItems } from "./flight-credit"
 import { brewGuidePath, brewMethodFor } from "./brew-guide"
 import { estimateDelivery } from "./delivery-estimate"
 import { trackingUrl } from "./tracking"
+import { formatOrderNumber } from "../modules/order-code/utils/format"
 import {
   OrderLinkError,
   emailHash,
@@ -73,6 +74,7 @@ export type Fulfillment = {
 export type OrderInput = {
   id: string
   display_id?: number | null
+  order_code?: { code?: string | null } | null
   created_at?: Date | string | null
   email?: string | null
   currency_code?: string | null
@@ -272,7 +274,7 @@ export function orderCommon(order: OrderInput): Record<string, unknown> {
   )
   return compact({
     OrderId: order.id,
-    OrderNumber: order.display_id ?? undefined,
+    OrderNumber: formatOrderNumber(order),
     Currency: order.currency_code ?? undefined,
     CountryCode: countryCode,
     HelpURL: helpLink,
@@ -752,6 +754,7 @@ export function redactPayloadForLog(payload: EmailEventPayload): Record<string, 
 export const orderQueryFields = [
   "id",
   "display_id",
+  "order_code.code",
   "created_at",
   "email",
   "currency_code",

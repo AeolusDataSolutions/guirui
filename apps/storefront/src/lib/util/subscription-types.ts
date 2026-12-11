@@ -147,6 +147,8 @@ export type SubscribeResult = {
 export type SubscriptionOrderLike = {
   id: string
   display_id: number | null
+  /** The public order code (GR-XXXXXX) shown to the customer; null if the order has none. */
+  order_code?: string | null
   created_at: string
   total: number | null
   currency_code: string

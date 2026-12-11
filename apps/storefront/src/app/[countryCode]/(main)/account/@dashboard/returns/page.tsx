@@ -1,3 +1,4 @@
+import { formatOrderNumber } from "@lib/util/order-number"
 import type { Metadata } from "next"
 import { listOrders } from "@lib/data/orders"
 import {
@@ -81,7 +82,7 @@ export default async function ReturnsPage() {
                 className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 text-sm"
               >
                 <span className="text-ink font-medium">
-                  Order #{order.display_id}
+                  Order {formatOrderNumber(order)}
                   <span className="font-normal text-ink-muted">
                     {" "}
                     placed {formatOrderDate(order.created_at)}

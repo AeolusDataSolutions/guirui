@@ -22,17 +22,17 @@ const form = (fields: Record<string, string>) => {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  fetchMock.mockResolvedValue({ order_number: 9, email: "me@example.com" })
+  fetchMock.mockResolvedValue({ order_code: "GR-7K3M9Q", email: "me@example.com" })
 })
 
 describe("createTransferRequest", () => {
-  it("posts only the order number with the shopper's token and reports the account email", async () => {
-    const result = await createTransferRequest(initial, form({ order_number: " #9 " }))
+  it("posts only the order code with the shopper's token and reports the account email", async () => {
+    const result = await createTransferRequest(initial, form({ order_code: " #GR-7K3M9Q " }))
 
     expect(fetchMock).toHaveBeenCalledWith("/store/orders/transfer-request", {
       method: "POST",
       headers: { authorization: "Bearer tok" },
-      body: { order_number: "#9" },
+      body: { order_code: "#GR-7K3M9Q" },
     })
     expect(result).toEqual({ success: true, error: null, email: "me@example.com" })
   })
@@ -48,7 +48,7 @@ describe("createTransferRequest", () => {
     const message = "We couldn't find an order with that number under your account email."
     fetchMock.mockRejectedValue({ status: 404, message })
 
-    const result = await createTransferRequest(initial, form({ order_number: "9" }))
+    const result = await createTransferRequest(initial, form({ order_code: "GR-7K3M9Q" }))
 
     expect(result).toEqual({ success: false, error: message, email: null })
   })
@@ -56,7 +56,7 @@ describe("createTransferRequest", () => {
   it("never shows a raw network error", async () => {
     fetchMock.mockRejectedValue(new Error("fetch failed"))
 
-    const result = await createTransferRequest(initial, form({ order_number: "9" }))
+    const result = await createTransferRequest(initial, form({ order_code: "GR-7K3M9Q" }))
 
     expect(result.success).toBe(false)
     expect(result.error).toBe(

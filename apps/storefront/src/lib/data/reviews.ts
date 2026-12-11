@@ -56,7 +56,7 @@ export type ReviewLinkItem = {
 
 export type ReviewLinkOrder = {
   id: string
-  display_id: number
+  order_code: string | null
   created_at: string
   status: string
   currency_code: string

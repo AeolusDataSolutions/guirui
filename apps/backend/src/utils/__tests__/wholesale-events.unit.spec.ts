@@ -160,13 +160,18 @@ describe("buildWholesaleOrderPlaced", () => {
     ],
   }
 
+  it("names the order by its public code when it has one", () => {
+    const event = buildWholesaleOrderPlaced({ ...order, order_code: { code: "GR-7K3M9Q" } }, "Test Cafe")
+    expect(event.properties.OrderNumber).toBe("GR-7K3M9Q")
+  })
+
   it("builds the event with items and the wholesale account link", () => {
     const event = buildWholesaleOrderPlaced(order, "Test Cafe")
     expect(event.metricName).toBe("Wholesale Order Placed")
     expect(event.profile.email).toBe(order.email)
     expect(event.properties).toMatchObject({
       OrderId: "order_01",
-      DisplayId: 12,
+      OrderNumber: "#12",
       CompanyName: "Test Cafe",
       Currency: "usd",
       Total: 146.34,

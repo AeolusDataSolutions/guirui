@@ -1,3 +1,4 @@
+import { formatOrderNumber } from "@lib/util/order-number"
 import ChevronDown from "@modules/common/icons/chevron-down"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { convertToLocale } from "@lib/util/money"
@@ -105,9 +106,9 @@ const Overview = ({ customer, orders }: OverviewProps) => {
                               <span
                                 className="text-ink tabular-nums"
                                 data-testid="order-id"
-                                data-value={order.display_id}
+                                data-value={formatOrderNumber(order)}
                               >
-                                #{order.display_id}
+                                {formatOrderNumber(order)}
                               </span>
                               <span
                                 className="text-ink tabular-nums"
@@ -124,7 +125,7 @@ const Overview = ({ customer, orders }: OverviewProps) => {
                               data-testid="open-order-button"
                             >
                               <span className="sr-only">
-                                Go to order #{order.display_id}
+                                Go to order {formatOrderNumber(order)}
                               </span>
                               <ChevronDown className="-rotate-90" />
                             </span>

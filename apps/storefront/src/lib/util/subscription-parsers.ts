@@ -352,6 +352,8 @@ export function parseOrderList(raw: unknown): SubscriptionOrderLike[] {
       {
         id,
         display_id: num(item.display_id),
+        order_code:
+          isRecord(item.order_code) ? str(item.order_code.code) : null,
         created_at: createdAt,
         total: num(item.total),
         currency_code: currency,

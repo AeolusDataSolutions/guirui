@@ -1,10 +1,12 @@
 import type { EmailEventPayload } from "../email/payload"
+import { formatOrderNumber } from "../modules/order-code/utils/format"
 import { storefrontUrl } from "./order-links"
 
 export type OrderTransferEmailInput = {
   order: {
     id: string
     display_id?: number | string | null
+    order_code?: { code?: string | null } | null
     email?: string | null
     shipping_address?: { country_code?: string | null } | null
   }
@@ -29,7 +31,7 @@ export function buildOrderTransferRequested(
     profile: { email },
     properties: {
       OrderId: input.order.id,
-      OrderNumber: input.order.display_id ?? undefined,
+      OrderNumber: formatOrderNumber(input.order),
       ConfirmURL: storefrontUrl(
         `/order/${encodeURIComponent(input.order.id)}/transfer/${encodeURIComponent(input.token)}`,
         input.order.shipping_address?.country_code,

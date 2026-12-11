@@ -11,6 +11,10 @@ jest.mock("@medusajs/medusa/core-flows", () => ({
   createPromotionsWorkflow: jest.fn(() => ({ run: mockRun })),
   updateOrderWorkflow: jest.fn(() => ({ run: mockRun })),
 }))
+// The code is assigned before the order is read; the assignment has its own tests.
+jest.mock("../../workflows/order-code/ensure-order-code-workflow", () => ({
+  assignOrderCode: jest.fn().mockResolvedValue("GR-AAAAAA"),
+}))
 jest.mock("../../email/dispatch", () => ({
   isEmailDelivery: jest.fn().mockResolvedValue(true),
   dispatchServiceEmail: (...args: unknown[]) => mockDispatch(...args),

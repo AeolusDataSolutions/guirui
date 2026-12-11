@@ -226,6 +226,7 @@ describe("other payloads", () => {
         {
           id: "o1",
           display_id: 3,
+          order_code: { code: "GR-7K3M9Q" },
           created_at: "2026-11-21T00:00:00Z",
           total: 45,
           currency_code: "usd",
@@ -236,6 +237,7 @@ describe("other payloads", () => {
     })
     assert.equal(orders.length, 1)
     assert.equal(orders[0].metadata?.subscription_id, "sub_1")
+    assert.equal(orders[0].order_code, "GR-7K3M9Q")
   })
 
   it("parses recurring quote fields from /store/retail-subscription-quote", () => {

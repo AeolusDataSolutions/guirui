@@ -16,13 +16,22 @@ describe("buildOrderTransferRequested", () => {
     process.env.STOREFRONT_URL = previous
   })
 
+  it("names the order by its public code", () => {
+    const event = buildOrderTransferRequested({
+      order: { ...order, order_code: { code: "GR-7K3M9Q" } },
+      token: "t",
+      orderChangeId: "ordch_1",
+    })
+    expect(event?.properties.OrderNumber).toBe("GR-7K3M9Q")
+  })
+
   it("addresses the order email and links to the storefront transfer page", () => {
     expect(buildOrderTransferRequested({ order, token: "t/k", orderChangeId: "ordch_1" })).toEqual({
       metricName: "Order Transfer Requested",
       profile: { email: "Buyer@Example.com" },
       properties: {
         OrderId: "order_1",
-        OrderNumber: 9,
+        OrderNumber: "#9",
         ConfirmURL: "https://shop.example/ca/order/order_1/transfer/t%2Fk",
       },
       uniqueId: "order-transfer-ordch_1",

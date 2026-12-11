@@ -1,3 +1,4 @@
+import { formatOrderNumber } from "@lib/util/order-number"
 import LocalDate from "@modules/common/components/local-date"
 import { HttpTypes } from "@medusajs/types"
 
@@ -14,7 +15,7 @@ const OrderConfirmationHeader = ({ order }: { order: HttpTypes.StoreOrder }) => 
       <div className="flex flex-col gap-1">
         <dt className="label-eyebrow">Order number</dt>
         <dd className="font-medium tabular-nums text-matcha" data-testid="order-id">
-          {order.display_id}
+          {formatOrderNumber(order)}
         </dd>
       </div>
       <div className="flex flex-col gap-1">

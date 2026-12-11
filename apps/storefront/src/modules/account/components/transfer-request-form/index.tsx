@@ -50,9 +50,11 @@ export default function TransferRequestForm({
             <Input
               id="transfer-order-number"
               className="w-full"
-              name="order_number"
-              placeholder="e.g. 9"
-              inputMode="numeric"
+              name="order_code"
+              placeholder="e.g. GR-7K3M9Q"
+              inputMode="text"
+              autoCapitalize="characters"
+              spellCheck={false}
               autoComplete="off"
               required
             />

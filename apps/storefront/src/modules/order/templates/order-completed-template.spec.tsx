@@ -112,6 +112,19 @@ describe("order confirmation", () => {
     )
   })
 
+  it("shows the public order code instead of the sequential number", async () => {
+    await renderTemplate({
+      order: { ...order, order_code: { code: "GR-7K3M9Q" } } as unknown as HttpTypes.StoreOrder,
+    })
+    expect(screen.getByTestId("order-id")).toHaveTextContent("GR-7K3M9Q")
+    expect(screen.getByTestId("order-id")).not.toHaveTextContent("42")
+  })
+
+  it("falls back to #display_id when the order has no code", async () => {
+    await renderTemplate()
+    expect(screen.getByTestId("order-id")).toHaveTextContent("#42")
+  })
+
   it("puts order facts in the header", async () => {
     await renderTemplate()
     expect(screen.getByTestId("order-id")).toHaveTextContent("42")

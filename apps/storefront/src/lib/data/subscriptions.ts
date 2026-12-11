@@ -464,7 +464,8 @@ export async function listSubscriptionOrders(): Promise<
       await customerGet("/store/orders", {
         limit: 100,
         order: "-created_at",
-        fields: "id,display_id,created_at,total,currency_code,metadata",
+        fields:
+          "id,display_id,order_code.code,created_at,total,currency_code,metadata",
       })
     )
   } catch {

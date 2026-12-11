@@ -19,7 +19,7 @@ export const retrieveOrder = async (id: string) => {
         // Medusa strips fulfillment labels and order metadata from this route.
         // Tracking and the flight credit code come from retrieveOrderPostPurchase.
         fields:
-          "*payment_collections.payments,*items,*items.metadata,*items.variant,*items.product,*items.detail,*fulfillments",
+          "*payment_collections.payments,*items,*items.metadata,*items.variant,*items.product,*items.detail,*fulfillments,+order_code.code",
       },
       headers,
       cache: "no-store",
@@ -48,7 +48,7 @@ export const listOrders = async (
         limit,
         offset,
         order: "-created_at",
-        fields: "*items,+items.metadata,*items.variant,*items.product",
+        fields: "*items,+items.metadata,*items.variant,*items.product,+order_code.code",
         ...filters,
       },
       headers,
@@ -70,28 +70,28 @@ const TRANSFER_FALLBACK_ERROR =
 
 /**
  * Asks the backend to move a past guest order into the signed-in account. The
- * shopper names the order by the number on their confirmation; the backend
+ * shopper names the order by the order number (GR-XXXXXX) on their confirmation; the backend
  * matches it against the account email and emails the confirmation link there.
  */
 export const createTransferRequest = async (
   _state: TransferRequestState,
   formData: FormData
 ): Promise<TransferRequestState> => {
-  const orderNumber = String(formData.get("order_number") ?? "").trim()
+  const orderCode = String(formData.get("order_code") ?? "").trim()
 
-  if (!orderNumber) {
+  if (!orderCode) {
     return { success: false, error: "Enter your order number.", email: null }
   }
 
   const headers = await getAuthHeaders()
 
   try {
-    const result = await sdk.client.fetch<{ order_number: number; email: string }>(
+    const result = await sdk.client.fetch<{ order_code: string; email: string }>(
       "/store/orders/transfer-request",
       {
         method: "POST",
         headers,
-        body: { order_number: orderNumber },
+        body: { order_code: orderCode },
       }
     )
     return { success: true, error: null, email: result.email }

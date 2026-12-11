@@ -63,6 +63,11 @@ medusaIntegrationTestRunner({
         validateStatus: () => true,
       })
 
+    const codeOf = async (orderId: string) => {
+      const res = await api.get(`/store/orders/${orderId}?fields=+order_code.code`, world.retail.headers)
+      return res.data.order.order_code.code as string
+    }
+
     const transferChanges = async (orderId: string) =>
       (
         await getContainer()
@@ -81,14 +86,37 @@ medusaIntegrationTestRunner({
     })
 
     it("requires an authenticated customer", async () => {
-      const res = await request(world.retail.headers, { order_number: 1 })
+      const res = await request(world.retail.headers, { order_code: "GR-AAAAAA" })
       expect(res.status).toBe(401)
     })
 
-    it("rejects an order number that is not a number", async () => {
+    it("rejects something that is not an order code", async () => {
       const { headers } = await register(uniqueEmail("badnum"))
-      const res = await request(headers, { order_number: "order_01ABC" })
+      const res = await request(headers, { order_code: "order_01ABC" })
       expect(res.status).toBe(400)
+    })
+
+    it("no longer accepts the sequential order number", async () => {
+      const email = uniqueEmail("seq")
+      const order = await guestOrder(email)
+      const { headers } = await register(email)
+
+      for (const body of [
+        { order_code: order.display_id },
+        { order_code: String(order.display_id) },
+        { order_number: order.display_id },
+      ]) {
+        const res = await request(headers, body)
+        expect(res.status).toBe(400)
+      }
+      expect(await transferChanges(order.id)).toHaveLength(0)
+    })
+
+    it("gives a completed cart's order a public code, the same one on every read", async () => {
+      const order = await guestOrder(uniqueEmail("code"))
+      const first = await codeOf(order.id)
+      expect(first).toMatch(/^GR-[0-9A-HJKMNP-TV-Z]{6}$/)
+      expect(await codeOf(order.id)).toBe(first)
     })
 
     it("rejects a client-supplied email field", async () => {
@@ -96,7 +124,7 @@ medusaIntegrationTestRunner({
       const order = await guestOrder(email)
       const { headers } = await register(email)
 
-      const res = await request(headers, { order_number: order.display_id, email })
+      const res = await request(headers, { order_code: await codeOf(order.id), email })
 
       expect(res.status).toBe(400)
       expect(await transferChanges(order.id)).toHaveLength(0)
@@ -107,10 +135,10 @@ medusaIntegrationTestRunner({
       const order = await guestOrder(email.toUpperCase())
       const { customer, headers } = await register(email)
 
-      const res = await request(headers, { order_number: order.display_id })
+      const res = await request(headers, { order_code: await codeOf(order.id) })
 
       expect(res.status).toBe(200)
-      expect(res.data).toEqual({ order_number: order.display_id, email })
+      expect(res.data).toEqual({ order_code: await codeOf(order.id), email })
 
       const changes = await transferChanges(order.id)
       expect(changes).toHaveLength(1)
@@ -119,12 +147,12 @@ medusaIntegrationTestRunner({
       expect(changes[0].actions[0].details.token).toEqual(expect.any(String))
     })
 
-    it("reads #N and padded text as the order number", async () => {
+    it("reads a lowercase, #-prefixed and padded code", async () => {
       const email = uniqueEmail("hash")
       const order = await guestOrder(email)
       const { headers } = await register(email)
 
-      const res = await request(headers, { order_number: ` #${order.display_id} ` })
+      const res = await request(headers, { order_code: ` #${(await codeOf(order.id)).toLowerCase()} ` })
 
       expect(res.status).toBe(200)
       expect(await transferChanges(order.id)).toHaveLength(1)
@@ -134,8 +162,8 @@ medusaIntegrationTestRunner({
       const order = await guestOrder(uniqueEmail("hidden"))
       const { headers } = await register(uniqueEmail("snoop"))
 
-      const wrongEmail = await request(headers, { order_number: order.display_id })
-      const wrongNumber = await request(headers, { order_number: 987654 })
+      const wrongEmail = await request(headers, { order_code: await codeOf(order.id) })
+      const wrongNumber = await request(headers, { order_code: "GR-ZZZZZZ" })
 
       expect(wrongEmail.status).toBe(404)
       expect(wrongNumber.status).toBe(404)
@@ -148,11 +176,12 @@ medusaIntegrationTestRunner({
       const email = uniqueEmail("mine")
       const order = await guestOrder(email)
       const { customer, headers } = await register(email)
+      const code = await codeOf(order.id)
       await getContainer()
         .resolve<any>(Modules.ORDER)
         .updateOrders(order.id, { customer_id: customer.id })
 
-      const res = await request(headers, { order_number: order.display_id })
+      const res = await request(headers, { order_code: code })
 
       expect(res.status).toBe(409)
       expect(res.data.message).toBe("This order is already in your account.")

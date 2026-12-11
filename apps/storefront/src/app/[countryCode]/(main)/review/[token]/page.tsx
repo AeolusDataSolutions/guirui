@@ -1,3 +1,4 @@
+import { formatOrderNumber } from "@lib/util/order-number"
 import { resolveReviewLink, type ReviewLinkFailure } from "@lib/data/reviews"
 import { supportEmail } from "@lib/policies"
 import { EmailLink } from "@modules/common/components/email-link"
@@ -97,7 +98,7 @@ export default async function ReviewPage(props: Props) {
     <div className="bg-paper py-16 small:py-24">
       <div className="content-container grid grid-cols-1 small:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-10 small:gap-16 items-start">
         <aside className="flex flex-col gap-4">
-          <p className="text-storefront-small text-ink-muted">Order #{order.display_id}</p>
+          <p className="text-storefront-small text-ink-muted">Order {formatOrderNumber(order)}</p>
           {item.thumbnail && (
             <Image
               src={item.thumbnail}

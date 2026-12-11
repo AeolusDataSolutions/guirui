@@ -23,7 +23,7 @@ describe("TransferRequestForm", () => {
   it("asks only for the order number and names the account email", () => {
     render(<TransferRequestForm accountEmail="me@example.com" />)
 
-    expect(screen.getByPlaceholderText("e.g. 9")).toHaveAttribute("name", "order_number")
+    expect(screen.getByPlaceholderText("e.g. GR-7K3M9Q")).toHaveAttribute("name", "order_code")
     expect(screen.queryByLabelText("Email used at checkout")).not.toBeInTheDocument()
     expect(document.querySelector('input[name="email"]')).toBeNull()
     expect(screen.getByText(/placed with me@example\.com/)).toBeInTheDocument()
@@ -33,7 +33,7 @@ describe("TransferRequestForm", () => {
     createTransferRequest.mockResolvedValue({ success: true, error: null, email: "me@example.com" })
     render(<TransferRequestForm accountEmail="me@example.com" />)
 
-    await userEvent.type(screen.getByPlaceholderText("e.g. 9"), "9")
+    await userEvent.type(screen.getByPlaceholderText("e.g. GR-7K3M9Q"), "GR-7K3M9Q")
     await userEvent.click(screen.getByRole("button", { name: "Request transfer" }))
 
     expect(
@@ -46,7 +46,7 @@ describe("TransferRequestForm", () => {
     createTransferRequest.mockResolvedValue({ success: false, error: message, email: null })
     render(<TransferRequestForm accountEmail="me@example.com" />)
 
-    await userEvent.type(screen.getByPlaceholderText("e.g. 9"), "9")
+    await userEvent.type(screen.getByPlaceholderText("e.g. GR-7K3M9Q"), "GR-7K3M9Q")
     await userEvent.click(screen.getByRole("button", { name: "Request transfer" }))
 
     expect(await screen.findByRole("alert")).toHaveTextContent(message)

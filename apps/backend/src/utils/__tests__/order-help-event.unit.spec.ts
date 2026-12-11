@@ -59,7 +59,7 @@ describe("buildOrderHelpRequestedEvent", () => {
       ItemNames: ["01 Mist", "Whisk"],
       PhotoCount: 2,
       OrderId: "order_1",
-      OrderNumber: 1042,
+      OrderNumber: "#1042",
       Currency: "usd",
       CountryCode: "us",
     })

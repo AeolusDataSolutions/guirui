@@ -5,7 +5,7 @@ import type { StoreRequestOrderTransferByNumberType } from "./validators"
 
 /**
  * Lets a signed-in shopper ask to move a past guest order into their account
- * by order number. The order's email must match the shopper's account email.
+ * by public order code. The order's email must match the shopper's account email.
  * Medusa emails a confirmation link to that address; the shopper accepts it on the storefront.
  */
 export async function POST(
@@ -15,7 +15,7 @@ export async function POST(
   try {
     const { result } = await requestOrderTransferByNumberWorkflow(req.scope).run({
       input: {
-        order_number: req.validatedBody.order_number,
+        order_code: req.validatedBody.order_code,
         customer_id: req.auth_context.actor_id,
       },
     })

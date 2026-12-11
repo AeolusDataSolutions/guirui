@@ -2,6 +2,7 @@ import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { dispatchServiceEmail, isEmailDelivery } from "../email/dispatch"
 import { isWholesaleOrder } from "../utils/wholesale"
+import { assignOrderCode } from "../workflows/order-code/ensure-order-code-workflow"
 import {
   buildWholesaleOrderPlaced,
   type WholesaleOrderInput,
@@ -20,6 +21,8 @@ export default async function emailWholesaleOrderPlacedHandler({
   if (!(await isEmailDelivery({ event, container, pluginOptions }, DELIVERY_EVENT, { id: data.id }))) return
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
 
+  await assignOrderCode(container, data.id)
+
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const {
     data: [order],
@@ -28,6 +31,7 @@ export default async function emailWholesaleOrderPlacedHandler({
     fields: [
       "id",
       "display_id",
+      "order_code.code",
       "email",
       "currency_code",
       "total",

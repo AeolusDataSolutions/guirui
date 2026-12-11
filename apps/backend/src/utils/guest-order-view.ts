@@ -10,7 +10,7 @@ import { trackingUrl } from "./tracking"
 
 export const GUEST_ORDER_FIELDS = [
   "id",
-  "display_id",
+  "order_code.code",
   "created_at",
   "status",
   "currency_code",
@@ -80,6 +80,7 @@ export type GuestOrderInput = {
   id: string
   /** Medusa's generated query types give display_id as a string; both are accepted. */
   display_id?: number | string | null
+  order_code?: { code?: string | null } | null
   created_at?: DateInput
   status?: string | null
   fulfillment_status?: string | null
@@ -113,7 +114,8 @@ export type GuestItemView = {
 }
 
 export type GuestOrderView = {
-  display_id: number | null
+  /** Public order code (GR-XXXXXX). The sequential order number never leaves the server. */
+  order_code: string | null
   created_at: string | null
   status: string | null
   fulfillment_status: string | null
@@ -163,14 +165,6 @@ export type ReturnItemRequest = { id: string; quantity: number }
 function toNumber(value: Money): number {
   const parsed = Number(value ?? 0)
   return Number.isFinite(parsed) ? parsed : 0
-}
-
-function toDisplayId(value: number | string | null | undefined): number | null {
-  if (value === null || value === undefined || value === "") {
-    return null
-  }
-  const parsed = Number(value)
-  return Number.isFinite(parsed) ? parsed : null
 }
 
 export function toIsoOrNull(value: DateInput): string | null {
@@ -254,7 +248,7 @@ export function toGuestOrderView(
 ): GuestOrderView {
   const address = toAddressView(order.shipping_address)
   return {
-    display_id: toDisplayId(order.display_id),
+    order_code: order.order_code?.code ?? null,
     created_at: toIsoOrNull(order.created_at),
     status: order.status ?? null,
     fulfillment_status: order.fulfillment_status ?? null,

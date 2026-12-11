@@ -32,7 +32,7 @@ export default async function emailOrderTransferRequestedHandler({
     data: [order],
   } = await query.graph({
     entity: "order",
-    fields: ["id", "display_id", "email", "shipping_address.country_code", "sales_channel.metadata"],
+    fields: ["id", "display_id", "order_code.code", "email", "shipping_address.country_code", "sales_channel.metadata"],
     filters: { id: orderId },
   })
   const {

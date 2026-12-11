@@ -15,6 +15,7 @@ const modules: any[] = [
   { resolve: "./src/modules/quote" },
   { resolve: "./src/modules/approval" },
   { resolve: "./src/modules/standing-order" },
+  { resolve: "./src/modules/order-code" },
 ]
 
 if (process.env.REDIS_URL) {

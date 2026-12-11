@@ -7,11 +7,14 @@ import {
   WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk"
 import { requestOrderTransferWorkflow } from "@medusajs/medusa/core-flows"
+import { ORDER_CODE_MODULE } from "../../modules/order-code"
+import type OrderCodeModuleService from "../../modules/order-code/service"
 import { isWholesaleOrder } from "../../utils/wholesale"
 import { planOrderTransfer, type TransferRejection } from "./plan"
 
 export type RequestOrderTransferByNumberInput = {
-  order_number: number
+  /** Canonical public order code, e.g. GR-7K3M9Q (already parsed by the route validator). */
+  order_code: string
   customer_id: string
 }
 
@@ -30,12 +33,19 @@ const resolveTransferOrderStep = createStep(
   async (input: RequestOrderTransferByNumberInput, { container }) => {
     const query = container.resolve(ContainerRegistrationKeys.QUERY)
 
-    const { data: orders } = await query.graph({
-      entity: "order",
-      fields: ["id", "email", "status", "customer_id", "sales_channel.metadata"],
-      // display_id is numeric; the query filter types only list strings.
-      filters: { display_id: input.order_number as unknown as string },
-    })
+    // Orders are found by their public code only: the sequential order number
+    // is never accepted, so it cannot be used to walk through other orders.
+    const codes: OrderCodeModuleService = container.resolve(ORDER_CODE_MODULE)
+    const [codeRow] = await codes.listOrderCodes({ code: input.order_code })
+    const orders = codeRow
+      ? (
+          await query.graph({
+            entity: "order",
+            fields: ["id", "email", "status", "customer_id", "sales_channel.metadata"],
+            filters: { id: codeRow.order_id },
+          })
+        ).data
+      : []
     const order = orders[0] as
       | {
           id: string
@@ -86,7 +96,7 @@ const resolveTransferOrderStep = createStep(
 
 /**
  * Starts Medusa's own order transfer (which emails the confirmation link to
- * the order's email) for an order the shopper names by order number. The order
+ * the order's email) for an order the shopper names by public order code. The order
  * email must match the signed-in customer's account email.
  */
 export const requestOrderTransferByNumberWorkflow = createWorkflow(
@@ -103,7 +113,7 @@ export const requestOrderTransferByNumberWorkflow = createWorkflow(
 
     return new WorkflowResponse(
       transform({ input, target }, ({ input, target }) => ({
-        order_number: input.order_number,
+        order_code: input.order_code,
         email: target.email,
       })),
     )
