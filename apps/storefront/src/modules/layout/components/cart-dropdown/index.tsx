@@ -140,6 +140,12 @@ const CartDropdownContent = ({
     } else if (changed) {
       window.dispatchEvent(new Event(SHOW_HEADER_EVENT))
       setCartDropdownOpen(true)
+      // Changes made from inside the drawer (stepper, Remove) must not arm the
+      // auto-close meant for "just added" from elsewhere on the page.
+      const interacting =
+        pointerInside.current ||
+        dropdownRef.current?.contains(document.activeElement)
+      if (interacting) return
       timer.current = window.setTimeout(close, 5000)
       return cancelTimer
     }

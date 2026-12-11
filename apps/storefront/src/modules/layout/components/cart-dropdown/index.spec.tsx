@@ -328,3 +328,24 @@ it("stays open when the stepper button loses focus under the pointer", async () 
 
   expect(screen.getByTestId("nav-cart-dropdown")).toBeInTheDocument()
 })
+
+it("does not arm the auto-close after a quantity change made inside the drawer", async () => {
+  // The header cart store outlives each test; use a quantity no earlier test
+  // published so the change is real.
+  const user = userEvent.setup()
+  vi.mocked(updateLineItem).mockResolvedValue(stepperCart(7))
+  render(<CartDropdown cart={stepperCart(2)} />)
+  await user.hover(screen.getByTestId("nav-cart-link"))
+  const row = within(screen.getByTestId("cart-item"))
+  // The drawer's 5 s "just added" auto-close uses window.setTimeout.
+  const setTimeoutSpy = vi.spyOn(window, "setTimeout")
+  try {
+    await user.click(row.getByRole("button", { name: /Increase quantity/ }))
+    expect(await row.findByLabelText(/Quantity for/)).toHaveTextContent("7")
+
+    const autoClose = setTimeoutSpy.mock.calls.filter(([, ms]) => ms === 5000)
+    expect(autoClose).toHaveLength(0)
+  } finally {
+    setTimeoutSpy.mockRestore()
+  }
+})
