@@ -1,6 +1,6 @@
 # Scope: one checkout for carts with subscriptions and one-time items
 
-Status: scope only, nothing built. Date: 2026-12-10.
+Status: scoped, decisions made, nothing built. Date: 2026-12-10.
 
 ## Goal
 
@@ -50,7 +50,7 @@ Renewal shipping: every subscription created by this path uses the computed rene
 
 Today each subscription sends "Subscription started" on top of the order email. With three subscriptions that is four emails. Proposed: one "Subscriptions started" email per order listing them all.
 
-## Decisions needed from you
+## Decisions (all five recommendations accepted 2026-12-10)
 
 1. **Quantity**: does each subscription stay at quantity 1 (two tins = two subscriptions), or should one subscription renew several units? Recommend: stay at 1 for now.
 2. **First-order free shipping**: should one-time items and subscriptions together count toward the $60 / CA$80 threshold on the first order? Recommend: yes. Renewals are judged on their own.
