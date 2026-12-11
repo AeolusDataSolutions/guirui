@@ -7,7 +7,7 @@ import type { MiddlewareRoute } from "@medusajs/framework/http"
 import { guardCartCustomer } from "../../middlewares/guard-cart-customer"
 import { guardCartSalesChannel } from "../../middlewares/guard-cart-sales-channel"
 import { retrieveCartTransformQueryConfig } from "./query-config"
-import { GetCartLineItemsBulkParams, StoreAddLineItemsBulk, StoreSubscriptionPaymentSession } from "./validators"
+import { GetCartLineItemsBulkParams, StoreAddLineItemsBulk, StoreCompleteMixedSubscriptionCart, StoreSubscriptionPaymentSession } from "./validators"
 
 // Writes need the owner's token when the cart already belongs to a customer;
 // guest carts keep the cart id as their only capability. Authenticate first so
@@ -51,6 +51,11 @@ export const storeCartsMiddlewares: MiddlewareRoute[] = [
     method: ["POST"],
     matcher: "/store/carts/:id/subscription-payment-session",
     middlewares: [validateAndTransformBody(StoreSubscriptionPaymentSession)],
+  },
+  {
+    method: ["POST"],
+    matcher: "/store/carts/:id/complete-with-subscriptions",
+    middlewares: [validateAndTransformBody(StoreCompleteMixedSubscriptionCart)],
   },
   {
     method: ["POST"],

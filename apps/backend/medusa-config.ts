@@ -1,4 +1,5 @@
-import { loadEnv, defineConfig, MedusaError, Modules } from '@medusajs/framework/utils'
+import { loadEnv, defineConfig, MedusaError, Modules, defineFileConfig } from '@medusajs/framework/utils'
+import { createRequire } from 'module'
 import path from 'path'
 import { readSmtpConfig } from "./src/email/smtp"
 import { assertSubscriptionEmailSignInConfig } from "./src/utils/subscription-email-sign-in/config"
@@ -6,6 +7,18 @@ import { lockingNamespace } from './src/utils/locking-namespace'
 import { stripePaymentModuleProviders } from "./src/utils/stripe-providers"
 
 loadEnv(process.env.NODE_ENV || 'development', process.cwd())
+
+// A mixed order starts several subscriptions, so the subscription -> order
+// link must allow one order to hold many subscriptions. The add-on defines it
+// one-dimensionally; disable that file and load ./src/links/subscription-order.ts
+// instead. The table columns are unchanged, so existing links keep working.
+const requireFromConfig = createRequire(__filename)
+const reorderDirectory = path.dirname(requireFromConfig.resolve('@reorderjs/reorder/package.json'))
+const reorderFile = (relative: string) => path.join(reorderDirectory, '.medusa/server/src', relative)
+defineFileConfig({
+  path: reorderFile('links/subscription-order.js'),
+  isDisabled: () => true,
+})
 
 const modules: any[] = [
   { resolve: "./src/modules/product-review" },

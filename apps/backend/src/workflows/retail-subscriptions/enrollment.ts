@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError, QueryContext } from "@medusajs/framework/utils"
 import { resolveRetailRenewalShipping } from "../../utils/retail-renewal-shipping"
 import { retailSubscriptionSkus, starterRefillSkus } from "../../utils/retail-subscription-skus"
+import { isMixedSubscriptionCart, planMixedSubscriptionCart, type SubscriptionCart } from "../mixed-subscription-checkout/plan"
 
 type CartItem = { quantity?: number; metadata?: Record<string, unknown>; variant?: { id?: string; sku?: string; product?: { id?: string } } }
 type Cart = { id: string; customer_id?: string; completed_at?: string; region_id?: string; sales_channel_id?: string; currency_code?: string; shipping_address?: { country_code?: string; province?: string; city?: string; postal_code?: string }; payment_collection?: { payment_sessions?: { id?: string; provider_id?: string; data?: Record<string, unknown> }[] }; items?: CartItem[] }
@@ -82,6 +83,42 @@ export async function assertEnrollment(container: MedusaContainer, cart: Cart, c
       return resolveRetailRenewalShipping(container, { variant_id: offerVariantId!, sales_channel_id: cart.sales_channel_id!, region_id: cart.region_id!, currency_code: region!.currency_code!, shipping_address: cart.shipping_address!, discount })
     }
   }
+}
+
+type EnrollmentOptions = { allowGuest?: boolean; allowLinkedCustomer?: boolean; allowCompletedLinkedGuest?: boolean }
+
+/**
+ * Mixed checkout keeps today's per-line enrollment rules by running
+ * assertEnrollment against each subscription line on its own, after a pure
+ * shape check for quantities, SKUs, region and a single payment provider.
+ */
+export async function assertMixedEnrollment(
+  container: MedusaContainer,
+  cart: Cart,
+  customerId: string | undefined,
+  requireShipping: boolean,
+  options: EnrollmentOptions = {}
+) {
+  const plan = planMixedSubscriptionCart(cart as unknown as SubscriptionCart, {
+    tinRefillEnabled: process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED === "true",
+  })
+  for (const item of plan.subscriptionItems) {
+    await assertEnrollment(container, { ...cart, items: [item] } as Cart, customerId, requireShipping, options)
+  }
+  return plan
+}
+
+/** Uses the mixed rules only behind the flag and only for a mixed cart shape. */
+export async function assertCheckoutEnrollment(
+  container: MedusaContainer,
+  cart: Cart,
+  customerId: string | undefined,
+  requireShipping: boolean,
+  options: EnrollmentOptions = {}
+) {
+  const mixed = process.env.MIXED_SUBSCRIPTION_CHECKOUT_ENABLED === "true" && isMixedSubscriptionCart(cart as unknown as SubscriptionCart)
+  if (mixed) return assertMixedEnrollment(container, cart, customerId, requireShipping, options)
+  return assertEnrollment(container, cart, customerId, requireShipping, options)
 }
 
 export function expectedSubscriptionProviderId(countryCode: string | null | undefined): string | undefined {

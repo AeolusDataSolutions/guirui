@@ -24,3 +24,6 @@ export const StoreSubscriptionPaymentSession = z
     provider_id: z.string().min(1),
   })
   .strict()
+
+export type StoreCompleteMixedSubscriptionCartType = z.infer<typeof StoreCompleteMixedSubscriptionCart>
+export const StoreCompleteMixedSubscriptionCart = z.object({}).strict().default({})

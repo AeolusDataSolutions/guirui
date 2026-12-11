@@ -7,10 +7,12 @@ jest.mock("@medusajs/medusa/core-flows", () => ({
   createPaymentCollectionForCartWorkflow: () => ({ run: runCollection }),
 }))
 const assertEnrollment = jest.fn(async () => undefined)
+const assertCheckoutEnrollment = jest.fn(async () => undefined)
 const enrollmentCart = jest.fn()
 jest.mock("../enrollment", () => ({
   ...jest.requireActual("../enrollment"),
   assertEnrollment: (...args: unknown[]) => (assertEnrollment as (...a: unknown[]) => unknown)(...args),
+  assertCheckoutEnrollment: (...args: unknown[]) => (assertCheckoutEnrollment as (...a: unknown[]) => unknown)(...args),
   enrollmentCart: (...args: unknown[]) => (enrollmentCart as (...a: unknown[]) => unknown)(...args),
 }))
 
@@ -124,8 +126,20 @@ describe("initiateSubscriptionPaymentSession", () => {
   })
 
   it("stops when enrollment rules fail", async () => {
-    assertEnrollment.mockRejectedValueOnce(new MedusaError(MedusaError.Types.INVALID_DATA, "Subscription enrollment is unavailable"))
+    assertCheckoutEnrollment.mockRejectedValueOnce(new MedusaError(MedusaError.Types.INVALID_DATA, "Subscription enrollment is unavailable"))
     await rejects(run(), MedusaError.Types.INVALID_DATA, /unavailable/)
     expect(runSessions).not.toHaveBeenCalled()
+  })
+
+  it("accepts a mixed cart through the checkout enrollment check when the flag is on", async () => {
+    process.env.MIXED_SUBSCRIPTION_CHECKOUT_ENABLED = "true"
+    enrollmentCart.mockResolvedValue({
+      ...baseCart,
+      items: [subItem, { ...subItem, metadata: { is_subscription: true, frequency_interval: "week", frequency_value: 4 } }, { quantity: 1, metadata: {} }],
+    })
+    await run()
+    expect(assertCheckoutEnrollment).toHaveBeenCalledWith(container, expect.objectContaining({ id: "cart_1" }), undefined, true, { allowLinkedCustomer: true })
+    expect(runSessions).toHaveBeenCalled()
+    delete process.env.MIXED_SUBSCRIPTION_CHECKOUT_ENABLED
   })
 })

@@ -1,7 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { createPaymentCollectionForCartWorkflow, createPaymentSessionsWorkflow } from "@medusajs/medusa/core-flows"
-import { assertEnrollment, assertSubscriptionProvider, enrollmentCart, hasSubscription } from "./enrollment"
+import { assertCheckoutEnrollment, assertSubscriptionProvider, enrollmentCart, hasSubscription } from "./enrollment"
 
 type CartRow = { id: string; customer_id?: string | null; email?: string | null; completed_at?: string | null }
 type CustomerRow = { id: string; has_account?: boolean | null }
@@ -69,7 +69,7 @@ export async function initiateSubscriptionPaymentSession(container: MedusaContai
   assertSubscriptionProvider(enrollment, providerId)
 
   const customerId = await resolvePaymentCustomerId(container, cart, actorId)
-  await assertEnrollment(container, enrollment, actorId, true, { allowLinkedCustomer: true })
+  await assertCheckoutEnrollment(container, enrollment, actorId, true, { allowLinkedCustomer: true })
 
   let collectionId = await findPaymentCollectionId(container, cartId)
   if (!collectionId) {

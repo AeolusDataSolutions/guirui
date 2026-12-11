@@ -1,6 +1,6 @@
 jest.mock("../../../utils/retail-renewal-shipping", () => ({ resolveRetailRenewalShipping: jest.fn().mockResolvedValue({ shipping_option_id: "so_1", amount: 8, currency_code: "cad" }) }))
 
-import { assertEnrollment, assertInitializedSubscriptionProvider, assertSubscriptionProvider, expectedSubscriptionProviderId, hasSubscription } from "../enrollment"
+import { assertCheckoutEnrollment, assertEnrollment, assertInitializedSubscriptionProvider, assertMixedEnrollment, assertSubscriptionProvider, expectedSubscriptionProviderId, hasSubscription } from "../enrollment"
 
 const cart = {
   id: "cart_1", customer_id: "cus_1", region_id: "reg_1",
@@ -116,6 +116,31 @@ describe("retail subscription enrollment", () => {
   it("rejects a cadence absent from the active variant offer", async () => {
     const item = { ...cart.items[0], metadata: { ...cart.items[0].metadata, frequency_value: 8 } }
     await expect(assertEnrollment(container, { ...cart, items: [item] }, "cus_1", true)).rejects.toThrow()
+  })
+  it("accepts a mixed cart only through the mixed check and only behind the flag", async () => {
+    const oneTime = { quantity: 2, metadata: {}, variant: { id: "var_ot", sku: "GR-CM-S30", product: { id: "prod_2" } } }
+    const starter = { ...cart.items[0], variant: { ...cart.items[0].variant, id: "var_tin", sku: "GR-CM-T30" } }
+    const refill = { ...cart.items[0] }
+    const mixed = { ...cart, items: [oneTime, starter, refill] }
+    const query = { graph: async ({ entity, filters }: { entity: string; filters: Record<string, unknown> }) => {
+      if (entity === "region") return { data: [{ id: "reg_1", currency_code: "cad", countries: [{ iso_2: "ca" }] }] }
+      if (entity === "product_variant" && filters.sku) return { data: [{ id: "refill_1", sku: (filters.sku as string[])[0], product: { id: "prod_1" } }] }
+      if (entity === "product_variant") return { data: [{ id: "refill_1", calculated_price: { calculated_amount: 28 } }] }
+      return { data: [{ allowed_frequencies: [{ interval: "week", value: 4 }], discount_per_frequency: [{ interval: "week", value: 4, discount_type: "percentage", discount_value: 10 }] }] }
+    } }
+    const mixedContainer = { resolve: () => query } as never
+    process.env.MIXED_SUBSCRIPTION_CHECKOUT_ENABLED = "true"
+    await expect(assertMixedEnrollment(mixedContainer, mixed, "cus_1", false)).resolves.toMatchObject({ subscriptionItems: expect.any(Array) })
+    await expect(assertCheckoutEnrollment(mixedContainer, mixed, "cus_1", false)).resolves.toMatchObject({ subscriptionItems: expect.any(Array) })
+    // The single-line path keeps refusing a mixed cart.
+    await expect(assertEnrollment(mixedContainer, mixed, "cus_1", false)).rejects.toThrow("one eligible item")
+    delete process.env.MIXED_SUBSCRIPTION_CHECKOUT_ENABLED
+    await expect(assertCheckoutEnrollment(mixedContainer, mixed, "cus_1", false)).rejects.toThrow("one eligible item")
+  })
+  it("rejects a mixed cart when one subscription line is not quantity one", async () => {
+    const oneTime = { quantity: 1, metadata: {}, variant: { id: "var_ot", sku: "GR-CM-S30", product: { id: "prod_2" } } }
+    const duplicated = { ...cart.items[0], quantity: 2 }
+    await expect(assertMixedEnrollment(container, { ...cart, items: [oneTime, duplicated] }, "cus_1", false)).rejects.toThrow("quantity 1")
   })
 })
 
