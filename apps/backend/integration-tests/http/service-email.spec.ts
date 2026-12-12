@@ -6,7 +6,7 @@ import { adminHeaders, createAdminUser } from "../utils/admin"
 import { createApplicant, seedCompanyMember } from "../utils/wholesale-approval"
 import { buildWholesaleWorld, registerBuyer, type WholesaleWorld } from "../utils/wholesale-world"
 
-const sendMail = jest.fn(async (msg: { to: string[]; messageId: string; subject: string; text: string; replyTo?: string }) => ({
+const sendMail = jest.fn(async (msg: { from: string; to: string[]; messageId: string; subject: string; text: string; replyTo?: string }) => ({
   accepted: msg.to,
   rejected: [],
   messageId: msg.messageId,
@@ -24,6 +24,7 @@ const environment = {
   SMTP_USER: "smtp-test",
   SMTP_PASSWORD: "fixture",
   SMTP_FROM: "orders@example.test",
+  SMTP_WHOLESALE_FROM: "wholesale@example.test",
   SMTP_ALLOWED_RECIPIENTS: "wholesale-buyer@example.test,cafes@example.test,partners@example.test,ambassadors@example.test,retail-reset@example.test,wholesale-reset@example.test",
   WHOLESALE_NOTIFY_EMAIL: "cafes@example.test",
   PARTNERSHIP_NOTIFY_EMAIL: "partners@example.test",
@@ -76,6 +77,7 @@ medusaIntegrationTestRunner({
       expect(staff.to).toEqual(["cafes@example.test"])
       expect(staff.text).toContain(`/app/companies/${buyer.companyId}`)
       expect(receipt.messageId).not.toBe(staff.messageId)
+      expect([receipt.from, staff.from]).toEqual(["wholesale@example.test", "wholesale@example.test"])
 
       await api.post(`/admin/companies/${buyer.companyId}/approve`, {}, adminHeaders)
       const approval = await received("Your wholesale account is ready")
@@ -96,6 +98,7 @@ medusaIntegrationTestRunner({
       expect(partnerNotice.text).toContain("Organization: Corner Run Club")
       expect(partnerNotice.text).toContain("/app/partnerships")
       expect(partnerNotice.replyTo).toBe("mei-partner@example.test")
+      expect(partnerNotice.from).toBe("orders@example.test")
 
       const ambassador = await api.post("/store/ambassador-application", {
         name: "Mei Qi", email: "mei-amb@example.test", country: "US", where_you_share: "@meiqi",
@@ -128,6 +131,8 @@ medusaIntegrationTestRunner({
       expect(retail.text).toContain("https://store.example.test/ca/reset-password?token=")
       expect(wholesale.text).toContain("https://wholesale.example.test/us/reset-password?token=")
       expect(retail.messageId).not.toBe(wholesale.messageId)
+      expect(retail.from).toBe("orders@example.test")
+      expect(wholesale.from).toBe("wholesale@example.test")
       const notifications = container.resolve(Modules.NOTIFICATION)
       expect(await notifications.listNotifications({ to: retailEmail })).toEqual([])
       expect(await notifications.listNotifications({ to: wholesaleEmail })).toEqual([])

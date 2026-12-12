@@ -1,0 +1,26 @@
+import { emailAudience } from "../audience"
+
+it.each([
+  "Wholesale Application Received",
+  "Wholesale Application Internal Notice",
+  "Wholesale Application Approved",
+  "Wholesale Application Rejected",
+  "Wholesale Order Placed",
+  "Wholesale Inquiry",
+  "Standing Order Started",
+  "Standing Order Payment Failed",
+  "Standing Order Not Started",
+])("treats %s as wholesale", (metricName) => {
+  expect(emailAudience(metricName)).toBe("wholesale")
+})
+
+it.each([
+  "Placed Order",
+  "Shipped Order",
+  "Requested Order Help",
+  "Retail Subscription Started",
+  "Partnership Inquiry",
+  "Ambassador Welcome",
+])("treats %s as retail", (metricName) => {
+  expect(emailAudience(metricName)).toBe("retail")
+})
