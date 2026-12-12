@@ -737,3 +737,36 @@ export function buildCancellationReason(
   }
   return REASON_CATEGORY_LABELS[category] ?? "No reason given"
 }
+
+export type PaymentMethodUpdateSummary = { updated: number; failed: number }
+
+/** Reads the fan-out counts from the card update response, or null when it has another shape. */
+export function parsePaymentMethodUpdateSummary(
+  value: unknown
+): PaymentMethodUpdateSummary | null {
+  if (!value || typeof value !== "object") {
+    return null
+  }
+  const record = value as Record<string, unknown>
+  if (!Array.isArray(record.updated_ids) || !Array.isArray(record.failed_ids)) {
+    return null
+  }
+  return { updated: record.updated_ids.length, failed: record.failed_ids.length }
+}
+
+/** One card update covers every subscription that shared the old card. */
+export function paymentMethodUpdateMessage(
+  summary: PaymentMethodUpdateSummary | null
+): string {
+  if (!summary) {
+    return "Your renewals will use this card."
+  }
+  if (summary.failed > 0) {
+    const total = summary.updated + summary.failed
+    return `Card updated for ${summary.updated} of ${total} subscriptions. Open the others to update them.`
+  }
+  if (summary.updated > 1) {
+    return `Card updated for ${summary.updated} subscriptions.`
+  }
+  return "Your renewals will use this card."
+}

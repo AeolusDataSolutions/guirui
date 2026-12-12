@@ -28,6 +28,8 @@ import {
   resolveSubscriptionLine,
   resolveSubscriptionLines,
   matchSubscriptionOrders,
+  parsePaymentMethodUpdateSummary,
+  paymentMethodUpdateMessage,
   referenceMatchesOrder,
   planSubscriptionSplit,
   subscriptionDiscountAmount,
@@ -812,5 +814,42 @@ describe("two-phase starter-to-refill disclosure", () => {
       },
     })
     assert.ok(text.includes("plus free shipping and tax"))
+  })
+})
+
+describe("card update fan-out message", () => {
+  it("keeps the single-subscription message", () => {
+    assert.equal(
+      paymentMethodUpdateMessage({ updated: 1, failed: 0 }),
+      "Your renewals will use this card."
+    )
+    assert.equal(paymentMethodUpdateMessage(null), "Your renewals will use this card.")
+  })
+
+  it("counts every renewed subscription", () => {
+    assert.equal(
+      paymentMethodUpdateMessage({ updated: 3, failed: 0 }),
+      "Card updated for 3 subscriptions."
+    )
+  })
+
+  it("reports a partial update with the updated count of the total", () => {
+    assert.equal(
+      paymentMethodUpdateMessage({ updated: 2, failed: 1 }),
+      "Card updated for 2 of 3 subscriptions. Open the others to update them."
+    )
+  })
+
+  it("reads the counts from the response and ignores other shapes", () => {
+    assert.deepEqual(parsePaymentMethodUpdateSummary({ updated_ids: ["a", "b"], failed_ids: [] }), {
+      updated: 2,
+      failed: 0,
+    })
+    assert.deepEqual(parsePaymentMethodUpdateSummary({ updated_ids: ["a"], failed_ids: ["b"] }), {
+      updated: 1,
+      failed: 1,
+    })
+    assert.equal(parsePaymentMethodUpdateSummary({ payment_method_id: "pm_1" }), null)
+    assert.equal(parsePaymentMethodUpdateSummary(null), null)
   })
 })

@@ -263,10 +263,14 @@ export async function installFakeStripe(
   const payment = container.resolve(Modules.PAYMENT) as any
   const link = container.resolve(ContainerRegistrationKeys.LINK)
   const providers = payment.paymentProviderService_
-  await providers.create([{ id: STRIPE_PROVIDER, is_enabled: true }])
+  await providers.create([{ id: STRIPE_PROVIDER, is_enabled: true }]).catch((error: Error) => {
+    if (!/already exists/i.test(error.message)) throw error
+  })
   await link.create({
     [Modules.REGION]: { region_id: regionId },
     [Modules.PAYMENT]: { payment_provider_id: STRIPE_PROVIDER },
+  }).catch((error: Error) => {
+    if (!/already exists|duplicate key|unique constraint/i.test(error.message)) throw error
   })
   const holder = await payment.accountHolderService_.create({
     external_id: STRIPE_CUSTOMER,

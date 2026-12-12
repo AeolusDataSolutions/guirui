@@ -25,6 +25,7 @@ import { StoreCreateReview } from './store/reviews/validators'
 import { StoreListReviewsQuery } from './store/products/[id]/reviews/validators'
 import { AdminListReviewsQuery, AdminReviewAction } from './admin/reviews/validators'
 import { StoreClaimOrder } from './store/customers/me/claim-order/validators'
+import { StoreUpdatePaymentMethodAll } from './store/customers/me/subscriptions/[id]/payment-method-all/validators'
 import { StoreRequestOrderTransferByNumber } from './store/orders/transfer-request/validators'
 import { StoreOrderHelp } from './store/order-help/validators'
 import { StoreOrderLinkReturn } from './store/order-links/[token]/returns/validators'
@@ -412,6 +413,14 @@ export default defineMiddlewares({
       middlewares: [
         authenticate('customer', ['session', 'bearer']),
         validateAndTransformBody(StoreClaimOrder),
+      ],
+    },
+    {
+      method: ['POST'],
+      matcher: '/store/customers/me/subscriptions/:id/payment-method-all',
+      middlewares: [
+        authenticate('customer', ['session', 'bearer']),
+        validateAndTransformBody(StoreUpdatePaymentMethodAll),
       ],
     },
     {

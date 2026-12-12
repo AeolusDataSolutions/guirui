@@ -2,6 +2,7 @@ import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { adminHeaders, createAdminUser } from "../../utils/admin"
 import { buildWholesaleWorld, createCart, registerBuyer } from "../../utils/wholesale-world"
+import { FakeStripe, STRIPE_CUSTOMER, STRIPE_PROVIDER, installFakeStripe } from "../../utils/fake-stripe"
 
 jest.setTimeout(240_000)
 
@@ -12,6 +13,7 @@ medusaIntegrationTestRunner({
     let starterVariantId: string
     let refillVariantId: string
     let shippingOptionId: string
+    let fake: FakeStripe
     const headers = () => ({ headers: { ...world.retail.headers.headers, Authorization: `Bearer ${buyer.token}` } })
     const ownerHeaders = {
       get headers() {
@@ -24,6 +26,8 @@ medusaIntegrationTestRunner({
       await createAdminUser(adminHeaders, container)
       world = await buildWholesaleWorld({ api, adminHeaders, container })
       buyer = await registerBuyer({ api, headers: world.retail.headers, email: "mixed-checkout@example.com" })
+      fake = new FakeStripe()
+      await installFakeStripe(container, fake, { regionId: world.regionId, customerId: buyer.customerId })
 
       const query = container.resolve(ContainerRegistrationKeys.QUERY)
       const { data: options } = await query.graph({
@@ -124,12 +128,15 @@ medusaIntegrationTestRunner({
       const cartNow = (await api.get(`/store/carts/${cart.id}`, ownerHeaders)).data.cart
       const collection = (await api.post("/store/payment-collections", { cart_id: cart.id }, ownerHeaders)).data.payment_collection
       const payment = getContainer().resolve(Modules.PAYMENT) as any
-      await payment.createPaymentSession(collection.id, {
-        provider_id: "pp_system_default",
+      const session = await payment.createPaymentSession(collection.id, {
+        provider_id: STRIPE_PROVIDER,
         amount: cartNow.total,
         currency_code: cartNow.currency_code,
-        data: { payment_method: "pm_mixed_test", customer: "cus_mixed_test" },
+        data: { payment_method: "pm_good", customer: STRIPE_CUSTOMER },
       })
+      // The fake card provider opens the intent as requires_confirmation; settle
+      // it so card completion can authorize the session as Stripe would.
+      fake.settle(String((session as { data?: { id?: string } }).data?.id ?? "pi_1"))
 
       const url = `/store/carts/${cart.id}/complete-with-subscriptions`
       const first = await api.post(url, {}, ownerHeaders).catch((error) => error.response)
@@ -207,6 +214,38 @@ medusaIntegrationTestRunner({
       expect(second.data.subscriptions.map((subscription: { id: string }) => subscription.id).sort()).toEqual(
         first.data.subscriptions.map((subscription: { id: string }) => subscription.id).sort()
       )
+
+      // The admin order page lists every subscription the order started.
+      const adminList = await api.get(`/admin/orders/${first.data.order.id}/subscriptions`, adminHeaders)
+      expect(adminList.status).toBe(200)
+      expect(adminList.data.subscriptions.map((row: { id: string }) => row.id).sort()).toEqual(
+        first.data.subscriptions.map((subscription: { id: string }) => subscription.id).sort()
+      )
+      expect(adminList.data.subscriptions[0]).toMatchObject({
+        frequency_interval: "week",
+        frequency_value: 4,
+        product_title: "Mixed checkout matcha",
+      })
+
+      // One card change moves every subscription that renewed with the old card.
+      const cardUpdate = await api.post(
+        `/store/customers/me/subscriptions/${first.data.subscriptions[0].id}/payment-method-all`,
+        { payment_method_id: "pm_bad" },
+        ownerHeaders
+      )
+      expect(cardUpdate.status).toBe(200)
+      expect(cardUpdate.data.failed_ids).toEqual([])
+      expect(cardUpdate.data.updated_ids.sort()).toEqual(
+        first.data.subscriptions.map((subscription: { id: string }) => subscription.id).sort()
+      )
+      const { data: afterCardUpdate } = await query.graph({
+        entity: "subscription",
+        fields: ["id", "payment_context"],
+        filters: { id: first.data.subscriptions.map((subscription: { id: string }) => subscription.id) },
+      })
+      for (const row of afterCardUpdate as { payment_context?: { payment_method_reference?: string } }[]) {
+        expect(row.payment_context?.payment_method_reference).toBe("pm_bad")
+      }
     })
     it("answers 404 when the mixed checkout flag is off", async () => {
       process.env.MIXED_SUBSCRIPTION_CHECKOUT_ENABLED = "false"

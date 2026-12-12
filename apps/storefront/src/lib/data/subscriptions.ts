@@ -22,7 +22,7 @@ import type {
   SubscriptionRenewalShippingQuote,
   SubscriptionSummary,
 } from "@lib/util/subscription-types"
-import { formatRenewalDate, getSubscriptionItems, isSubscriptionsEnabled, referenceMatchesOrder, resolveSubscriptionLines } from "@lib/util/subscriptions"
+import { formatRenewalDate, getSubscriptionItems, isSubscriptionsEnabled, parsePaymentMethodUpdateSummary, paymentMethodUpdateMessage, referenceMatchesOrder, resolveSubscriptionLines } from "@lib/util/subscriptions"
 import { isSubscriptionEnrollmentEnabled } from "./subscription-enrollment"
 import { HttpTypes } from "@medusajs/types"
 import { revalidateTag } from "next/cache"
@@ -759,21 +759,32 @@ export async function selectPaymentMethod(
   _state: SubscriptionActionState,
   formData: FormData
 ): Promise<SubscriptionActionState> {
+  const id = readText(formData, "subscription_id")
   const paymentMethodId = readText(formData, "payment_method_id")
   const providerId = readText(formData, "provider_id")
+  if (!isValidId(id)) {
+    return FAILURE("Subscription not found.")
+  }
   if (!paymentMethodId) {
     return FAILURE("Choose a card.")
   }
 
-  return postSubscriptionAction(
-    formData,
-    "payment-method",
-    {
-      payment_method_id: paymentMethodId,
-      ...(providerId ? { provider_id: providerId } : {}),
-    },
-    "Your renewals will use this card."
-  )
+  try {
+    const raw = await sdk.client.fetch<unknown>(
+      `/store/customers/me/subscriptions/${id}/payment-method-all`,
+      {
+        method: "POST",
+        headers: { ...(await getAuthHeaders()) },
+        body: {
+          payment_method_id: paymentMethodId,
+          ...(providerId ? { provider_id: providerId } : {}),
+        },
+      }
+    )
+    return SUCCESS(paymentMethodUpdateMessage(parsePaymentMethodUpdateSummary(raw)))
+  } catch (error) {
+    return FAILURE(errorMessage(error, "Something went wrong. Try again."))
+  }
 }
 
 export async function retryPayment(

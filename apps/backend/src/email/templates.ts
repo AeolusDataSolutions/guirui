@@ -228,6 +228,21 @@ function buildServiceEmail(payload: EmailEventPayload) {
         "Your refill subscription is set up. You can manage or cancel it in your account.",
         summary("Your subscription", [line("Product", p.Product), line("Frequency", p.Frequency), line("Next renewal", p.RenewalDate)]),
         action("Manage your subscription", p.AccountURL), replyForHelp)
+    case "Retail Subscriptions Started": {
+      const subscriptions = records(p.Subscriptions)
+      if (!subscriptions.length) return undefined
+      const blocks = subscriptions.map((item, index) => {
+        const reference = text(item.Reference)
+        const product = [text(item.Product), text(item.Variant)].filter(Boolean).join(" / ")
+        return summary(reference ? `Subscription ${reference}` : `Subscription ${index + 1}`, [
+          line("Product", product), line("Frequency", item.Frequency),
+          line("Renewal price", item.RenewalPrice), line("Next renewal", item.RenewalDate),
+        ])
+      })
+      return message("Your Guirui refill subscriptions are active", greeting,
+        `You set up ${subscriptions.length} refill subscriptions. You can manage or cancel them in your account.`,
+        ...blocks, action("Manage your subscriptions", p.AccountURL), replyForHelp)
+    }
     case "Retail Subscription Reminder":
       return message("Your Guirui refill is coming up", greeting,
         "Your next refill is scheduled soon. You can review your subscription in your account.",

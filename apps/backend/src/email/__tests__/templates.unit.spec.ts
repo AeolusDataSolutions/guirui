@@ -360,3 +360,18 @@ it("renders the order transfer confirmation with a review link, and nothing with
     properties: { OrderNumber: 9 },
   })).toBeUndefined()
 })
+
+it("lists every subscription in the combined started email", async () => {
+  const email = await render("Retail Subscriptions Started", {
+    Subscriptions: [
+      { Reference: "SUB-X", Product: "Matcha", Variant: "30 g Refill", Frequency: "Every 4 weeks", RenewalPrice: "USD 14.00", RenewalDate: "2027-01-08" },
+      { Reference: "SUB-X-2", Product: "Hojicha", Variant: "40 g Refill", Frequency: "Every 8 weeks", RenewalPrice: "USD 21.00", RenewalDate: "2027-02-05" },
+    ],
+  })
+  expect(email).toContain("You set up 2 refill subscriptions.")
+  expect(email).toContain("Subscription SUB-X")
+  expect(email).toContain("Subscription SUB-X-2")
+  expect(email).toContain("Product: Matcha / 30 g Refill")
+  expect(email).toContain("Renewal price: USD 14.00")
+  expect(email).toContain("Next renewal: 2027-02-05")
+})
