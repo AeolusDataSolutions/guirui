@@ -1,5 +1,6 @@
 import type { NotificationTypes } from "@medusajs/framework/types"
 import { AbstractNotificationProviderService } from "@medusajs/framework/utils"
+import { emailAudience } from "../../email/audience"
 import {
   createSmtpMessageId,
   createSmtpSender,
@@ -28,7 +29,7 @@ export class SmtpNotificationProvider extends AbstractNotificationProviderServic
   }
 
   async send(notification: SmtpNotification): Promise<NotificationTypes.ProviderSendNotificationResultsDTO> {
-    const { content, idempotency_key: reference, provider_data: providerData, to } = notification
+    const { content, idempotency_key: reference, provider_data: providerData, template, to } = notification
 
     try {
       if (notification.channel !== "email" || !content?.subject || notification.attachments?.length) {
@@ -42,6 +43,7 @@ export class SmtpNotificationProvider extends AbstractNotificationProviderServic
         text: content.text ?? "",
         html: content.html,
         replyTo: typeof replyTo === "string" ? replyTo : undefined,
+        audience: emailAudience(template),
         messageId: reference ? createSmtpMessageId(reference, this.from) : undefined,
       })
 
