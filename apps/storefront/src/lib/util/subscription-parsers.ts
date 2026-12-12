@@ -8,6 +8,7 @@
  */
 import type {
   ActiveCancellationCase,
+  MixedSubscribeResult,
   PaymentRecovery,
   ScheduledPlanChange,
   SubscribeResult,
@@ -330,6 +331,26 @@ export function parseSubscribeResult(raw: unknown): SubscribeResult | null {
     subscription_id: subscriptionId,
     next_renewal_at: subscription ? str(subscription.next_renewal_at) : null,
   }
+}
+
+/** POST /store/carts/:id/complete-with-subscriptions */
+export function parseMixedSubscribeResult(
+  raw: unknown
+): MixedSubscribeResult | null {
+  if (!isRecord(raw) || raw.type !== "order") {
+    return null
+  }
+  const order = isRecord(raw.order) ? raw.order : null
+  const orderId = order ? str(order.id) : null
+  if (!orderId) {
+    return null
+  }
+  const subscriptions = Array.isArray(raw.subscriptions)
+    ? raw.subscriptions
+        .map((item) => (isRecord(item) ? str(item.id) : null))
+        .filter((id): id is string => id !== null)
+    : []
+  return { order_id: orderId, subscription_ids: subscriptions }
 }
 
 /** Rows of GET /store/orders, reduced to what the subscription pages use. */

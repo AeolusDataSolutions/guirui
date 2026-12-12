@@ -39,6 +39,7 @@ import type {
 } from "@lib/util/subscription-types"
 import {
   checkAddToCart,
+  isMixedSubscriptionCheckoutEnabled,
   isSubscriptionCart,
   isSubscriptionsEnabled,
   planSubscriptionSplit,
@@ -49,7 +50,11 @@ import {
  * @param cartId - optional - The ID of the cart to retrieve.
  * @returns The cart object if found, or null if not found.
  */
-export async function retrieveCart(cartId?: string, fields?: string) {
+export async function retrieveCart(
+  cartId?: string,
+  fields?: string,
+  options?: { fresh?: boolean }
+) {
   const id = cartId || (await getCartId())
   fields ??=
     "*items, *region, *items.product, *items.variant, *items.thumbnail, *items.metadata, +items.total, *promotions, +shipping_methods.name"
@@ -70,9 +75,7 @@ export async function retrieveCart(cartId?: string, fields?: string) {
     ...(await getAuthHeaders()),
   }
 
-  const next = {
-    ...(await getCacheOptions("carts")),
-  }
+  const next = options?.fresh ? undefined : { ...(await getCacheOptions("carts")) }
 
   return await sdk.client
     .fetch<HttpTypes.StoreCartResponse>(`/store/carts/${id}`, {
@@ -82,7 +85,7 @@ export async function retrieveCart(cartId?: string, fields?: string) {
       },
       headers,
       next,
-      cache: "force-cache",
+      cache: options?.fresh ? "no-store" : "force-cache",
     })
     .then(async ({ cart }: { cart: HttpTypes.StoreCart }) => {
       // A completed cart is no cart: completion paths that bypass the
@@ -889,8 +892,13 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
     }
     // A mixed/multiple-subscription cart splits into one subscription cart
     // per line at this point (subscriptions first, one-time cart last).
+    // With the single-checkout flag on, the cart stays whole.
     // Failures throw into the catch below, before any cookie switch.
-    if (cart && planSubscriptionSplit(cart.items).needsSplit) {
+    if (
+      cart &&
+      planSubscriptionSplit(cart.items).needsSplit &&
+      !isMixedSubscriptionCheckoutEnabled()
+    ) {
       await splitMixedSubscriptionCart(cart)
     }
     // The cart has its email now, so an ambassador code held in the cookie can

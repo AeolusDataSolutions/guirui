@@ -1,7 +1,13 @@
 import { sdk } from "@lib/config"
 import { placeOrder } from "@lib/data/cart"
-import { placeSubscriptionOrder } from "@lib/data/subscriptions"
-import { isSubscriptionCart } from "@lib/util/subscriptions"
+import {
+  placeMixedSubscriptionOrder,
+  placeSubscriptionOrder,
+} from "@lib/data/subscriptions"
+import {
+  isMixedSubscriptionCheckoutCart,
+  isSubscriptionCart,
+} from "@lib/util/subscriptions"
 import { getAuthHeaders, setCartId } from "@lib/data/cookies"
 import { HttpTypes } from "@medusajs/types"
 import { unstable_rethrow } from "next/navigation"
@@ -78,10 +84,12 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    // A subscription cart is completed through the subscribe route, which
-    // places the order and creates the subscription. On success it redirects
-    // (and so never returns); a returned result is a failure.
-    if (isSubscriptionCart(cart)) {
+    // A mixed cart completes through the mixed route; a single subscription
+    // keeps the subscribe route. Both place the order and redirect (and so
+    // never return); a returned result is a failure.
+    if (isMixedSubscriptionCheckoutCart(cart)) {
+      await placeMixedSubscriptionOrder(cartId)
+    } else if (isSubscriptionCart(cart)) {
       await placeSubscriptionOrder(cartId)
     } else {
       await placeOrder(cartId)

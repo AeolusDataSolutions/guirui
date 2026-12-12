@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
 import {
+  parseMixedSubscribeResult,
   parseOrderList,
   parsePaymentMethodList,
   parseRenewalShippingQuote,
@@ -216,6 +217,29 @@ describe("other payloads", () => {
     assert.equal(parseSubscribeResult({ type: "cart", cart: {} }), null)
     assert.equal(
       parseSubscribeResult({ type: "order", order: { id: "o" } }),
+      null
+    )
+  })
+
+  it("parses the mixed checkout response with every subscription", () => {
+    assert.deepEqual(
+      parseMixedSubscribeResult({
+        type: "order",
+        order: { id: "order_9" },
+        subscriptions: [{ id: "sub_1" }, { id: "sub_2" }, {}],
+      }),
+      { order_id: "order_9", subscription_ids: ["sub_1", "sub_2"] }
+    )
+    assert.deepEqual(
+      parseMixedSubscribeResult({
+        type: "order",
+        order: { id: "order_9" },
+      }),
+      { order_id: "order_9", subscription_ids: [] }
+    )
+    assert.equal(parseMixedSubscribeResult({ type: "cart" }), null)
+    assert.equal(
+      parseMixedSubscribeResult({ type: "order", order: {} }),
       null
     )
   })

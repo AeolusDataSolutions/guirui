@@ -14,12 +14,14 @@ export default async function CheckoutForm({
   cart,
   customer,
   paymentMethods,
+  subscriptionOffers = [],
   subscriptionOffer = null,
   renewalShippingQuote = null,
 }: {
   cart: HttpTypes.StoreCart | null
   customer: HttpTypes.StoreCustomer | null
   paymentMethods: HttpTypes.StorePaymentProvider[]
+  subscriptionOffers?: SubscriptionOffer[]
   subscriptionOffer?: SubscriptionOffer | null
   renewalShippingQuote?: SubscriptionRenewalShippingQuote | null
 }) {
@@ -44,6 +46,7 @@ export default async function CheckoutForm({
 
           <Review
             cart={cart}
+            subscriptionOffers={subscriptionOffers}
             subscriptionOffer={subscriptionOffer}
             renewalShippingQuote={renewalShippingQuote}
           />

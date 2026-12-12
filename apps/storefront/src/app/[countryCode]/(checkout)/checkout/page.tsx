@@ -5,17 +5,18 @@ import { getPendingReferralCode } from "@lib/data/referral"
 import { listCartShippingMethods } from "@lib/data/fulfillment"
 import { retrieveCustomer } from "@lib/data/customer"
 import {
+  getCartSubscriptionOffers,
   getRenewalShippingQuote,
-  getSubscriptionOffer,
+  syncSubscriptionPricing,
 } from "@lib/data/subscriptions"
 import { isSubscriptionEnrollmentEnabled } from "@lib/data/subscription-enrollment"
 import { isSubscriptionEmailSignInEnabled } from "@lib/data/subscription-sign-in-flag"
 import {
   describeCartIssue,
-  getSubscriptionItems,
+  isMixedSubscriptionCheckoutEnabled,
   isSubscriptionCart,
   planSubscriptionSplit,
-  resolveSubscriptionLine,
+  resolveSubscriptionLines,
   validateSubscriptionCart,
 } from "@lib/util/subscriptions"
 import {
@@ -27,6 +28,7 @@ import SubscriptionBlocked from "@modules/checkout/components/subscription-block
 import SubscriptionGate from "@modules/checkout/components/subscription-gate"
 import CheckoutForm from "@modules/checkout/templates/checkout-form"
 import CheckoutSummary from "@modules/checkout/templates/checkout-summary"
+import type { SubscriptionOffer } from "@lib/util/subscription-types"
 import { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 
@@ -41,10 +43,23 @@ export default async function Checkout({
   params: Promise<{ countryCode: string }>
   searchParams: Promise<{ step?: string }>
 }) {
-  const [{ countryCode }, { step }, cart] = await Promise.all([params, searchParams, retrieveCart()])
+  const [{ countryCode }, { step }, initialCart] = await Promise.all([params, searchParams, retrieveCart()])
 
-  if (!cart) {
+  if (!initialCart) {
     return notFound()
+  }
+
+  let cart = initialCart
+  // Price the subscription lines before the payment step renders: the Stripe
+  // Elements amount must match the cart total the payment session uses.
+  if (isMixedSubscriptionCheckoutEnabled() && isSubscriptionCart(cart)) {
+    const synced = await syncSubscriptionPricing(cart.id, { revalidate: false })
+    if (synced.ok) {
+      cart = (await retrieveCart(cart.id, undefined, { fresh: true })) ?? cart
+    }
+    if (!cart) {
+      return notFound()
+    }
   }
 
   const [customer, providers] = await Promise.all([
@@ -80,16 +95,16 @@ export default async function Checkout({
   // transfer prompt. Anything else gets a clear stop here rather than a
   // failure at the final step.
   let subscriptionNotice: string | null = null
-  let subscriptionOffer = null
+  let subscriptionOffers: SubscriptionOffer[] = []
   let renewalShippingQuote = null
 
   if (subscriptionCart) {
     const issue = validateSubscriptionCart(cart)
-    // Mixed/multiple-subscription carts separate at the address step
-    // (setAddresses splits them), so they must reach the address form
-    // instead of the blocked notice. Offer/quote fetch is skipped here;
-    // it runs on the split carts after submit.
-    const needsSplit = planSubscriptionSplit(cart.items).needsSplit
+    // The split remains the default. With the single-checkout flag on the
+    // cart stays whole and every subscription line is validated here.
+    const needsSplit =
+      planSubscriptionSplit(cart.items).needsSplit &&
+      !isMixedSubscriptionCheckoutEnabled()
 
     if (!isSubscriptionEnrollmentEnabled(cart.shipping_address?.country_code || countryCode)) {
       subscriptionNotice = "New subscriptions are not available right now. Remove the subscription from your cart to continue."
@@ -100,13 +115,14 @@ export default async function Checkout({
     } else if (issue) {
       subscriptionNotice = describeCartIssue(issue)
     } else if (!needsCartTransfer) {
-      const item = getSubscriptionItems(cart.items)[0]
-      const offer = item?.product_id && item.variant_id
-        ? await getSubscriptionOffer(item.product_id, item.variant_id, true, cart.region_id ?? undefined) : null
+      const offers = await getCartSubscriptionOffers(cart)
 
-      if (resolveSubscriptionLine(cart, offer)) {
-        subscriptionOffer = offer
-        if (offer?.renewal_shipping_required && cart.shipping_address?.country_code) {
+      if (resolveSubscriptionLines(cart, offers)) {
+        subscriptionOffers = offers
+        if (
+          offers.some((offer) => offer.renewal_shipping_required) &&
+          cart.shipping_address?.country_code
+        ) {
           renewalShippingQuote = await getRenewalShippingQuote(cart.id)
         }
       } else {
@@ -147,7 +163,7 @@ export default async function Checkout({
           cart={checkoutCart}
           customer={customer}
           paymentMethods={paymentMethods}
-          subscriptionOffer={subscriptionOffer}
+          subscriptionOffers={subscriptionOffers}
           renewalShippingQuote={renewalShippingQuote}
         />
       )}

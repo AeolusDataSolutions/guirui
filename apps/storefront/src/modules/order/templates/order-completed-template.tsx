@@ -17,7 +17,10 @@ import FulfillmentTracking, {
 import { getLivePendingCarts } from "@lib/data/pending-carts"
 import { isSubscriptionEmailSignInEnabled } from "@lib/data/subscription-sign-in-flag"
 import { buildRegisterPrefillFromOrder } from "@lib/util/register-prefill"
-import { getSubscriptionItems } from "@lib/util/subscriptions"
+import {
+  getSubscriptionItems,
+  isMixedSubscriptionCheckoutEnabled,
+} from "@lib/util/subscriptions"
 import { HttpTypes } from "@medusajs/types"
 
 type OrderCompletedTemplateProps = {
@@ -49,8 +52,11 @@ export default async function OrderCompletedTemplate({
   const showAccountPrompt = !(guest && hasSubscriptionItem && emailSignInEnabled)
   // A split checkout queues the remaining carts behind this order. Only
   // carts that still exist, are open and hold items count; the cookie is
-  // never rewritten here (read-only render).
-  const pendingCarts = await getLivePendingCarts()
+  // never rewritten here (read-only render). The flagged single checkout
+  // never queues a second cart, so the notice is off with it.
+  const pendingCarts = isMixedSubscriptionCheckoutEnabled()
+    ? []
+    : await getLivePendingCarts()
 
   return (
     <div className="bg-paper py-16 small:py-24 min-h-[calc(100vh-120px)]">

@@ -3,6 +3,7 @@
 import { sdk } from "@lib/config"
 import { isStripeLike } from "@lib/constants"
 import {
+  parseMixedSubscribeResult,
   parseOrderList,
   parsePaymentMethodList,
   parseRenewalShippingQuote,
@@ -21,7 +22,7 @@ import type {
   SubscriptionRenewalShippingQuote,
   SubscriptionSummary,
 } from "@lib/util/subscription-types"
-import { formatRenewalDate, getSubscriptionItems, isSubscriptionsEnabled, referenceMatchesOrder, resolveSubscriptionLine } from "@lib/util/subscriptions"
+import { formatRenewalDate, getSubscriptionItems, isSubscriptionsEnabled, referenceMatchesOrder, resolveSubscriptionLines } from "@lib/util/subscriptions"
 import { isSubscriptionEnrollmentEnabled } from "./subscription-enrollment"
 import { HttpTypes } from "@medusajs/types"
 import { revalidateTag } from "next/cache"
@@ -179,7 +180,8 @@ export async function getRenewalShippingQuote(
  * here is reported but never fatal on its own.
  */
 export async function syncSubscriptionPricing(
-  cartId: string
+  cartId: string,
+  options: { revalidate?: boolean } = {}
 ): Promise<SubscriptionCartResult> {
   if (!isValidId(cartId)) {
     return { ok: false, error: "Invalid cart." }
@@ -191,7 +193,9 @@ export async function syncSubscriptionPricing(
       headers: { ...(await getAuthHeaders()) },
       body: {},
     })
-    await revalidateCartTags()
+    if (options.revalidate !== false) {
+      await revalidateCartTags()
+    }
     return { ok: true }
   } catch (error) {
     return {
@@ -199,6 +203,28 @@ export async function syncSubscriptionPricing(
       error: errorMessage(error, "Could not update the subscription price."),
     }
   }
+}
+
+/**
+ * The offers behind every subscription line in the cart, in line order.
+ * Missing or unavailable offers are dropped; the caller checks the count.
+ */
+export async function getCartSubscriptionOffers(
+  cart: HttpTypes.StoreCart
+): Promise<SubscriptionOffer[]> {
+  const offers = await Promise.all(
+    getSubscriptionItems(cart.items).map((item) =>
+      item.product_id && item.variant_id
+        ? getSubscriptionOffer(
+            item.product_id,
+            item.variant_id,
+            true,
+            cart.region_id ?? undefined
+          )
+        : Promise.resolve(null)
+    )
+  )
+  return offers.filter((offer): offer is SubscriptionOffer => offer !== null)
 }
 
 async function validateEnrollmentPayment(cartId: string): Promise<SubscriptionCartResult> {
@@ -212,10 +238,9 @@ async function validateEnrollmentPayment(cartId: string): Promise<SubscriptionCa
       cache: "no-store",
     })
     if (!isSubscriptionEnrollmentEnabled(cart.shipping_address?.country_code)) return denied
-    const item = getSubscriptionItems(cart.items)[0]
-    const offer = item?.product_id && item.variant_id
-      ? await getSubscriptionOffer(item.product_id, item.variant_id, true, cart.region_id ?? undefined) : null
-    return resolveSubscriptionLine(cart, offer) ? { ok: true } : denied
+    if (getSubscriptionItems(cart.items).length === 0) return denied
+    const offers = await getCartSubscriptionOffers(cart)
+    return resolveSubscriptionLines(cart, offers) ? { ok: true } : denied
   } catch {
     return denied
   }
@@ -376,6 +401,69 @@ export async function placeSubscriptionOrder(
   )
 }
 
+/**
+ * Completes a mixed cart through POST /store/carts/:id/complete-with-subscriptions:
+ * one order, one subscription per subscription line. Same cookie handling as
+ * placeSubscriptionOrder, without a single subscription id in the redirect.
+ */
+export async function placeMixedSubscriptionOrder(
+  cartId?: string
+): Promise<Extract<SubscriptionCartResult, { ok: false }>> {
+  const id = cartId || (await getCartId())
+
+  if (!id || !isValidId(id)) {
+    return { ok: false, error: "No cart found. Add the item again." }
+  }
+
+  const headers = { ...(await getAuthHeaders()) }
+  const countryCode = await resolveOrderCountry(id, headers)
+
+  let result: ReturnType<typeof parseMixedSubscribeResult>
+
+  try {
+    const raw = await sdk.client.fetch<unknown>(
+      `/store/carts/${id}/complete-with-subscriptions`,
+      {
+        method: "POST",
+        headers,
+        body: {},
+      }
+    )
+    result = parseMixedSubscribeResult(raw)
+  } catch (error) {
+    return {
+      ok: false,
+      error: errorMessage(
+        error,
+        "We could not place your order. You have not been charged twice; try again."
+      ),
+    }
+  }
+
+  if (!result || result.subscription_ids.length === 0) {
+    return {
+      ok: false,
+      error:
+        "We could not confirm your order. Check your orders before trying again.",
+    }
+  }
+
+  revalidateTag(await getCacheTag("carts"))
+  revalidateTag(await getCacheTag("orders"))
+
+  if (!("authorization" in headers)) {
+    try {
+      await setClaimableOrder({ order_id: result.order_id, cart_id: id })
+    } catch {
+      // Only the account-linking convenience is lost; the order is placed.
+    }
+  }
+
+  await advanceCartQueue(id)
+
+  redirect(`/${countryCode}/order/${result.order_id}/confirmed`)
+}
+
 // Customer reads (never cached) ----------------------------------------------
 
 async function customerGet(
@@ -474,30 +562,50 @@ export async function listSubscriptionOrders(): Promise<
 }
 
 /**
- * The subscription created by an order, for the confirmation page. Uses the id
- * from the redirect when present, otherwise the SUB-<order code> reference
- * (SUB-<display id> for subscriptions made before order codes).
+ * Every subscription started by an order: SUB-<order code> and its -2, -3
+ * siblings, or SUB-<display id> for subscriptions made before order codes.
+ * The id from an old redirect is kept as a hint, but the reference match is
+ * still listed so a mixed order shows all of them.
  */
+export async function listOrderSubscriptions(input: {
+  displayId: number | null
+  orderCode?: string | null
+  subscriptionId?: string | null
+}): Promise<SubscriptionDetail[]> {
+  const ids = new Set<string>()
+  if (input.subscriptionId && isValidId(input.subscriptionId)) {
+    ids.add(input.subscriptionId)
+  }
+  if (input.displayId !== null || input.orderCode) {
+    const summaries = await listSubscriptions()
+    for (const summary of summaries ?? []) {
+      if (
+        referenceMatchesOrder(summary.reference, {
+          display_id: input.displayId,
+          order_code: input.orderCode,
+        })
+      ) {
+        ids.add(summary.id)
+      }
+    }
+  }
+
+  const details = await Promise.all(
+    Array.from(ids).map((id) => retrieveSubscription(id))
+  )
+  return details.filter(
+    (detail): detail is SubscriptionDetail => detail !== null
+  )
+}
+
+/** The first subscription started by an order, for the sign-in destination. */
 export async function retrieveOrderSubscription(input: {
   displayId: number | null
   orderCode?: string | null
   subscriptionId?: string | null
 }): Promise<SubscriptionDetail | null> {
-  if (input.subscriptionId) {
-    return retrieveSubscription(input.subscriptionId)
-  }
-  if (input.displayId === null && !input.orderCode) {
-    return null
-  }
-
-  const summaries = await listSubscriptions()
-  const match = summaries?.find((summary) =>
-    referenceMatchesOrder(summary.reference, {
-      display_id: input.displayId,
-      order_code: input.orderCode,
-    })
-  )
-  return match ? retrieveSubscription(match.id) : null
+  const [subscription] = await listOrderSubscriptions(input)
+  return subscription ?? null
 }
 
 // Customer actions (form actions for useActionState) -------------------------

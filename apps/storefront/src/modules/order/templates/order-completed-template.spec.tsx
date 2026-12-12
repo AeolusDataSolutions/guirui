@@ -1,6 +1,6 @@
 import type { HttpTypes } from "@medusajs/types"
 import { render, screen } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const state = vi.hoisted(() => ({
   pending: [] as Array<{ id: string }>,
@@ -85,9 +85,22 @@ beforeEach(() => {
   state.emailSignIn = false
 })
 
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
+
 describe("order confirmation", () => {
   it("hides the pending-checkout notice when no live cart remains", async () => {
     await renderTemplate()
+    expect(screen.queryByTestId("split-carts-notice")).not.toBeInTheDocument()
+  })
+
+  it("hides the split notice when single mixed checkout is enabled", async () => {
+    vi.stubEnv("NEXT_PUBLIC_MIXED_SUBSCRIPTION_CHECKOUT_ENABLED", "true")
+    state.pending = [{ id: "cart_2" }]
+
+    await renderTemplate()
+
     expect(screen.queryByTestId("split-carts-notice")).not.toBeInTheDocument()
   })
 

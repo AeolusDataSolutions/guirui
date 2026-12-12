@@ -18,17 +18,26 @@ import SubscriptionDisclosure from "../subscription-disclosure"
 
 const Review = ({
   cart,
+  subscriptionOffers = [],
   subscriptionOffer = null,
   renewalShippingQuote = null,
 }: {
   cart: HttpTypes.StoreCart
-  /** Offer behind a subscription cart; the disclosure is built from it. */
+  /** Offers behind the subscription lines; the disclosure is built from them. */
+  subscriptionOffers?: SubscriptionOffer[]
+  /** Single-offer callers can keep passing one. */
   subscriptionOffer?: SubscriptionOffer | null
   renewalShippingQuote?: SubscriptionRenewalShippingQuote | null
 }) => {
   const searchParams = useSearchParams()
   const [acknowledged, setAcknowledged] = useState(false)
   const subscribing = isSubscriptionCart(cart)
+  const offers =
+    subscriptionOffers.length > 0
+      ? subscriptionOffers
+      : subscriptionOffer
+        ? [subscriptionOffer]
+        : []
 
   const isOpen = searchParams.get("step") === "review"
 
@@ -76,10 +85,10 @@ const Review = ({
               </p>
             </div>
           </div>
-          {subscribing && subscriptionOffer && (
+          {subscribing && offers.length > 0 && (
             <SubscriptionDisclosure
               cart={cart}
-              offer={subscriptionOffer}
+              offers={offers}
               renewalShippingQuote={renewalShippingQuote}
               acknowledged={acknowledged}
               onAcknowledge={setAcknowledged}

@@ -144,6 +144,12 @@ export type SubscribeResult = {
   next_renewal_at: string | null
 }
 
+/** POST /store/carts/:id/complete-with-subscriptions */
+export type MixedSubscribeResult = {
+  order_id: string
+  subscription_ids: string[]
+}
+
 export type SubscriptionOrderLike = {
   id: string
   display_id: number | null

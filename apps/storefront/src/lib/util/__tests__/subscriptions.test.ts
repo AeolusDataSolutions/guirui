@@ -8,6 +8,7 @@ import {
   buildAutoRenewalDisclosure,
   buildCancellationReason,
   buildSubscriptionConfirmationCopy,
+  buildSubscriptionConsentLines,
   cadenceKey,
   canChangeQuantity,
   checkAddToCart,
@@ -23,7 +24,9 @@ import {
   getSubscriptionDisplayState,
   isStarterToRefillOffer,
   isSubscriptionCart,
+  matchSubscriptionsToItems,
   resolveSubscriptionLine,
+  resolveSubscriptionLines,
   matchSubscriptionOrders,
   referenceMatchesOrder,
   planSubscriptionSplit,
@@ -146,6 +149,33 @@ describe("cart rules", () => {
       validateSubscriptionCart({ items: [sub(1, { frequency_value: null })] }),
       "invalid_cadence"
     )
+  })
+
+  it("accepts mixed carts when the single-checkout flag is on", () => {
+    process.env.NEXT_PUBLIC_MIXED_SUBSCRIPTION_CHECKOUT_ENABLED = "true"
+    try {
+      assert.equal(validateSubscriptionCart({ items: [sub(), plain] }), null)
+      assert.equal(
+        validateSubscriptionCart({
+          items: [sub(), { ...sub(), id: "li_2" }, plain],
+        }),
+        null
+      )
+      assert.equal(
+        validateSubscriptionCart({
+          items: [sub(), { ...sub(2), id: "li_2" }],
+        }),
+        "quantity"
+      )
+      assert.equal(
+        validateSubscriptionCart({
+          items: [sub(), { ...sub(1, { frequency_value: null }), id: "li_2" }],
+        }),
+        "invalid_cadence"
+      )
+    } finally {
+      delete process.env.NEXT_PUBLIC_MIXED_SUBSCRIPTION_CHECKOUT_ENABLED
+    }
   })
 
   it("allows adding across the subscription boundary (split happens at checkout)", () => {
@@ -475,6 +505,16 @@ describe("account helpers", () => {
     assert.equal(referenceMatchesOrder("SUB-XGTM4D", { display_id: 41 }), false)
   })
 
+  it("matches every subscription started by a mixed order, without overmatching", () => {
+    const order = { display_id: 7, order_code: "GR-ABC123" }
+    assert.equal(referenceMatchesOrder("SUB-ABC123", order), true)
+    assert.equal(referenceMatchesOrder("SUB-ABC123-2", order), true)
+    assert.equal(referenceMatchesOrder("SUB-ABC123-3", order), true)
+    assert.equal(referenceMatchesOrder("SUB-ABC1234", order), false)
+    assert.equal(referenceMatchesOrder("SUB-ABC123-1", order), false)
+    assert.equal(referenceMatchesOrder("SUB-8", { display_id: 8 }), true)
+  })
+
   it("builds a non empty cancellation reason", () => {
     assert.equal(buildCancellationReason("price", "  Too much  "), "Too much")
     assert.equal(buildCancellationReason("price", ""), "Too expensive")
@@ -524,6 +564,137 @@ describe("resolveSubscriptionLine", () => {
       null
     )
     assert.equal(resolveSubscriptionLine({ items: [plain] }, offer), null)
+  })
+})
+
+describe("mixed cart subscription lines", () => {
+  const second = {
+    id: "li_sub_2",
+    product_id: "prod_2",
+    variant_id: "variant_2",
+    quantity: 1,
+    metadata: {
+      is_subscription: true,
+      frequency_interval: "week",
+      frequency_value: 4,
+    },
+  }
+  const secondOffer: SubscriptionOffer = {
+    product_id: "prod_2",
+    variant_id: "variant_2",
+    allowed_frequencies: [
+      {
+        frequency_interval: "week",
+        frequency_value: 4,
+        label: "Every 4 weeks",
+        discount: { type: "fixed", value: 5 },
+      },
+    ],
+    minimum_cycles: null,
+    trial_days: null,
+  }
+
+  it("resolves every subscription line against its own offer", () => {
+    process.env.NEXT_PUBLIC_MIXED_SUBSCRIPTION_CHECKOUT_ENABLED = "true"
+    try {
+      const firstOffer: SubscriptionOffer = {
+        product_id: "prod_1",
+        variant_id: "variant_1",
+        allowed_frequencies: [
+          {
+            frequency_interval: "week",
+            frequency_value: 8,
+            label: "Every 8 weeks",
+            discount: null,
+          },
+        ],
+        minimum_cycles: null,
+        trial_days: null,
+      }
+      const resolved = resolveSubscriptionLines(
+        { items: [sub(), second, plain] },
+        [firstOffer, secondOffer]
+      )
+      assert.equal(resolved?.length, 2)
+      assert.equal(resolved?.[0].item.id, "li_sub")
+      assert.equal(resolved?.[1].cadence.frequency_value, 4)
+      assert.equal(
+        resolveSubscriptionLines({ items: [sub(), second] }, [firstOffer]),
+        null
+      )
+    } finally {
+      delete process.env.NEXT_PUBLIC_MIXED_SUBSCRIPTION_CHECKOUT_ENABLED
+    }
+  })
+
+  it("pairs a starter tin with the subscription that renews a refill", () => {
+    const orderItems = [
+      {
+        id: "li_tin",
+        product_id: "prod_1",
+        variant_id: "variant_tin",
+        quantity: 1,
+        metadata: { is_subscription: true },
+      },
+      { ...plain, product_id: "prod_9", variant_id: "variant_9" },
+    ]
+    const subscriptions = [
+      { id: "sub_1", product_id: "prod_1", variant_id: "variant_refill" },
+      { id: "sub_other", product_id: "prod_other", variant_id: "variant_x" },
+    ]
+    const paired = matchSubscriptionsToItems(orderItems, subscriptions)
+    assert.equal(paired[0].subscription?.id, "sub_1")
+    assert.equal(paired[1].subscription, null)
+  })
+
+  it("builds a consent line per subscription with product, variant, cadence and renewal price", () => {
+    const lines = buildSubscriptionConsentLines({
+      items: [
+        {
+          ...sub(),
+          product_title: "Ceremonial Matcha",
+          variant_title: "Refillable Tin",
+          unit_price: 30,
+        },
+        {
+          ...second,
+          product_title: "Hojicha",
+          variant_title: "30g Refill",
+          unit_price: 40,
+        },
+      ],
+      offers: [
+        {
+          product_id: "prod_1",
+          variant_id: "variant_1",
+          allowed_frequencies: [
+            {
+              frequency_interval: "week",
+              frequency_value: 8,
+              label: "Every 8 weeks",
+              discount: { type: "percentage", value: 10 },
+            },
+          ],
+          minimum_cycles: null,
+          trial_days: null,
+        },
+        {
+          ...secondOffer,
+          recurring_variant_id: "variant_refill",
+          recurring_unit_amount: 40,
+          recurring_currency_code: "usd",
+        },
+      ],
+      currencyCode: "usd",
+    })
+    assert.equal(lines?.length, 2)
+    assert.deepEqual(
+      lines?.map((line) => [line.productTitle, line.variantTitle, line.cadenceLabel, line.renewalPrice]),
+      [
+        ["Ceremonial Matcha", "Refillable Tin", "Every 8 weeks", 27],
+        ["Hojicha", "30g Refill", "Every 4 weeks", 35],
+      ]
+    )
   })
 })
 

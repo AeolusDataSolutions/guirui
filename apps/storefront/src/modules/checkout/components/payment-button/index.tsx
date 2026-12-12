@@ -8,9 +8,13 @@ import {
 } from "@lib/data/cart"
 import {
   initiateSubscriptionPaymentSession,
+  placeMixedSubscriptionOrder,
   placeSubscriptionOrder,
 } from "@lib/data/subscriptions"
-import { isSubscriptionCart } from "@lib/util/subscriptions"
+import {
+  isMixedSubscriptionCheckoutCart,
+  isSubscriptionCart,
+} from "@lib/util/subscriptions"
 import { HttpTypes } from "@medusajs/types"
 import { EditorialButton } from "@modules/checkout/components/editorial-controls"
 import { useElements, useStripe } from "@stripe/react-stripe-js"
@@ -27,14 +31,19 @@ type PaymentButtonProps = {
 }
 
 /**
- * Completes the cart. A subscription cart goes through the subscribe route,
- * which places the order and creates the subscription; any other cart is
+ * Completes the cart. A mixed subscription cart goes through the mixed route;
+ * a single subscription cart keeps the subscribe route, and any other cart is
  * completed as before. Returns an error message, or null when the call
  * redirected to the confirmation page.
  */
 async function completeCheckout(
   cart: HttpTypes.StoreCart
 ): Promise<string | null> {
+  if (isMixedSubscriptionCheckoutCart(cart)) {
+    const result = await placeMixedSubscriptionOrder(cart.id)
+    return result.error
+  }
+
   if (isSubscriptionCart(cart)) {
     const result = await placeSubscriptionOrder(cart.id)
     return result.error

@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   placeOrder: vi.fn(),
   initiateSubscriptionPaymentSession: vi.fn(),
   placeSubscriptionOrder: vi.fn(),
+  placeMixedSubscriptionOrder: vi.fn(),
 }))
 
 vi.mock("next/navigation", () => ({
@@ -32,6 +33,7 @@ vi.mock("@lib/data/cart", () => ({
 vi.mock("@lib/data/subscriptions", () => ({
   initiateSubscriptionPaymentSession: mocks.initiateSubscriptionPaymentSession,
   placeSubscriptionOrder: mocks.placeSubscriptionOrder,
+  placeMixedSubscriptionOrder: mocks.placeMixedSubscriptionOrder,
 }))
 
 const makeCart = (over: Record<string, unknown> = {}) =>
@@ -77,6 +79,7 @@ describe("PaymentButton (Stripe, deferred intent)", () => {
     mocks.initiateSubscriptionPaymentSession.mockResolvedValue({ ok: true })
     mocks.placeOrder.mockResolvedValue(undefined)
     mocks.placeSubscriptionOrder.mockResolvedValue({ ok: false, error: null })
+    mocks.placeMixedSubscriptionOrder.mockResolvedValue({ ok: false, error: null })
   })
 
   it("stops and shows the error when elements.submit fails", async () => {
@@ -172,8 +175,40 @@ describe("PaymentButton (Stripe, deferred intent)", () => {
     )
   })
 
-  it("shows a session start failure and does not confirm", async () => {
-    mocks.getPendingPaymentClientSecret.mockResolvedValue(null)
+  it("completes a mixed cart through the mixed route", async () => {
+    vi.stubEnv("NEXT_PUBLIC_MIXED_SUBSCRIPTION_CHECKOUT_ENABLED", "true")
+    try {
+      const cart = makeCart({
+        items: [
+          { id: "li_1", metadata: { is_subscription: true } },
+          { id: "li_2", metadata: { is_subscription: true } },
+          { id: "li_plain", metadata: null },
+        ],
+      })
+      render(
+        <CheckoutPaymentProvider initialProviderId={US}>
+          <PaymentButton
+            cart={cart}
+            subscriptionAcknowledged
+            data-testid="submit-order-button"
+          />
+        </CheckoutPaymentProvider>
+      )
+      click()
+
+      await waitFor(() =>
+        expect(mocks.placeMixedSubscriptionOrder).toHaveBeenCalledWith(
+          "cart_1"
+        )
+      )
+      expect(mocks.placeSubscriptionOrder).not.toHaveBeenCalled()
+      expect(mocks.stripe.confirmPayment).toHaveBeenCalled()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it("shows a session start failure and does not confirm", async () => {    mocks.getPendingPaymentClientSecret.mockResolvedValue(null)
     mocks.initiateSubscriptionPaymentSession.mockResolvedValue({
       ok: false,
       error: "Not eligible",

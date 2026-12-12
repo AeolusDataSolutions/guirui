@@ -1,5 +1,5 @@
 import { readOrderCode } from "@lib/util/order-number"
-import { retrieveOrderSubscription } from "@lib/data/subscriptions"
+import { listOrderSubscriptions } from "@lib/data/subscriptions"
 import {
   buildSubscriptionConfirmationCopy,
   deriveFirstRenewalDate,
@@ -7,7 +7,9 @@ import {
   getItemCadence,
   getSubscriptionItems,
   isSubscriptionsEnabled,
+  matchSubscriptionsToItems,
 } from "@lib/util/subscriptions"
+import type { SubscriptionDetail } from "@lib/util/subscription-types"
 import { HttpTypes } from "@medusajs/types"
 import SubscriptionSignIn from "@modules/account/components/subscription-sign-in"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -22,10 +24,13 @@ type SubscriptionConfirmationProps = {
   emailSignInEnabled?: boolean
 }
 
+type SubscriptionLineItem = HttpTypes.StoreOrderLineItem
+
 /**
- * Shown on the confirmation page for a subscription order. The renewal date
- * comes from the subscription itself; if that cannot be read it is worked out
- * from the order date and cadence, and left out when neither is possible.
+ * Shown on the confirmation page for every subscription the order started.
+ * The renewal date comes from the subscription itself; if that cannot be read
+ * it is worked out from the order date and cadence, and left out when neither
+ * is possible.
  */
 export default async function SubscriptionConfirmation({
   order,
@@ -37,17 +42,64 @@ export default async function SubscriptionConfirmation({
     return null
   }
 
-  const [item] = getSubscriptionItems(order.items)
-  if (!item) {
+  const items = getSubscriptionItems(order.items)
+  if (!items.length) {
     return null
   }
 
-  const subscription = await retrieveOrderSubscription({
+  const subscriptions = await listOrderSubscriptions({
     displayId: typeof order.display_id === "number" ? order.display_id : null,
     orderCode: readOrderCode(order),
     subscriptionId,
-  }).catch(() => null)
+  }).catch(() => [])
+  const paired = matchSubscriptionsToItems(items, subscriptions)
+  const multiple = paired.length > 1
 
+  return (
+    <section
+      className="flex flex-col gap-3 text-ink"
+      data-testid="subscription-confirmation"
+    >
+      <p className="font-serif text-lg">
+        {multiple
+          ? "Your subscriptions are set up."
+          : "Your subscription is set up."}
+      </p>
+      <div className="flex flex-col gap-6">
+        {paired.map(({ item, subscription }, index) => (
+          <SubscriptionBlock
+            key={item.id ?? index}
+            order={order}
+            item={item}
+            subscription={subscription}
+            guest={guest}
+            emailSignInEnabled={emailSignInEnabled}
+            multiple={multiple}
+            showVerifyForm={index === 0}
+          />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function SubscriptionBlock({
+  order,
+  item,
+  subscription,
+  guest,
+  emailSignInEnabled,
+  multiple,
+  showVerifyForm,
+}: {
+  order: HttpTypes.StoreOrder
+  item: SubscriptionLineItem
+  subscription: SubscriptionDetail | null
+  guest: boolean
+  emailSignInEnabled: boolean
+  multiple: boolean
+  showVerifyForm: boolean
+}) {
   const itemCadence = getItemCadence(item)
   const effectiveCadence = subscription
     ? {
@@ -79,11 +131,15 @@ export default async function SubscriptionConfirmation({
     : "/account/subscriptions"
 
   return (
-    <section
-      className="flex flex-col gap-3 text-ink"
-      data-testid="subscription-confirmation"
+    <div
+      className={multiple ? "flex flex-col gap-3 border-t border-mist pt-4" : "flex flex-col gap-3"}
+      data-testid="subscription-confirmation-block"
     >
-      <p className="font-serif text-lg">Your subscription is set up.</p>
+      {multiple && (
+        <p className="font-serif text-base">
+          {item.product_title ?? item.title ?? "Subscription"}
+        </p>
+      )}
       <p className="font-sans text-sm text-ink-soft leading-relaxed">
         {buildSubscriptionConfirmationCopy({
           cadence: effectiveCadence,
@@ -92,23 +148,29 @@ export default async function SubscriptionConfirmation({
         })}
       </p>
       {guest && emailSignInEnabled ? (
-        <>
-          <h2 className="font-sans text-sm font-medium text-ink">
-            Verify your email to manage your subscription
-          </h2>
+        showVerifyForm ? (
+          <>
+            <h2 className="font-sans text-sm font-medium text-ink">
+              Verify your email to manage your subscription
+            </h2>
+            <p className="font-sans text-sm leading-relaxed text-ink-soft">
+              Enter the code we email to the address on this order to sign in,
+              then you can pause, skip or cancel deliveries and update the card
+              your subscription renews with.
+            </p>
+            <SubscriptionSignIn
+              mode="order"
+              countryCode={order.currency_code?.toLowerCase() === "cad" ? "ca" : "us"}
+              orderId={order.id}
+              subscriptionId={subscription?.id}
+              lockedEmail={order.email ?? undefined}
+            />
+          </>
+        ) : (
           <p className="font-sans text-sm leading-relaxed text-ink-soft">
-            Enter the code we email to the address on this order to sign in,
-            then you can pause, skip or cancel deliveries and update the card
-            your subscription renews with.
+            Verify your email above to manage this subscription.
           </p>
-          <SubscriptionSignIn
-            mode="order"
-            countryCode={order.currency_code?.toLowerCase() === "cad" ? "ca" : "us"}
-            orderId={order.id}
-            subscriptionId={subscription?.id}
-            lockedEmail={order.email ?? undefined}
-          />
-        </>
+        )
       ) : (
         <LocalizedClientLink
           href={managePath}
@@ -118,6 +180,6 @@ export default async function SubscriptionConfirmation({
           Manage subscription
         </LocalizedClientLink>
       )}
-    </section>
+    </div>
   )
 }

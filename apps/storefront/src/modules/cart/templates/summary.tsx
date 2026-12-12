@@ -6,6 +6,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { HttpTypes } from "@medusajs/types"
 import {
   getCartDiscountLabel,
+  isMixedSubscriptionCheckoutEnabled,
   planSubscriptionSplit,
   validateSubscriptionCart,
 } from "@lib/util/subscriptions"
@@ -17,8 +18,12 @@ type SummaryProps = {
 
 function getCheckoutStep(cart: HttpTypes.StoreCart) {
   // A mixed/multiple-subscription cart separates at the address step, so
-  // checkout must start there even when the address is already saved.
-  if (planSubscriptionSplit(cart.items).needsSplit) {
+  // checkout must start there even when the address is already saved. The
+  // flagged single checkout keeps the normal step order.
+  if (
+    planSubscriptionSplit(cart.items).needsSplit &&
+    !isMixedSubscriptionCheckoutEnabled()
+  ) {
     return "address"
   }
 
@@ -34,12 +39,13 @@ function getCheckoutStep(cart: HttpTypes.StoreCart) {
 const Summary = ({ cart, pendingReferralCode }: SummaryProps) => {
   const step = getCheckoutStep(cart)
   // Mixed/multiple-subscription carts are not blocked: they route to the
-  // address step (see getCheckoutStep) where the split runs. Only a
-  // validation issue on a cart that does not split blocks checkout; the
-  // note beside the items says why.
+  // address step (see getCheckoutStep) where the split runs. With the single
+  // checkout flag on, the cart does not split and a real issue blocks it.
   const issue = validateSubscriptionCart(cart)
-  const blocked =
-    issue !== null && !planSubscriptionSplit(cart.items).needsSplit
+  const splitAtAddress =
+    planSubscriptionSplit(cart.items).needsSplit &&
+    !isMixedSubscriptionCheckoutEnabled()
+  const blocked = issue !== null && !splitAtAddress
 
   return (
     <div className="flex flex-col gap-y-5">

@@ -338,8 +338,52 @@ it("setAddresses splits a mixed cart into per-subscription carts and queues the 
   expect(setPendingCartIds).toHaveBeenCalledWith(["sub_cart_2", "cart_1"])
 })
 
-it("setAddresses leaves a single-subscription cart unsplit", async () => {
-  const cart = {
+it("setAddresses keeps a mixed cart whole when single checkout is enabled", async () => {
+  vi.stubEnv("NEXT_PUBLIC_MIXED_SUBSCRIPTION_CHECKOUT_ENABLED", "true")
+  try {
+    const cart = {
+      id: "cart_1",
+      region_id: "reg_1",
+      email: "buyer@example.com",
+      currency_code: "usd",
+      completed_at: null,
+      customer_id: "cus_1",
+      sales_channel: { metadata: null },
+      items: [
+        {
+          id: "li_sub1",
+          variant_id: "var_1",
+          quantity: 1,
+          metadata: {
+            is_subscription: true,
+            frequency_interval: "week",
+            frequency_value: 4,
+          },
+        },
+        {
+          id: "li_plain",
+          variant_id: "var_2",
+          quantity: 2,
+          metadata: null,
+        },
+      ],
+    }
+    retrieve.mockResolvedValue({ cart })
+    update.mockResolvedValue({ cart })
+
+    await setAddresses(null, addressForm())
+
+    expect(createCart).not.toHaveBeenCalled()
+    expect(createLineItem).not.toHaveBeenCalled()
+    expect(deleteLineItemSdk).not.toHaveBeenCalled()
+    expect(setCartId).not.toHaveBeenCalled()
+    expect(setPendingCartIds).not.toHaveBeenCalled()
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})
+
+it("setAddresses leaves a single-subscription cart unsplit", async () => {  const cart = {
     id: "cart_1",
     region_id: "reg_1",
     email: "buyer@example.com",

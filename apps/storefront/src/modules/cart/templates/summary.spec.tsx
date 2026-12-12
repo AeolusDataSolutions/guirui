@@ -57,6 +57,22 @@ describe("cart summary checkout button", () => {
     expect(button).toHaveAttribute("href", expect.stringContaining("step=address"))
   })
 
+  it("uses the normal step for a mixed cart when single checkout is enabled", () => {
+    vi.stubEnv("NEXT_PUBLIC_MIXED_SUBSCRIPTION_CHECKOUT_ENABLED", "true")
+    try {
+      render(<Summary cart={makeCart([subscriptionItem(), plainItem])} />)
+
+      const button = screen.getByTestId("checkout-button")
+      expect(button.tagName).toBe("A")
+      expect(button).toHaveAttribute(
+        "href",
+        expect.stringContaining("step=payment")
+      )
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it("is disabled for a subscription line with quantity above one", () => {
     render(<Summary cart={makeCart([subscriptionItem(2)])} />)
 
