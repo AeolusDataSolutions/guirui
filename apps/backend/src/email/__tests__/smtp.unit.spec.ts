@@ -69,6 +69,7 @@ describe("SMTP configuration", () => {
     ["SMTP_USER", " "],
     ["SMTP_PASSWORD", ""],
     ["SMTP_FROM", "service@example.test,other@example.test"],
+    ["SMTP_WHOLESALE_FROM", "wholesale@example.test,other@example.test"],
     ["SMTP_REPLY_TO", "unsafe reply address"],
     ["SMTP_ALLOWED_RECIPIENTS", "buyer@example.test,*@example.test"],
     ["SMTP_ALLOWED_RECIPIENTS", "   "],
@@ -124,6 +125,22 @@ describe("SMTP sender", () => {
       envelope: { from: smtpEnv.SMTP_FROM, to },
       messageId,
       signal: expect.any(AbortSignal),
+    }))
+  })
+
+  it.each([
+    ["wholesale", "wholesale@example.test", "wholesale@example.test"],
+    ["retail", "wholesale@example.test", "orders@example.test"],
+    [undefined, "wholesale@example.test", "orders@example.test"],
+    ["wholesale", undefined, "orders@example.test"],
+    ["wholesale", " ", "orders@example.test"],
+  ] as const)("sends %s mail with wholesale sender %s from %s", async (audience, wholesaleFrom, from) => {
+    const send = createSmtpSender(readSmtpConfig({ ...smtpEnv, SMTP_WHOLESALE_FROM: wholesaleFrom })!)
+    await send({ ...sampleMessage, audience })
+
+    expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({
+      from,
+      envelope: { from, to: [sampleMessage.to] },
     }))
   })
 
@@ -203,6 +220,26 @@ describe("SMTP sender", () => {
 })
 
 describe("SMTP notification provider", () => {
+  it.each([
+    ["Wholesale Application Approved", "wholesale@example.test"],
+    ["Placed Order", "orders@example.test"],
+  ])("picks the sender for %s", async (template, from) => {
+    const previous = process.env
+    process.env = { ...previous, ...smtpEnv, SMTP_WHOLESALE_FROM: "wholesale@example.test" }
+
+    try {
+      await new SmtpNotificationProvider().send({
+        channel: "email",
+        template,
+        to: sampleMessage.to,
+        content: { subject: sampleMessage.subject, text: sampleMessage.text },
+      })
+      expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({ from }))
+    } finally {
+      process.env = previous
+    }
+  })
+
   it("sends decoded Medusa content with an opaque stable Message-ID", async () => {
     const previous = process.env
     process.env = { ...previous, ...smtpEnv }

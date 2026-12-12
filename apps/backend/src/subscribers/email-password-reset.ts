@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { setTimeout as delay } from "node:timers/promises"
+import type { EmailAudience } from "../email/audience"
 import { createSmtpMessageId, getSmtpDeliveryError, readSmtpConfig, sendSmtpEmail } from "../email/smtp"
 import { renderServiceEmail } from "../email/templates"
 import { buildPasswordReset, RESET_TOKEN_TTL_MINUTES } from "../utils/lifecycle-payloads"
@@ -14,7 +15,7 @@ async function resolveAudience(
   container: SubscriberArgs<unknown>["container"],
   email: string,
   logger: { warn(message: string): void }
-): Promise<"retail" | "wholesale"> {
+): Promise<EmailAudience> {
   try {
     const query = container.resolve(ContainerRegistrationKeys.QUERY)
     const {
@@ -86,6 +87,7 @@ export default async function emailPasswordResetHandler({
       await sendSmtpEmail({
         ...rendered,
         to: data.entity_id,
+        audience,
         messageId: createSmtpMessageId(key, smtp.from),
       })
       return
