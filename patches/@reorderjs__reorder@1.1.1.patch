@@ -55,10 +55,32 @@ index 165a387b51261a2fae1d38d9b36834506eab6fc4..5763acada355f4b32555846c28f53b27
          const { data: variantData } = await query.graph({
              entity: "plan_offer",
 diff --git a/.medusa/server/src/modules/renewal/utils/scheduler-query.js b/.medusa/server/src/modules/renewal/utils/scheduler-query.js
-index e4f3647ce15b4854cbd7d0fc37a10a619c055b08..bc9bbb700d17f53124ed512e9c65ab912d656e4f 100644
+index e4f3647ce15b4854cbd7d0fc37a10a619c055b08..9586f3a826b2fb087122d81558ea3731db459dcd 100644
 --- a/.medusa/server/src/modules/renewal/utils/scheduler-query.js
 +++ b/.medusa/server/src/modules/renewal/utils/scheduler-query.js
-@@ -37,7 +37,32 @@ async function listDueRenewalCyclesForProcessing(container, input) {
+@@ -10,7 +10,21 @@ const schedulerCycleFields = [
+     "status",
+     "approval_required",
+     "approval_status",
++    "attempt_count",
++    "processed_at",
++    "generated_order_id",
+ ];
++// Local patch: the app owns the retry policy for renewals that fail before payment.
++function loadRetryPolicy() {
++    const path = require("path");
++    for (const base of [process.cwd(), path.join(process.cwd(), ".medusa/server")]) {
++        try {
++            return require(path.join(base, "src/utils/renewal-retry"));
++        }
++        catch (_) { /* Try the deployed server directory. */ }
++    }
++    throw new Error("Renewal retry policy is unavailable");
++}
+ function isApprovalEligible(record) {
+     if (!record.approval_required) {
+         return true;
+@@ -37,7 +51,34 @@ async function listDueRenewalCyclesForProcessing(container, input) {
              },
          },
      });
@@ -88,7 +110,9 @@ index e4f3647ce15b4854cbd7d0fc37a10a619c055b08..bc9bbb700d17f53124ed512e9c65ab91
 +        });
 +        ownedByDunning = new Set(dunningCases.map((dunningCase) => dunningCase.renewal_cycle_id));
 +    }
-+    const cycles = approvalEligible.filter((cycle) => !ownedByDunning.has(cycle.id));
++    // Local patch: space out and limit retries of failed renewals.
++    const { isRenewalDueForRetry } = loadRetryPolicy();
++    const cycles = approvalEligible.filter((cycle) => !ownedByDunning.has(cycle.id) && isRenewalDueForRetry(cycle, now));
      return {
          cycles,
          count,

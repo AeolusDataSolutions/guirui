@@ -390,6 +390,16 @@ function buildServiceEmail(payload: EmailEventPayload) {
           line("Audience reach", p.AudienceReach), line("Timeline", p.Timeline),
         ]),
         text(p.Message), action("Review in Medusa Admin", p.AdminURL))
+    case "Retail Renewal Needs Attention":
+      return message("A subscription renewal needs attention",
+        p.Stopped
+          ? "A refill renewal failed on its last try and won’t be tried again. Fix the cause, then force the renewal in Medusa Admin. The customer has not been charged."
+          : "A refill renewal failed before payment. We’ll try again automatically. The customer has not been charged.",
+        summary("Renewal details", [
+          line("Subscription", p.Reference), line("Product", p.Product), line("Customer", p.CustomerEmail),
+          line("Reason", p.Reason), line("Tries", p.Attempts), line("Next try", p.NextRetry),
+        ]),
+        action("Review in Medusa Admin", p.AdminURL))
     case "Ambassador Application":
       return message("New Guirui ambassador application", "Someone has applied to the Guirui ambassador program.",
         summary("Applicant details", [
