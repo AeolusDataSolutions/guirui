@@ -2,6 +2,8 @@ import { createElement } from "react"
 import { render } from "@react-email/render"
 import type { EmailEventPayload } from "./payload"
 import {
+  companyAddress,
+  companyName,
   ServiceEmailLayout,
   type EmailBlock,
   type OrderSummaryItem,
@@ -142,7 +144,7 @@ function buildServiceEmail(payload: EmailEventPayload) {
     case "Wholesale Application Approved":
       return message("Your wholesale account is ready", greeting,
         company ? `We’ve approved the wholesale account for ${company}.` : "We’ve approved your Guirui wholesale account.",
-        "Sign in to see wholesale pricing and receive your free samples.", signIn,
+        "Sign in to see wholesale pricing and order your free sample box. You only pay shipping.", signIn,
         "Reply to this email with any questions regarding matcha selection, pricing, shipping or just say hi. We'd love to hear from you!")
     case "Wholesale Application Rejected":
       return message("An update on your wholesale application", greeting,
@@ -420,7 +422,7 @@ export async function renderServiceEmail(payload: EmailEventPayload) {
 
   return {
     subject: copy.subject,
-    text: [...paragraphs, "Guirui Matcha"].join("\n\n"),
+    text: [...paragraphs, `${companyName}\n${companyAddress}`].join("\n\n"),
     html: await render(createElement(ServiceEmailLayout, copy)),
   }
 }
