@@ -130,6 +130,8 @@ export type SubscriptionDetail = SubscriptionSummary & {
   payment_provider_id: string | null
   payment_method: SubscriptionPaymentMethod | null
   payment_recovery: PaymentRecovery | null
+  /** True while paused because a renewal payment failed and the refill was canceled. */
+  paused_for_payment: boolean
   scheduled_plan_change: ScheduledPlanChange | null
 }
 

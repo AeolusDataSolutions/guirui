@@ -123,6 +123,21 @@ export default function SubscriptionDetail({
         </div>
       )}
 
+      {state === "paused" && subscription.paused_for_payment && (
+        <div
+          className="bg-paper-deep p-5 flex flex-col gap-2"
+          role="status"
+          data-testid="paused-for-payment"
+        >
+          <p className="editorial-heading text-storefront-mobile-heading">Subscription paused</p>
+          <p className="font-sans text-sm text-ink-soft leading-relaxed">
+            We could not take the payment for your last refill, so we canceled that refill and paused
+            your subscription. To start again, choose a working card below, then resume. Resuming does
+            not charge you for the missed refill. The next refill follows your usual schedule.
+          </p>
+        </div>
+      )}
+
       {(actions.skip || actions.pause || actions.resume) && (
         <section className="flex flex-col gap-4">
           <h2 className="editorial-heading text-storefront-mobile-heading">Manage deliveries</h2>

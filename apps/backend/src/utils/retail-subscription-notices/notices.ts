@@ -1,5 +1,6 @@
 import type { EmailEventPayload } from "../../email/payload"
 import { storefrontUrl } from "../order-links"
+import { isPaymentPause } from "../payment-pause-reason"
 import { retailSubscriptionSkus } from "../retail-subscription-skus"
 
 export type Subscription = {
@@ -41,6 +42,20 @@ export function reminderEligible(s: Subscription, c: Cycle, now: Date): boolean 
     c.status === "scheduled" && c.subscription_id === s.id && (!c.approval_required || c.approval_status === "approved") &&
     (!s.is_trial || (Number.isFinite(time(s.trial_ends_at)) && time(s.trial_ends_at) <= due)) &&
     due === next && due > now.getTime() && due <= now.getTime() + 3 * DAY
+}
+
+export const PAYMENT_PAUSED_METRIC = "Retail Subscription Paused"
+
+/** One email per pause: the key carries the time the pause began. */
+export const paymentPausedKey = (s: Subscription) => `retail-subscription:${s.id}:payment-paused:${new Date(s.paused_at as string | Date).toISOString()}`
+
+/** Whether a subscription is paused for a failed payment, inside the notice window, and still wanted by the customer. */
+export function paymentPausedEligible(s: Subscription, start: number, now: number): boolean {
+  const pausedAt = time(s.paused_at)
+  const started = time(s.started_at)
+  return isPilot(s) && s.status === "paused" && isPaymentPause(s.metadata) && !s.cancelled_at && !s.cancel_effective_at &&
+    Number.isFinite(started) && started >= start &&
+    Number.isFinite(pausedAt) && pausedAt >= Math.max(start, now - DAY) && pausedAt <= now
 }
 
 export function activityNotice(a: Activity, s: Subscription): { metric: string; key: string } | undefined {

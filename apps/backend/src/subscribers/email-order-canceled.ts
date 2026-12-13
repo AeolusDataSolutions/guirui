@@ -45,6 +45,15 @@ export default async function emailOrderCanceledHandler({
       filters: { id: renewalCycleId },
     })
     if (cycle && cycle.generated_order_id !== order.id) return
+
+    // The pause job cancels the order of a renewal whose payment retries ended
+    // without success. The customer gets one email for that, the pause email.
+    const { data: [unrecovered] } = await query.graph({
+      entity: "dunning_case",
+      fields: ["id"],
+      filters: { renewal_order_id: order.id, status: "unrecovered" },
+    })
+    if (unrecovered) return
   }
 
   await dispatchServiceEmail(buildCanceledOrder(order as OrderInput), container)

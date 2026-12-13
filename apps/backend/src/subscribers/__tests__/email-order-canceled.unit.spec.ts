@@ -8,7 +8,10 @@ jest.mock("../../email/dispatch", () => ({
 
 let order: any
 let cycles: any[]
-const graph = jest.fn(async ({ entity }: { entity: string }) => ({ data: entity === "renewal_cycle" ? cycles : [order] }))
+let dunningCases: any[]
+const graph = jest.fn(async ({ entity, filters }: { entity: string; filters?: any }) => ({
+  data: entity === "renewal_cycle" ? cycles : entity === "dunning_case" ? dunningCases.filter((c) => c.renewal_order_id === filters?.renewal_order_id && c.status === filters?.status) : [order],
+}))
 const container = { resolve: (key: string) => (key === "query" ? { graph } : { warn: jest.fn() }) }
 const run = () => handler({ event: { name: "guirui.email.order-canceled", data: { id: "order_1" } }, container } as never)
 
@@ -17,6 +20,7 @@ describe("order canceled email", () => {
     jest.clearAllMocks()
     order = { id: "order_1", email: "buyer@example.com", items: [], metadata: {} }
     cycles = []
+    dunningCases = []
   })
 
   it("tells the customer about an ordinary canceled order", async () => {
@@ -43,5 +47,29 @@ describe("order canceled email", () => {
     cycles = [{ id: "cycle_1", generated_order_id: "order_1" }]
     await run()
     expect(dispatchServiceEmail).toHaveBeenCalledTimes(1)
+  })
+
+  describe("renewal orders canceled because payment failed for good", () => {
+    beforeEach(() => {
+      order.metadata = { renewal_cycle_id: "cycle_1" }
+      cycles = [{ id: "cycle_1", generated_order_id: "order_1" }]
+    })
+
+    it("stays quiet because the pause email covers it", async () => {
+      dunningCases = [{ id: "case_1", renewal_order_id: "order_1", status: "unrecovered" }]
+      await run()
+      expect(dispatchServiceEmail).not.toHaveBeenCalled()
+    })
+
+    it("still tells the customer when the case is not unrecovered", async () => {
+      dunningCases = [{ id: "case_1", renewal_order_id: "order_1", status: "open" }]
+      await run()
+      expect(dispatchServiceEmail).toHaveBeenCalledTimes(1)
+    })
+
+    it("still tells the customer when the renewal had no dunning case", async () => {
+      await run()
+      expect(dispatchServiceEmail).toHaveBeenCalledTimes(1)
+    })
   })
 })

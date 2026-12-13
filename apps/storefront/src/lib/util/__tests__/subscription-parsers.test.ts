@@ -161,6 +161,14 @@ describe("parseSubscriptionList and detail", () => {
     assert.equal(detail?.active_cancellation_case?.status, "requested")
   })
 
+  it("reads whether a subscription was paused because its payment failed", () => {
+    const base = { id: "sub_1", status: "paused", frequency_interval: "week", frequency_value: 4 }
+    assert.equal(parseSubscriptionDetail({ subscription: { ...base, paused_for_payment: true } })?.paused_for_payment, true)
+    assert.equal(parseSubscriptionDetail({ subscription: { ...base, paused_for_payment: false } })?.paused_for_payment, false)
+    assert.equal(parseSubscriptionDetail({ subscription: base })?.paused_for_payment, false)
+    assert.equal(parseSubscriptionDetail({ subscription: { ...base, paused_for_payment: "true" } })?.paused_for_payment, false)
+  })
+
   it("rejects a detail payload without a cadence", () => {
     assert.equal(
       parseSubscriptionDetail({

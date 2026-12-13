@@ -679,12 +679,32 @@ export async function resumeSubscription(
   _state: SubscriptionActionState,
   formData: FormData
 ): Promise<SubscriptionActionState> {
-  return postSubscriptionAction(
-    formData,
-    "resume",
-    {},
-    "Your subscription is active again."
-  )
+  const id = readText(formData, "subscription_id")
+  if (!isValidId(id)) {
+    return FAILURE("Subscription not found.")
+  }
+
+  try {
+    const raw = await sdk.client.fetch<unknown>(
+      `/store/customers/me/subscriptions/${id}/resume`,
+      {
+        method: "POST",
+        headers: { ...(await getAuthHeaders()) },
+        body: {},
+      }
+    )
+    // A resumed subscription may have moved its next renewal forward, so say when.
+    const detail = parseSubscriptionDetail(raw)
+    const next = detail?.effective_next_renewal_at ?? detail?.next_renewal_at
+    const date = next && new Date(next).getTime() > Date.now() ? formatRenewalDate(next) : null
+    return SUCCESS(
+      date
+        ? `Your subscription is active again. Your next renewal is ${date}.`
+        : "Your subscription is active again."
+    )
+  } catch (error) {
+    return FAILURE(errorMessage(error, "Something went wrong. Try again."))
+  }
 }
 
 export async function cancelSubscription(

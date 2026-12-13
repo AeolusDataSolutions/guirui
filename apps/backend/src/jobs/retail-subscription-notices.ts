@@ -2,9 +2,12 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { dispatchServiceEmail } from "../email/dispatch"
 import {
+  PAYMENT_PAUSED_METRIC,
   STARTED_METRIC,
   activityNotice,
   makePayload,
+  paymentPausedEligible,
+  paymentPausedKey,
   reminderEligible,
   startedKey,
   startedNotice,
@@ -94,6 +97,16 @@ export default async function retailSubscriptionNoticesJob(container: MedusaCont
       !unresolvedStatuses.includes(current.status) || current.metadata?.origin !== "renewal_payment_failure" ||
       !Number.isFinite(created) || created < Math.max(start, now.getTime() - DAY) || created > now.getTime()) return
     const payload = makePayload(subscription, "Retail Subscription Payment Failed", `retail-subscription:${subscription.id}:payment-failed:${cycle.id}`)
+    if (payload) await dispatchServiceEmail(payload, container)
+  })
+  // The pause job pauses a subscription whose payment retries ended without success.
+  await pages("subscription", subscriptionFields, {
+    status: "paused", paused_at: { $gte: new Date(Math.max(start, now.getTime() - DAY)), $lte: now },
+  }, async (candidate: Subscription) => {
+    // Re-read the subscription: the customer may have resumed or canceled since the scan.
+    const subscription = await getSubscription(candidate.id)
+    if (!subscription || !paymentPausedEligible(subscription, start, now.getTime())) return
+    const payload = makePayload(subscription, PAYMENT_PAUSED_METRIC, paymentPausedKey(subscription))
     if (payload) await dispatchServiceEmail(payload, container)
   })
   await pages("renewal_cycle", ["id", "subscription_id", "scheduled_for", "status", "approval_required", "approval_status"], {

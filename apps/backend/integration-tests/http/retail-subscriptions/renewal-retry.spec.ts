@@ -2,9 +2,9 @@ import path from "node:path"
 import { createRequire } from "node:module"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { adminHeaders, createAdminUser } from "../../utils/admin"
-import { buildWholesaleWorld, createCart, registerBuyer } from "../../utils/wholesale-world"
-import { FakeStripe, STRIPE_CUSTOMER, STRIPE_PROVIDER, installFakeStripe } from "../../utils/fake-stripe"
+import { adminHeaders } from "../../utils/admin"
+import { FakeStripe, STRIPE_PROVIDER } from "../../utils/fake-stripe"
+import { buildRenewalWorld } from "../../utils/renewal-world"
 
 jest.setTimeout(240_000)
 
@@ -37,71 +37,8 @@ medusaIntegrationTestRunner({
       api.post(`/admin/inventory-items/${inventoryItemId}/location-levels/${locationId}`, { stocked_quantity: quantity }, adminHeaders)
 
     beforeEach(async () => {
-      const container = getContainer()
-      await createAdminUser(adminHeaders, container)
-      const world = await buildWholesaleWorld({ api, adminHeaders, container })
-      const buyer = await registerBuyer({ api, headers: world.retail.headers, email: EMAIL })
-      fake = new FakeStripe()
-      await installFakeStripe(container, fake, { regionId: world.regionId, customerId: buyer.customerId })
-      const headers = { headers: { ...world.retail.headers.headers, Authorization: `Bearer ${buyer.token}` } }
-      const query = container.resolve(ContainerRegistrationKeys.QUERY)
-
-      const { data: options } = await query.graph({
-        entity: "shipping_option",
-        fields: ["id", "service_zone_id", "shipping_profile_id", "provider_id", "service_zone.fulfillment_set.location.id"],
-        filters: {},
-      })
-      const template = options[0] as any
-      locationId = template.service_zone.fulfillment_set.location.id
-      await api.post("/admin/shipping-options", {
-        name: "Standard",
-        service_zone_id: template.service_zone_id,
-        shipping_profile_id: template.shipping_profile_id,
-        provider_id: template.provider_id,
-        price_type: "flat",
-        type: { label: "Standard", description: "Standard", code: "standard" },
-        prices: [{ currency_code: "usd", amount: 8 }],
-        rules: [{ attribute: "enabled_in_store", operator: "eq", value: "true" }, { attribute: "is_return", operator: "eq", value: "false" }],
-      }, adminHeaders)
-
-      const product = (await api.post("/admin/products", {
-        title: "Renewal retry matcha",
-        handle: "renewal-retry-matcha",
-        status: "published",
-        shipping_profile_id: template.shipping_profile_id,
-        sales_channels: [{ id: world.retail.channelId }],
-        options: [{ title: "size", values: ["refill"] }],
-        variants: [{ title: "30g refill", sku: "GR-CM-R30", manage_inventory: true, options: { size: "refill" }, prices: [{ currency_code: "usd", amount: 28 }] }],
-      }, adminHeaders)).data.product
-      const variantId = product.variants[0].id
-      const { data: [variant] } = await query.graph({ entity: "product_variant", fields: ["inventory_items.inventory_item_id"], filters: { id: variantId } })
-      inventoryItemId = (variant as any).inventory_items[0].inventory_item_id
-      await api.post(`/admin/inventory-items/${inventoryItemId}/location-levels`, { location_id: locationId, stocked_quantity: 5 }, adminHeaders)
-
-      const cart = await createCart({ api, regionId: world.regionId, headers, email: EMAIL })
-      await api.post(`/store/carts/${cart.id}/line-items`, { variant_id: variantId, quantity: 1 }, headers)
-      const { data: [savedCart] } = await query.graph({ entity: "cart", fields: ["shipping_address.*"], filters: { id: cart.id } })
-
-      const due = new Date(Date.now() - HOUR)
-      const subscription = await (container.resolve("subscription") as any).createSubscriptions({
-        reference: "SUB-RETRY",
-        status: "active",
-        customer_id: buyer.customerId,
-        cart_id: cart.id,
-        product_id: product.id,
-        variant_id: variantId,
-        frequency_interval: "week",
-        frequency_value: 4,
-        started_at: new Date(due.getTime() - 28 * 24 * HOUR),
-        next_renewal_at: due,
-        customer_snapshot: { email: EMAIL, full_name: "Retry Buyer" },
-        product_snapshot: { product_id: product.id, product_title: product.title, variant_id: variantId, variant_title: "30g refill", sku: "GR-CM-R30", retail_renewal_shipping: 1 },
-        pricing_snapshot: { discount_type: "percentage", discount_value: 10, label: "Subscription discount" },
-        shipping_address: (savedCart as any).shipping_address,
-        payment_context: { payment_provider_id: STRIPE_PROVIDER, payment_method_reference: "pm_good", customer_payment_reference: STRIPE_CUSTOMER },
-      })
-      subscriptionId = subscription.id
-      cycleId = (await renewals().createRenewalCycles({ subscription_id: subscriptionId, scheduled_for: due, status: "scheduled" })).id
+      const world = await buildRenewalWorld({ api, container: getContainer(), email: EMAIL, reference: "SUB-RETRY", paymentMethod: "pm_good" })
+      ;({ subscriptionId, cycleId, inventoryItemId, locationId, fake } = world)
       await setStock(0)
     })
 
