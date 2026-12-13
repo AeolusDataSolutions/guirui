@@ -110,6 +110,10 @@ staging delivery.
 In **Settings → General**, set the default From address to the campaign
 identity, such as `updates@guiruimatcha.com` in production.
 
+Listmonk does not use Medusa's email layout. Before launch, add the company
+address to its campaign template and its opt-in confirmation email, matching
+`companyAddress` in `apps/backend/src/email/service-email-layout.tsx`.
+
 In **Settings → SMTP**, enable one sender with the appropriate staging or
 production Listmonk credential. Set the submission host, port 465, TLS mode
 **TLS**, and **Login** authentication. Use **STARTTLS** for a 587 listener.

@@ -2,6 +2,8 @@ import { createElement } from "react"
 import { render } from "@react-email/render"
 import type { EmailEventPayload } from "./payload"
 import {
+  companyAddress,
+  companyName,
   ServiceEmailLayout,
   type EmailBlock,
   type OrderSummaryItem,
@@ -142,8 +144,8 @@ function buildServiceEmail(payload: EmailEventPayload) {
     case "Wholesale Application Approved":
       return message("Your wholesale account is ready", greeting,
         company ? `We’ve approved the wholesale account for ${company}.` : "We’ve approved your Guirui wholesale account.",
-        "Sign in to see wholesale pricing and receive your free samples.", signIn,
-        "Reply to this email with any questions regarding matcha selection, pricing, shipping or just say hi. We'd love to hear from you!")
+        "Sign in to see wholesale pricing and order your free sample box.", signIn,
+        "Reply to this email with any questions regarding matcha selection, pricing, shipping or just say hi.\nWe'd love to hear from you!")
     case "Wholesale Application Rejected":
       return message("An update on your wholesale application", greeting,
         "Thank you for telling us about your business. We can’t approve your wholesale application at this time.",
@@ -411,8 +413,11 @@ function buildServiceEmail(payload: EmailEventPayload) {
 
 export async function renderServiceEmail(payload: EmailEventPayload) {
   const copy = buildServiceEmail(payload)
-  if (!copy) return undefined
+  return copy ? renderEmail(copy) : undefined
+}
 
+/** Renders any store email in the shared layout, which always includes the company address. */
+export async function renderEmail(copy: { subject: string; blocks: EmailBlock[] }) {
   const paragraphs = copy.blocks.map((block) => {
     if (typeof block === "string") return block
     if (block.kind === "action") return `${block.label}: ${block.url}`
@@ -430,7 +435,7 @@ export async function renderServiceEmail(payload: EmailEventPayload) {
 
   return {
     subject: copy.subject,
-    text: [...paragraphs, "Guirui Matcha"].join("\n\n"),
+    text: [...paragraphs, `${companyName}\n${companyAddress}`].join("\n\n"),
     html: await render(createElement(ServiceEmailLayout, copy)),
   }
 }

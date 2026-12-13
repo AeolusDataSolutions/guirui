@@ -19,7 +19,7 @@ export default function PageHeader({
           <Image src={image} alt={imageAlt} fill priority sizes="100vw" className="object-cover" />
         </div>
       )}
-      <div className="content-container grid items-end gap-6 py-16 small:grid-cols-2 small:gap-16 small:py-24">
+      <div className="content-container grid items-end gap-6 py-16 small:grid-cols-[1fr_2fr] small:gap-16 small:py-24">
         <div className="flex flex-col gap-3">
           <h1 className="display text-storefront-section small:text-storefront-display">
             {title}
