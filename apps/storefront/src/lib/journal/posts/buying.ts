@@ -12,8 +12,8 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-11-16",
     readMinutes: 5,
     hero: {
-      src: "/images/brew/method-latte.webp",
-      alt: "A matcha latte with a leaf pattern beside a whisked matcha shot and a small milk pitcher",
+      src: "/images/journal/latte-or-ceremonial.webp",
+      alt: "Song-style painting pairing a dark stoneware chawan of whisked jade matcha beside a tall clear glass of layered iced matcha latte",
     },
     blocks: [
       {
@@ -99,8 +99,8 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-07-28",
     readMinutes: 5,
     hero: {
-      src: "/images/brew/tools.webp",
-      alt: "Matcha tools laid out on a low table: bamboo whisk, bamboo scoop, sieve, tea bowl, whisk rest, ewer and tea caddy",
+      src: "/images/journal/how-to-store-matcha-for-freshness.webp",
+      alt: "Song-style still life of a matte dark-charcoal airtight matcha tin with its inner lid beside a folded refill pouch on a cool shaded stone shelf",
     },
     blocks: [
       {

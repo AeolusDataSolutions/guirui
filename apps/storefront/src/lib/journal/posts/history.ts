@@ -219,8 +219,8 @@ export const HISTORY_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-11-09",
     readMinutes: 6,
     hero: {
-      src: "/images/brew/journal-diancha.webp",
-      alt: "Song dynasty scholars whisking and comparing powdered tea in dark bowls in a pine garden",
+      src: "/images/journal/whisked-tea-song-china.webp",
+      alt: "Song-style painting of a dark Jian ware bowl of pale-jade whisked tea beside a celadon porcelain ewer and bamboo whisk on a low wooden table",
     },
     blocks: [
       {
@@ -589,8 +589,8 @@ export const HISTORY_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-02-10",
     readMinutes: 5,
     hero: {
-      src: "/images/brew/method-usucha.webp",
-      alt: "A bowl of frothy usucha beside a bamboo whisk, osmanthus cakes and a plum blossom branch",
+      src: "/images/journal/omotesenke-vs-urasenke-matcha-foam.webp",
+      alt: "Song-style painting comparing two stoneware matcha bowls: deep emerald tea with sparse rim foam beside a bowl crowned with thick pale-jade microfoam",
     },
     blocks: [
       {

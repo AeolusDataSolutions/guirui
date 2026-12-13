@@ -12,8 +12,8 @@ export const BOTANY_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-10-08",
     readMinutes: 5,
     hero: {
-      src: "/images/journal/first-harvest-vs-second-harvest-matcha.webp",
-      alt: "Song-style botanical study comparing a tender pale-jade spring tea shoot in morning mist with fuller summer leaves in sunlight",
+      src: "/images/journal/tea-species-for-matcha-camellia-sinensis.webp",
+      alt: "Song-style botanical ink-and-wash study of small-leaf Camellia sinensis tea shoots beside a broader assamica leaf on warm paper",
     },
     blocks: [
       {

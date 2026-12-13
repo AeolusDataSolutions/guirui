@@ -110,8 +110,8 @@ export const CRAFT_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-08-05",
     readMinutes: 5,
     hero: {
-      src: "/images/journal/matcha-cultivars-explained.webp",
-      alt: "Song-style botanical study of three distinct tea twigs beside three porcelain tasting cups of jade-green matcha",
+      src: "/images/journal/how-matcha-is-graded.webp",
+      alt: "Song-style painting of five pale-celadon porcelain tasting dishes in an arc holding matcha grades from luminous spring jade to warm olive green beside a bamboo scoop",
     },
     blocks: [
       {
@@ -479,8 +479,8 @@ export const CRAFT_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-05-17",
     readMinutes: 5,
     hero: {
-      src: "/images/brew/step-1-sift.webp",
-      alt: "Hands sifting bright green matcha through a fine sieve into a dark tea bowl",
+      src: "/images/journal/matcha-vs-green-tea-powder.webp",
+      alt: "Song-style study of two celadon saucers comparing ultra-fine luminous jade matcha powder with coarser yellowish-olive green tea powder",
     },
     blocks: [
       {

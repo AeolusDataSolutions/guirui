@@ -202,8 +202,8 @@ export const CHAWAN_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-05-09",
     readMinutes: 4,
     hero: {
-      src: "/images/brew/step-iced-pour.webp",
-      alt: "Whisked matcha poured from a dark tea bowl over ice in a tall, pale porcelain cup",
+      src: "/images/journal/spouted-katakuchi-vs-traditional-chawan.webp",
+      alt: "Song-style ceramic study comparing a spouted celadon katakuchi pouring bowl filled with jade matcha beside a wide cylindrical traditional chawan",
     },
     blocks: [
       {
@@ -283,8 +283,8 @@ export const CHAWAN_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-05-01",
     readMinutes: 4,
     hero: {
-      src: "/images/brew/tools-care.webp",
-      alt: "A bamboo whisk drying upright on a porcelain whisk rest beside a bamboo scoop on linen",
+      src: "/images/journal/how-to-care-for-ceramic-chawan.webp",
+      alt: "Song-style painting of a stoneware chawan inverted on folded unbleached linen to air-dry beside a steaming ceramic pitcher and pale wood tray",
     },
     blocks: [
       {
