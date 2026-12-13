@@ -16,6 +16,12 @@ export type SmtpConfig = {
   allowedRecipientDomains?: ReadonlySet<string>
 }
 
+export type SmtpAttachment = {
+  filename: string
+  content: string
+  contentType: "application/pdf"
+}
+
 export type SmtpMessage = {
   to: string
   subject: string
@@ -24,6 +30,7 @@ export type SmtpMessage = {
   replyTo?: string
   messageId?: string
   audience?: EmailAudience
+  attachments?: SmtpAttachment[]
 }
 
 const deliveryErrors = {
@@ -73,6 +80,44 @@ export function getSmtpDeliveryError(error: unknown): SmtpDeliveryError | undefi
 const email = z.string().max(254).email()
 const hostname = /^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/
 const messageIdPattern = /^<[A-Za-z0-9._-]+@[A-Za-z0-9.-]+>$/
+const pdfFilenamePattern = /^[A-Za-z0-9._-]{1,120}\.pdf$/
+const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
+
+function decodeAttachments(
+  attachments: SmtpAttachment[] | undefined,
+): { filename: string; content: Buffer; contentType: "application/pdf" }[] | undefined {
+  if (!attachments?.length) return undefined
+
+  let totalBytes = 0
+  const decoded: { filename: string; content: Buffer; contentType: "application/pdf" }[] = []
+
+  for (const attachment of attachments) {
+    if (
+      !attachment ||
+      attachment.contentType !== "application/pdf" ||
+      typeof attachment.filename !== "string" ||
+      !pdfFilenamePattern.test(attachment.filename) ||
+      typeof attachment.content !== "string" ||
+      !attachment.content.trim()
+    ) {
+      throw new SmtpDeliveryError("invalid_message")
+    }
+
+    const buffer = Buffer.from(attachment.content, "base64")
+    if (!buffer.length || totalBytes + buffer.length > MAX_ATTACHMENT_BYTES) {
+      throw new SmtpDeliveryError("invalid_message")
+    }
+
+    totalBytes += buffer.length
+    decoded.push({
+      filename: attachment.filename,
+      content: buffer,
+      contentType: "application/pdf",
+    })
+  }
+
+  return decoded
+}
 
 function parseRecipients(value: string): string[] | undefined {
   if (typeof value !== "string" || /[\r\n]/.test(value)) return undefined
@@ -241,6 +286,8 @@ export function createSmtpSender(config: SmtpConfig): (message: SmtpMessage) => 
     const messageId = message.messageId ?? createSmtpMessageId(randomUUID(), from)
     if (!messageIdPattern.test(messageId)) throw new SmtpDeliveryError("invalid_message")
 
+    const attachments = decodeAttachments(message.attachments)
+
     const mail = {
       envelope: { from, to: recipients },
       from,
@@ -249,6 +296,7 @@ export function createSmtpSender(config: SmtpConfig): (message: SmtpMessage) => 
       subject: message.subject,
       text: message.text,
       html: message.html,
+      ...(attachments ? { attachments } : {}),
       messageId,
       signal: AbortSignal.timeout(20_000),
     }

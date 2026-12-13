@@ -297,4 +297,63 @@ describe("SMTP notification provider", () => {
       process.env = previous
     }
   })
+
+  it("forwards validated in-memory PDF attachments to nodemailer", async () => {
+    const previous = process.env
+    process.env = { ...previous, ...smtpEnv }
+
+    try {
+      const pdfBytes = Buffer.from("%PDF-1.4 wholesale invoice", "utf8")
+      await new SmtpNotificationProvider().send({
+        channel: "email",
+        template: "Wholesale Order Placed",
+        to: sampleMessage.to,
+        content: { subject: sampleMessage.subject, text: sampleMessage.text },
+        attachments: [
+          {
+            filename: "invoice-GR-1042.pdf",
+            content: pdfBytes.toString("base64"),
+            content_type: "application/pdf",
+          },
+        ],
+      })
+
+      expect(sendMail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          attachments: [
+            {
+              filename: "invoice-GR-1042.pdf",
+              content: pdfBytes,
+              contentType: "application/pdf",
+            },
+          ],
+        }),
+      )
+    } finally {
+      process.env = previous
+    }
+  })
+
+  it.each([
+    [{ filename: "invoice.txt", content: Buffer.from("x").toString("base64"), content_type: "text/plain" }],
+    [{ filename: "../escape.pdf", content: Buffer.from("x").toString("base64"), content_type: "application/pdf" }],
+  ])("rejects unsupported or unsafe attachment %j", async (attachment) => {
+    const previous = process.env
+    process.env = { ...previous, ...smtpEnv }
+
+    try {
+      await expect(
+        new SmtpNotificationProvider().send({
+          channel: "email",
+          template: "Wholesale Order Placed",
+          to: sampleMessage.to,
+          content: { subject: sampleMessage.subject, text: sampleMessage.text },
+          attachments: [attachment],
+        }),
+      ).rejects.toMatchObject({ kind: "permanent", code: "invalid_message" })
+      expect(sendMail).not.toHaveBeenCalled()
+    } finally {
+      process.env = previous
+    }
+  })
 })
