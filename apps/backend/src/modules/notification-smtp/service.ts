@@ -6,6 +6,7 @@ import {
   createSmtpSender,
   readSmtpConfig,
   SmtpDeliveryError,
+  type SmtpAttachment,
 } from "../../email/smtp"
 
 type SmtpNotification = NotificationTypes.ProviderSendNotificationDTO & {
@@ -32,9 +33,22 @@ export class SmtpNotificationProvider extends AbstractNotificationProviderServic
     const { content, idempotency_key: reference, provider_data: providerData, template, to } = notification
 
     try {
-      if (notification.channel !== "email" || !content?.subject || notification.attachments?.length) {
+      if (notification.channel !== "email" || !content?.subject) {
         throw new SmtpDeliveryError("invalid_message")
       }
+
+      const attachments: SmtpAttachment[] | undefined = notification.attachments?.length
+        ? notification.attachments.map((attachment) => {
+            if (attachment.content_type !== "application/pdf") {
+              throw new SmtpDeliveryError("invalid_message")
+            }
+            return {
+              filename: attachment.filename,
+              content: attachment.content,
+              contentType: "application/pdf",
+            }
+          })
+        : undefined
 
       const replyTo = providerData?.reply_to
       const id = await this.sendEmail({
@@ -44,6 +58,7 @@ export class SmtpNotificationProvider extends AbstractNotificationProviderServic
         html: content.html,
         replyTo: typeof replyTo === "string" ? replyTo : undefined,
         audience: emailAudience(template),
+        attachments,
         messageId: reference ? createSmtpMessageId(reference, this.from) : undefined,
       })
 
