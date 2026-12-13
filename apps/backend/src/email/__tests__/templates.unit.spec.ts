@@ -331,8 +331,16 @@ it("uses updated welcome copy on Wholesale Application Approved", async () => {
     CompanyName: "Corner Cafe",
     LoginURL: "https://wholesale.example.com/us/account",
   })
-  expect(approved).toContain("Sign in to see wholesale pricing and receive your free samples.")
+  expect(approved).toContain("Sign in to see wholesale pricing and order your free sample box. You only pay shipping.")
   expect(approved).toContain(
     "Reply to this email with any questions regarding matcha selection, pricing, shipping or just say hi. We'd love to hear from you!"
   )
+})
+
+it.each(["Placed Order", "Wholesale Application Approved"])("shows the company address in the footer of %s", async (metricName) => {
+  const email = await renderServiceEmail({ metricName, properties: {}, profile: { email: "buyer@example.com" } })
+  const address = "1033 Marinaside Cres, Vancouver, B.C. V6Z 3A3, Canada"
+
+  expect(email?.text.endsWith(`Guirui Matcha\n${address}`)).toBe(true)
+  expect(email?.html).toContain(address)
 })

@@ -29,6 +29,9 @@ type ServiceEmailLayoutProps = {
   blocks: EmailBlock[]
 }
 
+export const companyName = "Guirui Matcha"
+export const companyAddress = "1033 Marinaside Cres, Vancouver, B.C. V6Z 3A3, Canada"
+
 // Mirrors the storefront's paper, ink, mist, and matcha palette.
 const paper = "#F8F1EC"
 const deepPaper = "#EBE3DE"
@@ -285,7 +288,10 @@ export function ServiceEmailLayout({ subject, blocks }: ServiceEmailLayoutProps)
                     <tr>
                       <td className="email-gutter" style={{ backgroundColor: footer, padding: "18px 40px" }}>
                         <p style={{ margin: 0, color: paper, fontSize: 12, lineHeight: "18px", letterSpacing: "0.08em" }}>
-                          Guirui Matcha
+                          {companyName}
+                        </p>
+                        <p style={{ margin: "4px 0 0", color: mist, fontSize: 12, lineHeight: "18px" }}>
+                          {companyAddress}
                         </p>
                       </td>
                     </tr>
