@@ -3,7 +3,7 @@ import emailWholesaleOrderPlacedHandler from "../email-wholesale-order-placed"
 import { dispatchServiceEmail, isEmailDelivery } from "../../email/dispatch"
 import { issueWholesaleInvoice } from "../../utils/invoiceninja"
 import { assignOrderCode } from "../../workflows/order-code/ensure-order-code-workflow"
-import { setOrderMetadataWorkflow } from "../../workflows/set-order-metadata"
+import { updateOrderWorkflow } from "@medusajs/medusa/core-flows"
 
 jest.mock("../../email/dispatch", () => ({
   dispatchServiceEmail: jest.fn(),
@@ -15,8 +15,8 @@ jest.mock("../../utils/invoiceninja", () => ({
 jest.mock("../../workflows/order-code/ensure-order-code-workflow", () => ({
   assignOrderCode: jest.fn(),
 }))
-jest.mock("../../workflows/set-order-metadata", () => ({
-  setOrderMetadataWorkflow: jest.fn(),
+jest.mock("@medusajs/medusa/core-flows", () => ({
+  updateOrderWorkflow: jest.fn(),
 }))
 
 const sampleOrder = {
@@ -62,7 +62,7 @@ describe("emailWholesaleOrderPlacedHandler", () => {
     jest.mocked(assignOrderCode).mockResolvedValue(undefined as never)
     jest.mocked(dispatchServiceEmail).mockResolvedValue(true)
     runMetadata.mockResolvedValue({ result: [] })
-    jest.mocked(setOrderMetadataWorkflow).mockReturnValue({ run: runMetadata } as never)
+    jest.mocked(updateOrderWorkflow).mockReturnValue({ run: runMetadata } as never)
   })
 
   it("issues an invoice, persists metadata, and attaches the PDF to the confirmation email", async () => {
@@ -89,6 +89,7 @@ describe("emailWholesaleOrderPlacedHandler", () => {
     expect(runMetadata).toHaveBeenCalledWith({
       input: {
         id: "order_ws_1",
+        user_id: "system",
         metadata: {
           notes: "Ring bell",
           invoiceninja_entity: "us",

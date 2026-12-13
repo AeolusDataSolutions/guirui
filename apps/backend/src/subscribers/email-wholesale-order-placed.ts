@@ -9,7 +9,7 @@ import {
 } from "../utils/invoiceninja"
 import { isWholesaleOrder } from "../utils/wholesale"
 import { assignOrderCode } from "../workflows/order-code/ensure-order-code-workflow"
-import { setOrderMetadataWorkflow } from "../workflows/set-order-metadata"
+import { updateOrderWorkflow } from "@medusajs/medusa/core-flows"
 import {
   buildWholesaleOrderPlaced,
   type WholesaleOrderInput,
@@ -94,9 +94,10 @@ export default async function emailWholesaleOrderPlacedHandler({
       attachments = [issued.pdf]
       const currentMeta = (order.metadata ?? {}) as Record<string, unknown>
       if (currentMeta.invoiceninja_invoice_id !== issued.invoiceId) {
-        await setOrderMetadataWorkflow(container).run({
+        await updateOrderWorkflow(container).run({
           input: {
             id: order.id,
+            user_id: "system",
             metadata: {
               ...currentMeta,
               invoiceninja_entity: issued.entity,
