@@ -161,8 +161,11 @@ In accordance with strict operating rules:
 | `SUBSCRIPTION_ENROLLMENT_COUNTRIES` | Backend and retail storefront runtime | Comma-separated shipping country codes for new enrollment. An empty list allows no countries. |
 | `RETAIL_SUBSCRIPTION_EMAIL_ENABLED` | Worker runtime | Enables retail subscription lifecycle email with an active SMTP configuration. |
 | `RETAIL_SUBSCRIPTION_EMAIL_START_AT` | Worker runtime | UTC timestamp for starting lifecycle notices, such as `2026-12-05T00:00:00Z`. Set it to the actual activation time to avoid sending historical notices. |
+| `RETAIL_SUBSCRIPTION_NOTIFY_EMAIL` | Worker runtime | Staff inbox for failed-renewal alerts. Defaults to `hello@guiruimatcha.com`. Needs only `SMTP_ENABLED=true`. |
 
 The switches require the exact value `true`. They default to off. In Medusa Admin, create variant-scoped offers for the approved 30 g refill SKUs and verify their cadence and discount. Subscribe & Save uses the selected variant on the cart, and Stripe saves the customer's card for off-session renewals.
+
+A renewal that fails before payment, such as when the refill is out of stock, is tried 6 times: again after 1 hour, 6 hours, 1 day, 2 days and 3 days. Staff are emailed on the first failure and when the tries stop. After that, fix the cause and force the renewal in Medusa Admin under Subscriptions > Renewals. Failed payments follow the separate dunning schedule.
 
 To pause new enrollment, turn off the backend enrollment switch and rebuild the storefront with its enrollment switch off. Keep subscription management enabled so existing customers can use their accounts. Existing renewal schedules are managed separately in Medusa.
 

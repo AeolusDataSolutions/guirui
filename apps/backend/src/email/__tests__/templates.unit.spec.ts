@@ -375,3 +375,14 @@ it("lists every subscription in the combined started email", async () => {
   expect(email).toContain("Renewal price: USD 14.00")
   expect(email).toContain("Next renewal: 2027-02-05")
 })
+
+it("tells staff whether a failed renewal will be tried again", async () => {
+  const base = { Reference: "SUB-X", Product: "Matcha", Reason: "Not enough stock", AdminURL: "https://api.example.com/app/subscriptions/renewals/cycle_1" }
+  const retrying = await render("Retail Renewal Needs Attention", { ...base, Stopped: false, Attempts: "1 of 6", NextRetry: "2026-12-12 12:55 UTC" })
+  expect(retrying).toContain("We’ll try again automatically")
+  expect(retrying).toContain("Next try: 2026-12-12 12:55 UTC")
+  const stopped = await render("Retail Renewal Needs Attention", { ...base, Stopped: true, Attempts: "6 of 6" })
+  expect(stopped).toContain("won’t be tried again")
+  expect(stopped).toContain("Reason: Not enough stock")
+  expect(stopped).toContain("/app/subscriptions/renewals/cycle_1")
+})
