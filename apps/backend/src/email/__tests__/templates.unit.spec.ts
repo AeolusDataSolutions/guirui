@@ -331,10 +331,11 @@ it("uses updated welcome copy on Wholesale Application Approved", async () => {
     CompanyName: "Corner Cafe",
     LoginURL: "https://wholesale.example.com/us/account",
   })
-  expect(approved).toContain("Sign in to see wholesale pricing and order your free sample box. You only pay shipping.")
+  expect(approved).toContain("Sign in to see wholesale pricing and order your free sample box.")
   expect(approved).toContain(
-    "Reply to this email with any questions regarding matcha selection, pricing, shipping or just say hi. We'd love to hear from you!"
+    "Reply to this email with any questions regarding matcha selection, pricing, shipping or just say hi.\nWe'd love to hear from you!"
   )
+  expect(approved).not.toContain("You only pay shipping")
 })
 
 it.each(["Placed Order", "Wholesale Application Approved"])("shows the company address in the footer of %s", async (metricName) => {
