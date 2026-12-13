@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto"
 import { isIP } from "node:net"
 import { createTransport } from "nodemailer"
 import { z } from "@medusajs/framework/zod"
+import type { EmailAudience } from "./audience"
 
 export type SmtpConfig = {
   host: string
@@ -9,6 +10,7 @@ export type SmtpConfig = {
   user: string
   password: string
   from: string
+  wholesaleFrom?: string
   replyTo?: string
   allowedRecipients?: ReadonlySet<string>
   allowedRecipientDomains?: ReadonlySet<string>
@@ -21,6 +23,7 @@ export type SmtpMessage = {
   html?: string
   replyTo?: string
   messageId?: string
+  audience?: EmailAudience
 }
 
 const deliveryErrors = {
@@ -105,6 +108,11 @@ export function readSmtpConfig(env: NodeJS.ProcessEnv = process.env): SmtpConfig
     throw new SmtpConfigError("SMTP_FROM", "must be a single email address")
   }
 
+  const wholesaleFrom = env.SMTP_WHOLESALE_FROM?.trim() || undefined
+  if (wholesaleFrom && !email.safeParse(wholesaleFrom).success) {
+    throw new SmtpConfigError("SMTP_WHOLESALE_FROM", "must be a single email address")
+  }
+
   const replyTo = env.SMTP_REPLY_TO?.trim() || undefined
   if (replyTo && !email.safeParse(replyTo).success) {
     throw new SmtpConfigError("SMTP_REPLY_TO", "must be a single email address")
@@ -131,7 +139,7 @@ export function readSmtpConfig(env: NodeJS.ProcessEnv = process.env): SmtpConfig
     allowedRecipientDomains = new Set(domains)
   }
 
-  return { host, port, user, password, from, replyTo, allowedRecipients, allowedRecipientDomains }
+  return { host, port, user, password, from, wholesaleFrom, replyTo, allowedRecipients, allowedRecipientDomains }
 }
 
 export function createSmtpMessageId(reference: string, from: string): string {
@@ -209,6 +217,7 @@ export function createSmtpSender(config: SmtpConfig): (message: SmtpMessage) => 
   return async (message) => {
     const recipients = parseRecipients(message.to)
     const replyTo = message.replyTo ?? config.replyTo
+    const from = message.audience === "wholesale" ? config.wholesaleFrom ?? config.from : config.from
     if (
       !recipients ||
       (replyTo !== undefined && !email.safeParse(replyTo).success) ||
@@ -229,12 +238,12 @@ export function createSmtpSender(config: SmtpConfig): (message: SmtpMessage) => 
       throw new SmtpDeliveryError("recipient_not_allowed")
     }
 
-    const messageId = message.messageId ?? createSmtpMessageId(randomUUID(), config.from)
+    const messageId = message.messageId ?? createSmtpMessageId(randomUUID(), from)
     if (!messageIdPattern.test(messageId)) throw new SmtpDeliveryError("invalid_message")
 
     const mail = {
-      envelope: { from: config.from, to: recipients },
-      from: config.from,
+      envelope: { from, to: recipients },
+      from,
       to: recipients,
       replyTo,
       subject: message.subject,

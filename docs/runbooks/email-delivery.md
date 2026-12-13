@@ -87,6 +87,13 @@ mailbox. Port 465 uses implicit TLS. Other ports require STARTTLS, such as
 587 where that listener is configured. Use the same settings for the server
 and worker. Set `SMTP_ENABLED=true` after configuring the sender.
 
+Set `SMTP_WHOLESALE_FROM`, such as `wholesale@guiruimatcha.com`, to send
+wholesale applications, inquiries, orders, standing orders and company
+members' password resets from their own address. All other mail uses
+`SMTP_FROM`, and so does wholesale mail when the setting is empty. Both
+addresses use the one `SMTP_USER` login, so Stalwart must allow that account
+to send as each of them. Make the second address an alias of the account.
+
 For staging, set `WHOLESALE_NOTIFY_EMAIL` to a controlled staff test inbox.
 Partnership inquiries and ambassador applications are stored in Medusa (Admin →
 Partnerships and Admin → Ambassadors) and also send a staff notice to
