@@ -257,7 +257,7 @@ function buildServiceEmail(payload: EmailEventPayload) {
     case "Retail Subscription Paused":
       return message("Your Guirui refill subscription is paused", greeting,
         "We couldn’t process your refill payment, so we canceled that refill and paused your subscription. You haven’t been charged for it.",
-        "To start again, choose a working card in your account and resume your subscription. Your next refill will follow your usual schedule.",
+        "To start again, add a new card or choose a saved one in your account, then resume your subscription. Your next refill will follow your usual schedule.",
         action("Update your card", p.AccountURL), replyForHelp)
     case "Retail Subscription Canceled":
       return message("Your Guirui refill subscription is canceled", greeting,

@@ -1,11 +1,10 @@
 import { retryPayment, selectPaymentMethod } from "@lib/data/subscriptions"
-import { supportEmail } from "@lib/policies"
-import { EmailLink } from "@modules/common/components/email-link"
 import type {
   PaymentRecovery,
   SubscriptionPaymentMethod,
 } from "@lib/util/subscription-types"
 import ActionForm from "./action-form"
+import AddCardForm from "./add-card-form"
 
 type PaymentMethodsProps = {
   subscriptionId: string
@@ -57,7 +56,7 @@ export default function PaymentMethods({
           </p>
           <p className="font-sans text-sm text-ink-soft leading-relaxed">
             Your card may have been declined or may have expired. Choose a
-            working card below, then retry the payment.
+            working card below or add a new one, then retry the payment.
             {recovery?.last_error_message
               ? ` Reason from the bank: ${recovery.last_error_message}.`
               : ""}
@@ -140,14 +139,9 @@ export default function PaymentMethods({
         </ul>
       )}
 
-      <p className="font-sans text-xs text-ink-muted">
-        A new card is saved when you subscribe. To add one, email{" "}
-        <EmailLink
-          email={supportEmail}
-          className="underline underline-offset-4 text-ink hover:text-matcha transition-colors"
-        />
-        .
-      </p>
+      {providerId && (
+        <AddCardForm subscriptionId={subscriptionId} providerId={providerId} />
+      )}
     </section>
   )
 }

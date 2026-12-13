@@ -417,6 +417,13 @@ export default defineMiddlewares({
     },
     {
       method: ['POST'],
+      matcher: '/store/customers/me/subscriptions/:id/payment-method-setup',
+      middlewares: [
+        authenticate('customer', ['session', 'bearer']),
+      ],
+    },
+    {
+      method: ['POST'],
       matcher: '/store/customers/me/subscriptions/:id/payment-method-all',
       middlewares: [
         authenticate('customer', ['session', 'bearer']),

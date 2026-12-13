@@ -23,7 +23,7 @@ describe("subscription paused because payment failed", () => {
     const notice = screen.getByTestId("paused-for-payment")
     expect(notice).toHaveTextContent("We could not take the payment for your last refill")
     expect(notice).toHaveTextContent("canceled that refill")
-    expect(notice).toHaveTextContent("choose a working card below, then resume")
+    expect(notice).toHaveTextContent("add a new card or choose a saved one below, then resume")
     expect(notice).toHaveTextContent("Resuming does not charge you for the missed refill")
     expect(notice).toHaveTextContent("The next refill follows your usual schedule")
     expect(screen.getByRole("button", { name: "Resume subscription" })).toBeInTheDocument()

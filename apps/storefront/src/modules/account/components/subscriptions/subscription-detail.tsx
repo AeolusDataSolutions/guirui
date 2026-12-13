@@ -132,8 +132,8 @@ export default function SubscriptionDetail({
           <p className="editorial-heading text-storefront-mobile-heading">Subscription paused</p>
           <p className="font-sans text-sm text-ink-soft leading-relaxed">
             We could not take the payment for your last refill, so we canceled that refill and paused
-            your subscription. To start again, choose a working card below, then resume. Resuming does
-            not charge you for the missed refill. The next refill follows your usual schedule.
+            your subscription. To start again, add a new card or choose a saved one below, then resume.
+            Resuming does not charge you for the missed refill. The next refill follows your usual schedule.
           </p>
         </div>
       )}

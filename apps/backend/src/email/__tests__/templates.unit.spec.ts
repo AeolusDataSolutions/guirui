@@ -405,7 +405,7 @@ it("tells the customer their refill subscription is paused after a failed paymen
   expect(email?.subject).toBe("Your Guirui refill subscription is paused")
   expect(email?.text).toContain("We couldn’t process your refill payment, so we canceled that refill and paused your subscription.")
   expect(email?.text).toContain("You haven’t been charged for it.")
-  expect(email?.text).toContain("choose a working card in your account and resume")
+  expect(email?.text).toContain("add a new card or choose a saved one in your account, then resume")
   expect(email?.text).toContain("Your next refill will follow your usual schedule.")
   expect(email?.text).toContain("Update your card: https://shop.example/us/account/subscriptions")
   expect(email?.html).toContain('href="https://shop.example/us/account/subscriptions"')

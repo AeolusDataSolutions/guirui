@@ -111,6 +111,31 @@ medusaIntegrationTestRunner({
       expect(await detail()).toMatchObject({ status: "active", paused_for_payment: false })
     })
 
+    it("takes a new card while paused, and charges that card at the next renewal only", async () => {
+      await failRenewalForGood()
+      await runPauseJob()
+      const url = `/store/customers/me/subscriptions/${world.subscriptionId}`
+      const setup = await api.post(`${url}/payment-method-setup`, {}, world.headers)
+      expect(setup.data).toMatchObject({ provider_id: STRIPE_PROVIDER, client_secret: expect.any(String) })
+      await api.post(`${url}/payment-method-all`, { payment_method_id: "pm_good", provider_id: STRIPE_PROVIDER }, world.headers)
+      expect(await subscription()).toMatchObject({ status: "paused", payment_context: { payment_method_reference: "pm_good" } })
+      expect((await detail()).paused_for_payment).toBe(true)
+
+      await api.post(`${url}/resume`, {}, world.headers)
+      await runScheduler()
+      expect(world.fake.charges).toHaveLength(0)
+
+      // The next renewal falls due.
+      const [next] = await scheduledCycles()
+      await subscriptions().updateSubscriptions({ id: world.subscriptionId, next_renewal_at: world.due })
+      await renewals().updateRenewalCycles({ id: next.id, scheduled_for: world.due })
+      world.fake.after = (request) => request.startsWith("create ") && world.fake.settle(request.slice("create ".length))
+      await runScheduler()
+      expect(await renewals().retrieveRenewalCycle(next.id)).toMatchObject({ status: "succeeded" })
+      expect(world.fake.charges).toHaveLength(1)
+      expect((await subscription()).status).toBe("active")
+    })
+
     it("also moves the date when staff resume it from the admin", async () => {
       await failRenewalForGood()
       await runPauseJob()
