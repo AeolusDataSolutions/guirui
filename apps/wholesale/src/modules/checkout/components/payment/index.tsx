@@ -4,11 +4,20 @@ import { getPaymentInfo, isStripeLike } from "@/lib/constants"
 import { initiatePaymentSession } from "@/lib/data/cart"
 import { features } from "@/lib/features"
 import { isFreeCart } from "@/lib/util/samples"
+import {
+  formatCardExpiry,
+  formatCardLabel,
+  formatPaymentMethodType,
+  readStoredPaymentSummary,
+  writeStoredPaymentSummary,
+  type PaymentSummary,
+} from "@/lib/util/payment-summary"
 import { needsNewPaymentSession, replacementStep } from "@/lib/util/standing-order"
 import ErrorMessage from "@/modules/checkout/components/error-message"
 import PaymentContainer, {
   StripePaymentContainer,
 } from "@/modules/checkout/components/payment-container"
+import type { CapturePaymentPreview } from "@/modules/checkout/components/payment-container/payment-preview-capture"
 import Button from "@/modules/common/components/button"
 import Divider from "@/modules/common/components/divider"
 import { ApprovalStatusType, type B2BCart } from "@/types"
@@ -19,7 +28,7 @@ import Container from "@/modules/common/components/panel"
 import { Heading, Text, clx } from "@medusajs/ui"
 import { useTranslations } from "next-intl"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useCallback, useEffect, useState, useTransition } from "react"
+import { useCallback, useEffect, useRef, useState, useTransition } from "react"
 
 const Payment = ({
   cart,
@@ -48,6 +57,11 @@ const Payment = ({
     isOpen && redirectStatus === "failed" ? t("authorizationFailed") : null
   )
   const [paymentComplete, setPaymentComplete] = useState(false)
+  const [paymentType, setPaymentType] = useState<string>("card")
+  const [paymentSummary, setPaymentSummary] = useState<PaymentSummary | null>(
+    () => (typeof window !== "undefined" ? readStoredPaymentSummary(cart.id) : null)
+  )
+  const capturePreviewRef = useRef<CapturePaymentPreview | null>(null)
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState(
     activeSession?.provider_id ?? ""
   )
@@ -135,6 +149,30 @@ const Payment = ({
     }
   }
 
+  const capturePaymentSummary = async (
+    cartId: string
+  ): Promise<"ok" | "invalid"> => {
+    if (!paymentType) {
+      return "ok"
+    }
+
+    let next: PaymentSummary = { type: paymentType }
+    if (paymentType === "card" && capturePreviewRef.current) {
+      const result = await capturePreviewRef.current()
+      if (result.status === "error") {
+        setError(result.message)
+        return "invalid"
+      }
+      if (result.card) {
+        next = result.card
+      }
+    }
+
+    setPaymentSummary(next)
+    writeStoredPaymentSummary(cartId, next)
+    return "ok"
+  }
+
   const handleSubmit = async () => {
     setIsLoading(true)
     try {
@@ -151,6 +189,13 @@ const Payment = ({
       }
 
       if (!shouldInputPaymentDetails) {
+        if (isStripeLike(selectedPaymentMethod)) {
+          const outcome = await capturePaymentSummary(cart.id)
+          if (outcome === "invalid") {
+            return
+          }
+        }
+
         return router.push(
           pathname + "?" + createQueryString("step", "review"),
           {
@@ -166,6 +211,18 @@ const Payment = ({
   }
 
   const activePaymentInfo = getPaymentInfo(activeSession?.provider_id)
+  const summaryMethodLabel = paymentSummary
+    ? formatPaymentMethodType(paymentSummary.type)
+    : activePaymentInfo
+      ? t(activePaymentInfo.title)
+      : (activeSession?.provider_id ?? "")
+  const summaryCardLabel =
+    paymentSummary?.type === "card" && paymentSummary.last4
+      ? formatCardLabel(paymentSummary.brand, paymentSummary.last4)
+      : null
+  const summaryExpiry = summaryCardLabel
+    ? formatCardExpiry(paymentSummary?.expMonth, paymentSummary?.expYear)
+    : null
 
   if (isFreeCart(cart)) {
     return (
@@ -232,6 +289,8 @@ const Payment = ({
               selectedPaymentOptionId={selectedPaymentMethod}
               setError={setError}
               setPaymentComplete={setPaymentComplete}
+              onPaymentTypeChange={setPaymentType}
+              captureRef={capturePreviewRef}
               locked={stale}
               soleProvider
             />
@@ -249,6 +308,8 @@ const Payment = ({
                         selectedPaymentOptionId={selectedPaymentMethod}
                         setError={setError}
                         setPaymentComplete={setPaymentComplete}
+                        onPaymentTypeChange={setPaymentType}
+                        captureRef={capturePreviewRef}
                         locked={stale}
                       />
                     ) : (
@@ -302,32 +363,33 @@ const Payment = ({
 
         <div className={isOpen ? "hidden" : "block"}>
           {cart && paymentReady && activeSession ? (
-            <div className="flex items-center gap-x-1 w-full pt-2">
-              <div className="flex flex-col w-1/3">
-                <Text
-                  className="txt-medium text-ui-fg-subtle"
+            <div className="grid grid-cols-1 xsmall:grid-cols-2 gap-6 w-full pt-3 font-sans text-sm text-ink-soft">
+              <div className="flex flex-col">
+                <p className="label-eyebrow mb-1.5">Payment method</p>
+                <p
+                  className="font-medium text-ink"
                   data-testid="payment-method-summary"
                 >
-                  {activePaymentInfo
-                    ? t(activePaymentInfo.title)
-                    : activeSession.provider_id}
-                </Text>
+                  {summaryMethodLabel}
+                </p>
               </div>
-              <div className="flex flex-col w-1/3">
-                <div
-                  className="flex gap-2 txt-medium text-ui-fg-subtle items-center"
-                  data-testid="payment-details-summary"
-                >
-                  <span className="flex h-7 w-fit items-center">
-                    {activePaymentInfo?.icon || <CreditCard />}
-                  </span>
-                  <Text>
-                    {activePaymentInfo
-                      ? t(activePaymentInfo.title)
-                      : activeSession.provider_id}
-                  </Text>
+              {summaryCardLabel && (
+                <div className="flex flex-col">
+                  <p className="label-eyebrow mb-1.5">Payment details</p>
+                  <div
+                    className="flex gap-2.5 items-center text-ink-soft"
+                    data-testid="payment-details-summary"
+                  >
+                    <span className="flex items-center justify-center h-8 w-fit px-2.5 border border-mist bg-paper-light text-ink">
+                      {activePaymentInfo?.icon || <CreditCard />}
+                    </span>
+                    <span className="text-ink">{summaryCardLabel}</span>
+                    {summaryExpiry && (
+                      <span className="text-ink-soft/70">{summaryExpiry}</span>
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           ) : null}
         </div>

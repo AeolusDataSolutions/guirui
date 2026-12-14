@@ -10,6 +10,10 @@ import { Text, clx } from "@medusajs/ui"
 import { PaymentElement } from "@stripe/react-stripe-js"
 import { useTranslations } from "next-intl"
 import React, { useContext } from "react"
+import {
+  PaymentPreviewCapture,
+  type CapturePaymentPreviewRef,
+} from "./payment-preview-capture"
 
 type PaymentContainerProps = {
   paymentProviderId: string
@@ -65,11 +69,15 @@ export const StripePaymentContainer = ({
   disabled = false,
   setError,
   setPaymentComplete,
+  onPaymentTypeChange,
+  captureRef,
   locked = false,
   soleProvider = false,
 }: Omit<PaymentContainerProps, "children"> & {
   setError: (error: string | null) => void
   setPaymentComplete: (complete: boolean) => void
+  onPaymentTypeChange?: (type: string) => void
+  captureRef?: CapturePaymentPreviewRef
   /** Hide the card form while the payment session is being replaced. */
   locked?: boolean
   /** Omit the redundant outer radio row when Stripe is the only provider. */
@@ -87,11 +95,13 @@ export const StripePaymentContainer = ({
             {t("paymentDetails")}
           </Text>
         )}
+        {captureRef && <PaymentPreviewCapture captureRef={captureRef} />}
         <PaymentElement
           options={PAYMENT_ELEMENT_OPTIONS}
           onChange={(e) => {
             setError(null)
             setPaymentComplete(e.complete)
+            onPaymentTypeChange?.(e.value.type)
           }}
           onLoadError={(e) => {
             setPaymentComplete(false)
