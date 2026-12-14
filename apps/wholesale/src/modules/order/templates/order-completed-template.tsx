@@ -1,4 +1,5 @@
 import CheckoutTotals from "@/modules/checkout/components/checkout-totals"
+import ScrollToTop from "@/modules/common/components/scroll-to-top"
 import Items from "@/modules/order/components/items"
 import NextSteps from "@/modules/order/components/next-steps"
 import OrderConfirmationHeader from "@/modules/order/components/order-confirmation-header"
@@ -18,6 +19,7 @@ export default async function OrderCompletedTemplate({
 }: OrderCompletedTemplateProps) {
   return (
     <div className="min-h-[calc(100vh-120px)] bg-paper py-14 small:py-20">
+      <ScrollToTop />
       <div className="content-container flex h-full w-full max-w-4xl flex-col items-center justify-center">
         <div
           className="flex w-full flex-col gap-10"

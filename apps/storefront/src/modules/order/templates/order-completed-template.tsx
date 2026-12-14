@@ -1,6 +1,7 @@
 import { cookies as nextCookies } from "next/headers"
 
 import CartTotals from "@modules/common/components/cart-totals"
+import ScrollToTop from "@modules/common/components/scroll-to-top"
 import Items from "@modules/order/components/items"
 import OnboardingCta from "@modules/order/components/onboarding-cta"
 import OrderConfirmationHeader from "@modules/order/components/order-confirmation-header"
@@ -60,6 +61,7 @@ export default async function OrderCompletedTemplate({
 
   return (
     <div className="bg-paper py-16 small:py-24 min-h-[calc(100vh-120px)]">
+      <ScrollToTop />
       <div className="content-container flex flex-col justify-center items-center gap-y-8 max-w-4xl h-full w-full">
         {isOnboarding && <OnboardingCta orderId={order.id} />}
         <div
