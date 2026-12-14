@@ -17,15 +17,13 @@ const steps = [
   },
   {
     title: "Need help?",
-    body: `Questions about your shipment, standing orders, or invoice? Write to ${WHOLESALE_SUPPORT_EMAIL} or view your orders in your account.`,
-    href: "/account/orders",
-    linkLabel: "View your orders",
+    body: `Questions about your shipment, standing orders, or invoice? Write to ${WHOLESALE_SUPPORT_EMAIL}.`,
   },
 ]
 
 const NextSteps = () => (
   <section
-    className="flex flex-col gap-y-4 py-2"
+    className="flex flex-col gap-y-6"
     data-testid="next-steps"
     aria-labelledby="next-steps-heading"
   >
@@ -35,9 +33,9 @@ const NextSteps = () => (
     >
       What happens next
     </h2>
-    <ol className="flex flex-col gap-y-4">
+    <ol className="grid grid-cols-1 gap-x-10 gap-y-6 small:grid-cols-2">
       {steps.map((step, index) => (
-        <li key={step.title} className="grid grid-cols-[2.5rem_1fr] gap-x-3">
+        <li key={step.title} className="grid grid-cols-[2.25rem_1fr] gap-x-3">
           <span
             className="font-serif text-2xl leading-none tabular-nums text-matcha"
             aria-hidden="true"
@@ -47,18 +45,18 @@ const NextSteps = () => (
           <div className="flex flex-col gap-y-1 font-sans text-sm leading-relaxed text-ink-soft">
             <span className="font-medium text-ink">{step.title}</span>
             <span>{step.body}</span>
-            {step.href && step.linkLabel ? (
-              <LocalizedClientLink
-                href={step.href}
-                className="w-fit text-ink underline underline-offset-4 transition-colors hover:text-matcha"
-              >
-                {step.linkLabel}
-              </LocalizedClientLink>
-            ) : null}
           </div>
         </li>
       ))}
     </ol>
+    <div className="flex flex-wrap items-center gap-3 pt-2">
+      <LocalizedClientLink href="/account/orders" className="btn-ink">
+        View your orders
+      </LocalizedClientLink>
+      <LocalizedClientLink href="/store" className="btn-secondary">
+        Continue shopping
+      </LocalizedClientLink>
+    </div>
   </section>
 )
 

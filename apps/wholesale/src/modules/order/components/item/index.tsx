@@ -28,7 +28,7 @@ const Item = ({ item, order }: ItemProps) => {
             className="font-serif text-base leading-snug text-ink"
             data-testid="product-name"
           >
-            {item.product_title}
+            {item.product_title || item.title}
           </span>
           <LineItemOptions
             variant={item.variant}
