@@ -7,6 +7,7 @@ import AddNoteButton from "@/modules/cart/components/add-note-button"
 import DeleteButton from "@/modules/common/components/delete-button"
 import LineItemPrice from "@/modules/common/components/line-item-price"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
+import QuantityStepper from "@/modules/common/components/quantity-stepper"
 import Spinner from "@/modules/common/icons/spinner"
 import Thumbnail from "@/modules/products/components/thumbnail"
 import { HttpTypes } from "@medusajs/types"
@@ -128,52 +129,27 @@ const ItemFull = ({
               access={access}
             />
             <div className="flex items-center gap-x-3">
-              <div className="flex w-fit items-center border border-mist">
-                <button
-                  className={clx(
-                    "flex min-h-control w-8 items-center justify-center hover:bg-paper-deep",
-                    disabled ? "opacity-50 pointer-events-none" : "opacity-100"
-                  )}
-                  onClick={() => changeQuantity(item.quantity - 1)}
-                  disabled={item.quantity <= 1 || disabled}
-                >
-                  -
-                </button>
-                <span className="flex w-12 items-center justify-center text-ink">
-                  {updating ? (
-                    <Spinner size="12" />
-                  ) : (
-                    <input
-                      className={clx(
-                        "storefront-field w-full border-y-0 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",
-                        disabled
-                          ? "opacity-50 pointer-events-none"
-                          : "opacity-100"
-                      )}
-                      type="number"
-                      value={quantity}
-                      onChange={(e) => {
-                        setQuantity(e.target.value)
-                      }}
-                      onBlur={(e) => {
-                        handleBlur(Number(e.target.value))
-                      }}
-                      onKeyDown={(e) => handleKeyDown(e)}
-                      disabled={disabled}
-                    />
-                  )}
-                </span>
-                <button
-                  className={clx(
-                    "flex min-h-control w-8 items-center justify-center hover:bg-paper-deep",
-                    disabled ? "opacity-50 pointer-events-none" : "opacity-100"
-                  )}
-                  onClick={() => changeQuantity(item.quantity + 1)}
-                  disabled={item.quantity >= maxQuantity || disabled}
-                >
-                  +
-                </button>
-              </div>
+              {updating ? (
+                <div className="inline-flex h-control w-28 items-center justify-center border border-mist">
+                  <Spinner size="12" />
+                </div>
+              ) : (
+                <QuantityStepper
+                  value={quantity}
+                  numericValue={item.quantity}
+                  min={1}
+                  max={maxQuantity}
+                  disabled={disabled}
+                  decreaseLabel={`Decrease quantity of ${item.product?.title ?? "item"}`}
+                  increaseLabel={`Increase quantity of ${item.product?.title ?? "item"}`}
+                  inputLabel={`Quantity of ${item.product?.title ?? "item"}`}
+                  onDecrement={() => changeQuantity(item.quantity - 1)}
+                  onIncrement={() => changeQuantity(item.quantity + 1)}
+                  onInputChange={(val) => setQuantity(val)}
+                  onInputBlur={(val) => handleBlur(val)}
+                  onInputKeyDown={handleKeyDown}
+                />
+              )}
 
               <DeleteButton id={item.id} disabled={disabled} />
             </div>
