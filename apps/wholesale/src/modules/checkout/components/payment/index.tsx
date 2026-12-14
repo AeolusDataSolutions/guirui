@@ -62,9 +62,16 @@ const Payment = ({
     () => (typeof window !== "undefined" ? readStoredPaymentSummary(cart.id) : null)
   )
   const capturePreviewRef = useRef<CapturePaymentPreview | null>(null)
+  const soleStripeProviderId =
+    availablePaymentMethods.length === 1 &&
+    isStripeLike(availablePaymentMethods[0].id)
+      ? availablePaymentMethods[0].id
+      : null
+
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState(
-    activeSession?.provider_id ?? ""
+    activeSession?.provider_id ?? soleStripeProviderId ?? ""
   )
+  const autoInitiatedCartIdRef = useRef<string | null>(null)
   const [prevStepKey, setPrevStepKey] = useState(stepKey)
 
   if (prevStepKey !== stepKey) {
@@ -91,6 +98,26 @@ const Payment = ({
     setPaymentComplete(false)
   }
   const staleProviderId = stale ? activeSession?.provider_id : undefined
+
+  useEffect(() => {
+    if (
+      !isOpen ||
+      !soleStripeProviderId ||
+      activeSession ||
+      isFreeCart(cart) ||
+      autoInitiatedCartIdRef.current === cart.id
+    ) {
+      return
+    }
+    autoInitiatedCartIdRef.current = cart.id
+
+    initiatePaymentSession(cart, { provider_id: soleStripeProviderId }).catch(
+      (err) => {
+        autoInitiatedCartIdRef.current = null
+        setError(err instanceof Error ? err.message : t("initializeFailed"))
+      }
+    )
+  }, [isOpen, soleStripeProviderId, activeSession, cart, t])
 
   useEffect(() => {
     if (step !== "replace" || !staleProviderId) {
