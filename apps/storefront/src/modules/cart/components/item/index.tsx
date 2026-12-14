@@ -93,54 +93,38 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
   const compact = type === "preview"
   const itemControls = (
     <>
-      <div
-        className={clx(
-          "mt-2 flex items-center",
-          quantityEditable ? "gap-3" : "gap-2.5 text-xs text-ink-muted"
-        )}
-      >
+      <div className="mt-2 flex items-center gap-3">
         {quantityEditable ? (
-          <>
-            <QuantityStepper
-              value={item.quantity}
-              onChange={changeQuantity}
-              max={maxQuantity}
-              disabled={updating}
-              decreaseLabel={`Decrease quantity for ${itemName}`}
-              increaseLabel={`Increase quantity for ${itemName}`}
-              outputLabel={`Quantity for ${itemName}`}
-              size={compact ? "compact" : "default"}
-            />
-            <DeleteButton
-              id={item.id}
-              itemName={itemName}
-              compact
-              className="shrink-0"
-              onError={setError}
-              data-testid="product-delete-button"
-            />
-          </>
+          <QuantityStepper
+            value={item.quantity}
+            onChange={changeQuantity}
+            max={maxQuantity}
+            disabled={updating}
+            decreaseLabel={`Decrease quantity for ${itemName}`}
+            increaseLabel={`Increase quantity for ${itemName}`}
+            outputLabel={`Quantity for ${itemName}`}
+            size={compact ? "compact" : "default"}
+          />
         ) : (
-          <>
-            <span
-              className="tabular-nums"
-              data-testid="subscription-fixed-quantity"
-            >
-              Qty 1
-            </span>
-            <span aria-hidden="true">·</span>
-            <DeleteButton
-              id={item.id}
-              itemName={itemName}
-              compact
-              className="shrink-0"
-              onError={setError}
-              data-testid="product-delete-button"
-            >
-              Remove
-            </DeleteButton>
-          </>
+          <span
+            className={clx(
+              "inline-flex items-center justify-center border border-mist text-sm tabular-nums text-ink-muted",
+              compact ? "h-8 w-[94px]" : "h-control w-[126px]"
+            )}
+            aria-label={`Quantity for ${itemName}: 1`}
+            data-testid="subscription-fixed-quantity"
+          >
+            Qty 1
+          </span>
         )}
+        <DeleteButton
+          id={item.id}
+          itemName={itemName}
+          compact
+          className="shrink-0"
+          onError={setError}
+          data-testid="product-delete-button"
+        />
         {updating && <Spinner />}
       </div>
       <ErrorMessage error={error} data-testid="product-error-message" />

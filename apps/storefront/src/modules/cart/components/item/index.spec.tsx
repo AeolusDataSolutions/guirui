@@ -212,7 +212,7 @@ describe("cart Item quantity badge and prices", () => {
     expect(stepper).toHaveClass("h-control")
   })
 
-  it("renders inline fixed quantity and Remove action for subscription items in preview", () => {
+  it("matches the compact stepper geometry for the subscription quantity box in preview", () => {
     renderItem(
       makeItem({
         metadata: {
@@ -226,8 +226,7 @@ describe("cart Item quantity badge and prices", () => {
 
     const fixedQty = screen.getByTestId("subscription-fixed-quantity")
     expect(fixedQty).toHaveTextContent("Qty 1")
-    expect(fixedQty.parentElement).toHaveClass("flex", "items-center", "text-xs")
-    expect(screen.getByText("Remove")).toBeInTheDocument()
+    expect(fixedQty).toHaveClass("h-8", "w-[94px]", "border", "border-mist")
   })
 
   it("overrides the composite thumbnail with the refill-only cutout for a refill preview row", () => {
