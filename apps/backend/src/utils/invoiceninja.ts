@@ -149,8 +149,8 @@ export function readInvoiceNinjaConfig(
 
   const token =
     entity === "ca"
-      ? env.INVOICENINJA_CA_TOKEN?.trim() || env.INVOICENINJA_API_TOKEN?.trim()
-      : env.INVOICENINJA_US_TOKEN?.trim() || env.INVOICENINJA_API_TOKEN?.trim()
+      ? env.INVOICENINJA_CA_TOKEN?.trim()
+      : env.INVOICENINJA_US_TOKEN?.trim()
   if (!token) return undefined
 
   return {
@@ -409,7 +409,7 @@ export async function issueWholesaleInvoice(
   const existingSearch = await requestJson<{ data?: InvoiceNinjaInvoiceRecord[] }>(
     fetchFn,
     config,
-    `/api/v1/invoices?invoice_number=${encodeURIComponent(invoiceNumber)}&is_deleted=false&per_page=5`,
+    `/api/v1/invoices?number=${encodeURIComponent(invoiceNumber)}&is_deleted=false&per_page=5`,
   )
   let invoice = existingSearch.data?.find((candidate) => candidate.number === invoiceNumber)
 
