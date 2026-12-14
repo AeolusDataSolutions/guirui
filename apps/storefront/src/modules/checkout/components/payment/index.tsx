@@ -270,35 +270,51 @@ const Payment = ({
               : "fixed -left-[9999px] top-0 h-px w-px overflow-hidden opacity-0 pointer-events-none"
           }
         >
-          {!paidByGiftcard && availablePaymentMethods?.length && (
-            <>
-              <RadioGroup
-                value={selectedPaymentMethod}
-                onChange={(value: string) => setPaymentMethod(value)}
-              >
-                {availablePaymentMethods.map((paymentMethod) => (
-                  <div key={paymentMethod.id}>
-                    {isStripeLike(paymentMethod.id) ? (
-                      <StripePaymentContainer
-                        paymentProviderId={paymentMethod.id}
-                        selectedPaymentOptionId={selectedPaymentMethod}
-                        paymentInfoMap={paymentInfoMap}
-                        setError={setError}
-                        setPaymentComplete={handlePaymentComplete}
-                        onPaymentTypeChange={setPaymentType}
-                        captureRef={capturePreviewRef}
-                      />
-                    ) : (
-                      <PaymentContainer
-                        paymentInfoMap={paymentInfoMap}
-                        paymentProviderId={paymentMethod.id}
-                        selectedPaymentOptionId={selectedPaymentMethod}
-                      />
-                    )}
-                  </div>
-                ))}
-              </RadioGroup>
-            </>
+          {!paidByGiftcard &&
+            availablePaymentMethods?.length === 1 &&
+            isStripeLike(availablePaymentMethods[0].id) ? (
+            <StripePaymentContainer
+              paymentProviderId={availablePaymentMethods[0].id}
+              selectedPaymentOptionId={selectedPaymentMethod}
+              paymentInfoMap={paymentInfoMap}
+              setError={setError}
+              setPaymentComplete={handlePaymentComplete}
+              onPaymentTypeChange={setPaymentType}
+              captureRef={capturePreviewRef}
+              soleProvider
+            />
+          ) : (
+            !paidByGiftcard &&
+            availablePaymentMethods?.length && (
+              <>
+                <RadioGroup
+                  value={selectedPaymentMethod}
+                  onChange={(value: string) => setPaymentMethod(value)}
+                >
+                  {availablePaymentMethods.map((paymentMethod) => (
+                    <div key={paymentMethod.id}>
+                      {isStripeLike(paymentMethod.id) ? (
+                        <StripePaymentContainer
+                          paymentProviderId={paymentMethod.id}
+                          selectedPaymentOptionId={selectedPaymentMethod}
+                          paymentInfoMap={paymentInfoMap}
+                          setError={setError}
+                          setPaymentComplete={handlePaymentComplete}
+                          onPaymentTypeChange={setPaymentType}
+                          captureRef={capturePreviewRef}
+                        />
+                      ) : (
+                        <PaymentContainer
+                          paymentInfoMap={paymentInfoMap}
+                          paymentProviderId={paymentMethod.id}
+                          selectedPaymentOptionId={selectedPaymentMethod}
+                        />
+                      )}
+                    </div>
+                  ))}
+                </RadioGroup>
+              </>
+            )
           )}
 
           {paidByGiftcard && (

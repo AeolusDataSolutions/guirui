@@ -225,30 +225,42 @@ const Payment = ({
               : "fixed -left-[9999px] top-0 h-px w-px overflow-hidden opacity-0 pointer-events-none"
           }
         >
-          {availablePaymentMethods.length > 0 && (
-            <RadioGroup
-              value={selectedPaymentMethod}
-              onChange={(value: string) => setPaymentMethod(value)}
-            >
-              {availablePaymentMethods.map((provider) => (
-                <div key={provider.id}>
-                  {isStripeLike(provider.id) ? (
-                    <StripePaymentContainer
-                      paymentProviderId={provider.id}
-                      selectedPaymentOptionId={selectedPaymentMethod}
-                      setError={setError}
-                      setPaymentComplete={setPaymentComplete}
-                      locked={stale}
-                    />
-                  ) : (
-                    <PaymentContainer
-                      paymentProviderId={provider.id}
-                      selectedPaymentOptionId={selectedPaymentMethod}
-                    />
-                  )}
-                </div>
-              ))}
-            </RadioGroup>
+          {availablePaymentMethods.length === 1 &&
+          isStripeLike(availablePaymentMethods[0].id) ? (
+            <StripePaymentContainer
+              paymentProviderId={availablePaymentMethods[0].id}
+              selectedPaymentOptionId={selectedPaymentMethod}
+              setError={setError}
+              setPaymentComplete={setPaymentComplete}
+              locked={stale}
+              soleProvider
+            />
+          ) : (
+            availablePaymentMethods.length > 0 && (
+              <RadioGroup
+                value={selectedPaymentMethod}
+                onChange={(value: string) => setPaymentMethod(value)}
+              >
+                {availablePaymentMethods.map((provider) => (
+                  <div key={provider.id}>
+                    {isStripeLike(provider.id) ? (
+                      <StripePaymentContainer
+                        paymentProviderId={provider.id}
+                        selectedPaymentOptionId={selectedPaymentMethod}
+                        setError={setError}
+                        setPaymentComplete={setPaymentComplete}
+                        locked={stale}
+                      />
+                    ) : (
+                      <PaymentContainer
+                        paymentProviderId={provider.id}
+                        selectedPaymentOptionId={selectedPaymentMethod}
+                      />
+                    )}
+                  </div>
+                ))}
+              </RadioGroup>
+            )
           )}
 
           <div className="flex flex-col gap-y-2 items-end">
