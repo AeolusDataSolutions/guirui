@@ -54,7 +54,7 @@ const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
 
           {(!!order.shipping_address || !!order.shipping_methods?.length) && (
             <Container>
-              <ShippingDetails order={order} />
+              <ShippingDetails order={order} layout="stacked" />
             </Container>
           )}
           {!!order.billing_address && (

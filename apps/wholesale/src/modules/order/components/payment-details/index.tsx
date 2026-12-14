@@ -1,10 +1,11 @@
-import { Heading, Text } from "@medusajs/ui"
-
-import { getPaymentInfo, isStripeLike } from "@/lib/constants"
-import Divider from "@/modules/common/components/divider"
-import { convertToLocale } from "@/lib/util/money"
-import { HttpTypes } from "@medusajs/types"
+import { Text } from "@medusajs/ui"
 import { useTranslations } from "next-intl"
+
+import { getPaymentInfo } from "@/lib/constants"
+import { convertToLocale } from "@/lib/util/money"
+import { describeOrderPayment } from "@/lib/util/order-payment"
+import LocalDate from "@/modules/common/components/local-date"
+import { HttpTypes } from "@medusajs/types"
 
 type PaymentDetailsProps = {
   order: HttpTypes.StoreOrder
@@ -13,53 +14,59 @@ type PaymentDetailsProps = {
 const PaymentDetails = ({ order }: PaymentDetailsProps) => {
   const t = useTranslations("CheckoutPayment")
   const payment = order.payment_collections?.[0]?.payments?.[0]
-  const paymentInfo = getPaymentInfo(payment?.provider_id)
+  if (!payment) {
+    return null
+  }
+
+  const provider = getPaymentInfo(payment.provider_id)
+  const described = describeOrderPayment(payment)
+  const primary =
+    described.primary ??
+    (provider ? t(provider.title) : null) ??
+    "Payment on file"
+  const amount = convertToLocale({
+    amount: payment.amount,
+    currency_code: order.currency_code,
+  })
 
   return (
-    <div>
-      <Heading level="h2" className="flex flex-row text-storefront-card-lg my-6">
+    <div className="flex flex-col gap-1" data-testid="payment-details">
+      <h2 className="editorial-heading mb-5 text-storefront-mobile-heading">
         Payment
-      </Heading>
-      <div>
-        {payment && (
-          <div className="flex items-start gap-x-1 w-full">
-            <div className="flex flex-col w-1/3">
-              <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                Payment method
-              </Text>
-              <Text
-                className="txt-medium text-ui-fg-subtle"
-                data-testid="payment-method"
-              >
-                {paymentInfo ? t(paymentInfo.title) : payment.provider_id}
-              </Text>
-            </div>
-            <div className="flex flex-col w-2/3">
-              <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                Payment details
-              </Text>
-              <div className="flex gap-2 txt-medium text-ui-fg-subtle items-center">
-                <span className="flex h-7 w-fit items-center">
-                  {paymentInfo?.icon}
-                </span>
-                <Text data-testid="payment-amount">
-                  {isStripeLike(payment.provider_id) &&
-                  payment.data?.card_last4
-                    ? `**** **** **** ${payment.data.card_last4}`
-                    : `${convertToLocale({
-                        amount: payment.amount,
-                        currency_code: order.currency_code,
-                      })} paid at ${new Date(
-                        payment.created_at ?? ""
-                      ).toLocaleString()}`}
-                </Text>
-              </div>
-            </div>
-          </div>
+      </h2>
+      <div className="flex items-center gap-2.5">
+        {provider?.icon && (
+          <span className="flex h-7 w-fit items-center border border-mist bg-paper px-2.5">
+            {provider.icon}
+          </span>
         )}
+        <Text
+          className="font-sans text-sm text-ink"
+          data-testid="payment-method"
+        >
+          {primary}
+        </Text>
       </div>
-
-      <Divider className="mt-8" />
+      {described.secondary && (
+        <Text
+          className="font-sans text-sm text-ink-soft"
+          data-testid="payment-expiry"
+        >
+          {described.secondary}
+        </Text>
+      )}
+      <Text
+        className="font-sans text-sm text-ink-soft"
+        data-testid="payment-amount"
+      >
+        Paid {amount}
+        {payment.created_at ? (
+          <>
+            {" on "}
+            <LocalDate value={payment.created_at} />
+          </>
+        ) : null}
+      </Text>
     </div>
   )
 }
