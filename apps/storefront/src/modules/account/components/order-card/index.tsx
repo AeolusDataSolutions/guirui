@@ -1,6 +1,7 @@
 import { formatOrderNumber } from "@lib/util/order-number"
 import { useMemo } from "react"
 
+import LocalDate from "@modules/common/components/local-date"
 import Thumbnail from "@modules/products/components/thumbnail"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { convertToLocale } from "@lib/util/money"
@@ -29,12 +30,12 @@ const OrderCard = ({ order }: OrderCardProps) => {
       data-testid="order-card"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-mist">
-        <div className="font-serif text-xl text-ink">
+        <div className="font-serif text-xl tabular-nums text-matcha">
           <span data-testid="order-display-id">{formatOrderNumber(order)}</span>
         </div>
         <div className="flex items-center divide-x divide-mist tabular-nums label-eyebrow">
           <span className="pr-3" data-testid="order-created-at">
-            {new Date(order.created_at).toDateString()}
+            <LocalDate value={order.created_at} />
           </span>
           <span className="px-3 text-ink" data-testid="order-amount">
             {convertToLocale({

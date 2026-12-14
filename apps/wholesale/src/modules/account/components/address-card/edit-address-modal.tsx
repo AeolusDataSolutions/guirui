@@ -59,29 +59,29 @@ const EditAddress: React.FC<EditAddressProps> = ({
     <>
       <div
         className={clx(
-          "border p-5 min-h-[220px] h-full w-full flex flex-col justify-between transition-colors",
+          "flex h-full min-h-[220px] w-full flex-col justify-between border border-mist bg-paper p-6 transition-colors",
           {
             "border-ink": isActive,
           }
         )}
         data-testid="address-container"
       >
-        <div className="flex flex-col">
+        <div className="flex flex-col gap-1">
           <Heading
-            className="text-left text-base-semi"
+            className="font-serif text-lg text-ink"
             data-testid="address-name"
           >
             {address.first_name} {address.last_name}
           </Heading>
           {address.company && (
             <Text
-              className="txt-compact-small text-ui-fg-base"
+              className="font-sans text-sm font-medium text-ink"
               data-testid="address-company"
             >
               {address.company}
             </Text>
           )}
-          <Text className="flex flex-col text-left text-base-regular mt-2">
+          <Text className="mt-2 flex flex-col gap-0.5 font-sans text-sm text-ink-soft">
             <span data-testid="address-address">
               {address.address_1}
               {address.address_2 && <span>, {address.address_2}</span>}
@@ -95,9 +95,10 @@ const EditAddress: React.FC<EditAddressProps> = ({
             </span>
           </Text>
         </div>
-        <div className="flex items-center gap-x-4">
+        <div className="mt-6 flex items-center gap-x-5 border-t border-mist pt-4">
           <button
-            className="text-small-regular text-ui-fg-base flex items-center gap-x-2"
+            type="button"
+            className="flex items-center gap-x-1.5 font-sans text-xs text-ink-soft transition-colors hover:text-ink"
             onClick={open}
             data-testid="address-edit-button"
           >
@@ -105,7 +106,8 @@ const EditAddress: React.FC<EditAddressProps> = ({
             Edit
           </button>
           <button
-            className="text-small-regular text-ui-fg-base flex items-center gap-x-2"
+            type="button"
+            className="flex items-center gap-x-1.5 font-sans text-xs text-ink-soft transition-colors hover:text-ember"
             onClick={removeAddress}
             data-testid="address-delete-button"
           >

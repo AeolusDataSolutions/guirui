@@ -33,12 +33,15 @@ const AddAddress = ({ region }: { region: HttpTypes.StoreRegion }) => {
   return (
     <>
       <button
-        className="border border-ui-border-base p-5 min-h-[220px] h-full w-full flex flex-col justify-between"
+        type="button"
+        className="flex h-full min-h-[220px] w-full flex-col justify-between bg-paper-deep p-6 text-left transition-colors hover:bg-mist"
         onClick={open}
         data-testid="add-address-button"
       >
-        <span className="text-base-semi">New address</span>
-        <Plus />
+        <span className="editorial-heading mt-1 block text-storefront-mobile-heading">
+          New address
+        </span>
+        <Plus className="text-ink-soft" />
       </button>
 
       <Modal isOpen={state} close={close} data-testid="add-address-modal">
