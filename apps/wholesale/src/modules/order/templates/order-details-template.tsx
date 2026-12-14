@@ -2,14 +2,14 @@ import { ArrowUturnLeft } from "@medusajs/icons"
 import React from "react"
 
 import { HttpTypes } from "@medusajs/types"
-import Container from "@/modules/common/components/panel"
-import Button from "@/modules/common/components/button"
+import CheckoutTotals from "@/modules/checkout/components/checkout-totals"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
+import BillingDetails from "@/modules/order/components/billing-details"
 import Items from "@/modules/order/components/items"
 import OrderDetails from "@/modules/order/components/order-details"
-import OrderSummary from "@/modules/order/components/order-summary"
+import PaymentDetails from "@/modules/order/components/payment-details"
 import ShippingDetails from "@/modules/order/components/shipping-details"
-import BillingDetails from "@/modules/order/components/billing-details"
+import { B2BOrder } from "@/types/global"
 
 type OrderDetailsTemplateProps = {
   order: HttpTypes.StoreOrder
@@ -19,47 +19,41 @@ const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
   order,
 }) => {
   return (
-    <div className="flex flex-col justify-center gap-y-2">
-      <div className="flex gap-2 justify-between items-center mb-2">
-        <LocalizedClientLink
-          href="/account/orders"
-          className="flex gap-2 items-center text-ui-fg-subtle hover:text-ui-fg-base"
-          data-testid="back-to-overview-button"
-        >
-          <Button variant="secondary">
-            <ArrowUturnLeft /> Back
-          </Button>
-        </LocalizedClientLink>
-      </div>
-
-      <div className="small:grid small:grid-cols-6 gap-4 flex flex-col-reverse">
-        <div className="small:col-span-4 flex flex-col gap-y-2">
-          <Container>
-            <Items items={order.items ?? null} order={order} />
-          </Container>
-
-          <Container>
-            <OrderSummary order={order} />
-          </Container>
+    <div
+      className="flex w-full flex-col gap-10"
+      data-testid="order-details-container"
+    >
+      <header className="flex flex-col gap-y-6 border-b border-mist pb-8">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h1 className="display text-storefront-section small:text-storefront-display">
+            Order details
+          </h1>
+          <LocalizedClientLink
+            href="/account/orders"
+            className="inline-flex items-center gap-2 text-storefront-small text-ink-soft transition-colors hover:text-ink"
+            data-testid="back-to-overview-button"
+          >
+            <ArrowUturnLeft className="h-4 w-4" />
+            Back to orders
+          </LocalizedClientLink>
         </div>
+        <OrderDetails order={order} showStatus />
+      </header>
 
-        <div className="small:col-span-2 flex flex-col gap-y-2">
-          <Container>
-            <OrderDetails order={order} />
-          </Container>
+      <section
+        className="flex flex-col gap-5 border-b border-mist pb-10"
+        data-testid="order-summary"
+      >
+        <h2 className="editorial-heading text-storefront-mobile-heading">
+          Order summary
+        </h2>
+        <Items items={order.items ?? null} order={order} />
+        <CheckoutTotals cartOrOrder={order as B2BOrder} />
+      </section>
 
-          {(!!order.shipping_address || !!order.shipping_methods?.length) && (
-            <Container>
-              <ShippingDetails order={order} layout="stacked" />
-            </Container>
-          )}
-          {!!order.billing_address && (
-            <Container>
-              <BillingDetails order={order} />
-            </Container>
-          )}
-        </div>
-      </div>
+      <ShippingDetails order={order} layout="stacked" showMap />
+      <PaymentDetails order={order} />
+      <BillingDetails order={order} />
     </div>
   )
 }

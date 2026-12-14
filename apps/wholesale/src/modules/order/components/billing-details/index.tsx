@@ -1,44 +1,70 @@
 import { HttpTypes } from "@medusajs/types"
-import { Heading, Text } from "@medusajs/ui"
+import { Text } from "@medusajs/ui"
 
 type BillingDetailsProps = {
   order: HttpTypes.StoreOrder
 }
 
 const BillingDetails = ({ order }: BillingDetailsProps) => {
-  return (
-    !!order.billing_address && (
-      <>
-        <Heading level="h3" className="mb-2">
-          Billing address
-        </Heading>
+  const billingAddress = order.billing_address
+  if (!billingAddress) {
+    return null
+  }
 
-        {!!order.billing_address && (
-          <div>
-            <Text className="txt-medium text-ui-fg-subtle capitalize">
-              {order.billing_address?.company}
-            </Text>
-            <Text className="txt-medium text-ui-fg-subtle capitalize">
-              {order.billing_address?.first_name}{" "}
-              {order.billing_address?.last_name}
-            </Text>
-            <Text className="txt-medium text-ui-fg-subtle capitalize">
-              {order.billing_address?.phone}
-            </Text>
-            <Text className="txt-medium text-ui-fg-subtle">
-              {order.billing_address?.address_1}{" "}
-              {order.billing_address?.address_2}
-            </Text>
-            <Text className="txt-medium text-ui-fg-subtle">
-              {order.billing_address?.postal_code},{" "}
-              {order.billing_address?.city},{" "}
-              {order.billing_address?.province},{" "}
-              {order.billing_address?.country_code?.toUpperCase()}
-            </Text>
-          </div>
+  const cityProvince = [
+    billingAddress.postal_code,
+    billingAddress.city,
+    billingAddress.province,
+  ]
+    .filter(Boolean)
+    .join(", ")
+
+  return (
+    <section data-testid="billing-details">
+      <h2 className="editorial-heading mb-6 text-storefront-mobile-heading">
+        Billing
+      </h2>
+      <div
+        className="flex flex-col gap-1"
+        data-testid="billing-address-summary"
+      >
+        <Text className="label-eyebrow mb-1">Billing Address</Text>
+        {billingAddress.company && (
+          <Text className="font-sans text-sm font-medium text-ink">
+            {billingAddress.company}
+          </Text>
         )}
-      </>
-    )
+        {(billingAddress.first_name || billingAddress.last_name) && (
+          <Text className="font-sans text-sm text-ink-soft">
+            {[billingAddress.first_name, billingAddress.last_name]
+              .filter(Boolean)
+              .join(" ")}
+          </Text>
+        )}
+        {billingAddress.phone && (
+          <Text className="font-sans text-sm text-ink-soft">
+            {billingAddress.phone}
+          </Text>
+        )}
+        {(billingAddress.address_1 || billingAddress.address_2) && (
+          <Text className="font-sans text-sm text-ink-soft">
+            {[billingAddress.address_1, billingAddress.address_2]
+              .filter(Boolean)
+              .join(" ")}
+          </Text>
+        )}
+        {cityProvince && (
+          <Text className="font-sans text-sm text-ink-soft">
+            {cityProvince}
+          </Text>
+        )}
+        {billingAddress.country_code && (
+          <Text className="font-sans text-sm text-ink-soft">
+            {billingAddress.country_code.toUpperCase()}
+          </Text>
+        )}
+      </div>
+    </section>
   )
 }
 
