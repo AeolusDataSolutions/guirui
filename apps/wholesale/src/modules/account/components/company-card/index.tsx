@@ -145,9 +145,6 @@ const CompanyCard = ({
             <span className="font-sans text-sm font-medium text-ink">
               {company.email || "—"}
             </span>
-            <span className="font-sans text-xs text-ink-muted">
-              To change your company email, write to cafes@guiruimatcha.com.
-            </span>
           </div>
 
           {features.approvals && (

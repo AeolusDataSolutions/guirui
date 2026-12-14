@@ -1,4 +1,3 @@
-import { brand } from "@lib/brand"
 import { HttpTypes } from "@medusajs/types"
 
 type MyInformationProps = {
@@ -12,9 +11,6 @@ const ProfileEmail = ({ customer }: MyInformationProps) => {
         <span className="label-eyebrow">Email</span>
         <span className="font-sans text-sm font-medium text-ink">
           {customer.email}
-        </span>
-        <span className="font-sans text-xs text-ink-muted">
-          To change your account email, write to {brand.email}.
         </span>
       </div>
     </div>
