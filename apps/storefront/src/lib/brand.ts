@@ -94,3 +94,28 @@ export const photos = {
   seaOfClouds: "/images/fanjingshan/sea-of-clouds.webp",
   twinPeaks: "/images/fanjingshan/twin-peaks-in-mist.webp",
 }
+
+/** Tea packaging materials. Claims here must pass docs/brand-claims.md (Packaging). */
+export const packaging = {
+  headline: "Keep the tin. Refill the tea.",
+  summary:
+    "Our tea packaging is made to be reused or recycled. The tin is stainless steel and made to keep. Each refill is an all-metal cartridge. Orders ship in a cardboard box with a cardboard insert and no plastic fill.",
+  materials: [
+    {
+      part: "Refillable tin",
+      material: "Stainless steel",
+      disposal: "Keep it and refill it. If you ever retire it, take it to scrap-metal recycling.",
+    },
+    {
+      part: "30 g refill cartridge",
+      material: "Aluminium can, metal inner lid and aluminium foil seal",
+      disposal: "Press the foil seal into the empty can, then recycle it with your metal cans.",
+    },
+    {
+      part: "Shipping box and insert",
+      material: "Cardboard box with a die-cut corrugated cardboard insert",
+      disposal: "Flatten both and recycle them with cardboard.",
+    },
+  ],
+  localNote: "Recycling rules vary by area, so check your local program.",
+} as const

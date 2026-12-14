@@ -6,6 +6,7 @@ import { normalizeEmail } from "@lib/util/normalize-email"
 import { HttpTypes } from "@medusajs/types"
 import { FetchError } from "@medusajs/js-sdk"
 import { revalidateTag } from "next/cache"
+import { claimPendingOrder } from "./claim-order"
 import { redirect } from "next/navigation"
 import {
   getAuthHeaders,
@@ -282,6 +283,14 @@ async function completeLogin(
 
   const customerCacheTag = await getCacheTag("customers")
   revalidateTag(customerCacheTag)
+
+  // Link the order this browser just placed as a guest to the account. It
+  // must never block signing in, so a failure is only logged.
+  try {
+    await claimPendingOrder(token)
+  } catch (error) {
+    console.warn("Could not link the guest order to the account", error)
+  }
 
   try {
     await transferCart()

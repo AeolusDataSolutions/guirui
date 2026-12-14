@@ -2,19 +2,23 @@ import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { requestCode, verifyAccount, verifyCheckout, retryTransfer } = vi.hoisted(
+const { requestCode, verifyAccount, verifyCheckout, retryTransfer, requestOrder, verifyOrder } = vi.hoisted(
   () => ({
     requestCode: vi.fn(),
     verifyAccount: vi.fn(),
     verifyCheckout: vi.fn(),
     retryTransfer: vi.fn(),
+    requestOrder: vi.fn(),
+    verifyOrder: vi.fn(),
   })
 )
 
 vi.mock("@lib/data/subscription-sign-in", () => ({
   requestSubscriptionSignInCode: requestCode,
+  requestSubscriptionSignInCodeForOrder: requestOrder,
   verifySubscriptionSignInForAccount: verifyAccount,
   verifySubscriptionSignInForCheckout: verifyCheckout,
+  verifySubscriptionSignInForOrder: verifyOrder,
   retrySubscriptionCheckoutCartTransfer: retryTransfer,
 }))
 vi.mock("@modules/account/templates/login-template", () => ({
@@ -37,8 +41,10 @@ beforeEach(() => {
   vi.resetAllMocks()
   // A real action returns a fresh object, so a resend re-runs the status effect.
   requestCode.mockImplementation(async () => ({ ...codeSent }))
+  requestOrder.mockImplementation(async () => ({ ...codeSent }))
   verifyAccount.mockResolvedValue(null)
   verifyCheckout.mockResolvedValue(null)
+  verifyOrder.mockResolvedValue(null)
   retryTransfer.mockResolvedValue(null)
 })
 
@@ -179,6 +185,51 @@ describe("passwordless subscription sign-in form", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "You're signed in, but we couldn't attach your cart"
     )
+  })
+
+  it("binds order mode to the locked order email with no editable email or reset", async () => {
+    const user = userEvent.setup()
+    render(
+      <SubscriptionSignIn
+        mode="order"
+        countryCode="ca"
+        orderId="order_1"
+        subscriptionId="sub_1"
+        lockedEmail="buyer@example.com"
+      />
+    )
+
+    expect(screen.getByTestId("subscription-sign-in-locked-email")).toHaveTextContent(
+      "buyer@example.com"
+    )
+    expect(screen.queryByTestId("subscription-sign-in-email")).toBeNull()
+
+    await user.click(screen.getByRole("button", { name: "Email me a code" }))
+
+    await screen.findByTestId("subscription-sign-in-code")
+    expect(requestOrder).toHaveBeenCalledTimes(1)
+    expect(requestCode).not.toHaveBeenCalled()
+    const requested = requestOrder.mock.calls[0][1] as FormData
+    expect(requested.get("order_id")).toBe("order_1")
+    expect(requested.get("subscription_id")).toBe("sub_1")
+    expect(requested.get("email")).toBeNull()
+    expect(requested.get("destination")).toBeNull()
+    expect(
+      screen.queryByRole("button", { name: "Use a different email" })
+    ).toBeNull()
+
+    await user.type(screen.getByTestId("subscription-sign-in-code"), "123456")
+    await user.click(screen.getByRole("button", { name: "Verify and continue" }))
+
+    await waitFor(() => expect(verifyOrder).toHaveBeenCalledTimes(1))
+    const submitted = verifyOrder.mock.calls[0][1] as FormData
+    expect(submitted.get("order_id")).toBe("order_1")
+    expect(submitted.get("subscription_id")).toBe("sub_1")
+    expect(submitted.get("code")).toBe("123456")
+    expect(submitted.get("email")).toBeNull()
+    expect(submitted.get("destination")).toBeNull()
+    expect(verifyAccount).not.toHaveBeenCalled()
+    expect(verifyCheckout).not.toHaveBeenCalled()
   })
 
   it("keeps ordinary password sign-in and registration available", async () => {

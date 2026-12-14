@@ -3,6 +3,7 @@ import type {
   SubscriptionOrderLike,
 } from "@lib/util/subscription-types"
 import { convertToLocale } from "@lib/util/money"
+import { formatOrderNumber } from "@lib/util/order-number"
 import { formatRenewalDate } from "@lib/util/subscriptions"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
@@ -29,8 +30,8 @@ export default function PastOrders({ orders }: PastOrdersProps) {
               >
                 <span className="flex flex-col gap-0.5">
                   <span className="font-serif text-base text-ink">
-                    {order.display_id !== null
-                      ? `Order #${order.display_id}`
+                    {formatOrderNumber(order)
+                      ? `Order ${formatOrderNumber(order)}`
                       : "Order"}
                   </span>
                   <span className="label-eyebrow">

@@ -130,6 +130,8 @@ export type SubscriptionDetail = SubscriptionSummary & {
   payment_provider_id: string | null
   payment_method: SubscriptionPaymentMethod | null
   payment_recovery: PaymentRecovery | null
+  /** True while paused because a renewal payment failed and the refill was canceled. */
+  paused_for_payment: boolean
   scheduled_plan_change: ScheduledPlanChange | null
 }
 
@@ -144,9 +146,17 @@ export type SubscribeResult = {
   next_renewal_at: string | null
 }
 
+/** POST /store/carts/:id/complete-with-subscriptions */
+export type MixedSubscribeResult = {
+  order_id: string
+  subscription_ids: string[]
+}
+
 export type SubscriptionOrderLike = {
   id: string
   display_id: number | null
+  /** The public order code (GR-XXXXXX) shown to the customer; null if the order has none. */
+  order_code?: string | null
   created_at: string
   total: number | null
   currency_code: string

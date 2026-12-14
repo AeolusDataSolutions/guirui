@@ -1,3 +1,4 @@
+import { formatOrderNumber } from "@lib/util/order-number"
 import { retrieveOrder } from "@lib/data/orders"
 import { retrieveOrderPostPurchase } from "@lib/data/post-purchase"
 import { retrieveReturnShippingOption } from "@lib/data/returns"
@@ -18,7 +19,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   }
 
   return {
-    title: `Order #${order.display_id}`,
+    title: `Order ${formatOrderNumber(order)}`,
     description: `View your order`,
   }
 }

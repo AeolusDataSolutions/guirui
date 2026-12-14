@@ -13,6 +13,7 @@ import type {
 } from "@lib/util/subscription-types"
 import { cadenceKey } from "@lib/util/subscriptions"
 import { HttpTypes } from "@medusajs/types"
+import QuantityStepper from "@modules/common/components/quantity-stepper"
 import { clx } from "@modules/common/components/ui"
 import OptionSelect from "@modules/products/components/product-actions/option-select"
 import PurchaseMode, {
@@ -289,32 +290,12 @@ export default function ProductActions({
 
       <fieldset disabled={purchaseDisabled || subscribing}>
         <legend className={clx("mb-2 text-sm font-medium text-ink", isRitualSet && "mx-auto small:mx-0")}>Quantity</legend>
-        <div className={clx(
-          "inline-flex h-control items-center border",
-          isRitualSet ? "border-mist-strong" : "border-mist"
-        )}>
-          <button
-            type="button"
-            aria-label="Decrease quantity"
-            onClick={() => setQuantity(selectedQuantity - 1)}
-            disabled={selectedQuantity <= 1}
-            className="h-full w-11 text-ink enabled:hover:bg-paper-deep disabled:opacity-40"
-          >
-            −
-          </button>
-          <output aria-label="Quantity" className="min-w-9 text-center text-sm tabular-nums">
-            {selectedQuantity}
-          </output>
-          <button
-            type="button"
-            aria-label="Increase quantity"
-            onClick={() => setQuantity(selectedQuantity + 1)}
-            disabled={selectedQuantity >= stockLimit}
-            className="h-full w-11 text-ink enabled:hover:bg-paper-deep disabled:opacity-40"
-          >
-            +
-          </button>
-        </div>
+        <QuantityStepper
+          value={selectedQuantity}
+          onChange={setQuantity}
+          max={stockLimit}
+          className={isRitualSet ? "border-mist-strong" : undefined}
+        />
       </fieldset>
 
       <div ref={isRitualSet ? actionsRef : undefined}>

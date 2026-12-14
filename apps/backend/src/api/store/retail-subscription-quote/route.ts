@@ -58,13 +58,9 @@ export async function GET(req: MedusaStoreRequest, res: MedusaResponse) {
   const country =
     currency === "usd" ? "us" : currency === "cad" ? "ca" : undefined;
   const refillSku = starterRefillSkus[variant?.sku ?? ""] ?? variant?.sku;
-  // Refills renew as themselves; 12 Sticks renew as the same box; starter
-  // tins renew as their matching refill through the map above.
-  const validSku =
-    refillSku === "GR-CM-R30" ||
-    refillSku === "GR-HJ-R30" ||
-    refillSku === "GR-CM-S12" ||
-    refillSku === "GR-HJ-S12";
+  // Refills renew as themselves; starter tins renew as their matching refill
+  // through the map above.
+  const validSku = refillSku === "GR-CM-R30" || refillSku === "GR-HJ-R30";
   const unavailable = () => {
     throw new MedusaError(
       MedusaError.Types.NOT_FOUND,

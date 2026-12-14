@@ -2,9 +2,11 @@
 
 import {
   requestSubscriptionSignInCode,
+  requestSubscriptionSignInCodeForOrder,
   retrySubscriptionCheckoutCartTransfer,
   verifySubscriptionSignInForAccount,
   verifySubscriptionSignInForCheckout,
+  verifySubscriptionSignInForOrder,
 } from "@lib/data/subscription-sign-in"
 import {
   CODE_SENT_MESSAGE,
@@ -17,14 +19,20 @@ import Input from "@modules/common/components/input"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { useActionState, useEffect, useState } from "react"
 
-export type SubscriptionSignInMode = "account" | "checkout"
+export type SubscriptionSignInMode = "account" | "checkout" | "order"
 
 type Props = {
   mode: SubscriptionSignInMode
   countryCode: string
-  destination: string
+  /** Post-sign-in destination for account/checkout modes. Order mode derives it server-side from the order. */
+  destination?: string
   defaultEmail?: string
   cartTransferPending?: boolean
+  /** Order mode: the order whose email the code is bound to. */
+  orderId?: string
+  subscriptionId?: string | null
+  /** Order mode: the fixed order email shown instead of an editable input. */
+  lockedEmail?: string
 }
 
 /**
@@ -38,14 +46,23 @@ export default function SubscriptionSignIn({
   destination,
   defaultEmail = "",
   cartTransferPending = false,
+  orderId,
+  subscriptionId,
+  lockedEmail,
 }: Props) {
+  const isOrderMode = mode === "order"
+  const requestFormAction = isOrderMode
+    ? requestSubscriptionSignInCodeForOrder
+    : requestSubscriptionSignInCode
   const verifyFormAction =
     mode === "checkout"
       ? verifySubscriptionSignInForCheckout
-      : verifySubscriptionSignInForAccount
+      : isOrderMode
+        ? verifySubscriptionSignInForOrder
+        : verifySubscriptionSignInForAccount
 
   const [requestState, requestAction] = useActionState(
-    requestSubscriptionSignInCode,
+    requestFormAction,
     null
   )
   const [verifyState, verifyAction] = useActionState(verifyFormAction, null)
@@ -54,7 +71,7 @@ export default function SubscriptionSignIn({
     null
   )
 
-  const [email, setEmail] = useState(defaultEmail)
+  const [email, setEmail] = useState(lockedEmail ?? defaultEmail)
   const [code, setCode] = useState("")
   const [codeSent, setCodeSent] = useState(false)
   const [sendCount, setSendCount] = useState(0)
@@ -150,6 +167,17 @@ export default function SubscriptionSignIn({
       ? `${CODE_SENT_MESSAGE} Use the most recent code in your inbox.`
       : CODE_SENT_MESSAGE
 
+  // Order mode carries only the order binding; the server derives the email
+  // and the post-sign-in destination from the order itself.
+  const orderFields = (
+    <>
+      <input type="hidden" name="order_id" value={orderId} />
+      {subscriptionId ? (
+        <input type="hidden" name="subscription_id" value={subscriptionId} />
+      ) : null}
+    </>
+  )
+
   return (
     <div className="w-full flex flex-col" data-testid="subscription-sign-in">
       <div
@@ -167,9 +195,15 @@ export default function SubscriptionSignIn({
             action={verifyAction}
             className="w-full flex flex-col gap-y-4"
           >
-            <input type="hidden" name="email" value={email} />
-            <input type="hidden" name="country_code" value={countryCode} />
-            <input type="hidden" name="destination" value={destination} />
+            {isOrderMode ? (
+              orderFields
+            ) : (
+              <>
+                <input type="hidden" name="email" value={email} />
+                <input type="hidden" name="country_code" value={countryCode} />
+                <input type="hidden" name="destination" value={destination} />
+              </>
+            )}
             <Input
               label="Six-digit code"
               name="code"
@@ -198,7 +232,11 @@ export default function SubscriptionSignIn({
           </form>
 
           <form action={requestAction} className="w-full">
-            <input type="hidden" name="email" value={email} />
+            {isOrderMode ? (
+              orderFields
+            ) : (
+              <input type="hidden" name="email" value={email} />
+            )}
             <input type="hidden" name="country_code" value={countryCode} />
             <SubmitButton
               variant="secondary"
@@ -216,32 +254,51 @@ export default function SubscriptionSignIn({
             />
           )}
 
-          <button
-            type="button"
-            onClick={() => {
-              setCodeSent(false)
-              setCode("")
-              setSendCount(0)
-            }}
-            className="text-center font-sans text-xs text-ink-soft underline underline-offset-4 hover:text-matcha transition-colors"
-          >
-            Use a different email
-          </button>
+          {!isOrderMode && (
+            <button
+              type="button"
+              onClick={() => {
+                setCodeSent(false)
+                setCode("")
+                setSendCount(0)
+              }}
+              className="text-center font-sans text-xs text-ink-soft underline underline-offset-4 hover:text-matcha transition-colors"
+            >
+              Use a different email
+            </button>
+          )}
         </div>
       ) : (
         <form action={requestAction} className="w-full flex flex-col gap-y-4">
-          <input type="hidden" name="country_code" value={countryCode} />
-          <input type="hidden" name="destination" value={destination} />
-          <Input
-            label="Email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            data-testid="subscription-sign-in-email"
-          />
+          {isOrderMode ? (
+            <>
+              {orderFields}
+              <div className="flex w-full flex-col gap-1.5">
+                <span className="label-eyebrow">Email</span>
+                <p
+                  className="font-sans text-base text-ink"
+                  data-testid="subscription-sign-in-locked-email"
+                >
+                  {lockedEmail ?? email}
+                </p>
+              </div>
+            </>
+          ) : (
+            <>
+              <input type="hidden" name="country_code" value={countryCode} />
+              <input type="hidden" name="destination" value={destination} />
+              <Input
+                label="Email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                data-testid="subscription-sign-in-email"
+              />
+            </>
+          )}
           <ErrorMessage
             error={requestError}
             data-testid="subscription-sign-in-request-error"

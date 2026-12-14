@@ -6,6 +6,7 @@ import {
   decodeAttribution,
   type LandingAttribution,
 } from "@lib/util/attribution"
+import { advancePendingQueue } from "@lib/util/pending-carts"
 import { REF_COOKIE, REF_MAX_AGE_SECONDS } from "@lib/util/referral"
 import { COUNTRY_COOKIE } from "@lib/util/visitor-country"
 
@@ -137,6 +138,56 @@ export const removePendingCustomer = async () => {
   })
 }
 
+export const CLAIMABLE_ORDER_COOKIE = "_guirui_claimable_order"
+
+export type ClaimableOrder = { order_id: string; cart_id: string }
+
+// A guest's order lives on a guest customer record, so an account they create
+// right after checkout would never see it. The completed cart's id is a secret
+// only this browser has, so the pair is kept here for a day and handed to the
+// backend by the next sign-in or sign-up (see claim-order.ts).
+export const setClaimableOrder = async (order: ClaimableOrder) => {
+  const cookies = await nextCookies()
+  cookies.set(
+    CLAIMABLE_ORDER_COOKIE,
+    JSON.stringify({ order_id: order.order_id, cart_id: order.cart_id }),
+    {
+      maxAge: 60 * 60 * 24,
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+    }
+  )
+}
+
+export const getClaimableOrder = async (): Promise<ClaimableOrder | null> => {
+  const cookies = await nextCookies()
+  const value = cookies.get(CLAIMABLE_ORDER_COOKIE)?.value
+
+  if (!value) {
+    return null
+  }
+
+  try {
+    const parsed = JSON.parse(value) as Partial<ClaimableOrder>
+    return typeof parsed.order_id === "string" &&
+      parsed.order_id &&
+      typeof parsed.cart_id === "string" &&
+      parsed.cart_id
+      ? { order_id: parsed.order_id, cart_id: parsed.cart_id }
+      : null
+  } catch {
+    return null
+  }
+}
+
+export const clearClaimableOrder = async () => {
+  const cookies = await nextCookies()
+  cookies.set(CLAIMABLE_ORDER_COOKIE, "", {
+    maxAge: -1,
+  })
+}
+
 export const getCartId = async () => {
   const cookies = await nextCookies()
   return cookies.get("_medusa_cart_id")?.value
@@ -159,6 +210,72 @@ export const removeCartId = async () => {
   cookies.set("_medusa_cart_id", "", {
     maxAge: -1,
   })
+}
+
+/**
+ * Carts created by the checkout split (see splitMixedSubscriptionCart),
+ * queued behind the active cart. Stored as a JSON array of cart ids;
+ * anything malformed reads as no queue rather than failing the page.
+ */
+export const getPendingCartIds = async (): Promise<string[]> => {
+  const cookies = await nextCookies()
+  const value = cookies.get("split_cart_ids")?.value
+
+  if (!value) {
+    return []
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(value)
+    return Array.isArray(parsed)
+      ? parsed.filter(
+          (id): id is string => typeof id === "string" && id.length > 0
+        )
+      : []
+  } catch {
+    return []
+  }
+}
+
+export const setPendingCartIds = async (cartIds: string[]) => {
+  const cookies = await nextCookies()
+  cookies.set("split_cart_ids", JSON.stringify(cartIds), {
+    maxAge: 60 * 60 * 24 * 7,
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  })
+}
+
+export const clearPendingCartIds = async () => {
+  const cookies = await nextCookies()
+  cookies.set("split_cart_ids", "", {
+    maxAge: -1,
+  })
+}
+
+/**
+ * Advances the split-checkout queue after `completedCartId` was checked out:
+ * the next queued cart becomes the active cart and the rest stay queued;
+ * with none left the queue and the cart cookie are cleared.
+ */
+export const advanceCartQueue = async (completedCartId: string) => {
+  const { nextCartId, rest } = advancePendingQueue(
+    await getPendingCartIds(),
+    completedCartId
+  )
+
+  if (nextCartId) {
+    await setCartId(nextCartId)
+    if (rest.length > 0) {
+      await setPendingCartIds(rest)
+    } else {
+      await clearPendingCartIds()
+    }
+  } else {
+    await clearPendingCartIds()
+    await removeCartId()
+  }
 }
 
 /** Keeps the shopper's chosen country for visits that start without one in the address. */

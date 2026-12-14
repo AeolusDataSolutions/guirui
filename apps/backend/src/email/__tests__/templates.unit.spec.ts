@@ -338,10 +338,75 @@ it("uses updated welcome copy on Wholesale Application Approved", async () => {
   expect(approved).not.toContain("You only pay shipping")
 })
 
+it("tells shipped-order customers how to recycle the box", async () => {
+  expect(await render("Shipped Order")).toContain("Your order ships in a cardboard box with a cardboard insert. Flatten both for recycling.")
+})
+
+it("renders the order transfer confirmation with a review link, and nothing without one", async () => {
+  const email = await renderServiceEmail({
+    metricName: "Order Transfer Requested",
+    profile: { email: "buyer@example.com" },
+    properties: {
+      OrderNumber: 9,
+      ConfirmURL: "https://shop.example/us/order/order_1/transfer/tok-1",
+    },
+  })
+  expect(email?.subject).toBe("Confirm adding your Guirui order to an account")
+  expect(email?.text).toContain("order 9")
+  expect(email?.text).toContain("Review the transfer: https://shop.example/us/order/order_1/transfer/tok-1")
+
+  expect(await renderServiceEmail({
+    metricName: "Order Transfer Requested",
+    profile: { email: "buyer@example.com" },
+    properties: { OrderNumber: 9 },
+  })).toBeUndefined()
+})
+
+it("lists every subscription in the combined started email", async () => {
+  const email = await render("Retail Subscriptions Started", {
+    Subscriptions: [
+      { Reference: "SUB-X", Product: "Matcha", Variant: "30 g Refill", Frequency: "Every 4 weeks", RenewalPrice: "USD 14.00", RenewalDate: "2027-01-08" },
+      { Reference: "SUB-X-2", Product: "Hojicha", Variant: "40 g Refill", Frequency: "Every 8 weeks", RenewalPrice: "USD 21.00", RenewalDate: "2027-02-05" },
+    ],
+  })
+  expect(email).toContain("You set up 2 refill subscriptions.")
+  expect(email).toContain("Subscription SUB-X")
+  expect(email).toContain("Subscription SUB-X-2")
+  expect(email).toContain("Product: Matcha / 30 g Refill")
+  expect(email).toContain("Renewal price: USD 14.00")
+  expect(email).toContain("Next renewal: 2027-02-05")
+})
+
 it.each(["Placed Order", "Wholesale Application Approved"])("shows the company address in the footer of %s", async (metricName) => {
   const email = await renderServiceEmail({ metricName, properties: {}, profile: { email: "buyer@example.com" } })
   const address = "1033 Marinaside Cres, Vancouver, B.C. V6Z 3A3, Canada"
 
   expect(email?.text.endsWith(`Guirui Matcha\n${address}`)).toBe(true)
   expect(email?.html).toContain(address)
+})
+
+it("tells staff whether a failed renewal will be tried again", async () => {
+  const base = { Reference: "SUB-X", Product: "Matcha", Reason: "Not enough stock", AdminURL: "https://api.example.com/app/subscriptions/renewals/cycle_1" }
+  const retrying = await render("Retail Renewal Needs Attention", { ...base, Stopped: false, Attempts: "1 of 6", NextRetry: "2026-12-12 12:55 UTC" })
+  expect(retrying).toContain("We’ll try again automatically")
+  expect(retrying).toContain("Next try: 2026-12-12 12:55 UTC")
+  const stopped = await render("Retail Renewal Needs Attention", { ...base, Stopped: true, Attempts: "6 of 6" })
+  expect(stopped).toContain("won’t be tried again")
+  expect(stopped).toContain("Reason: Not enough stock")
+  expect(stopped).toContain("/app/subscriptions/renewals/cycle_1")
+})
+
+it("tells the customer their refill subscription is paused after a failed payment", async () => {
+  const email = await renderServiceEmail({
+    metricName: "Retail Subscription Paused",
+    profile: { email: "buyer@example.com", first_name: "Mei" },
+    properties: { AccountURL: "https://shop.example/us/account/subscriptions", Product: "Matcha" },
+  })
+  expect(email?.subject).toBe("Your Guirui refill subscription is paused")
+  expect(email?.text).toContain("We couldn’t process your refill payment, so we canceled that refill and paused your subscription.")
+  expect(email?.text).toContain("You haven’t been charged for it.")
+  expect(email?.text).toContain("add a new card or choose a saved one in your account, then resume")
+  expect(email?.text).toContain("Your next refill will follow your usual schedule.")
+  expect(email?.text).toContain("Update your card: https://shop.example/us/account/subscriptions")
+  expect(email?.html).toContain('href="https://shop.example/us/account/subscriptions"')
 })

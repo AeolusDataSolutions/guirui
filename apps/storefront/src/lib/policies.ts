@@ -155,6 +155,16 @@ export const faq: FaqItem[] = [
       "Keep it sealed in a cool, dry, dark place and use it within about six weeks of opening. Let a refrigerated tin come to room temperature before opening it.",
   },
   {
+    question: "How do I recycle Guirui packaging?",
+    answer:
+      "Keep the stainless steel tin and refill it. When a refill cartridge is empty, press the foil seal into the can and recycle it with your metal cans. Flatten the cardboard box and insert and recycle them with cardboard. Recycling rules vary by area, so check your local program.",
+  },
+  {
+    question: "Why don't you sell single-serve sticks?",
+    answer:
+      "Stick packs are paper laminated to foil, which most recycling programs can't take. We kept only formats you can reuse or recycle: the stainless steel tin and the all-metal 30 g refill.",
+  },
+  {
     question: "Can I cancel my order?",
     answer: `Yes, until it ships. Email ${brand.email} with your order number and we'll refund you in full.`,
   },

@@ -5,14 +5,23 @@ import ShippingAddressMap from "../shipping-address-map"
 
 type ShippingDetailsProps = {
   order: HttpTypes.StoreOrder
+  /** "stacked" lays address, contact and method in one column for narrow cards. */
+  layout?: "columns" | "stacked"
 }
 
-const ShippingDetails = ({ order }: ShippingDetailsProps) => {
+const ShippingDetails = ({ order, layout = "columns" }: ShippingDetailsProps) => {
+  const stacked = layout === "stacked"
   return (
-    <div className="border-b border-mist pb-8">
+    <div className={stacked ? undefined : "border-b border-mist pb-8"} data-testid="shipping-details">
       <h2 className="editorial-heading mb-5 text-storefront-mobile-heading">Delivery</h2>
       <ShippingAddressMap address={order.shipping_address} />
-      <div className="grid grid-cols-1 small:grid-cols-3 gap-6">
+      <div
+        className={
+          stacked
+            ? "grid grid-cols-1 gap-6"
+            : "grid grid-cols-1 small:grid-cols-3 gap-6"
+        }
+      >
         <div className="flex flex-col gap-1" data-testid="shipping-address-summary">
           <Text className="label-eyebrow mb-1">Shipping Address</Text>
           <Text className="font-sans text-sm text-ink-soft">
@@ -32,13 +41,19 @@ const ShippingDetails = ({ order }: ShippingDetailsProps) => {
           </Text>
         </div>
 
-        <div className="flex flex-col gap-1" data-testid="shipping-contact-summary">
-          <Text className="label-eyebrow mb-1">Contact</Text>
-          <Text className="font-sans text-sm text-ink-soft">
-            {order.shipping_address?.phone}
-          </Text>
-          <Text className="font-sans text-sm text-ink-soft">{order.email}</Text>
-        </div>
+        {/* Stacked (confirmation page): the header already shows the email,
+            so contact only appears when there is a phone number. */}
+        {(!stacked || order.shipping_address?.phone) && (
+          <div className="flex flex-col gap-1" data-testid="shipping-contact-summary">
+            <Text className="label-eyebrow mb-1">Contact</Text>
+            <Text className="font-sans text-sm text-ink-soft">
+              {order.shipping_address?.phone}
+            </Text>
+            {!stacked && (
+              <Text className="font-sans text-sm text-ink-soft">{order.email}</Text>
+            )}
+          </div>
+        )}
 
         <div className="flex flex-col gap-1" data-testid="shipping-method-summary">
           <Text className="label-eyebrow mb-1">Method</Text>

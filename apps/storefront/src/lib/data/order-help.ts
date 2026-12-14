@@ -16,7 +16,7 @@ export type GuestFulfillment = {
  * reaches the browser through a link.
  */
 export type GuestOrderView = {
-  display_id: number
+  order_code: string | null
   created_at: string
   status: string
   fulfillment_status: string

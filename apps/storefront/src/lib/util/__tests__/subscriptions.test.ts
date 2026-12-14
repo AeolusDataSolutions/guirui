@@ -8,11 +8,13 @@ import {
   buildAutoRenewalDisclosure,
   buildCancellationReason,
   buildSubscriptionConfirmationCopy,
+  buildSubscriptionConsentLines,
   cadenceKey,
   canChangeQuantity,
   checkAddToCart,
   deriveFirstRenewalDate,
   describeCartConflict,
+  describeCartIssue,
   formatCadence,
   formatDiscount,
   formatRenewalDate,
@@ -22,8 +24,14 @@ import {
   getSubscriptionDisplayState,
   isStarterToRefillOffer,
   isSubscriptionCart,
+  matchSubscriptionsToItems,
   resolveSubscriptionLine,
+  resolveSubscriptionLines,
   matchSubscriptionOrders,
+  parsePaymentMethodUpdateSummary,
+  paymentMethodUpdateMessage,
+  referenceMatchesOrder,
+  planSubscriptionSplit,
   subscriptionDiscountAmount,
   subscriptionPrice,
   validateSubscriptionCart,
@@ -145,17 +153,89 @@ describe("cart rules", () => {
     )
   })
 
-  it("blocks adding across the subscription boundary", () => {
+  it("accepts mixed carts when the single-checkout flag is on", () => {
+    process.env.NEXT_PUBLIC_MIXED_SUBSCRIPTION_CHECKOUT_ENABLED = "true"
+    try {
+      assert.equal(validateSubscriptionCart({ items: [sub(), plain] }), null)
+      assert.equal(
+        validateSubscriptionCart({
+          items: [sub(), { ...sub(), id: "li_2" }, plain],
+        }),
+        null
+      )
+      assert.equal(
+        validateSubscriptionCart({
+          items: [sub(), { ...sub(2), id: "li_2" }],
+        }),
+        "quantity"
+      )
+      assert.equal(
+        validateSubscriptionCart({
+          items: [sub(), { ...sub(1, { frequency_value: null }), id: "li_2" }],
+        }),
+        "invalid_cadence"
+      )
+    } finally {
+      delete process.env.NEXT_PUBLIC_MIXED_SUBSCRIPTION_CHECKOUT_ENABLED
+    }
+  })
+
+  it("allows adding across the subscription boundary (split happens at checkout)", () => {
     assert.equal(checkAddToCart([], "subscription"), null)
     assert.equal(checkAddToCart([], "one_time"), null)
     assert.equal(checkAddToCart([plain], "one_time"), null)
-    assert.equal(checkAddToCart([plain], "subscription"), "cart_has_items")
-    assert.equal(checkAddToCart([sub()], "one_time"), "cart_has_subscription")
+    assert.equal(checkAddToCart([plain], "subscription"), null)
+    assert.equal(checkAddToCart([sub()], "one_time"), null)
+    assert.equal(checkAddToCart([sub()], "subscription"), null)
     assert.equal(
-      checkAddToCart([sub()], "subscription"),
-      "cart_has_subscription"
+      checkAddToCart([sub(), { ...sub(), id: "li_2" }], "one_time"),
+      null
     )
     assert.equal(checkAddToCart(null, "subscription"), null)
+  })
+
+  it("plans splits only for mixed or multiple-subscription carts", () => {
+    const empty = planSubscriptionSplit([])
+    assert.deepEqual(empty.subscriptionItems, [])
+    assert.deepEqual(empty.oneTimeItems, [])
+    assert.equal(empty.needsSplit, false)
+
+    const oneTimeOnly = planSubscriptionSplit([plain])
+    assert.equal(oneTimeOnly.needsSplit, false)
+    assert.deepEqual(oneTimeOnly.oneTimeItems, [plain])
+
+    const singleSub = planSubscriptionSplit([sub()])
+    assert.equal(singleSub.needsSplit, false)
+    assert.equal(singleSub.subscriptionItems.length, 1)
+
+    const mixed = planSubscriptionSplit([sub(), plain])
+    assert.equal(mixed.needsSplit, true)
+    assert.equal(mixed.subscriptionItems.length, 1)
+    assert.deepEqual(mixed.oneTimeItems, [plain])
+
+    const twoSubs = planSubscriptionSplit([sub(), { ...sub(), id: "li_2" }])
+    assert.equal(twoSubs.needsSplit, true)
+    assert.equal(twoSubs.subscriptionItems.length, 2)
+    assert.deepEqual(twoSubs.oneTimeItems, [])
+
+    const all = planSubscriptionSplit([
+      sub(),
+      { ...sub(), id: "li_2" },
+      plain,
+    ])
+    assert.equal(all.needsSplit, true)
+    assert.equal(all.subscriptionItems.length, 2)
+    assert.deepEqual(all.oneTimeItems, [plain])
+
+    assert.equal(planSubscriptionSplit(null).needsSplit, false)
+    assert.equal(planSubscriptionSplit(undefined).needsSplit, false)
+  })
+
+  it("words the mixed-cart notice as an automatic split at checkout", () => {
+    assert.equal(
+      describeCartIssue("mixed_cart"),
+      "Subscriptions check out separately. Continue and we'll separate your subscription from the other items when you check out."
+    )
   })
 
   it("words the conflict for each direction", () => {
@@ -392,6 +472,51 @@ describe("account helpers", () => {
     )
   })
 
+  it("matches the first order by order code for new references and by display id for old ones", () => {
+    const orders = [
+      {
+        id: "o1",
+        display_id: 41,
+        order_code: "GR-XGTM4D",
+        created_at: "2026-11-01T00:00:00Z",
+        total: 45,
+        currency_code: "usd",
+        metadata: null,
+      },
+      {
+        id: "o2",
+        display_id: 42,
+        order_code: "GR-AAAAAA",
+        created_at: "2026-11-02T00:00:00Z",
+        total: 45,
+        currency_code: "usd",
+        metadata: null,
+      },
+    ]
+    const byCode = matchSubscriptionOrders(orders, {
+      id: "sub_1",
+      reference: "SUB-XGTM4D",
+    })
+    assert.deepEqual(byCode.map((m) => m.order.id), ["o1"])
+    const legacy = matchSubscriptionOrders(orders, {
+      id: "sub_2",
+      reference: "SUB-42",
+    })
+    assert.deepEqual(legacy.map((m) => m.order.id), ["o2"])
+    assert.equal(referenceMatchesOrder("SUB-41", { display_id: 41 }), true)
+    assert.equal(referenceMatchesOrder("SUB-XGTM4D", { display_id: 41 }), false)
+  })
+
+  it("matches every subscription started by a mixed order, without overmatching", () => {
+    const order = { display_id: 7, order_code: "GR-ABC123" }
+    assert.equal(referenceMatchesOrder("SUB-ABC123", order), true)
+    assert.equal(referenceMatchesOrder("SUB-ABC123-2", order), true)
+    assert.equal(referenceMatchesOrder("SUB-ABC123-3", order), true)
+    assert.equal(referenceMatchesOrder("SUB-ABC1234", order), false)
+    assert.equal(referenceMatchesOrder("SUB-ABC123-1", order), false)
+    assert.equal(referenceMatchesOrder("SUB-8", { display_id: 8 }), true)
+  })
+
   it("builds a non empty cancellation reason", () => {
     assert.equal(buildCancellationReason("price", "  Too much  "), "Too much")
     assert.equal(buildCancellationReason("price", ""), "Too expensive")
@@ -441,6 +566,137 @@ describe("resolveSubscriptionLine", () => {
       null
     )
     assert.equal(resolveSubscriptionLine({ items: [plain] }, offer), null)
+  })
+})
+
+describe("mixed cart subscription lines", () => {
+  const second = {
+    id: "li_sub_2",
+    product_id: "prod_2",
+    variant_id: "variant_2",
+    quantity: 1,
+    metadata: {
+      is_subscription: true,
+      frequency_interval: "week",
+      frequency_value: 4,
+    },
+  }
+  const secondOffer: SubscriptionOffer = {
+    product_id: "prod_2",
+    variant_id: "variant_2",
+    allowed_frequencies: [
+      {
+        frequency_interval: "week",
+        frequency_value: 4,
+        label: "Every 4 weeks",
+        discount: { type: "fixed", value: 5 },
+      },
+    ],
+    minimum_cycles: null,
+    trial_days: null,
+  }
+
+  it("resolves every subscription line against its own offer", () => {
+    process.env.NEXT_PUBLIC_MIXED_SUBSCRIPTION_CHECKOUT_ENABLED = "true"
+    try {
+      const firstOffer: SubscriptionOffer = {
+        product_id: "prod_1",
+        variant_id: "variant_1",
+        allowed_frequencies: [
+          {
+            frequency_interval: "week",
+            frequency_value: 8,
+            label: "Every 8 weeks",
+            discount: null,
+          },
+        ],
+        minimum_cycles: null,
+        trial_days: null,
+      }
+      const resolved = resolveSubscriptionLines(
+        { items: [sub(), second, plain] },
+        [firstOffer, secondOffer]
+      )
+      assert.equal(resolved?.length, 2)
+      assert.equal(resolved?.[0].item.id, "li_sub")
+      assert.equal(resolved?.[1].cadence.frequency_value, 4)
+      assert.equal(
+        resolveSubscriptionLines({ items: [sub(), second] }, [firstOffer]),
+        null
+      )
+    } finally {
+      delete process.env.NEXT_PUBLIC_MIXED_SUBSCRIPTION_CHECKOUT_ENABLED
+    }
+  })
+
+  it("pairs a starter tin with the subscription that renews a refill", () => {
+    const orderItems = [
+      {
+        id: "li_tin",
+        product_id: "prod_1",
+        variant_id: "variant_tin",
+        quantity: 1,
+        metadata: { is_subscription: true },
+      },
+      { ...plain, product_id: "prod_9", variant_id: "variant_9" },
+    ]
+    const subscriptions = [
+      { id: "sub_1", product_id: "prod_1", variant_id: "variant_refill" },
+      { id: "sub_other", product_id: "prod_other", variant_id: "variant_x" },
+    ]
+    const paired = matchSubscriptionsToItems(orderItems, subscriptions)
+    assert.equal(paired[0].subscription?.id, "sub_1")
+    assert.equal(paired[1].subscription, null)
+  })
+
+  it("builds a consent line per subscription with product, variant, cadence and renewal price", () => {
+    const lines = buildSubscriptionConsentLines({
+      items: [
+        {
+          ...sub(),
+          product_title: "Ceremonial Matcha",
+          variant_title: "Refillable Tin",
+          unit_price: 30,
+        },
+        {
+          ...second,
+          product_title: "Hojicha",
+          variant_title: "30g Refill",
+          unit_price: 40,
+        },
+      ],
+      offers: [
+        {
+          product_id: "prod_1",
+          variant_id: "variant_1",
+          allowed_frequencies: [
+            {
+              frequency_interval: "week",
+              frequency_value: 8,
+              label: "Every 8 weeks",
+              discount: { type: "percentage", value: 10 },
+            },
+          ],
+          minimum_cycles: null,
+          trial_days: null,
+        },
+        {
+          ...secondOffer,
+          recurring_variant_id: "variant_refill",
+          recurring_unit_amount: 40,
+          recurring_currency_code: "usd",
+        },
+      ],
+      currencyCode: "usd",
+    })
+    assert.equal(lines?.length, 2)
+    assert.deepEqual(
+      lines?.map((line) => [line.productTitle, line.variantTitle, line.cadenceLabel, line.renewalPrice]),
+      [
+        ["Ceremonial Matcha", "Refillable Tin", "Every 8 weeks", 27],
+        ["Hojicha", "30g Refill", "Every 4 weeks", 35],
+      ]
+    )
   })
 })
 
@@ -558,5 +814,42 @@ describe("two-phase starter-to-refill disclosure", () => {
       },
     })
     assert.ok(text.includes("plus free shipping and tax"))
+  })
+})
+
+describe("card update fan-out message", () => {
+  it("keeps the single-subscription message", () => {
+    assert.equal(
+      paymentMethodUpdateMessage({ updated: 1, failed: 0 }),
+      "Your renewals will use this card."
+    )
+    assert.equal(paymentMethodUpdateMessage(null), "Your renewals will use this card.")
+  })
+
+  it("counts every renewed subscription", () => {
+    assert.equal(
+      paymentMethodUpdateMessage({ updated: 3, failed: 0 }),
+      "Card updated for 3 subscriptions."
+    )
+  })
+
+  it("reports a partial update with the updated count of the total", () => {
+    assert.equal(
+      paymentMethodUpdateMessage({ updated: 2, failed: 1 }),
+      "Card updated for 2 of 3 subscriptions. Open the others to update them."
+    )
+  })
+
+  it("reads the counts from the response and ignores other shapes", () => {
+    assert.deepEqual(parsePaymentMethodUpdateSummary({ updated_ids: ["a", "b"], failed_ids: [] }), {
+      updated: 2,
+      failed: 0,
+    })
+    assert.deepEqual(parsePaymentMethodUpdateSummary({ updated_ids: ["a"], failed_ids: ["b"] }), {
+      updated: 1,
+      failed: 1,
+    })
+    assert.equal(parsePaymentMethodUpdateSummary({ payment_method_id: "pm_1" }), null)
+    assert.equal(parsePaymentMethodUpdateSummary(null), null)
   })
 })

@@ -3,6 +3,7 @@
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
 import { normalizeEmail } from "@lib/util/normalize-email"
+import { reusableClientSecret } from "@lib/util/stripe-session"
 import {
   AUTOMATIC_DISCOUNT_REPLACED_MESSAGE,
   CODE_NOT_APPLIED_MESSAGE,
@@ -13,6 +14,8 @@ import { HttpTypes } from "@medusajs/types"
 import { revalidateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import {
+  advanceCartQueue,
+  clearPendingCartIds,
   getAuthHeaders,
   getCacheOptions,
   getCacheTag,
@@ -20,7 +23,9 @@ import {
   getLandingAttribution,
   removeCartId,
   setCartId,
+  setClaimableOrder,
   setCountryChoice,
+  setPendingCartIds,
   setReferralCode,
 } from "./cookies"
 import { getRegion } from "./regions"
@@ -34,8 +39,10 @@ import type {
 } from "@lib/util/subscription-types"
 import {
   checkAddToCart,
+  isMixedSubscriptionCheckoutEnabled,
   isSubscriptionCart,
   isSubscriptionsEnabled,
+  planSubscriptionSplit,
 } from "@lib/util/subscriptions"
 
 /**
@@ -43,13 +50,22 @@ import {
  * @param cartId - optional - The ID of the cart to retrieve.
  * @returns The cart object if found, or null if not found.
  */
-export async function retrieveCart(cartId?: string, fields?: string) {
+export async function retrieveCart(
+  cartId?: string,
+  fields?: string,
+  options?: { fresh?: boolean }
+) {
   const id = cartId || (await getCartId())
   fields ??=
     "*items, *region, *items.product, *items.variant, *items.thumbnail, *items.metadata, +items.total, *promotions, +shipping_methods.name"
-  const requestedFields = fields.includes("sales_channel")
+  let requestedFields = fields.includes("sales_channel")
     ? fields
     : `${fields},+sales_channel.id,+sales_channel.metadata`
+  // The completed-cart check below must see completed_at even when a caller
+  // passes restricted fields (the API omits unrequested fields entirely).
+  if (!requestedFields.includes("completed_at")) {
+    requestedFields = `${requestedFields},+completed_at`
+  }
 
   if (!id) {
     return null
@@ -59,9 +75,7 @@ export async function retrieveCart(cartId?: string, fields?: string) {
     ...(await getAuthHeaders()),
   }
 
-  const next = {
-    ...(await getCacheOptions("carts")),
-  }
+  const next = options?.fresh ? undefined : { ...(await getCacheOptions("carts")) }
 
   return await sdk.client
     .fetch<HttpTypes.StoreCartResponse>(`/store/carts/${id}`, {
@@ -71,9 +85,16 @@ export async function retrieveCart(cartId?: string, fields?: string) {
       },
       headers,
       next,
-      cache: "force-cache",
+      cache: options?.fresh ? "no-store" : "force-cache",
     })
-    .then(({ cart }: { cart: HttpTypes.StoreCart }) => {
+    .then(async ({ cart }: { cart: HttpTypes.StoreCart }) => {
+      // A completed cart is no cart: completion paths that bypass the
+      // browser submit would otherwise leave the cookie pointing at the
+      // purchased items indefinitely.
+      if (cart.completed_at) {
+        await removeCartId().catch(() => undefined)
+        return null
+      }
       const handle = (
         cart as { sales_channel?: { metadata?: { handle?: string } | null } | null }
       ).sales_channel?.metadata?.handle
@@ -308,6 +329,10 @@ export async function updateLineItem({
       revalidateTag(fulfillmentCacheTag)
     })
     .catch(medusaError)
+
+  // Hand the fresh cart back so the client can publish it to the header
+  // (see lib/cart-store); read after revalidateTag, so it is not the cached one.
+  return retrieveCart(cartId)
 }
 
 export async function deleteLineItem(lineId: string) {
@@ -335,6 +360,8 @@ export async function deleteLineItem(lineId: string) {
       revalidateTag(fulfillmentCacheTag)
     })
     .catch(medusaError)
+
+  return retrieveCart(cartId)
 }
 
 export async function setShippingMethod({
@@ -373,6 +400,40 @@ export async function initiatePaymentSession(
       return resp
     })
     .catch(medusaError)
+}
+
+/**
+ * The client secret of a pending payment session for `providerId` that is safe
+ * to confirm now: read fresh from Medusa, its amount equal to the current cart
+ * total. Null when there is none, so the caller starts a new session. Used at
+ * Place Order, where the PaymentIntent is created late (deferred intent).
+ */
+export async function getPendingPaymentClientSecret(
+  cartId: string,
+  providerId: string,
+  options: { requireSavedCard?: boolean } = {}
+): Promise<string | null> {
+  if (!/^cart_[A-Za-z0-9]+$/.test(cartId)) {
+    return null
+  }
+
+  const headers = {
+    ...(await getAuthHeaders()),
+  }
+
+  const cart = await sdk.client
+    .fetch<HttpTypes.StoreCartResponse>(`/store/carts/${cartId}`, {
+      method: "GET",
+      query: {
+        fields: "id,+total,*payment_collection,*payment_collection.payment_sessions",
+      },
+      headers,
+      cache: "no-store",
+    })
+    .then(({ cart }) => cart)
+    .catch(medusaError)
+
+  return reusableClientSecret(cart, providerId, options)
 }
 
 export async function applyPromotions(codes: string[]) {
@@ -638,6 +699,138 @@ export async function submitPromotionForm(
   }
 }
 
+type SplitAddressSource = {
+  first_name?: string | null
+  last_name?: string | null
+  company?: string | null
+  address_1?: string | null
+  address_2?: string | null
+  city?: string | null
+  province?: string | null
+  postal_code?: string | null
+  country_code?: string | null
+  phone?: string | null
+}
+
+/**
+ * Copies only the storefront address fields into a cart-create payload.
+ * Persisted cart addresses carry entity fields (id, timestamps, cart_id)
+ * that Medusa's strict cart-create validator rejects verbatim.
+ */
+function copySplitAddress(
+  address: SplitAddressSource | null | undefined
+): SplitAddressSource | undefined {
+  if (!address) {
+    return undefined
+  }
+
+  return {
+    first_name: address.first_name,
+    last_name: address.last_name,
+    company: address.company,
+    address_1: address.address_1,
+    address_2: address.address_2,
+    city: address.city,
+    province: address.province,
+    postal_code: address.postal_code,
+    country_code: address.country_code,
+    phone: address.phone,
+  }
+}
+
+/**
+ * Splits a mixed/multiple-subscription cart so each subscription line gets
+ * its own single-item cart (the only shape the subscribe flow completes):
+ * creates and attaches one cart per subscription line, copies the shipping
+ * method, syncs pricing, only then deletes the subscription lines from the
+ * original (which keeps the one-time items), switches the cart cookie to
+ * the first subscription cart and queues the rest (subscription carts
+ * first, the one-time original last). Any failure before the cookie switch
+ * throws and leaves the original cart untouched; orphan carts created
+ * along the way are harmless and invisible. Returns the first
+ * subscription cart id, or null when no split is needed.
+ */
+export async function splitMixedSubscriptionCart(
+  cart: HttpTypes.StoreCart
+): Promise<string | null> {
+  const plan = planSubscriptionSplit(cart.items)
+  if (!plan.needsSplit) {
+    return null
+  }
+
+  const headers = { ...(await getAuthHeaders()) }
+  const shippingOptionId = cart.shipping_methods?.[0]?.shipping_option_id
+  const subscriptionCartIds: string[] = []
+
+  for (const item of plan.subscriptionItems) {
+    const { cart: subscriptionCart } = await sdk.store.cart.create(
+      {
+        region_id: cart.region_id,
+        email: cart.email ?? undefined,
+        shipping_address: copySplitAddress(cart.shipping_address),
+        billing_address: copySplitAddress(cart.billing_address),
+      },
+      {},
+      headers
+    )
+
+    await sdk.store.cart.createLineItem(
+      subscriptionCart.id,
+      {
+        variant_id: item.variant_id as string,
+        quantity: 1,
+        ...(item.metadata ? { metadata: item.metadata } : {}),
+      },
+      {},
+      headers
+    )
+
+    if (shippingOptionId) {
+      await sdk.store.cart.addShippingMethod(
+        subscriptionCart.id,
+        { option_id: shippingOptionId },
+        {},
+        headers
+      )
+    }
+
+    // A failure here aborts the split before any cookie switch or deletion.
+    await sdk.client.fetch(
+      `/store/carts/${subscriptionCart.id}/attach-subscription-customer`,
+      {
+        method: "POST",
+        headers,
+        body: {},
+      }
+    )
+
+    // Pricing sync failure is reported by the sync itself, never fatal.
+    await syncSubscriptionPricing(subscriptionCart.id)
+
+    subscriptionCartIds.push(subscriptionCart.id)
+  }
+
+  for (const item of plan.subscriptionItems) {
+    await sdk.store.cart.deleteLineItem(cart.id, item.id, {}, headers)
+  }
+
+  const [firstSubscriptionCartId, ...restSubscriptionCartIds] =
+    subscriptionCartIds
+  await setCartId(firstSubscriptionCartId)
+  const queue = [
+    ...restSubscriptionCartIds,
+    ...(plan.oneTimeItems.length > 0 ? [cart.id] : []),
+  ]
+
+  if (queue.length > 0) {
+    await setPendingCartIds(queue)
+  } else {
+    await clearPendingCartIds()
+  }
+
+  return firstSubscriptionCartId
+}
+
 // TODO: Pass a POJO instead of a form entity here
 export async function setAddresses(currentState: unknown, formData: FormData) {
   try {
@@ -682,6 +875,32 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
         phone: formData.get("billing_address.phone"),
       }
     await updateCart(data)
+    // A subscription cart needs a linked customer before payment: guest
+    // checkout binds the subscription to the customer record for the email
+    // just saved, so attach (find or create) it now. A failure surfaces as
+    // the form error rather than failing later at payment.
+    const cart = await retrieveCart(cartId)
+    if (cart && isSubscriptionCart(cart) && !cart.customer_id) {
+      await sdk.client.fetch(
+        `/store/carts/${cartId}/attach-subscription-customer`,
+        {
+          method: "POST",
+          headers: { ...(await getAuthHeaders()) },
+          body: {},
+        }
+      )
+    }
+    // A mixed/multiple-subscription cart splits into one subscription cart
+    // per line at this point (subscriptions first, one-time cart last).
+    // With the single-checkout flag on, the cart stays whole.
+    // Failures throw into the catch below, before any cookie switch.
+    if (
+      cart &&
+      planSubscriptionSplit(cart.items).needsSplit &&
+      !isMixedSubscriptionCheckoutEnabled()
+    ) {
+      await splitMixedSubscriptionCart(cart)
+    }
     // The cart has its email now, so an ambassador code held in the cookie can
     // go on. Never fails the step.
     await applyReferralCode(cartId)
@@ -741,7 +960,18 @@ export async function placeOrder(cartId?: string) {
     const orderCacheTag = await getCacheTag("orders")
     revalidateTag(orderCacheTag)
 
-    removeCartId()
+    // A guest's order sits on a guest customer record. Remember it so an
+    // account created next can claim it; signed-in orders are linked already.
+    if (!("authorization" in headers)) {
+      try {
+        await setClaimableOrder({ order_id: cartRes.order.id, cart_id: id })
+      } catch {
+        // Only the account-linking convenience is lost; the order is placed.
+      }
+    }
+
+    // Drops this cart from a split-checkout queue and moves on to the next.
+    await advanceCartQueue(id)
     redirect(`/${countryCode}/order/${cartRes?.order.id}/confirmed`)
   }
 

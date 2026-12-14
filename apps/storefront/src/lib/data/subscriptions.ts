@@ -3,6 +3,7 @@
 import { sdk } from "@lib/config"
 import { isStripeLike } from "@lib/constants"
 import {
+  parseMixedSubscribeResult,
   parseOrderList,
   parsePaymentMethodList,
   parseRenewalShippingQuote,
@@ -21,17 +22,19 @@ import type {
   SubscriptionRenewalShippingQuote,
   SubscriptionSummary,
 } from "@lib/util/subscription-types"
-import { formatRenewalDate, getSubscriptionItems, isSubscriptionsEnabled, resolveSubscriptionLine } from "@lib/util/subscriptions"
+import { parseCardSetupStart } from "@lib/util/subscription-card"
+import { formatRenewalDate, getSubscriptionItems, isSubscriptionsEnabled, parsePaymentMethodUpdateSummary, paymentMethodUpdateMessage, referenceMatchesOrder, resolveSubscriptionLines } from "@lib/util/subscriptions"
 import { isSubscriptionEnrollmentEnabled } from "./subscription-enrollment"
 import { HttpTypes } from "@medusajs/types"
 import { revalidateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import {
+  advanceCartQueue,
   getAuthHeaders,
   getCacheOptions,
   getCacheTag,
   getCartId,
-  removeCartId,
+  setClaimableOrder,
 } from "./cookies"
 
 const OFFER_REVALIDATE_SECONDS = 300
@@ -129,7 +132,7 @@ export async function getSubscriptionOffer(
         return quoted
       }
     } catch {
-      // Fall back to the plain offer endpoint (e.g. for 12 Sticks).
+      // Fall back to the plain offer endpoint.
     }
   }
 
@@ -178,7 +181,8 @@ export async function getRenewalShippingQuote(
  * here is reported but never fatal on its own.
  */
 export async function syncSubscriptionPricing(
-  cartId: string
+  cartId: string,
+  options: { revalidate?: boolean } = {}
 ): Promise<SubscriptionCartResult> {
   if (!isValidId(cartId)) {
     return { ok: false, error: "Invalid cart." }
@@ -190,7 +194,9 @@ export async function syncSubscriptionPricing(
       headers: { ...(await getAuthHeaders()) },
       body: {},
     })
-    await revalidateCartTags()
+    if (options.revalidate !== false) {
+      await revalidateCartTags()
+    }
     return { ok: true }
   } catch (error) {
     return {
@@ -198,6 +204,28 @@ export async function syncSubscriptionPricing(
       error: errorMessage(error, "Could not update the subscription price."),
     }
   }
+}
+
+/**
+ * The offers behind every subscription line in the cart, in line order.
+ * Missing or unavailable offers are dropped; the caller checks the count.
+ */
+export async function getCartSubscriptionOffers(
+  cart: HttpTypes.StoreCart
+): Promise<SubscriptionOffer[]> {
+  const offers = await Promise.all(
+    getSubscriptionItems(cart.items).map((item) =>
+      item.product_id && item.variant_id
+        ? getSubscriptionOffer(
+            item.product_id,
+            item.variant_id,
+            true,
+            cart.region_id ?? undefined
+          )
+        : Promise.resolve(null)
+    )
+  )
+  return offers.filter((offer): offer is SubscriptionOffer => offer !== null)
 }
 
 async function validateEnrollmentPayment(cartId: string): Promise<SubscriptionCartResult> {
@@ -211,10 +239,9 @@ async function validateEnrollmentPayment(cartId: string): Promise<SubscriptionCa
       cache: "no-store",
     })
     if (!isSubscriptionEnrollmentEnabled(cart.shipping_address?.country_code)) return denied
-    const item = getSubscriptionItems(cart.items)[0]
-    const offer = item?.product_id && item.variant_id
-      ? await getSubscriptionOffer(item.product_id, item.variant_id, true, cart.region_id ?? undefined) : null
-    return resolveSubscriptionLine(cart, offer) ? { ok: true } : denied
+    if (getSubscriptionItems(cart.items).length === 0) return denied
+    const offers = await getCartSubscriptionOffers(cart)
+    return resolveSubscriptionLines(cart, offers) ? { ok: true } : denied
   } catch {
     return denied
   }
@@ -222,8 +249,9 @@ async function validateEnrollmentPayment(cartId: string): Promise<SubscriptionCa
 
 /**
  * Starts a payment session for a subscription cart. The price is synced first,
- * and Stripe sessions are created with setup_future_usage "off_session" so the
- * card is saved and renewals can be charged without the customer present.
+ * and the session is created with setup_future_usage "off_session" and the
+ * cart's customer, so the card is saved and renewals can be charged without
+ * the customer present.
  */
 export async function initiateSubscriptionPaymentSession(
   cart: HttpTypes.StoreCart,
@@ -237,17 +265,14 @@ export async function initiateSubscriptionPaymentSession(
   }
 
   try {
-    await sdk.store.payment.initiatePaymentSession(
-      cart,
-      {
-        provider_id: providerId,
-        ...(isStripeLike(providerId)
-          ? { data: { setup_future_usage: "off_session" } }
-          : {}),
-      },
-      {},
-      { ...(await getAuthHeaders()) }
-    )
+    // Medusa's standard route only attaches a Stripe customer for signed-in
+    // callers, so guests would not get their card saved. This route attaches
+    // the cart's customer and sets setup_future_usage itself.
+    await sdk.client.fetch(`/store/carts/${cart.id}/subscription-payment-session`, {
+      method: "POST",
+      headers: { ...(await getAuthHeaders()) },
+      body: { provider_id: providerId },
+    })
     revalidateTag(await getCacheTag("carts"))
     return { ok: true }
   } catch (error) {
@@ -357,11 +382,87 @@ export async function placeSubscriptionOrder(
 
   revalidateTag(await getCacheTag("carts"))
   revalidateTag(await getCacheTag("orders"))
-  await removeCartId()
+
+  // Guest orders (and the subscription they started) are claimed by the
+  // account the shopper creates next; see claim-order.ts.
+  if (!("authorization" in headers)) {
+    try {
+      await setClaimableOrder({ order_id: result.order_id, cart_id: id })
+    } catch {
+      // Only the account-linking convenience is lost; the order is placed.
+    }
+  }
+
+  // A split checkout has more carts queued behind this one: the next
+  // pending cart becomes active instead of clearing the cookie state.
+  await advanceCartQueue(id)
 
   redirect(
     `/${countryCode}/order/${result.order_id}/confirmed?subscription=${result.subscription_id}`
   )
+}
+
+/**
+ * Completes a mixed cart through POST /store/carts/:id/complete-with-subscriptions:
+ * one order, one subscription per subscription line. Same cookie handling as
+ * placeSubscriptionOrder, without a single subscription id in the redirect.
+ */
+export async function placeMixedSubscriptionOrder(
+  cartId?: string
+): Promise<Extract<SubscriptionCartResult, { ok: false }>> {
+  const id = cartId || (await getCartId())
+
+  if (!id || !isValidId(id)) {
+    return { ok: false, error: "No cart found. Add the item again." }
+  }
+
+  const headers = { ...(await getAuthHeaders()) }
+  const countryCode = await resolveOrderCountry(id, headers)
+
+  let result: ReturnType<typeof parseMixedSubscribeResult>
+
+  try {
+    const raw = await sdk.client.fetch<unknown>(
+      `/store/carts/${id}/complete-with-subscriptions`,
+      {
+        method: "POST",
+        headers,
+        body: {},
+      }
+    )
+    result = parseMixedSubscribeResult(raw)
+  } catch (error) {
+    return {
+      ok: false,
+      error: errorMessage(
+        error,
+        "We could not place your order. You have not been charged twice; try again."
+      ),
+    }
+  }
+
+  if (!result || result.subscription_ids.length === 0) {
+    return {
+      ok: false,
+      error:
+        "We could not confirm your order. Check your orders before trying again.",
+    }
+  }
+
+  revalidateTag(await getCacheTag("carts"))
+  revalidateTag(await getCacheTag("orders"))
+
+  if (!("authorization" in headers)) {
+    try {
+      await setClaimableOrder({ order_id: result.order_id, cart_id: id })
+    } catch {
+      // Only the account-linking convenience is lost; the order is placed.
+    }
+  }
+
+  await advanceCartQueue(id)
+
+  redirect(`/${countryCode}/order/${result.order_id}/confirmed`)
 }
 
 // Customer reads (never cached) ----------------------------------------------
@@ -452,7 +553,8 @@ export async function listSubscriptionOrders(): Promise<
       await customerGet("/store/orders", {
         limit: 100,
         order: "-created_at",
-        fields: "id,display_id,created_at,total,currency_code,metadata",
+        fields:
+          "id,display_id,order_code.code,created_at,total,currency_code,metadata",
       })
     )
   } catch {
@@ -461,25 +563,50 @@ export async function listSubscriptionOrders(): Promise<
 }
 
 /**
- * The subscription created by an order, for the confirmation page. Uses the id
- * from the redirect when present, otherwise the SUB-<display id> reference.
+ * Every subscription started by an order: SUB-<order code> and its -2, -3
+ * siblings, or SUB-<display id> for subscriptions made before order codes.
+ * The id from an old redirect is kept as a hint, but the reference match is
+ * still listed so a mixed order shows all of them.
  */
-export async function retrieveOrderSubscription(input: {
+export async function listOrderSubscriptions(input: {
   displayId: number | null
+  orderCode?: string | null
   subscriptionId?: string | null
-}): Promise<SubscriptionDetail | null> {
-  if (input.subscriptionId) {
-    return retrieveSubscription(input.subscriptionId)
+}): Promise<SubscriptionDetail[]> {
+  const ids = new Set<string>()
+  if (input.subscriptionId && isValidId(input.subscriptionId)) {
+    ids.add(input.subscriptionId)
   }
-  if (input.displayId === null) {
-    return null
+  if (input.displayId !== null || input.orderCode) {
+    const summaries = await listSubscriptions()
+    for (const summary of summaries ?? []) {
+      if (
+        referenceMatchesOrder(summary.reference, {
+          display_id: input.displayId,
+          order_code: input.orderCode,
+        })
+      ) {
+        ids.add(summary.id)
+      }
+    }
   }
 
-  const summaries = await listSubscriptions()
-  const match = summaries?.find(
-    (summary) => summary.reference === `SUB-${input.displayId}`
+  const details = await Promise.all(
+    Array.from(ids).map((id) => retrieveSubscription(id))
   )
-  return match ? retrieveSubscription(match.id) : null
+  return details.filter(
+    (detail): detail is SubscriptionDetail => detail !== null
+  )
+}
+
+/** The first subscription started by an order, for the sign-in destination. */
+export async function retrieveOrderSubscription(input: {
+  displayId: number | null
+  orderCode?: string | null
+  subscriptionId?: string | null
+}): Promise<SubscriptionDetail | null> {
+  const [subscription] = await listOrderSubscriptions(input)
+  return subscription ?? null
 }
 
 // Customer actions (form actions for useActionState) -------------------------
@@ -553,12 +680,32 @@ export async function resumeSubscription(
   _state: SubscriptionActionState,
   formData: FormData
 ): Promise<SubscriptionActionState> {
-  return postSubscriptionAction(
-    formData,
-    "resume",
-    {},
-    "Your subscription is active again."
-  )
+  const id = readText(formData, "subscription_id")
+  if (!isValidId(id)) {
+    return FAILURE("Subscription not found.")
+  }
+
+  try {
+    const raw = await sdk.client.fetch<unknown>(
+      `/store/customers/me/subscriptions/${id}/resume`,
+      {
+        method: "POST",
+        headers: { ...(await getAuthHeaders()) },
+        body: {},
+      }
+    )
+    // A resumed subscription may have moved its next renewal forward, so say when.
+    const detail = parseSubscriptionDetail(raw)
+    const next = detail?.effective_next_renewal_at ?? detail?.next_renewal_at
+    const date = next && new Date(next).getTime() > Date.now() ? formatRenewalDate(next) : null
+    return SUCCESS(
+      date
+        ? `Your subscription is active again. Your next renewal is ${date}.`
+        : "Your subscription is active again."
+    )
+  } catch (error) {
+    return FAILURE(errorMessage(error, "Something went wrong. Try again."))
+  }
 }
 
 export async function cancelSubscription(
@@ -633,21 +780,53 @@ export async function selectPaymentMethod(
   _state: SubscriptionActionState,
   formData: FormData
 ): Promise<SubscriptionActionState> {
+  const id = readText(formData, "subscription_id")
   const paymentMethodId = readText(formData, "payment_method_id")
   const providerId = readText(formData, "provider_id")
+  if (!isValidId(id)) {
+    return FAILURE("Subscription not found.")
+  }
   if (!paymentMethodId) {
     return FAILURE("Choose a card.")
   }
 
-  return postSubscriptionAction(
-    formData,
-    "payment-method",
-    {
-      payment_method_id: paymentMethodId,
-      ...(providerId ? { provider_id: providerId } : {}),
-    },
-    "Your renewals will use this card."
-  )
+  try {
+    const raw = await sdk.client.fetch<unknown>(
+      `/store/customers/me/subscriptions/${id}/payment-method-all`,
+      {
+        method: "POST",
+        headers: { ...(await getAuthHeaders()) },
+        body: {
+          payment_method_id: paymentMethodId,
+          ...(providerId ? { provider_id: providerId } : {}),
+        },
+      }
+    )
+    return SUCCESS(paymentMethodUpdateMessage(parsePaymentMethodUpdateSummary(raw)))
+  } catch (error) {
+    return FAILURE(errorMessage(error, "Something went wrong. Try again."))
+  }
+}
+
+/** Starts saving a new card for this subscription: the client secret for the card form and the Stripe provider it saves to. */
+export async function startSubscriptionCardSetup(
+  id: string
+): Promise<{ ok: true; clientSecret: string; providerId: string } | { ok: false; message: string }> {
+  if (!isValidId(id)) {
+    return { ok: false, message: "Subscription not found." }
+  }
+  try {
+    const raw = await sdk.client.fetch<unknown>(
+      `/store/customers/me/subscriptions/${id}/payment-method-setup`,
+      { method: "POST", headers: { ...(await getAuthHeaders()) }, body: {} }
+    )
+    const start = parseCardSetupStart(raw)
+    return start
+      ? { ok: true, ...start }
+      : { ok: false, message: "Stripe did not start the card form. Try again." }
+  } catch (error) {
+    return { ok: false, message: errorMessage(error, "Something went wrong. Try again.") }
+  }
 }
 
 export async function retryPayment(

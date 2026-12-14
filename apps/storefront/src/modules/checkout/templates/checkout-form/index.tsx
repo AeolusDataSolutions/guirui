@@ -14,12 +14,14 @@ export default async function CheckoutForm({
   cart,
   customer,
   paymentMethods,
+  subscriptionOffers = [],
   subscriptionOffer = null,
   renewalShippingQuote = null,
 }: {
   cart: HttpTypes.StoreCart | null
   customer: HttpTypes.StoreCustomer | null
   paymentMethods: HttpTypes.StorePaymentProvider[]
+  subscriptionOffers?: SubscriptionOffer[]
   subscriptionOffer?: SubscriptionOffer | null
   renewalShippingQuote?: SubscriptionRenewalShippingQuote | null
 }) {
@@ -33,7 +35,7 @@ export default async function CheckoutForm({
   }
 
   return (
-    <PaymentWrapper cart={cart}>
+    <PaymentWrapper cart={cart} availablePaymentMethods={paymentMethods}>
       <div className="w-full flex flex-col gap-y-12 small:gap-y-16 bg-paper text-ink">
         <Addresses cart={cart} customer={customer} />
 
@@ -44,6 +46,7 @@ export default async function CheckoutForm({
 
           <Review
             cart={cart}
+            subscriptionOffers={subscriptionOffers}
             subscriptionOffer={subscriptionOffer}
             renewalShippingQuote={renewalShippingQuote}
           />

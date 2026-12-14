@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
 import {
+  parseMixedSubscribeResult,
   parseOrderList,
   parsePaymentMethodList,
   parseRenewalShippingQuote,
@@ -160,6 +161,14 @@ describe("parseSubscriptionList and detail", () => {
     assert.equal(detail?.active_cancellation_case?.status, "requested")
   })
 
+  it("reads whether a subscription was paused because its payment failed", () => {
+    const base = { id: "sub_1", status: "paused", frequency_interval: "week", frequency_value: 4 }
+    assert.equal(parseSubscriptionDetail({ subscription: { ...base, paused_for_payment: true } })?.paused_for_payment, true)
+    assert.equal(parseSubscriptionDetail({ subscription: { ...base, paused_for_payment: false } })?.paused_for_payment, false)
+    assert.equal(parseSubscriptionDetail({ subscription: base })?.paused_for_payment, false)
+    assert.equal(parseSubscriptionDetail({ subscription: { ...base, paused_for_payment: "true" } })?.paused_for_payment, false)
+  })
+
   it("rejects a detail payload without a cadence", () => {
     assert.equal(
       parseSubscriptionDetail({
@@ -220,12 +229,36 @@ describe("other payloads", () => {
     )
   })
 
+  it("parses the mixed checkout response with every subscription", () => {
+    assert.deepEqual(
+      parseMixedSubscribeResult({
+        type: "order",
+        order: { id: "order_9" },
+        subscriptions: [{ id: "sub_1" }, { id: "sub_2" }, {}],
+      }),
+      { order_id: "order_9", subscription_ids: ["sub_1", "sub_2"] }
+    )
+    assert.deepEqual(
+      parseMixedSubscribeResult({
+        type: "order",
+        order: { id: "order_9" },
+      }),
+      { order_id: "order_9", subscription_ids: [] }
+    )
+    assert.equal(parseMixedSubscribeResult({ type: "cart" }), null)
+    assert.equal(
+      parseMixedSubscribeResult({ type: "order", order: {} }),
+      null
+    )
+  })
+
   it("parses order rows", () => {
     const orders = parseOrderList({
       orders: [
         {
           id: "o1",
           display_id: 3,
+          order_code: { code: "GR-7K3M9Q" },
           created_at: "2026-11-21T00:00:00Z",
           total: 45,
           currency_code: "usd",
@@ -236,6 +269,7 @@ describe("other payloads", () => {
     })
     assert.equal(orders.length, 1)
     assert.equal(orders[0].metadata?.subscription_id, "sub_1")
+    assert.equal(orders[0].order_code, "GR-7K3M9Q")
   })
 
   it("parses recurring quote fields from /store/retail-subscription-quote", () => {

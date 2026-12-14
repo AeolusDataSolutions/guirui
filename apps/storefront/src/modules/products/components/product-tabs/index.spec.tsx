@@ -18,13 +18,13 @@ const matcha = {
   },
   variants: [
     { id: "tin", title: "30g Refillable Tin", metadata: { format: "tin", net_grams: 30, servings: 15, packaging: "A steel tin." } },
-    { id: "sticks", title: "12 Sticks", metadata: { format: "sticks", net_grams: 24, servings: 12, packaging: "Paper sticks." } },
+    { id: "refill", title: "30g Refill", metadata: { format: "refill", net_grams: 30, servings: 15, packaging: "A metal cartridge." } },
   ],
 } as unknown as HttpTypes.StoreProduct
 
-function SelectSticks() {
+function SelectRefill() {
   const { setVariantId } = useSelectedVariant()
-  return <button onClick={() => setVariantId("sticks")}>Select sticks</button>
+  return <button onClick={() => setVariantId("refill")}>Select refill</button>
 }
 
 const sections = () =>
@@ -35,12 +35,12 @@ describe("product details accordions", () => {
     const user = userEvent.setup()
     render(
       <SelectedVariantProvider initialVariantId="tin">
-        <SelectSticks />
+        <SelectRefill />
         <ProductTabs product={matcha} />
       </SelectedVariantProvider>
     )
 
-    expect(sections()).toEqual(["About", "Details", "How to prepare", "Shipping & returns"])
+    expect(sections()).toEqual(["About", "Details", "How to prepare", "Materials & recycling", "Shipping & returns"])
     expect(screen.getByRole("button", { name: "About" })).toHaveAttribute("aria-expanded", "true")
     expect(screen.getByText(/Steamed edamame/)).toBeVisible()
     expect(screen.getByText(/Usucha \(thin tea\) · Lattes/)).toBeVisible()
@@ -60,15 +60,24 @@ describe("product details accordions", () => {
     expect(details.getByText("First harvest")).toBeVisible()
     expect(details.getByText("10–15 µm")).toBeVisible()
 
-    await user.click(screen.getByRole("button", { name: "Select sticks" }))
-    expect(details.getByText("12 Sticks")).toBeVisible()
-    expect(details.getByText("24 g")).toBeVisible()
-    expect(details.getByText("12")).toBeVisible()
-    expect(details.queryByText("30 g")).not.toBeInTheDocument()
-    expect(details.getByText("Paper sticks.")).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "Select refill" }))
+    expect(details.getByText("30g Refill")).toBeVisible()
+    expect(details.getByText("A metal cartridge.")).toBeVisible()
     expect(details.queryByText("A steel tin.")).not.toBeInTheDocument()
-    expect(details.getByText(/Use each stick as soon/)).toBeVisible()
-    expect(details.queryByText(/six weeks of opening/)).not.toBeInTheDocument()
+    expect(details.getByText(/six weeks of opening/)).toBeVisible()
+  })
+
+  it("lists each tea packaging part with its material in Materials & recycling", async () => {
+    const user = userEvent.setup()
+    render(<ProductTabs product={matcha} />)
+
+    await user.click(screen.getByRole("button", { name: "Materials & recycling" }))
+    const materials = within(screen.getByRole("region", { name: "Materials & recycling" }))
+    expect(materials.getByText("Refillable tin")).toBeVisible()
+    expect(materials.getByText("30 g refill cartridge")).toBeVisible()
+    expect(materials.getByText("Shipping box and insert")).toBeVisible()
+    expect(materials.getByText(/Stainless steel\./)).toBeVisible()
+    expect(materials.getByText(/check your local program/)).toBeVisible()
   })
 
   it("uses roasted ingredients and the three hojicha latte steps", async () => {

@@ -1,3 +1,4 @@
+import { formatOrderNumber } from "@lib/util/order-number"
 import { useMemo } from "react"
 
 import Thumbnail from "@modules/products/components/thumbnail"
@@ -29,7 +30,7 @@ const OrderCard = ({ order }: OrderCardProps) => {
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-mist">
         <div className="font-serif text-xl text-ink">
-          #<span data-testid="order-display-id">{order.display_id}</span>
+          <span data-testid="order-display-id">{formatOrderNumber(order)}</span>
         </div>
         <div className="flex items-center divide-x divide-mist tabular-nums label-eyebrow">
           <span className="pr-3" data-testid="order-created-at">

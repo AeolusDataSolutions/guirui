@@ -22,28 +22,32 @@ const ItemsPreviewTemplate = ({ cart }: ItemsTemplateProps) => {
           hasOverflow,
       })}
     >
-      <Table>
-        <Table.Body className="[&_tr]:border-mist" data-testid="items-table">
-          {items
-            ? items
-                .sort((a, b) => {
-                  return (a.created_at ?? "") > (b.created_at ?? "") ? -1 : 1
-                })
-                .map((item) => {
-                  return (
-                    <Item
-                      key={item.id}
-                      item={item}
-                      type="preview"
-                      currencyCode={cart.currency_code}
-                    />
-                  )
-                })
-            : repeat(5).map((i) => {
-                return <SkeletonLineItem key={i} />
-              })}
-        </Table.Body>
-      </Table>
+      {items ? (
+        <div className="flex flex-col" data-testid="items-table">
+          {[...items]
+            .sort((a, b) => {
+              return (a.created_at ?? "") > (b.created_at ?? "") ? -1 : 1
+            })
+            .map((item) => {
+              return (
+                <Item
+                  key={item.id}
+                  item={item}
+                  type="preview"
+                  currencyCode={cart.currency_code}
+                />
+              )
+            })}
+        </div>
+      ) : (
+        <Table>
+          <Table.Body>
+            {repeat(5).map((i) => {
+              return <SkeletonLineItem key={i} />
+            })}
+          </Table.Body>
+        </Table>
+      )}
     </div>
   )
 }

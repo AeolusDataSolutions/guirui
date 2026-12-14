@@ -155,14 +155,17 @@ In accordance with strict operating rules:
 | Setting | Where | Effect |
 | --- | --- | --- |
 | `NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED` | Retail storefront build | Enables subscription management in the customer account. |
-| `NEXT_PUBLIC_SUBSCRIPTION_ENROLLMENT_ENABLED` | Retail storefront build | Shows Subscribe & Save for eligible 30 g refills and 12-stick variants when management is enabled and Reorder has a variant offer. |
+| `NEXT_PUBLIC_SUBSCRIPTION_ENROLLMENT_ENABLED` | Retail storefront build | Shows Subscribe & Save for eligible 30 g refills when management is enabled and Reorder has a variant offer. |
 | `SUBSCRIPTION_ENROLLMENT_ENABLED` | Backend runtime | Allows new enrollments through Medusa. |
 | `SUBSCRIPTION_EMAIL_SIGN_IN_ENABLED` | Backend and retail storefront runtime | Enables sign-in by email code at subscription checkout and in subscription management. Requires Redis and transactional SMTP on the backend. |
 | `SUBSCRIPTION_ENROLLMENT_COUNTRIES` | Backend and retail storefront runtime | Comma-separated shipping country codes for new enrollment. An empty list allows no countries. |
 | `RETAIL_SUBSCRIPTION_EMAIL_ENABLED` | Worker runtime | Enables retail subscription lifecycle email with an active SMTP configuration. |
 | `RETAIL_SUBSCRIPTION_EMAIL_START_AT` | Worker runtime | UTC timestamp for starting lifecycle notices, such as `2026-12-05T00:00:00Z`. Set it to the actual activation time to avoid sending historical notices. |
+| `RETAIL_SUBSCRIPTION_NOTIFY_EMAIL` | Worker runtime | Staff inbox for failed-renewal alerts. Defaults to `hello@guiruimatcha.com`. Needs only `SMTP_ENABLED=true`. |
 
-The switches require the exact value `true`. They default to off. In Medusa Admin, create variant-scoped offers for the approved 30 g refill and 12-stick SKUs and verify their cadence and discount. Subscribe & Save uses the selected variant on the cart, and Stripe saves the customer's card for off-session renewals.
+The switches require the exact value `true`. They default to off. In Medusa Admin, create variant-scoped offers for the approved 30 g refill SKUs and verify their cadence and discount. Subscribe & Save uses the selected variant on the cart, and Stripe saves the customer's card for off-session renewals.
+
+A renewal that fails before payment, such as when the refill is out of stock, is tried 6 times: again after 1 hour, 6 hours, 1 day, 2 days and 3 days. Staff are emailed on the first failure and when the tries stop. After that, fix the cause and force the renewal in Medusa Admin under Subscriptions > Renewals. Failed payments follow the separate dunning schedule: the card is tried again up to 3 times, after 1, 3 and 7 days. When those tries end without success the case is `unrecovered`. The `pause-unpaid-subscriptions` job, which runs every 15 minutes whether or not email is enabled, then cancels that renewal's unpaid order, which frees its reserved stock, and pauses the subscription with the reason `payment_failed`. If the order has a paid or unsettled payment, the job logs an error naming the subscription and order and changes nothing, so a person can review it. When email is enabled, the customer gets one "Your Guirui refill subscription is paused" email for each pause, and no separate order-canceled email. On the account page they see a notice, add a new card or choose a saved one, and resume. Resuming a pause for a failed payment moves the next renewal forward by the subscription's cadence to the first date after today, so the missed refill is never charged and a new renewal is scheduled. This applies to resumes by the customer and by staff in Medusa Admin. Other pauses resume with the date they had.
 
 To pause new enrollment, turn off the backend enrollment switch and rebuild the storefront with its enrollment switch off. Keep subscription management enabled so existing customers can use their accounts. Existing renewal schedules are managed separately in Medusa.
 

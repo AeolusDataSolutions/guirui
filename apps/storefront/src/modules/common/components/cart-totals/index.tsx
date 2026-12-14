@@ -15,11 +15,18 @@ type CartTotalsProps = {
   }
   /** Label for the discount row. Defaults to "Discount". */
   discountLabel?: string
+  /**
+   * "full" (default) renders the shipping/discount/taxes/total ledger.
+   * "compact" renders only the net subtotal plus a shipping/taxes caption —
+   * for cart surfaces where delivery and tax address are not known yet.
+   */
+  variant?: "full" | "compact"
 }
 
 const CartTotals: React.FC<CartTotalsProps> = ({
   totals,
   discountLabel = "Discount",
+  variant = "full",
 }) => {
   const {
     currency_code,
@@ -29,6 +36,27 @@ const CartTotals: React.FC<CartTotalsProps> = ({
     shipping_subtotal,
     discount_subtotal,
   } = totals
+
+  if (variant === "compact") {
+    const netSubtotal = Math.max(
+      0,
+      (item_subtotal ?? 0) - (discount_subtotal ?? 0)
+    )
+
+    return (
+      <div>
+        <div className="flex justify-between gap-3 text-storefront-small text-ink-muted tabular-nums">
+          <span>Subtotal</span>
+          <span data-testid="cart-subtotal" data-value={netSubtotal}>
+            {convertToLocale({ amount: netSubtotal, currency_code })}
+          </span>
+        </div>
+        <p className="mt-1 text-storefront-small text-ink-muted">
+          Shipping &amp; taxes calculated at checkout
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div>
@@ -61,12 +89,14 @@ const CartTotals: React.FC<CartTotalsProps> = ({
             </span>
           </div>
         )}
-        <div className="flex justify-between gap-3">
-          <span>Taxes</span>
-          <span data-testid="cart-taxes" data-value={tax_total || 0}>
-            {convertToLocale({ amount: tax_total ?? 0, currency_code })}
-          </span>
-        </div>
+        {!!tax_total && (
+          <div className="flex justify-between gap-3">
+            <span>Taxes</span>
+            <span data-testid="cart-taxes" data-value={tax_total || 0}>
+              {convertToLocale({ amount: tax_total ?? 0, currency_code })}
+            </span>
+          </div>
+        )}
       </div>
       <div className="my-4 h-px bg-mist" />
       <div className="flex items-baseline justify-between gap-3 text-storefront-body font-medium text-ink tabular-nums">

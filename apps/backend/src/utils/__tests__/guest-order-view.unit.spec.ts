@@ -26,6 +26,7 @@ afterEach(() => {
 const order: GuestOrderInput = {
   id: "order_1",
   display_id: 1042,
+  order_code: { code: "GR-7K3M9Q" },
   email: "ada@example.com",
   created_at: "2026-10-01T10:00:00.000Z",
   status: "completed",
@@ -93,7 +94,7 @@ describe("toGuestOrderView", () => {
   it("maps the order header and status fields without the order id", () => {
     const view = toGuestOrderView(order, { reviewedProductIds: [] })
     expect(view).toMatchObject({
-      display_id: 1042,
+      order_code: "GR-7K3M9Q",
       created_at: "2026-10-01T10:00:00.000Z",
       status: "completed",
       fulfillment_status: "shipped",
@@ -102,6 +103,12 @@ describe("toGuestOrderView", () => {
       country_code: "US",
     })
     expect(view).not.toHaveProperty("id")
+    expect(view).not.toHaveProperty("display_id")
+  })
+
+  it("has a null order code when the order has none", () => {
+    const view = toGuestOrderView({ ...order, order_code: null }, { reviewedProductIds: [] })
+    expect(view.order_code).toBeNull()
   })
 
   it("never exposes the order id, email, phone, street lines or payment data", () => {
