@@ -20,7 +20,6 @@ const toFormState = (
 ): StoreUpdateCompany => ({
   id: company.id,
   name: company.name ?? "",
-  email: company.email ?? "",
   phone: company.phone ?? "",
   ...(features.approvals
     ? {
@@ -120,27 +119,14 @@ const CompanyCard = ({
           data-testid="company-edit-form"
         >
           <div className="grid grid-cols-1 gap-4 small:grid-cols-2">
-            <div className="small:col-span-2">
-              <Input
-                label="Company name"
-                name="name"
-                autoComplete="organization"
-                required
-                value={companyData.name || ""}
-                onChange={(e) =>
-                  setCompanyData({ ...companyData, name: e.target.value })
-                }
-              />
-            </div>
             <Input
-              label="Email"
-              name="email"
-              type="email"
-              autoComplete="email"
+              label="Company name"
+              name="name"
+              autoComplete="organization"
               required
-              value={companyData.email || ""}
+              value={companyData.name || ""}
               onChange={(e) =>
-                setCompanyData({ ...companyData, email: e.target.value })
+                setCompanyData({ ...companyData, name: e.target.value })
               }
             />
             <Input
@@ -153,6 +139,15 @@ const CompanyCard = ({
                 setCompanyData({ ...companyData, phone: e.target.value })
               }
             />
+          </div>
+          <div className="flex flex-col gap-1 border-t border-mist pt-4">
+            <span className="label-eyebrow">Email</span>
+            <span className="font-sans text-sm font-medium text-ink">
+              {company.email || "—"}
+            </span>
+            <span className="font-sans text-xs text-ink-muted">
+              To change your company email, write to cafes@guiruimatcha.com.
+            </span>
           </div>
 
           {features.approvals && (
