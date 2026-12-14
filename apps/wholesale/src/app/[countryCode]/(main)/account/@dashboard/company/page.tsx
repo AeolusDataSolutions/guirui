@@ -28,12 +28,7 @@ export default async function Company() {
         </p>
       </div>
       <div className="flex flex-col gap-y-10">
-        <section className="flex flex-col gap-y-4">
-          <h2 className="editorial-heading text-storefront-mobile-heading">
-            Company details
-          </h2>
-          <CompanyCard company={company} regions={regions} />
-        </section>
+        <CompanyCard company={company} regions={regions} />
         {features.approvals && (
           <section className="flex flex-col gap-y-4">
             <h2 className="editorial-heading text-storefront-mobile-heading">
