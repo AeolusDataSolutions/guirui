@@ -3,8 +3,6 @@
 import { currencySymbolMap } from "@/lib/constants"
 import { updateCompany } from "@/lib/data/companies"
 import { features } from "@/lib/features"
-import type { ApplicationAddressFields } from "@/lib/util/application-address"
-import ApplicationAddressField from "@/modules/apply/components/application-address-field"
 import Button from "@/modules/common/components/button"
 import Input from "@/modules/common/components/input"
 import Select from "@/modules/common/components/native-select"
@@ -15,7 +13,7 @@ import {
 } from "@/types"
 import { HttpTypes } from "@medusajs/types"
 import { useRouter } from "next/navigation"
-import { useMemo, useState } from "react"
+import { useState } from "react"
 
 const toFormState = (
   company: StoreCompanyResponse["company"]
@@ -24,11 +22,6 @@ const toFormState = (
   name: company.name ?? "",
   email: company.email ?? "",
   phone: company.phone ?? "",
-  address: company.address ?? "",
-  city: company.city ?? "",
-  state: company.state ?? "",
-  zip: company.zip ?? "",
-  country: company.country?.toLowerCase() ?? "us",
   ...(features.approvals
     ? {
         spending_limit_reset_frequency: company.spending_limit_reset_frequency,
@@ -38,8 +31,7 @@ const toFormState = (
 
 const CompanyCard = ({
   company,
-  regions,
-}: StoreCompanyResponse & { regions: HttpTypes.StoreRegion[] }) => {
+}: StoreCompanyResponse & { regions?: HttpTypes.StoreRegion[] }) => {
   const router = useRouter()
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -48,28 +40,6 @@ const CompanyCard = ({
   const [companyData, setCompanyData] = useState<StoreUpdateCompany>(() =>
     toFormState(company)
   )
-
-  const countryOptions = useMemo(() => {
-    const seen = new Set<string>()
-    const list: Array<{ iso_2: string; display_name: string }> = []
-    for (const region of regions) {
-      for (const country of region.countries ?? []) {
-        const code = country.iso_2?.toLowerCase()
-        if (!code || seen.has(code)) continue
-        seen.add(code)
-        list.push({
-          iso_2: code,
-          display_name: country.display_name || country.name || code.toUpperCase(),
-        })
-      }
-    }
-    return list.length > 0
-      ? list
-      : [
-          { iso_2: "us", display_name: "United States" },
-          { iso_2: "ca", display_name: "Canada" },
-        ]
-  }, [regions])
 
   const startEditing = () => {
     setCompanyData(toFormState(company))
@@ -103,36 +73,6 @@ const CompanyCard = ({
       setIsSaving(false)
     }
   }
-
-  const addressFields: ApplicationAddressFields = {
-    name: companyData.name ?? "",
-    address: companyData.address ?? "",
-    city: companyData.city ?? "",
-    state: companyData.state ?? "",
-    zip: companyData.zip ?? "",
-    country: companyData.country ?? "us",
-  }
-
-  const handleAddressChange = (next: ApplicationAddressFields) => {
-    setCompanyData((prev) => ({
-      ...prev,
-      name: next.name || prev.name,
-      address: next.address,
-      city: next.city,
-      state: next.state,
-      zip: next.zip,
-      country: next.country.toLowerCase(),
-    }))
-  }
-
-  const addressLines = [
-    company.address,
-    [company.city, company.state, company.zip].filter(Boolean).join(", "),
-    company.country
-      ? countryOptions.find((c) => c.iso_2 === company.country?.toLowerCase())
-          ?.display_name ?? company.country.toUpperCase()
-      : null,
-  ].filter(Boolean)
 
   const currencyDisplay = company.currency_code
     ? `${company.currency_code.toUpperCase()}${
@@ -180,6 +120,18 @@ const CompanyCard = ({
           data-testid="company-edit-form"
         >
           <div className="grid grid-cols-1 gap-4 small:grid-cols-2">
+            <div className="small:col-span-2">
+              <Input
+                label="Company name"
+                name="name"
+                autoComplete="organization"
+                required
+                value={companyData.name || ""}
+                onChange={(e) =>
+                  setCompanyData({ ...companyData, name: e.target.value })
+                }
+              />
+            </div>
             <Input
               label="Email"
               name="email"
@@ -199,87 +151,6 @@ const CompanyCard = ({
               value={companyData.phone || ""}
               onChange={(e) =>
                 setCompanyData({ ...companyData, phone: e.target.value })
-              }
-            />
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <ApplicationAddressField
-              fields={addressFields}
-              onChange={handleAddressChange}
-              fallback={
-                <>
-                  <div className="sm:col-span-2">
-                    <Input
-                      label="Company name"
-                      name="name"
-                      autoComplete="organization"
-                      required
-                      value={companyData.name || ""}
-                      onChange={(e) =>
-                        setCompanyData({ ...companyData, name: e.target.value })
-                      }
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <Input
-                      label="Street address"
-                      name="address"
-                      autoComplete="street-address"
-                      value={companyData.address || ""}
-                      onChange={(e) =>
-                        setCompanyData({
-                          ...companyData,
-                          address: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
-                  <Input
-                    label="City"
-                    name="city"
-                    autoComplete="address-level2"
-                    value={companyData.city || ""}
-                    onChange={(e) =>
-                      setCompanyData({ ...companyData, city: e.target.value })
-                    }
-                  />
-                  <Input
-                    label="State / Province"
-                    name="state"
-                    autoComplete="address-level1"
-                    value={companyData.state || ""}
-                    onChange={(e) =>
-                      setCompanyData({ ...companyData, state: e.target.value })
-                    }
-                  />
-                  <Input
-                    label="ZIP / Postal code"
-                    name="zip"
-                    autoComplete="postal-code"
-                    value={companyData.zip || ""}
-                    onChange={(e) =>
-                      setCompanyData({ ...companyData, zip: e.target.value })
-                    }
-                  />
-                  <Select
-                    name="country"
-                    autoComplete="country"
-                    value={companyData.country || "us"}
-                    onChange={(e) =>
-                      setCompanyData({
-                        ...companyData,
-                        country: e.target.value,
-                      })
-                    }
-                  >
-                    {countryOptions.map((country) => (
-                      <option key={country.iso_2} value={country.iso_2}>
-                        {country.display_name}
-                      </option>
-                    ))}
-                  </Select>
-                </>
               }
             />
           </div>
@@ -362,18 +233,6 @@ const CompanyCard = ({
           <div className="flex flex-col gap-1">
             <dt className="label-eyebrow">Currency</dt>
             <dd className="text-ink-soft">{currencyDisplay}</dd>
-          </div>
-          <div className="flex flex-col gap-1 small:col-span-2">
-            <dt className="label-eyebrow">Business address</dt>
-            <dd className="flex flex-col gap-0.5 text-ink-soft">
-              {addressLines.length > 0 ? (
-                addressLines.map((line, index) => (
-                  <span key={index}>{line}</span>
-                ))
-              ) : (
-                <span>—</span>
-              )}
-            </dd>
           </div>
           {features.approvals && company.spending_limit_reset_frequency && (
             <div className="flex flex-col gap-1">

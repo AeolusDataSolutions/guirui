@@ -23,8 +23,8 @@ export default async function Company() {
           Company
         </h1>
         <p className="mt-1 max-w-2xl font-sans text-sm leading-relaxed text-ink-soft">
-          Review and manage your wholesale business details, billing address,
-          and trade account settings.
+          Review and manage your wholesale business details and trade account
+          information.
         </p>
       </div>
       <div className="flex flex-col gap-y-10">
