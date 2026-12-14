@@ -99,6 +99,7 @@ const CompanyCard = ({
             <Input
               label="Phone"
               name="phone"
+              autoComplete="tel"
               value={companyData.phone || ""}
               onChange={(e) =>
                 setCompanyData({ ...companyData, phone: e.target.value })
@@ -110,6 +111,7 @@ const CompanyCard = ({
             <Input
               label="Address"
               name="address"
+              autoComplete="street-address"
               value={companyData.address || ""}
               onChange={(e) =>
                 setCompanyData({ ...companyData, address: e.target.value })
@@ -121,6 +123,7 @@ const CompanyCard = ({
             <Input
               label="City"
               name="city"
+              autoComplete="address-level2"
               value={companyData.city || ""}
               onChange={(e) =>
                 setCompanyData({ ...companyData, city: e.target.value })
@@ -132,6 +135,7 @@ const CompanyCard = ({
             <Input
               label="State"
               name="state"
+              autoComplete="address-level1"
               value={companyData.state || ""}
               onChange={(e) =>
                 setCompanyData({ ...companyData, state: e.target.value })
@@ -143,6 +147,7 @@ const CompanyCard = ({
             <Input
               label="Zip"
               name="zip"
+              autoComplete="postal-code"
               value={companyData.zip || ""}
               onChange={(e) =>
                 setCompanyData({ ...companyData, zip: e.target.value })
@@ -153,6 +158,7 @@ const CompanyCard = ({
             <Text className="font-medium text-ink">Country</Text>
             <Select
               name="country"
+              autoComplete="country"
               value={companyData.country || ""}
               onChange={(e) =>
                 setCompanyData({ ...companyData, country: e.target.value })
