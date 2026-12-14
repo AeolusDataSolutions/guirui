@@ -27,7 +27,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   }
 
   const title = `${collection.title} | Guirui Matcha`
-  const description = `Explore the ${collection.title} collection from Guirui Matcha on Fanjing Mountain, Guizhou — single-origin matcha and roasted hojicha.`
+  const description = `Explore the ${collection.title} collection from Guirui Matcha on Fanjing Mountain, Guizhou — single-origin matcha and light-roast hojicha.`
   const path = `/collections/${encodeURIComponent(params.handle)}`
 
   const metadata: Metadata = {

@@ -97,6 +97,18 @@ These rules cover every customer-facing message, not only the site:
 
   These are the owner's figures. Put the farm's written confirmation on file, and
   don't present them as lab results.
+- Taste & roast positioning (owner, 2026-12-14):
+  - **Matcha:** Vibrant, grassy, and grounded with clean earthiness—close to the
+    raw high-mountain green tea leaf from Fanjing Mountain, preserving the
+    character of the leaf itself. Stand on what our tea is; avoid direct
+    comparison phrasing ("unlike Japanese matcha"). Lead tasting notes with
+    "Fresh spring shoots" rather than "fresh spring grass".
+  - **Light-Roast Hojicha** (retail title `Light-Roast Hojicha`, wholesale
+    `07 Ember · 1 kg` subtitle `Light-roast hojicha`; keep existing handles
+    `roasted-hojicha` / `ember-hojicha-1kg` and SKUs): lightly roasted to a
+    bright golden-green hue, preserving the fresh high-mountain green tea
+    character alongside gentle toasted-grain warmth and mild nuttiness (not dark
+    russet/caramel/smoky).
 - Packaging (owner, 2026-12-09), tea packaging only, not teaware:
   - Refillable tin: stainless steel, kept and refilled.
   - 30 g refill cartridge: all metal (aluminium can, metal inner lid, aluminium

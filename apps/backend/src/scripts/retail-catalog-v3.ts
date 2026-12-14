@@ -139,7 +139,7 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
       title: "Ceremonial Matcha",
       subtitle: "Ceremonial grade",
       description:
-        "First-harvest matcha from a single cultivar, creamy and rounded with a long, sweet finish. Whisk with water for a frothy bowl of usucha.",
+        "First-harvest, single-cultivar matcha from Fanjing Mountain. Vibrant, grassy, and grounded with a clean earthiness that stays close to the raw high-mountain green tea leaf—preserving the full character of the harvest.",
       packshotBackground: "/images/guirui/white-camellia.webp",
       hoverImage: "/images/guirui/matcha-powder-spoon.webp",
       facts: {
@@ -156,9 +156,10 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
   teaProduct(
     {
       handle: "roasted-hojicha",
-      title: "Roasted Hojicha",
-      subtitle: "Roasted green tea powder",
-      description: "Slow-roasted green tea with a toasty, caramel-sweet finish.",
+      title: "Light-Roast Hojicha",
+      subtitle: "Lightly roasted green tea powder",
+      description:
+        "High-mountain green tea from Fanjing Mountain, lightly roasted to a bright golden-green hue. Gentle heat brings warm toasted-grain notes and a smooth, low-caffeine cup while preserving the lively character of the green tea leaf.",
       packshotBackground: "/images/guirui/red-camellias.webp",
       hoverImage: "/images/guirui/hojicha-powder-spoon.webp",
     },

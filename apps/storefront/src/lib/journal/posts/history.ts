@@ -534,12 +534,12 @@ export const HISTORY_ARTICLES: JournalArticle[] = [
       },
       {
         type: "table",
-        caption: "Matcha vs. roasted hojicha powder",
-        headers: ["Trait", "Ceremonial Matcha", "Roasted Hojicha"],
+        caption: "Ceremonial Matcha vs. Light-Roast Hojicha",
+        headers: ["Trait", "Ceremonial Matcha", "Light-Roast Hojicha"],
         rows: [
-          ["Processing", "Shaded, steamed, deveined, finely milled", "Green tea slow-roasted to amber, then finely milled"],
-          ["Colour", "Luminous jade green", "Warm russet brown"],
-          ["Taste", "Creamy, sweet umami, gentle grassiness", "Toasty, nutty, caramel-sweet, zero bitterness"],
+          ["Processing", "Shaded, steamed, deveined, finely milled", "High-mountain green tea, lightly roasted, then finely milled"],
+          ["Colour", "Luminous jade green", "Bright golden-green"],
+          ["Taste", "Fresh spring shoots, grounded earth, crisp high-mountain green tea", "Lightly toasted grain, warm sweetgrass, bright green tea, gentle nutty finish"],
           ["Best time", "Morning or afternoon", "Afternoon, after dinner, or cool evenings"],
         ],
       },
@@ -553,9 +553,13 @@ export const HISTORY_ARTICLES: JournalArticle[] = [
       },
       {
         type: "p",
-        text: "For lattes, steamed oat milk amplifies hojicha's toasted grain character, while whole dairy milk leans into its warm caramel finish without needing heavy syrup. Iced over cold milk after dinner, it drinks like a light, unsweetened roasted-cocoa latte.",
+        text: "Our Light-Roast Hojicha takes a gentler path than dark roasts: by pulling the Fanjing Mountain leaves earlier from the heat, the powder keeps a bright golden-green hue and preserves the lively green tea character underneath its warm toasted-grain notes.",
       },
-      { type: "cta", href: "/products/roasted-hojicha", label: "Shop Roasted Hojicha" },
+      {
+        type: "p",
+        text: "For lattes, steamed oat milk highlights light-roast hojicha's toasted grain character, while whole dairy milk rounds out its gentle nutty green-tea finish without needing heavy syrup.",
+      },
+      { type: "cta", href: "/products/roasted-hojicha", label: "Shop Light-Roast Hojicha" },
       { type: "cta", href: "/brew/hojicha-latte", label: "Make a hojicha latte" },
     ],
     faq: [
