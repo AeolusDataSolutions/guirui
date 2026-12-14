@@ -1,3 +1,4 @@
+import { formatOrderNumber } from "@/lib/util/order-number"
 import { HttpTypes } from "@medusajs/types"
 import { Heading, Text } from "@medusajs/ui"
 
@@ -17,7 +18,7 @@ const OrderDetails = ({ order }: OrderDetailsProps) => {
       <div className="text-sm text-ui-fg-subtle overflow-auto">
         <div className="flex justify-between">
           <Text>Order number</Text>
-          <Text>#{order.display_id}</Text>
+          <Text data-testid="order-id">{formatOrderNumber(order)}</Text>
         </div>
 
         <div className="flex justify-between mb-2">
