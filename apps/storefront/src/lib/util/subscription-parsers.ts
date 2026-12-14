@@ -8,6 +8,7 @@
  */
 import type {
   ActiveCancellationCase,
+  MixedSubscribeResult,
   PaymentRecovery,
   ScheduledPlanChange,
   SubscribeResult,
@@ -291,6 +292,7 @@ export function parseSubscriptionDetail(
     payment_provider_id: str(record.payment_provider_id),
     payment_method: parsePaymentMethod(record.payment_method),
     payment_recovery: parseRecovery(record.payment_recovery),
+    paused_for_payment: record.paused_for_payment === true,
     scheduled_plan_change: parsePlanChange(record.scheduled_plan_change),
   }
 }
@@ -332,6 +334,26 @@ export function parseSubscribeResult(raw: unknown): SubscribeResult | null {
   }
 }
 
+/** POST /store/carts/:id/complete-with-subscriptions */
+export function parseMixedSubscribeResult(
+  raw: unknown
+): MixedSubscribeResult | null {
+  if (!isRecord(raw) || raw.type !== "order") {
+    return null
+  }
+  const order = isRecord(raw.order) ? raw.order : null
+  const orderId = order ? str(order.id) : null
+  if (!orderId) {
+    return null
+  }
+  const subscriptions = Array.isArray(raw.subscriptions)
+    ? raw.subscriptions
+        .map((item) => (isRecord(item) ? str(item.id) : null))
+        .filter((id): id is string => id !== null)
+    : []
+  return { order_id: orderId, subscription_ids: subscriptions }
+}
+
 /** Rows of GET /store/orders, reduced to what the subscription pages use. */
 export function parseOrderList(raw: unknown): SubscriptionOrderLike[] {
   const list = isRecord(raw) ? raw.orders : null
@@ -352,6 +374,8 @@ export function parseOrderList(raw: unknown): SubscriptionOrderLike[] {
       {
         id,
         display_id: num(item.display_id),
+        order_code:
+          isRecord(item.order_code) ? str(item.order_code.code) : null,
         created_at: createdAt,
         total: num(item.total),
         currency_code: currency,

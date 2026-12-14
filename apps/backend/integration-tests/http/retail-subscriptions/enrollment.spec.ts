@@ -52,6 +52,25 @@ medusaIntegrationTestRunner({
       expect(res.status).toBe(200)
       expect(res.data).toMatchObject({ has_subscription_items: true, adjustments_changed: true })
     })
+    it("refuses a non-Stripe provider on the subscription payment session route", async () => {
+      const cart = await createCart({ api, regionId: world.regionId, headers: world.retail.headers, email: "refill-guest-route@example.com" })
+      await api.post(`/store/carts/${cart.id}/line-items`, { variant_id: world.retail.variantId, quantity: 1, metadata: { is_subscription: true, frequency_interval: "week", frequency_value: 4 } }, world.retail.headers)
+      await api.post(`/store/carts/${cart.id}/attach-subscription-customer`, {}, world.retail.headers)
+      const url = `/store/carts/${cart.id}/subscription-payment-session`
+      const manual = await api.post(url, { provider_id: "pp_system_default" }, world.retail.headers).catch((error) => error.response)
+      expect(manual.status).toBe(400)
+      const invalidBody = await api.post(url, {}, world.retail.headers).catch((error) => error.response)
+      expect(invalidBody.status).toBe(400)
+    })
+    it("refuses the subscription payment session route for a non-subscription cart and a foreign signed-in caller", async () => {
+      const plain = await createCart({ api, regionId: world.regionId, headers: world.retail.headers, email: "plain-guest@example.com" })
+      await api.post(`/store/carts/${plain.id}/line-items`, { variant_id: world.retail.variantId, quantity: 1 }, world.retail.headers)
+      const res = await api.post(`/store/carts/${plain.id}/subscription-payment-session`, { provider_id: "pp_stripe_stripe" }, world.retail.headers).catch((error) => error.response)
+      expect(res.status).toBe(400)
+      const owned = await createCart({ api, regionId: world.regionId, headers: headers(owner.token), email: "refill-owner@example.com" })
+      const foreignRes = await post(`/store/carts/${owned.id}/subscription-payment-session`, { provider_id: "pp_stripe_stripe" }, foreign.token)
+      expect([403, 404]).toContain(foreignRes.status)
+    })
     it("quotes the eligible current standard rate for the owned cart", async () => {
       process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED = "true"
       const query = getContainer().resolve(ContainerRegistrationKeys.QUERY)

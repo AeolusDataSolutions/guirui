@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError, QueryContext } from "@medusajs/framework/utils"
 import { resolveRetailRenewalShipping } from "../../utils/retail-renewal-shipping"
 import { retailSubscriptionSkus, starterRefillSkus } from "../../utils/retail-subscription-skus"
+import { isMixedSubscriptionCart, planMixedSubscriptionCart, type SubscriptionCart } from "../mixed-subscription-checkout/plan"
 
 type CartItem = { quantity?: number; metadata?: Record<string, unknown>; variant?: { id?: string; sku?: string; product?: { id?: string } } }
 type Cart = { id: string; customer_id?: string; completed_at?: string; region_id?: string; sales_channel_id?: string; currency_code?: string; shipping_address?: { country_code?: string; province?: string; city?: string; postal_code?: string }; payment_collection?: { payment_sessions?: { id?: string; provider_id?: string; data?: Record<string, unknown> }[] }; items?: CartItem[] }
@@ -20,16 +21,19 @@ export function hasSubscription(cart: Cart): boolean {
   return (cart.items ?? []).some((item) => item.metadata?.is_subscription === true || item.metadata?.is_subscription === "true")
 }
 
-export async function assertEnrollment(container: MedusaContainer, cart: Cart, customerId: string | undefined, requireShipping: boolean, options: { allowGuest?: boolean } = {}) {
+export async function assertEnrollment(container: MedusaContainer, cart: Cart, customerId: string | undefined, requireShipping: boolean, options: { allowGuest?: boolean; allowLinkedCustomer?: boolean; allowCompletedLinkedGuest?: boolean } = {}) {
   const invalid = (message: string): never => { throw new MedusaError(MedusaError.Types.INVALID_DATA, message) }
   // Pricing a cart is safe: it only rewrites that cart's own discount and
   // reports two booleans. Guest carts are often already linked to a customer
   // record created from the email typed at checkout, so "guest" means an
-  // anonymous caller, not a cart without a customer. Enrolling stays strict.
+  // anonymous caller, not a cart without a customer. Enrolling stays strict
+  // about identity consistency: an anonymous caller may only proceed on a
+  // cart already linked to a customer, and a signed-in caller must match it.
   const ownsCart = Boolean(customerId) && cart.customer_id === customerId
-  if (!ownsCart) {
-    const guestPricing = options.allowGuest && !customerId && !cart.completed_at
-    if (!guestPricing) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Cart not found")
+  const guestPricing = options.allowGuest && !customerId && !cart.completed_at
+  const linkedGuest = options.allowLinkedCustomer && !customerId && !!cart.customer_id && (!cart.completed_at || options.allowCompletedLinkedGuest)
+  if (!ownsCart && !guestPricing && !linkedGuest) {
+    throw new MedusaError(MedusaError.Types.NOT_FOUND, "Cart not found")
   }
   if (process.env.SUBSCRIPTION_ENROLLMENT_ENABLED !== "true") invalid("Subscription enrollment is unavailable")
   const allowed = (process.env.SUBSCRIPTION_ENROLLMENT_COUNTRIES ?? "").split(",").map((country) => country.trim().toLowerCase()).filter(Boolean)
@@ -59,9 +63,9 @@ export async function assertEnrollment(container: MedusaContainer, cart: Cart, c
   const offer = offers[0]
   if (!(offer?.allowed_frequencies as unknown as { interval: string; value: number }[] | null)?.some((frequency) => frequency.interval === metadata.frequency_interval && frequency.value === Number(metadata.frequency_value))) invalid("Subscription cadence is unavailable")
   const sku = variant?.sku ?? ""
-  // Refills, starter tins and 12 Sticks all renew against an enabled plan
-  // offer. Starter tins resolve to their refill above; 12 Sticks renew as the
-  // same box. Only starter-to-refill renewals need a shipping quote.
+  // Refills and starter tins renew against an enabled plan offer. Starter
+  // tins resolve to their refill above. Only starter-to-refill renewals need
+  // a shipping quote.
   const shipsRefill = Boolean(refillSku) || ["GR-CM-R30", "GR-HJ-R30"].includes(sku)
   if (shipsRefill || retailSubscriptionSkus.has(sku)) {
     const discounts = offer?.discount_per_frequency as unknown as { interval: string; value: number; discount_type: string; discount_value: number }[] | null
@@ -81,9 +85,49 @@ export async function assertEnrollment(container: MedusaContainer, cart: Cart, c
   }
 }
 
+type EnrollmentOptions = { allowGuest?: boolean; allowLinkedCustomer?: boolean; allowCompletedLinkedGuest?: boolean }
+
+/**
+ * Mixed checkout keeps today's per-line enrollment rules by running
+ * assertEnrollment against each subscription line on its own, after a pure
+ * shape check for quantities, SKUs, region and a single payment provider.
+ */
+export async function assertMixedEnrollment(
+  container: MedusaContainer,
+  cart: Cart,
+  customerId: string | undefined,
+  requireShipping: boolean,
+  options: EnrollmentOptions = {}
+) {
+  const plan = planMixedSubscriptionCart(cart as unknown as SubscriptionCart, {
+    tinRefillEnabled: process.env.TIN_REFILL_SUBSCRIPTIONS_ENABLED === "true",
+  })
+  for (const item of plan.subscriptionItems) {
+    await assertEnrollment(container, { ...cart, items: [item] } as Cart, customerId, requireShipping, options)
+  }
+  return plan
+}
+
+/** Uses the mixed rules only behind the flag and only for a mixed cart shape. */
+export async function assertCheckoutEnrollment(
+  container: MedusaContainer,
+  cart: Cart,
+  customerId: string | undefined,
+  requireShipping: boolean,
+  options: EnrollmentOptions = {}
+) {
+  const mixed = process.env.MIXED_SUBSCRIPTION_CHECKOUT_ENABLED === "true" && isMixedSubscriptionCart(cart as unknown as SubscriptionCart)
+  if (mixed) return assertMixedEnrollment(container, cart, customerId, requireShipping, options)
+  return assertEnrollment(container, cart, customerId, requireShipping, options)
+}
+
+export function expectedSubscriptionProviderId(countryCode: string | null | undefined): string | undefined {
+  const country = countryCode?.toLowerCase()
+  return country === "us" ? "pp_stripe_stripe" : country === "ca" ? "pp_stripe_stripe-ca" : undefined
+}
+
 export function assertSubscriptionProvider(cart: Cart, providerId?: string): void {
-  const country = cart.shipping_address?.country_code?.toLowerCase()
-  const expected = country === "us" ? "pp_stripe_stripe" : country === "ca" ? "pp_stripe_stripe-ca" : undefined
+  const expected = expectedSubscriptionProviderId(cart.shipping_address?.country_code)
   if (!expected || providerId !== expected) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Subscription payment provider is unavailable for this country")
 }
 

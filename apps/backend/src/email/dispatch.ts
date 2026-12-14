@@ -2,7 +2,7 @@ import type { SubscriberArgs } from "@medusajs/framework"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 import type { EmailEventPayload } from "./payload"
-import { getSmtpDeliveryError } from "./smtp"
+import { getSmtpDeliveryError, type SmtpAttachment } from "./smtp"
 import { renderServiceEmail } from "./templates"
 
 const RETRY_OPTIONS = {
@@ -32,6 +32,7 @@ export async function dispatchServiceEmail(
   payload: EmailEventPayload,
   container: MedusaContainer,
   replyTo?: string,
+  attachments?: SmtpAttachment[],
 ): Promise<boolean> {
   if (process.env.SMTP_ENABLED !== "true") return false
 
@@ -64,6 +65,15 @@ export async function dispatchServiceEmail(
         content: rendered,
         resource_id: key,
         provider_data: replyTo ? { reply_to: replyTo } : {},
+        ...(attachments?.length
+          ? {
+              attachments: attachments.map((attachment) => ({
+                filename: attachment.filename,
+                content: attachment.content,
+                content_type: attachment.contentType,
+              })),
+            }
+          : {}),
       })
       return true
     }, { timeout: 90 })

@@ -11,6 +11,8 @@ import {
   requiredApplicationFields,
   type InquiryType,
 } from "@/lib/util/application-input"
+import { type ApplicationAddressFields } from "@/lib/util/application-address"
+import ApplicationAddressField from "@/modules/apply/components/application-address-field"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
 import { useTranslations } from "next-intl"
 import {
@@ -46,8 +48,7 @@ type ErrorCode =
   | "fileInvalid"
   | "password"
 
-const fieldClass =
-  "storefront-field w-full min-w-0 px-3 py-2"
+const fieldClass = "storefront-field w-full min-w-0 px-3 py-2"
 
 export default function ApplicationForm({
   countryCode,
@@ -62,10 +63,22 @@ export default function ApplicationForm({
     null
   )
   const [country, setCountry] = useState(countryCode === "ca" ? "ca" : "us")
+  const [address, setAddress] = useState<ApplicationAddressFields>({
+    name: "",
+    address: "",
+    city: "",
+    state: "",
+    zip: "",
+    country: countryCode === "ca" ? "ca" : "us",
+  })
+  const handleAddressChange = (next: ApplicationAddressFields) => {
+    setAddress(next)
+    if (next.country && next.country !== country) setCountry(next.country)
+  }
   const [businessType, setBusinessType] = useState("")
-  const [selectedInquiryTypes, setSelectedInquiryTypes] = useState<InquiryType[]>([
-    "wholesale",
-  ])
+  const [selectedInquiryTypes, setSelectedInquiryTypes] = useState<
+    InquiryType[]
+  >(["wholesale"])
   const toggleInquiryType = (type: InquiryType) => {
     setSelectedInquiryTypes((prev) =>
       prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]
@@ -138,7 +151,9 @@ export default function ApplicationForm({
     help?: string
   ) => {
     const maxLength =
-      applicationFieldMaxLengths[name as keyof typeof applicationFieldMaxLengths]
+      applicationFieldMaxLengths[
+        name as keyof typeof applicationFieldMaxLengths
+      ]
     const required = name in requiredApplicationFields
     return renderField(
       name,
@@ -165,9 +180,7 @@ export default function ApplicationForm({
         disabled={pending}
         className="min-w-0 border-t border-mist pt-4"
       >
-        <legend className="label-eyebrow pr-3">
-          {t("contact")}
-        </legend>
+        <legend className="label-eyebrow pr-3">{t("contact")}</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           {input("first_name", {
             autoComplete: "given-name",
@@ -206,12 +219,13 @@ export default function ApplicationForm({
         disabled={pending}
         className="min-w-0 border-t border-mist pt-4"
       >
-        <legend className="label-eyebrow pr-3">
-          {t("business")}
-        </legend>
+        <legend className="label-eyebrow pr-3">{t("business")}</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="min-w-0 space-y-1.5 sm:col-span-2">
-            <span id="application-inquiry_types-label" className="block text-sm font-medium">
+            <span
+              id="application-inquiry_types-label"
+              className="block text-sm font-medium"
+            >
               {t("fields.inquiry_types")}
             </span>
             <div
@@ -244,16 +258,50 @@ export default function ApplicationForm({
                 )
               })}
             </div>
-            <p id="application-inquiry_types-help" className="text-xs text-ink-muted">
+            <p
+              id="application-inquiry_types-help"
+              className="text-xs text-ink-muted"
+            >
               {t("inquiryTypesHelp")}
             </p>
             {errors.inquiry_types && (
-              <p id="application-inquiry_types-error" className="text-sm text-ember">
+              <p
+                id="application-inquiry_types-error"
+                className="text-sm text-ember"
+              >
                 {t(`errors.${errors.inquiry_types as ErrorCode}`)}
               </p>
             )}
           </div>
-          {input("name", { autoComplete: "organization" })}
+          <ApplicationAddressField
+            fields={address}
+            onChange={handleAddressChange}
+            fallback={
+              <>
+                {input("name", { autoComplete: "organization" })}
+                {/* plain inputs: no Stripe key or the script failed to load */}
+                {renderField("country", (props) => (
+                  <select
+                    {...props}
+                    className={fieldClass}
+                    autoComplete="country"
+                    value={country}
+                    onChange={(event) => setCountry(event.target.value)}
+                  >
+                    {applicationCountries.map((code) => (
+                      <option key={code} value={code}>
+                        {t(`countries.${code}`)}
+                      </option>
+                    ))}
+                  </select>
+                ))}
+                {input("address", { autoComplete: "street-address" })}
+                {input("city", { autoComplete: "address-level2" })}
+                {input("state", { autoComplete: "address-level1" })}
+                {input("zip", { autoComplete: "postal-code" })}
+              </>
+            }
+          />
           {renderField("business_type", (props) => (
             <select
               {...props}
@@ -261,27 +309,10 @@ export default function ApplicationForm({
               value={businessType}
               onChange={(event) => setBusinessType(event.target.value)}
             >
-              <option value="">
-                {t("selectBusiness")}
-              </option>
+              <option value="">{t("selectBusiness")}</option>
               {businessTypes.map((type) => (
                 <option key={type} value={type}>
                   {t(`types.${type}`)}
-                </option>
-              ))}
-            </select>
-          ))}
-          {renderField("country", (props) => (
-            <select
-              {...props}
-              className={fieldClass}
-              autoComplete="country"
-              value={country}
-              onChange={(event) => setCountry(event.target.value)}
-            >
-              {applicationCountries.map((code) => (
-                <option key={code} value={code}>
-                  {t(`countries.${code}`)}
                 </option>
               ))}
             </select>
@@ -291,10 +322,6 @@ export default function ApplicationForm({
             maxLength: 40,
             autoComplete: "work tel",
           })}
-          {input("address", { autoComplete: "street-address" })}
-          {input("city", { autoComplete: "address-level2" })}
-          {input("state", { autoComplete: "address-level1" })}
-          {input("zip", { autoComplete: "postal-code" })}
           {input("website_or_social", {}, t("websiteHelp"))}
           {input("expected_monthly_volume", {}, t("volumeHelp"))}
           {country === "us" && input("us_ein", { maxLength: 20 }, t("einHelp"))}

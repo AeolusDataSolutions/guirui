@@ -4,12 +4,16 @@ import { dispatchServiceEmail, isEmailDelivery } from "../email/dispatch"
 import { flightCreditCode, flightItems } from "../utils/flight-credit"
 import { buildPlacedOrder, orderQueryFields, type OrderInput } from "../utils/lifecycle-payloads"
 import { isWholesaleOrder } from "../utils/wholesale"
+import { assignOrderCode } from "../workflows/order-code/ensure-order-code-workflow"
 
 const DELIVERY_EVENT = "guirui.email.order-placed"
 
 export default async function emailOrderPlacedHandler(args: SubscriberArgs<{ id: string }>) {
   const { event: { data }, container } = args
   if (!(await isEmailDelivery(args, DELIVERY_EVENT, { id: data.id }))) return
+
+  // The email names the order by its public code, so it must exist before the read.
+  await assignOrderCode(container, data.id)
 
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data: [order] } = await query.graph({

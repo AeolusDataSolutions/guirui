@@ -184,6 +184,7 @@ function buildServiceEmail(payload: EmailEventPayload) {
       const estimate = from && to ? `${from} to ${to}` : ""
       return message("Your Guirui shipment is on its way", greeting,
         `A shipment from${order} is on its way. Here’s what’s in this shipment.`,
+        "Your order ships in a cardboard box with a cardboard insert. Flatten both for recycling.",
         summary("In this shipment", details(p.Items)),
         summary("Delivery", [line("Estimated arrival", estimate), ...tracking.map((item) => line("Tracking number", item.Number))]),
         ...tracking.map((item) => action(text(item.Number) ? `Track ${text(item.Number)}` : "Track shipment", item.URL)),
@@ -207,6 +208,14 @@ function buildServiceEmail(payload: EmailEventPayload) {
     case "Requested Order Help":
       return message("We received your support request", `Thanks for getting in touch about${order}. Our team will follow up by email. You can reply here to add anything to your request.`,
         summary("Support request", [line("Reference", p.Reference)]))
+    case "Order Transfer Requested": {
+      const confirm = action("Review the transfer", p.ConfirmURL)
+      if (!confirm) return undefined
+      return message("Confirm adding your Guirui order to an account",
+        `Someone signed in to a Guirui account asked to add${order} to that account.`,
+        "If that was you, review the request below, sign in, and accept it. The order will then appear in that account.", confirm,
+        "If you didn’t ask for this, decline it on that page or ignore this email. Nothing changes until it is accepted.")
+    }
     case "Requested Password Reset": {
       const reset = action("Reset your password", p.ResetURL)
       if (!reset) return undefined
@@ -221,6 +230,21 @@ function buildServiceEmail(payload: EmailEventPayload) {
         "Your refill subscription is set up. You can manage or cancel it in your account.",
         summary("Your subscription", [line("Product", p.Product), line("Frequency", p.Frequency), line("Next renewal", p.RenewalDate)]),
         action("Manage your subscription", p.AccountURL), replyForHelp)
+    case "Retail Subscriptions Started": {
+      const subscriptions = records(p.Subscriptions)
+      if (!subscriptions.length) return undefined
+      const blocks = subscriptions.map((item, index) => {
+        const reference = text(item.Reference)
+        const product = [text(item.Product), text(item.Variant)].filter(Boolean).join(" / ")
+        return summary(reference ? `Subscription ${reference}` : `Subscription ${index + 1}`, [
+          line("Product", product), line("Frequency", item.Frequency),
+          line("Renewal price", item.RenewalPrice), line("Next renewal", item.RenewalDate),
+        ])
+      })
+      return message("Your Guirui refill subscriptions are active", greeting,
+        `You set up ${subscriptions.length} refill subscriptions. You can manage or cancel them in your account.`,
+        ...blocks, action("Manage your subscriptions", p.AccountURL), replyForHelp)
+    }
     case "Retail Subscription Reminder":
       return message("Your Guirui refill is coming up", greeting,
         "Your next refill is scheduled soon. You can review your subscription in your account.",
@@ -230,6 +254,11 @@ function buildServiceEmail(payload: EmailEventPayload) {
       return message("Your Guirui refill payment needs attention", greeting,
         "We couldn’t process your refill payment. Please review your payment details in your account.",
         action("Manage your subscription", p.AccountURL), replyForHelp)
+    case "Retail Subscription Paused":
+      return message("Your Guirui refill subscription is paused", greeting,
+        "We couldn’t process your refill payment, so we canceled that refill and paused your subscription. You haven’t been charged for it.",
+        "To start again, add a new card or choose a saved one in your account, then resume your subscription. Your next refill will follow your usual schedule.",
+        action("Update your card", p.AccountURL), replyForHelp)
     case "Retail Subscription Canceled":
       return message("Your Guirui refill subscription is canceled", greeting,
         "Your refill subscription has been canceled. You can review its status in your account.",
@@ -366,6 +395,16 @@ function buildServiceEmail(payload: EmailEventPayload) {
           line("Audience reach", p.AudienceReach), line("Timeline", p.Timeline),
         ]),
         text(p.Message), action("Review in Medusa Admin", p.AdminURL))
+    case "Retail Renewal Needs Attention":
+      return message("A subscription renewal needs attention",
+        p.Stopped
+          ? "A refill renewal failed on its last try and won’t be tried again. Fix the cause, then force the renewal in Medusa Admin. The customer has not been charged."
+          : "A refill renewal failed before payment. We’ll try again automatically. The customer has not been charged.",
+        summary("Renewal details", [
+          line("Subscription", p.Reference), line("Product", p.Product), line("Customer", p.CustomerEmail),
+          line("Reason", p.Reason), line("Tries", p.Attempts), line("Next try", p.NextRetry),
+        ]),
+        action("Review in Medusa Admin", p.AdminURL))
     case "Ambassador Application":
       return message("New Guirui ambassador application", "Someone has applied to the Guirui ambassador program.",
         summary("Applicant details", [

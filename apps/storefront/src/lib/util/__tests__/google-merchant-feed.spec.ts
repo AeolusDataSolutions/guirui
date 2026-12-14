@@ -55,18 +55,7 @@ function makeCatalog(currency: "usd" | "cad"): HttpTypes.StoreProduct[] {
             format: "tin",
             packaging: "Brushed steel tin with sealed refill.",
           },
-          calculated_price: price(38, 52),
-        },
-        {
-          id: "var_cm_sticks",
-          sku: "GR-CM-S12",
-          title: "12 Sticks",
-          weight: 60,
-          manage_inventory: true,
-          inventory_quantity: 0,
-          thumbnail: "https://guiruimatcha.com/images/products/guirui-sticks-cutout.webp",
-          metadata: { format: "sticks" },
-          calculated_price: price(30, 42),
+          calculated_price: price(38, 45),
         },
         {
           id: "var_cm_refill",
@@ -75,7 +64,7 @@ function makeCatalog(currency: "usd" | "cad"): HttpTypes.StoreProduct[] {
           weight: 55,
           manage_inventory: false,
           metadata: { format: "refill" },
-          calculated_price: price(28, 39),
+          calculated_price: price(28, 35),
         },
       ],
     },
@@ -95,16 +84,6 @@ function makeCatalog(currency: "usd" | "cad"): HttpTypes.StoreProduct[] {
           manage_inventory: false,
           metadata: { format: "tin" },
           calculated_price: price(22, 30),
-        },
-        {
-          id: "var_hj_sticks",
-          sku: "GR-HJ-S12",
-          title: "12 Sticks",
-          weight: 60,
-          manage_inventory: false,
-          thumbnail: "https://guiruimatcha.com/images/products/guirui-sticks-cutout.webp",
-          metadata: { format: "sticks" },
-          calculated_price: price(18, 25),
         },
         {
           id: "var_hj_refill",
@@ -131,7 +110,7 @@ function makeCatalog(currency: "usd" | "cad"): HttpTypes.StoreProduct[] {
           title: "Default",
           weight: Math.round(900 * (mult > 0 ? 1 : 1)),
           manage_inventory: false,
-          calculated_price: price(79, 109),
+          calculated_price: price(79, 99),
         },
       ],
     },
@@ -205,9 +184,9 @@ describe("buildMerchantFeedItems", () => {
     })
 
     expect(items.map((item) => item.price)).toEqual([
-      "52.00 CAD",
+      "45.00 CAD",
       "30.00 CAD",
-      "109.00 CAD",
+      "99.00 CAD",
     ])
     expect(items[0].link).toBe(
       "https://guiruimatcha.com/ca/products/ceremonial-matcha"
@@ -224,7 +203,7 @@ describe("buildMerchantFeedItems", () => {
     })
   })
 
-  it("emits all 7 variants in scope=all with ?v_id= links on the parent product", () => {
+  it("emits all 5 variants in scope=all with ?v_id= links and no retired 12 Sticks", () => {
     const items = buildMerchantFeedItems({
       products: makeCatalog("usd"),
       countryCode: "us",
@@ -232,13 +211,8 @@ describe("buildMerchantFeedItems", () => {
       scope: "all",
     })
 
-    expect(items).toHaveLength(7)
-    const sticks = items.find((item) => item.id === "GR-CM-S12")
-    expect(sticks).toMatchObject({
-      availability: "out_of_stock",
-      link: "https://guiruimatcha.com/us/products/ceremonial-matcha?v_id=var_cm_sticks",
-      price: "30.00 USD",
-    })
+    expect(items).toHaveLength(5)
+    expect(items.map((item) => item.id).filter((id) => /S12$/.test(String(id)))).toEqual([])
 
     const refill = items.find((item) => item.id === "GR-CM-R30")
     expect(refill).toMatchObject({

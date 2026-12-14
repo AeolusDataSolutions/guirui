@@ -122,3 +122,27 @@ describe("newsletter per-IP rate limit", () => {
     }
   })
 })
+
+describe("order transfer request per-IP rate limit", () => {
+  it("allows five requests and rejects the sixth with 429, without touching other routes", () => {
+    const ip = "198.51.100.30"
+    const path = "/store/orders/transfer-request"
+
+    for (let i = 1; i <= 5; i += 1) {
+      const { state, next } = signup(ip, "POST", path)
+      expect(next).toHaveBeenCalledTimes(1)
+      expect(state.statusCode).toBeUndefined()
+    }
+
+    const { state, next } = signup(ip, "POST", path)
+    expect(next).not.toHaveBeenCalled()
+    expect(state.statusCode).toBe(429)
+    expect(state.body).toEqual({
+      type: "rate_limit",
+      message: "Too many transfer requests. Try again later.",
+    })
+
+    const other = signup(ip, "POST", "/store/customers/me/claim-order")
+    expect(other.next).toHaveBeenCalledTimes(1)
+  })
+})

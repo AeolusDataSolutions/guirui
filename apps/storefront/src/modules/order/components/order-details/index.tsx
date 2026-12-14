@@ -1,3 +1,4 @@
+import { formatOrderNumber } from "@lib/util/order-number"
 import { HttpTypes } from "@medusajs/types"
 import { Text } from "@modules/common/components/ui"
 
@@ -34,7 +35,7 @@ const OrderDetails = ({ order, showStatus }: OrderDetailsProps) => {
       <Text className="text-matcha font-medium">
         Order number:{" "}
         <span className="tabular-nums" data-testid="order-id">
-          {order.display_id}
+          {formatOrderNumber(order)}
         </span>
       </Text>
 

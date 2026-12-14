@@ -88,6 +88,19 @@ describe("subscription-cart-pricing subscriber", () => {
     expect(mockRun).not.toHaveBeenCalled()
   })
 
+  it("ignores renewal template carts", async () => {
+    const cart = { ...baseCart, metadata: { ...baseCart.metadata, renewal_template: true } }
+    const c = containerFor([cart])
+    await subscriptionCartPricingHandler({
+      event: { name: "cart.updated", data: { id: "cart_1" } },
+      container: c as unknown as MedusaContainer,
+      pluginOptions: {},
+    })
+
+    expect(c.updateCarts).not.toHaveBeenCalled()
+    expect(mockRun).not.toHaveBeenCalled()
+  })
+
   it("ignores carts without a subscription discount", async () => {
     const cart = {
       ...baseCart,

@@ -49,4 +49,25 @@ describe("subscription payment validation", () => {
     expect((await prepareSubscriptionPayment(cart)).ok).toBe(false)
     expect(initiate).not.toHaveBeenCalled()
   })
+  describe("initiateSubscriptionPaymentSession", () => {
+    const postedTo = () => fetch.mock.calls.filter((call: unknown[]) => String(call[0]).includes("subscription-payment-session"))
+
+    it("posts the provider to the subscription payment session route", async () => {
+      const result = await initiateSubscriptionPaymentSession(cart, "pp_stripe_stripe")
+      expect(result).toEqual({ ok: true })
+      expect(postedTo()).toHaveLength(1)
+      expect(postedTo()[0][0]).toBe("/store/carts/cart_1/subscription-payment-session")
+      expect(postedTo()[0][1]).toMatchObject({ method: "POST", body: { provider_id: "pp_stripe_stripe" } })
+      expect(initiate).not.toHaveBeenCalled()
+    })
+
+    it("surfaces the backend refusal message to the shopper", async () => {
+      fetch.mockImplementation(async (path: string) => {
+        if (path.includes("subscription-payment-session")) throw new Error("Sign in to subscribe with this email")
+        return path.includes("subscription-offer") ? offer : { cart }
+      })
+      const result = await initiateSubscriptionPaymentSession(cart, "pp_stripe_stripe")
+      expect(result).toEqual({ ok: false, error: "Sign in to subscribe with this email" })
+    })
+  })
 })

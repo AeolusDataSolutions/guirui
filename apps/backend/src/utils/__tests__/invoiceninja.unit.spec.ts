@@ -1,0 +1,268 @@
+import {
+  issueWholesaleInvoice,
+  readInvoiceNinjaConfig,
+  resolveInvoiceNinjaEntity,
+  type InvoiceCompanyInput,
+  type WholesaleInvoiceOrderInput,
+} from "../invoiceninja"
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => body,
+    arrayBuffer: async () => new ArrayBuffer(0),
+  } as unknown as Response
+}
+
+function pdfResponse(text = "%PDF-1.4 sample"): Response {
+  const bytes = Buffer.from(text, "utf8")
+  return {
+    ok: true,
+    status: 200,
+    arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+  } as unknown as Response
+}
+
+const baseCompany: InvoiceCompanyInput = {
+  id: "comp_01",
+  name: "Cypress Coffee Roasters",
+  email: "ap@cypress.test",
+  phone: "415-555-0100",
+  address: "100 Market St",
+  city: "San Francisco",
+  state: "CA",
+  zip: "94105",
+  country: "us",
+  ca_gst_hst_number: "123456789RT0001",
+  tax_exempt: true,
+}
+
+const baseOrder: WholesaleInvoiceOrderInput = {
+  id: "order_01",
+  display_id: 42,
+  created_at: "2026-12-13T18:00:00.000Z",
+  order_code: { code: "GR-1042" },
+  email: "buyer@cypress.test",
+  currency_code: "usd",
+  shipping_total: 13.65,
+  tax_total: 0,
+  discount_total: 0,
+  total: 193.65,
+  metadata: {
+    requisition_number: "PO-8841",
+    invoice_recipient: "billing@cypress.test",
+    notes: "Deliver to back door.",
+  },
+  billing_address: {
+    first_name: "Maya",
+    last_name: "Lin",
+    address_1: "100 Market St",
+    city: "San Francisco",
+    province: "CA",
+    postal_code: "94105",
+    country_code: "us",
+  },
+  shipping_address: {
+    address_1: "100 Market St",
+    city: "San Francisco",
+    province: "CA",
+    postal_code: "94105",
+    country_code: "us",
+  },
+  items: [
+    {
+      product_title: "03 Grove Matcha",
+      title: "1 kg Bag",
+      variant_sku: "GR-WS-03-1KG",
+      unit_price: 90,
+      quantity: 2,
+    },
+  ],
+}
+
+describe("Invoice Ninja utility", () => {
+  it("routes US and Canada orders to their matching entity and token", () => {
+    expect(resolveInvoiceNinjaEntity({ currency_code: "usd" })).toBe("us")
+    expect(resolveInvoiceNinjaEntity({ currency_code: "cad" })).toBe("ca")
+    expect(resolveInvoiceNinjaEntity({ shipping_address: { country_code: "CA" } })).toBe("ca")
+
+    const env = {
+      INVOICENINJA_API_URL: "https://invoice.example.test/",
+      INVOICENINJA_US_TOKEN: "us-token",
+      INVOICENINJA_CA_TOKEN: "ca-token",
+    }
+    expect(readInvoiceNinjaConfig("us", env)).toEqual({
+      apiUrl: "https://invoice.example.test",
+      token: "us-token",
+      entity: "us",
+    })
+    expect(readInvoiceNinjaConfig("ca", env)).toEqual({
+      apiUrl: "https://invoice.example.test",
+      token: "ca-token",
+      entity: "ca",
+    })
+    expect(readInvoiceNinjaConfig("us", {})).toBeUndefined()
+  })
+
+  it("returns undefined cleanly when Invoice Ninja is not configured", async () => {
+    const fetchFn = jest.fn()
+    const result = await issueWholesaleInvoice(baseOrder, baseCompany, { env: {}, fetchFn })
+    expect(result).toBeUndefined()
+    expect(fetchFn).not.toHaveBeenCalled()
+  })
+
+  it("creates client, issues paid US invoice with resale note, and downloads PDF", async () => {
+    const calls: { url: string; method: string; body?: Record<string, unknown>; token?: string }[] = []
+    const fetchFn = jest.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input)
+      const method = init?.method ?? "GET"
+      const headers = (init?.headers ?? {}) as Record<string, string>
+      const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined
+      calls.push({ url, method, body, token: headers["X-API-TOKEN"] })
+
+      if (url.includes("/api/v1/invoices?invoice_number=")) return jsonResponse({ data: [] })
+      if (url.includes("/api/v1/clients?id_number=")) return jsonResponse({ data: [] })
+      if (url.endsWith("/api/v1/clients") && method === "POST") return jsonResponse({ data: { id: "cli_123" } })
+      if (url.includes("/api/v1/invoices?mark_sent=true&paid=true")) {
+        return jsonResponse({
+          data: {
+            id: "inv_999",
+            number: "GR-1042",
+            invitations: [{ key: "invkey_abc" }],
+          },
+        })
+      }
+      if (url.includes("/api/v1/invoice/invkey_abc/download")) return pdfResponse("%PDF-1.4 invoice")
+      throw new Error(`Unexpected URL: ${url}`)
+    }) as unknown as typeof fetch
+
+    const result = await issueWholesaleInvoice(baseOrder, baseCompany, {
+      env: {
+        INVOICENINJA_API_URL: "https://invoice.example.test",
+        INVOICENINJA_US_TOKEN: "us-token",
+      },
+      fetchFn,
+    })
+
+    expect(result).toEqual({
+      entity: "us",
+      invoiceId: "inv_999",
+      invoiceNumber: "GR-1042",
+      invitationKey: "invkey_abc",
+      pdf: {
+        filename: "invoice-GR-1042.pdf",
+        contentType: "application/pdf",
+        content: Buffer.from("%PDF-1.4 invoice", "utf8").toString("base64"),
+      },
+    })
+
+    const clientPost = calls.find((c) => c.url.endsWith("/api/v1/clients") && c.method === "POST")
+    expect(clientPost?.token).toBe("us-token")
+    expect(clientPost?.body).toMatchObject({
+      name: "Cypress Coffee Roasters",
+      id_number: "comp_01",
+      vat_number: "",
+    })
+    expect(clientPost?.body?.contacts).toHaveLength(2)
+
+    const invoicePost = calls.find((c) => c.url.includes("/api/v1/invoices?mark_sent=true&paid=true"))
+    expect(invoicePost?.body).toMatchObject({
+      client_id: "cli_123",
+      number: "GR-1042",
+      date: "2026-12-13",
+      po_number: "PO-8841",
+    })
+    expect(String(invoicePost?.body?.public_notes)).toContain("Deliver to back door.")
+    expect(String(invoicePost?.body?.public_notes)).toContain("Tax-exempt — Sale for resale")
+    expect(invoicePost?.body?.line_items).toEqual([
+      {
+        product_key: "GR-WS-03-1KG",
+        notes: "03 Grove Matcha — 1 kg Bag",
+        cost: 90,
+        quantity: 2,
+      },
+      {
+        product_key: "SHIPPING",
+        notes: "Shipping",
+        cost: 13.65,
+        quantity: 1,
+      },
+    ])
+  })
+
+  it("uses CA token and GST/HST line for Canadian orders", async () => {
+    const calls: { url: string; method: string; body?: Record<string, unknown>; token?: string }[] = []
+    const fetchFn = jest.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input)
+      const method = init?.method ?? "GET"
+      const headers = (init?.headers ?? {}) as Record<string, string>
+      const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined
+      calls.push({ url, method, body, token: headers["X-API-TOKEN"] })
+
+      if (url.includes("/api/v1/invoices?invoice_number=")) return jsonResponse({ data: [] })
+      if (url.includes("/api/v1/clients?id_number=")) return jsonResponse({ data: [{ id: "cli_ca", id_number: "comp_01" }] })
+      if (url.includes("/api/v1/invoices?mark_sent=true&paid=true")) {
+        return jsonResponse({
+          data: { id: "inv_ca", number: "GR-1042", invitations: [{ key: "key_ca" }] },
+        })
+      }
+      if (url.includes("/api/v1/invoice/key_ca/download")) return pdfResponse("%PDF-1.4 ca")
+      throw new Error(`Unexpected URL: ${url}`)
+    }) as unknown as typeof fetch
+
+    const caOrder: WholesaleInvoiceOrderInput = {
+      ...baseOrder,
+      currency_code: "cad",
+      shipping_total: 15.95,
+      tax_total: 2.07,
+    }
+    const result = await issueWholesaleInvoice(caOrder, baseCompany, {
+      env: {
+        INVOICENINJA_API_URL: "https://invoice.example.test",
+        INVOICENINJA_CA_TOKEN: "ca-token",
+      },
+      fetchFn,
+    })
+
+    expect(result?.entity).toBe("ca")
+    const invoicePost = calls.find((c) => c.url.includes("/api/v1/invoices?mark_sent=true&paid=true"))
+    expect(invoicePost?.token).toBe("ca-token")
+    expect(invoicePost?.body?.line_items).toContainEqual({
+      product_key: "TAX",
+      notes: "GST/HST",
+      cost: 2.07,
+      quantity: 1,
+    })
+  })
+
+  it("reuses existing invoice metadata without calling POST /invoices again", async () => {
+    const fetchFn = jest.fn(async (input: string | URL | Request) => {
+      const url = String(input)
+      if (url.includes("/api/v1/invoice/existing_key/download")) return pdfResponse("%PDF-1.4 reused")
+      throw new Error(`Should only download PDF, got: ${url}`)
+    }) as unknown as typeof fetch
+
+    const result = await issueWholesaleInvoice(
+      {
+        ...baseOrder,
+        metadata: {
+          invoiceninja_invoice_id: "inv_existing",
+          invoiceninja_invoice_number: "GR-1042",
+          invoiceninja_invitation_key: "existing_key",
+        },
+      },
+      baseCompany,
+      {
+        env: {
+          INVOICENINJA_API_URL: "https://invoice.example.test",
+          INVOICENINJA_US_TOKEN: "us-token",
+        },
+        fetchFn,
+      },
+    )
+
+    expect(result?.invoiceId).toBe("inv_existing")
+    expect(fetchFn).toHaveBeenCalledTimes(1)
+  })
+})

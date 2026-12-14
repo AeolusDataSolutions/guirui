@@ -17,3 +17,13 @@ export const StoreAddLineItemsBulk = z
     ),
   })
   .strict()
+
+export type StoreSubscriptionPaymentSessionType = z.infer<typeof StoreSubscriptionPaymentSession>
+export const StoreSubscriptionPaymentSession = z
+  .object({
+    provider_id: z.string().min(1),
+  })
+  .strict()
+
+export type StoreCompleteMixedSubscriptionCartType = z.infer<typeof StoreCompleteMixedSubscriptionCart>
+export const StoreCompleteMixedSubscriptionCart = z.object({}).strict().default({})

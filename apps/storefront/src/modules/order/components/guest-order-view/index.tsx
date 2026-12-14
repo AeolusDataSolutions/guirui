@@ -1,3 +1,4 @@
+import { formatOrderNumber } from "@lib/util/order-number"
 import type { OrderLinkView } from "@lib/data/order-help"
 import { supportEmail } from "@lib/policies"
 import { EmailLink } from "@modules/common/components/email-link"
@@ -77,7 +78,7 @@ const GuestOrderView = ({ token, view }: GuestOrderViewProps) => {
           className="display mt-1 text-storefront-section small:text-storefront-display"
           data-testid="guest-order-number"
         >
-          Order #{order.display_id}
+          Order {formatOrderNumber(order)}
         </h1>
         <p className="font-sans text-sm text-ink-soft">
           Placed {formatOrderDate(order.created_at)}. Status:{" "}

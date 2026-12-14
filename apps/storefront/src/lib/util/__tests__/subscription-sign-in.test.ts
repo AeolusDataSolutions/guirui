@@ -4,6 +4,7 @@ import {
   needsSubscriptionCartTransfer,
   normalizeSubscriptionSignInCode,
   subscriptionAccountPath,
+  subscriptionCheckoutGate,
 } from "../subscription-sign-in.ts"
 
 test("normalizes a pasted six-digit code and rejects anything else", () => {
@@ -24,6 +25,45 @@ test("keeps the localized subscription path and encodes the id", () => {
   assert.equal(
     subscriptionAccountPath("../evil"),
     "/us/account/subscriptions"
+  )
+})
+
+test("lets guests straight to checkout and only gates a signed-in cart transfer", () => {
+  // Guest subscription cart: no gate, the checkout form renders.
+  assert.equal(
+    subscriptionCheckoutGate({
+      isSubscriptionCart: true,
+      needsCartTransfer: false,
+      hasSubscriptionNotice: false,
+    }),
+    null
+  )
+  // Signed-in identity mismatch: the transfer prompt still gates checkout.
+  assert.equal(
+    subscriptionCheckoutGate({
+      isSubscriptionCart: true,
+      needsCartTransfer: true,
+      hasSubscriptionNotice: false,
+    }),
+    "transfer"
+  )
+  // A subscription notice takes precedence over the transfer gate.
+  assert.equal(
+    subscriptionCheckoutGate({
+      isSubscriptionCart: true,
+      needsCartTransfer: true,
+      hasSubscriptionNotice: true,
+    }),
+    null
+  )
+  // Non-subscription carts are never gated.
+  assert.equal(
+    subscriptionCheckoutGate({
+      isSubscriptionCart: false,
+      needsCartTransfer: false,
+      hasSubscriptionNotice: false,
+    }),
+    null
   )
 })
 

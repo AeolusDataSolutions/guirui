@@ -24,6 +24,9 @@ import {
 import { StoreCreateReview } from './store/reviews/validators'
 import { StoreListReviewsQuery } from './store/products/[id]/reviews/validators'
 import { AdminListReviewsQuery, AdminReviewAction } from './admin/reviews/validators'
+import { StoreClaimOrder } from './store/customers/me/claim-order/validators'
+import { StoreUpdatePaymentMethodAll } from './store/customers/me/subscriptions/[id]/payment-method-all/validators'
+import { StoreRequestOrderTransferByNumber } from './store/orders/transfer-request/validators'
 import { StoreOrderHelp } from './store/order-help/validators'
 import { StoreOrderLinkReturn } from './store/order-links/[token]/returns/validators'
 import { AdminListOrderHelpQuery } from './admin/order-help/validators'
@@ -46,7 +49,12 @@ import { stripReservedCartMetadata } from '../utils/cart-metadata-guard'
 import { guardStaffOnlyReturnFields } from '../utils/return-guard'
 import { guardCompletedCartPayment } from './middlewares/guard-completed-cart-payment'
 import { guardOrderOwner } from './middlewares/guard-order-owner'
+import { ensureOrderCodeOnRead } from './middlewares/ensure-order-code'
 import { guardPaginationQuery } from './middlewares/guard-pagination-query'
+
+// The public order code is the only order number shoppers see. Medusa's store
+// order routes only return linked fields that are explicitly allowed.
+const STORE_ORDER_CODE_FIELDS = ['order_code', 'order_code.id', 'order_code.code']
 
 const ADMIN_CSP =
   "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
@@ -64,9 +72,10 @@ const RATE_LIMIT_MAX_BUCKETS = 10_000
 const AUTH_RATE_LIMIT_MAX = 20
 const SENSITIVE_AUTH_RATE_LIMIT_MAX = 5
 const NEWSLETTER_RATE_LIMIT_MAX = 5
+const ORDER_TRANSFER_RATE_LIMIT_MAX = 5
 
 type AuthRateLimitTier = 'auth' | 'sensitive-auth'
-type RateLimitTier = AuthRateLimitTier | 'newsletter'
+type RateLimitTier = AuthRateLimitTier | 'newsletter' | 'order-transfer'
 
 type RateLimitBucket = {
   count: number
@@ -155,6 +164,15 @@ const getRateLimitTier = (req: MedusaRequest): RateLimitTier | null => {
     return 'newsletter'
   }
 
+  // Each accepted request emails the order's owner, so the number-and-email
+  // guesses are capped per client.
+  if (
+    req.method === 'POST' &&
+    (path === '/store/orders/transfer-request' || path === '/store/orders/transfer-request/')
+  ) {
+    return 'order-transfer'
+  }
+
   return getAuthRateLimitTier(path)
 }
 
@@ -163,13 +181,23 @@ const getRateLimitMax = (tier: RateLimitTier): number => {
     return NEWSLETTER_RATE_LIMIT_MAX
   }
 
+  if (tier === 'order-transfer') {
+    return ORDER_TRANSFER_RATE_LIMIT_MAX
+  }
+
   return tier === 'sensitive-auth' ? SENSITIVE_AUTH_RATE_LIMIT_MAX : AUTH_RATE_LIMIT_MAX
 }
 
 const getRateLimitMessage = (tier: RateLimitTier): string => {
-  return tier === 'newsletter'
-    ? 'Too many newsletter signups. Try again later.'
-    : 'Too many authentication attempts. Try again later.'
+  if (tier === 'newsletter') {
+    return 'Too many newsletter signups. Try again later.'
+  }
+
+  if (tier === 'order-transfer') {
+    return 'Too many transfer requests. Try again later.'
+  }
+
+  return 'Too many authentication attempts. Try again later.'
 }
 
 const getClientKey = (req: MedusaRequest): string => {
@@ -381,6 +409,37 @@ export default defineMiddlewares({
     },
     {
       method: ['POST'],
+      matcher: '/store/customers/me/claim-order',
+      middlewares: [
+        authenticate('customer', ['session', 'bearer']),
+        validateAndTransformBody(StoreClaimOrder),
+      ],
+    },
+    {
+      method: ['POST'],
+      matcher: '/store/customers/me/subscriptions/:id/payment-method-setup',
+      middlewares: [
+        authenticate('customer', ['session', 'bearer']),
+      ],
+    },
+    {
+      method: ['POST'],
+      matcher: '/store/customers/me/subscriptions/:id/payment-method-all',
+      middlewares: [
+        authenticate('customer', ['session', 'bearer']),
+        validateAndTransformBody(StoreUpdatePaymentMethodAll),
+      ],
+    },
+    {
+      method: ['POST'],
+      matcher: '/store/orders/transfer-request',
+      middlewares: [
+        authenticate('customer', ['session', 'bearer']),
+        validateAndTransformBody(StoreRequestOrderTransferByNumber),
+      ],
+    },
+    {
+      method: ['POST'],
       matcher: '/store/carts',
       middlewares: [stripReservedCartMetadata],
     },
@@ -438,7 +497,23 @@ export default defineMiddlewares({
       middlewares: [
         authenticate('customer', ['session', 'bearer'], { allowUnauthenticated: true }),
         guardOrderOwner,
+        ensureOrderCodeOnRead(),
       ],
+    },
+    // No `method` on purpose: method-less entries run before Medusa's own query
+    // validation, which is where allowed fields are read.
+    {
+      matcher: '/store/orders',
+      middlewares: [allowFields(...STORE_ORDER_CODE_FIELDS)],
+    },
+    {
+      matcher: '/store/orders/:id',
+      middlewares: [allowFields(...STORE_ORDER_CODE_FIELDS)],
+    },
+    {
+      method: ['GET'],
+      matcher: '/store/orders/:id/post-purchase',
+      middlewares: [ensureOrderCodeOnRead()],
     },
     {
       method: ['POST'],

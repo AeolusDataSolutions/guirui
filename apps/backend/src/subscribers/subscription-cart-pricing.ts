@@ -64,6 +64,12 @@ export default async function subscriptionCartPricingHandler({
     return
   }
 
+  // Renewal template carts are long-lived sources for the renewal engine, not
+  // shopper carts. Never reprice them from a cart event.
+  if (cart.metadata?.renewal_template) {
+    return
+  }
+
   const items = cart.items ?? []
   const hasSubscriptionItem = items.some((item) =>
     isSubscriptionItem(item.metadata)

@@ -81,6 +81,13 @@ const flightLine: LineItem = {
   unit_price: 42,
 }
 
+describe("orderCommon order number", () => {
+  it("uses the public order code when the order has one", () => {
+    const props = orderCommon({ id: "order_01", display_id: 1042, order_code: { code: "GR-7K3M9Q" } })
+    expect(props.OrderNumber).toBe("GR-7K3M9Q")
+  })
+})
+
 function makeOrder(overrides: Partial<OrderInput> = {}): OrderInput {
   return {
     id: "order_01",
@@ -183,7 +190,7 @@ describe("orderCommon", () => {
     const common = orderCommon(makeOrder())
     expect(common).toMatchObject({
       OrderId: "order_01",
-      OrderNumber: 1042,
+      OrderNumber: "#1042",
       Currency: "usd",
       CountryCode: "us",
     })
@@ -242,7 +249,7 @@ describe("buildPlacedOrder", () => {
     })
     expect(event.properties).toMatchObject({
       OrderId: "order_01",
-      OrderNumber: 1042,
+      OrderNumber: "#1042",
       Currency: "usd",
       CountryCode: "us",
       TotalValue: 96.5,
@@ -393,7 +400,7 @@ describe("buildCanceledOrder", () => {
     expect(event.uniqueId).toBe("canceled-order_01")
     expect(event.properties).toMatchObject({
       OrderId: "order_01",
-      OrderNumber: 1042,
+      OrderNumber: "#1042",
       CanceledAt: "2026-11-06T10:00:00.000Z",
       ItemNames: ["05 Summit", "01 Mist"],
     })
@@ -923,7 +930,7 @@ describe("redactPayloadForLog", () => {
   it("leaves ordinary values untouched", () => {
     const event = buildCanceledOrder(makeOrder())
     const redacted = redactPayloadForLog(event)
-    expect(redacted.properties).toMatchObject({ OrderId: "order_01", OrderNumber: 1042 })
+    expect(redacted.properties).toMatchObject({ OrderId: "order_01", OrderNumber: "#1042" })
   })
 })
 

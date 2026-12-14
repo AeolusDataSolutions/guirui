@@ -1,12 +1,26 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { dispatchServiceEmail } from "../email/dispatch"
-import { activityNotice, makePayload, reminderEligible, type Activity, type Cycle, type Subscription } from "../utils/retail-subscription-notices/notices"
+import {
+  PAYMENT_PAUSED_METRIC,
+  STARTED_METRIC,
+  activityNotice,
+  makePayload,
+  paymentPausedEligible,
+  paymentPausedKey,
+  reminderEligible,
+  startedKey,
+  startedNotice,
+  type Activity,
+  type Cycle,
+  type Subscription,
+} from "../utils/retail-subscription-notices/notices"
+import { loadStartedGroup } from "../utils/retail-subscription-notices/started-group"
 
 const PAGE_SIZE = 100
 const MAX_PAGES = 100
 const DAY = 86_400_000
-const subscriptionFields = ["id", "status", "started_at", "next_renewal_at", "cancel_effective_at", "cancelled_at", "paused_at", "skip_next_cycle", "is_trial", "trial_ends_at", "frequency_value", "frequency_interval", "product_snapshot", "customer_snapshot", "shipping_address"]
+const subscriptionFields = ["id", "reference", "status", "variant_id", "created_at", "started_at", "next_renewal_at", "cancel_effective_at", "cancelled_at", "paused_at", "skip_next_cycle", "is_trial", "trial_ends_at", "frequency_value", "frequency_interval", "product_snapshot", "customer_snapshot", "shipping_address", "pricing_snapshot", "metadata"]
 type DunningCase = {
   id: string
   subscription_id: string
@@ -55,6 +69,10 @@ export default async function retailSubscriptionNoticesJob(container: MedusaCont
     if (!s) return
     const notice = activityNotice(a, s)
     if (!notice) return
+    if (notice.metric === STARTED_METRIC) {
+      await sendStartedNotice(container, s)
+      return
+    }
     const payload = makePayload(s, notice.metric, notice.key, s.next_renewal_at ?? undefined)
     if (payload) await dispatchServiceEmail(payload, container)
   })
@@ -81,6 +99,16 @@ export default async function retailSubscriptionNoticesJob(container: MedusaCont
     const payload = makePayload(subscription, "Retail Subscription Payment Failed", `retail-subscription:${subscription.id}:payment-failed:${cycle.id}`)
     if (payload) await dispatchServiceEmail(payload, container)
   })
+  // The pause job pauses a subscription whose payment retries ended without success.
+  await pages("subscription", subscriptionFields, {
+    status: "paused", paused_at: { $gte: new Date(Math.max(start, now.getTime() - DAY)), $lte: now },
+  }, async (candidate: Subscription) => {
+    // Re-read the subscription: the customer may have resumed or canceled since the scan.
+    const subscription = await getSubscription(candidate.id)
+    if (!subscription || !paymentPausedEligible(subscription, start, now.getTime())) return
+    const payload = makePayload(subscription, PAYMENT_PAUSED_METRIC, paymentPausedKey(subscription))
+    if (payload) await dispatchServiceEmail(payload, container)
+  })
   await pages("renewal_cycle", ["id", "subscription_id", "scheduled_for", "status", "approval_required", "approval_status"], {
     status: "scheduled", scheduled_for: { $gt: now, $lte: new Date(now.getTime() + 3 * DAY) },
   }, async (candidate: Cycle) => {
@@ -93,6 +121,31 @@ export default async function retailSubscriptionNoticesJob(container: MedusaCont
     const payload = makePayload(subscription, "Retail Subscription Reminder", `retail-subscription:${subscription.id}:reminder:${cycle.id}`, cycle.scheduled_for)
     if (payload) await dispatchServiceEmail(payload, container)
   })
+}
+
+/**
+ * An order with one subscription sends today's email and key. Two or more send
+ * one order-scoped email, and retries reuse the order key. If a single email
+ * already went out before a retry added another subscription, the rest send
+ * their own single email, so each is announced once and none is missed.
+ */
+async function sendStartedNotice(container: MedusaContainer, subscription: Subscription): Promise<void> {
+  const group = await loadStartedGroup(container, subscription)
+  const plan = startedNotice(subscription, group.members, group.orderId)
+  const alreadySplit = plan?.scope === "order" && (await anySingleStartedSent(container, group.members))
+  const notice = alreadySplit ? startedNotice(subscription, [subscription], null) : plan
+  if (notice) await dispatchServiceEmail(notice.payload, container)
+}
+
+async function anySingleStartedSent(container: MedusaContainer, members: Subscription[]): Promise<boolean> {
+  const notifications = container.resolve(Modules.NOTIFICATION) as {
+    listNotifications(filters: Record<string, unknown>): Promise<{ status?: string }[]>
+  }
+  for (const member of members) {
+    const [previous] = await notifications.listNotifications({ resource_id: `guirui-email:${startedKey(member.id)}` })
+    if (previous?.status === "success") return true
+  }
+  return false
 }
 
 export const config = { name: "retail-subscription-notices", schedule: "*/15 * * * *" }

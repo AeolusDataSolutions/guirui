@@ -336,57 +336,12 @@ body {
   }
 
   .tin-reveal-stage {
-    --names-width: 9rem;
-    gap: 1rem;
     padding-bottom: 5rem;
   }
 
-  .tin-reveal-parts,
-  .tin-reveal-names {
+  .tin-reveal-parts {
     height: min(calc(100svh - 9rem), 108vw, 620px);
-  }
-
-  /* The closed tin starts centred, then makes room for the names beside it. */
-  .tin-reveal-parts {
-    transform: translate(
-      calc(clamp(0, 1 - var(--tin-open) / 0.5, 1) * (var(--names-width) + 1rem) / 2),
-      calc(var(--tin-open) * 29% - 26%)
-    );
-  }
-
-  .tin-reveal-names {
-    transform: translateY(3%);
-    position: relative;
-    width: var(--names-width);
-    line-height: 1.35;
-    flex-shrink: 0;
-    opacity: clamp(0, (var(--tin-open) - 0.5) / 0.4, 1);
-  }
-
-  .tin-reveal-names > div {
-    position: absolute;
-    left: 0;
-    right: 0;
-    transform: translateY(-50%);
-  }
-}
-
-/* On narrow phones the full list follows the pinned artwork. */
-@media (width < 360px) {
-  .tin-reveal-track {
-    margin: 0;
-  }
-
-  .tin-reveal-parts {
     transform: translateY(calc(var(--tin-open) * 29% - 26%));
-  }
-
-  .tin-reveal-names {
-    display: none;
-  }
-
-  .tin-reveal-names-inline {
-    display: grid;
   }
 }
 

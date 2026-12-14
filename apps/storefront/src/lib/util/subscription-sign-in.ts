@@ -62,6 +62,26 @@ export function needsSubscriptionCartTransfer(
 }
 
 /**
+ * Which gate, if any, stands between the shopper and the checkout form.
+ * Guests are no longer gated: identity is established by the checkout email
+ * (the subscription binds to the customer record for that email at the
+ * address step), and email verification happens after purchase. Only the
+ * signed-in identity-mismatch transfer still needs the gate, and a
+ * subscription notice always takes precedence over it.
+ */
+export function subscriptionCheckoutGate(input: {
+  isSubscriptionCart: boolean
+  needsCartTransfer: boolean
+  hasSubscriptionNotice: boolean
+}): "transfer" | null {
+  return input.isSubscriptionCart &&
+    input.needsCartTransfer &&
+    !input.hasSubscriptionNotice
+    ? "transfer"
+    : null
+}
+
+/**
  * The localized subscriptions destination. The country is kept to two
  * letters so a malformed route segment can never build an off-site path, and
  * the subscription id is encoded before it becomes a path segment.

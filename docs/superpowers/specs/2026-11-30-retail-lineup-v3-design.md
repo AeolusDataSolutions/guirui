@@ -1,5 +1,10 @@
 # Retail line-up v3 and the wholesale 1 kg catalog
 
+> Update 2026-12-09: the 12 Sticks format (GR-CM-S12, GR-HJ-S12) was retired. The owner
+> found the packaging is not recyclable. Each tea is now a Refillable Tin + 30g Refill and
+> a 30g Refill. Mentions of sticks below are historical. Release
+> `release-2026-12-14-retire-sticks` removes the variants; past orders keep their line items.
+
 Date: 2026-11-30. Linear: LEON-365 (SKU portfolio), LEON-428 (wholesale portal).
 
 ## Why

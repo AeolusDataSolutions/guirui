@@ -1,17 +1,22 @@
 "use client"
 
 import { Transition } from "@headlessui/react"
-import { useLatestCart } from "@lib/cart-store"
-import { convertToLocale } from "@lib/util/money"
+import { publishCart, useLatestCart } from "@lib/cart-store"
+import { updateLineItem } from "@lib/data/cart"
+import { getCartDiscountLabel, isSubscriptionItem } from "@lib/util/subscriptions"
 import { ShoppingBag } from "@medusajs/icons"
-import CartStatus from "@modules/cart/components/cart-status"
+import CartStatus, { useCartStatus } from "@modules/cart/components/cart-status"
 import SubscriptionLineLabel from "@modules/cart/components/subscription-line-label"
 import { getCartItemName } from "@modules/cart/util/item-name"
 import { HttpTypes } from "@medusajs/types"
+import ErrorMessage from "@modules/checkout/components/error-message"
+import CartTotals from "@modules/common/components/cart-totals"
 import DeleteButton from "@modules/common/components/delete-button"
 import LineItemOptions from "@modules/common/components/line-item-options"
 import LineItemPrice from "@modules/common/components/line-item-price"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import QuantityStepper from "@modules/common/components/quantity-stepper"
+import Spinner from "@modules/common/icons/spinner"
 import ShippingPriceNudge from "@modules/shipping/components/free-shipping-price-nudge"
 import Thumbnail from "@modules/products/components/thumbnail"
 import { SHOW_HEADER_EVENT } from "@modules/layout/components/auto-hide-header"
@@ -46,6 +51,66 @@ function CartDropdown({ cart, shippingOptions = [] }: CartDropdownProps) {
   )
 }
 
+/**
+ * Quantity control for one drawer row, mirroring the cart page item: a
+ * select for one-time items, a fixed "1" for subscription lines (one item
+ * per delivery, so their quantity never changes).
+ */
+const CartDrawerQuantityControl = ({
+  item,
+}: {
+  item: HttpTypes.StoreCartLineItem
+}) => {
+  const [updating, setUpdating] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const announce = useCartStatus()
+  const itemName = getCartItemName(item)
+
+  if (isSubscriptionItem(item)) {
+    return (
+      <span
+        className="inline-flex h-8 w-16 items-center justify-center bg-paper-deep text-storefront-small text-ink-muted tabular-nums"
+        data-testid="subscription-fixed-quantity"
+      >
+        1
+      </span>
+    )
+  }
+
+  const changeQuantity = async (quantity: number) => {
+    setError(null)
+    setUpdating(true)
+
+    try {
+      publishCart(await updateLineItem({ lineId: item.id, quantity }))
+      announce(`Quantity for ${itemName} updated to ${quantity}.`)
+    } catch {
+      setError("Couldn’t change the quantity. Please try again.")
+    } finally {
+      setUpdating(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-2">
+        <QuantityStepper
+          value={item.quantity}
+          onChange={changeQuantity}
+          max={10}
+          disabled={updating}
+          decreaseLabel={`Decrease quantity for ${itemName}`}
+          increaseLabel={`Increase quantity for ${itemName}`}
+          outputLabel={`Quantity for ${itemName}`}
+          size="compact"
+        />
+        {updating && <Spinner />}
+      </div>
+      <ErrorMessage error={error} data-testid="product-error-message" />
+    </div>
+  )
+}
+
 const CartDropdownContent = ({
   cart: serverCart,
   shippingOptions = [],
@@ -53,13 +118,13 @@ const CartDropdownContent = ({
   const cartState = useLatestCart(serverCart)
   const [cartDropdownOpen, setCartDropdownOpen] = useState(false)
   const timer = useRef<number | undefined>(undefined)
+  const pointerInside = useRef(false)
 
   const totalItems =
     cartState?.items?.reduce((acc, item) => {
       return acc + item.quantity
     }, 0) || 0
 
-  const subtotal = cartState?.item_subtotal ?? 0
   const itemRef = useRef(totalItems)
   const dropdownRef = useRef<HTMLDivElement>(null)
   const pathname = usePathname()
@@ -75,6 +140,12 @@ const CartDropdownContent = ({
     } else if (changed) {
       window.dispatchEvent(new Event(SHOW_HEADER_EVENT))
       setCartDropdownOpen(true)
+      // Changes made from inside the drawer (stepper, Remove) must not arm the
+      // auto-close meant for "just added" from elsewhere on the page.
+      const interacting =
+        pointerInside.current ||
+        dropdownRef.current?.contains(document.activeElement)
+      if (interacting) return
       timer.current = window.setTimeout(close, 5000)
       return cancelTimer
     }
@@ -101,13 +172,18 @@ const CartDropdownContent = ({
       ref={dropdownRef}
       className="relative z-50 flex h-full items-center"
       onMouseEnter={() => {
+        pointerInside.current = true
         cancelTimer()
         setCartDropdownOpen(true)
       }}
       onMouseLeave={() => {
+        pointerInside.current = false
         if (!dropdownRef.current?.contains(document.activeElement)) close()
       }}
       onBlur={(event) => {
+        // A pending stepper button is disabled, which drops focus to the body
+        // with no related target; that is not the visitor leaving.
+        if (pointerInside.current) return
         if (!event.currentTarget.contains(event.relatedTarget)) close()
       }}
       onFocus={cancelTimer}
@@ -159,6 +235,12 @@ const CartDropdownContent = ({
                           images={item.variant?.product?.images}
                           size="square"
                           alt=""
+                          cutoutInset="tight"
+                          variantFormat={
+                            typeof item.variant?.metadata?.format === "string"
+                              ? item.variant.metadata.format
+                              : null
+                          }
                         />
                       </LocalizedClientLink>
                       <div className="flex flex-col justify-between flex-1">
@@ -183,15 +265,8 @@ const CartDropdownContent = ({
                                 item={item}
                                 className="block"
                               />
-                              <span
-                                className="label-eyebrow"
-                                data-testid="cart-item-quantity"
-                                data-value={item.quantity}
-                              >
-                                Quantity: {item.quantity}
-                              </span>
                             </div>
-                            <div className="flex shrink-0 justify-end">
+                            <div className="flex shrink-0 justify-end whitespace-nowrap">
                               <LineItemPrice
                                 item={item}
                                 style="tight"
@@ -200,6 +275,7 @@ const CartDropdownContent = ({
                             </div>
                           </div>
                         </div>
+                        <CartDrawerQuantityControl item={item} />
                         <DeleteButton
                           id={item.id}
                           itemName={getCartItemName(item)}
@@ -218,22 +294,11 @@ const CartDropdownContent = ({
                   cart={cartState}
                   shippingOptions={shippingOptions}
                 />
-                <div className="flex items-center justify-between">
-                  <span className="text-ink font-medium">
-                    Subtotal{" "}
-                    <span className="font-normal text-ink-muted">(excl. taxes)</span>
-                  </span>
-                  <span
-                    className="text-sm text-ink tabular-nums"
-                    data-testid="cart-subtotal"
-                    data-value={subtotal}
-                  >
-                    {convertToLocale({
-                      amount: subtotal,
-                      currency_code: cartState.currency_code,
-                    })}
-                  </span>
-                </div>
+                <CartTotals
+                  totals={cartState}
+                  discountLabel={getCartDiscountLabel(cartState)}
+                  variant="compact"
+                />
                 <LocalizedClientLink href="/cart" className="btn-ink w-full" data-testid="go-to-cart-button">
                   Go to cart
                 </LocalizedClientLink>

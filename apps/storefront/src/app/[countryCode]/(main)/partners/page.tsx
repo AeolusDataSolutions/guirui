@@ -66,14 +66,6 @@ export default async function PartnersPage({
         </p>
       </ContentRow>
 
-      <ContentRow title="Share a first cup">
-        <p>
-          Our single-serve 2 g sticks suit yoga studios, run clubs, coworking
-          spaces and events, anywhere people might try matcha for the first
-          time.
-        </p>
-      </ContentRow>
-
       <ContentRow title="Make something together">
         <p>
           Bakeries, food makers and kitchens: if you want to cook or bake with

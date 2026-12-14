@@ -10,34 +10,46 @@ import type {
   SubscriptionOffer,
   SubscriptionRenewalShippingQuote,
 } from "@lib/util/subscription-types"
+import { isPaymentStepReady } from "@lib/util/payment-ready"
 import { isSubscriptionCart } from "@lib/util/subscriptions"
 import { useState } from "react"
+import { useCheckoutPayment } from "../payment-wrapper/checkout-payment-context"
 import SubscriptionDisclosure from "../subscription-disclosure"
 
 const Review = ({
   cart,
+  subscriptionOffers = [],
   subscriptionOffer = null,
   renewalShippingQuote = null,
 }: {
   cart: HttpTypes.StoreCart
-  /** Offer behind a subscription cart; the disclosure is built from it. */
+  /** Offers behind the subscription lines; the disclosure is built from them. */
+  subscriptionOffers?: SubscriptionOffer[]
+  /** Single-offer callers can keep passing one. */
   subscriptionOffer?: SubscriptionOffer | null
   renewalShippingQuote?: SubscriptionRenewalShippingQuote | null
 }) => {
   const searchParams = useSearchParams()
   const [acknowledged, setAcknowledged] = useState(false)
   const subscribing = isSubscriptionCart(cart)
+  const offers =
+    subscriptionOffers.length > 0
+      ? subscriptionOffers
+      : subscriptionOffer
+        ? [subscriptionOffer]
+        : []
 
   const isOpen = searchParams.get("step") === "review"
 
-  const paidByGiftcard = !!(
-    (cart as unknown as Record<string, unknown>)?.gift_cards && ((cart as unknown as Record<string, unknown>)?.gift_cards as unknown[])?.length > 0 && cart?.total === 0
-  )
+  // Stripe-like methods are ready once the shopper confirmed their details
+  // (kept in memory); cart changes that drop the payment session do not
+  // matter, as the PaymentIntent is only created at Place Order.
+  const { selectedProviderId, detailsConfirmed } = useCheckoutPayment()
 
   const previousStepsCompleted =
     cart.shipping_address &&
     (cart.shipping_methods?.length ?? 0) > 0 &&
-    (cart.payment_collection || paidByGiftcard)
+    isPaymentStepReady({ cart, selectedProviderId, detailsConfirmed })
 
   return (
     <section className="bg-paper">
@@ -73,10 +85,10 @@ const Review = ({
               </p>
             </div>
           </div>
-          {subscribing && subscriptionOffer && (
+          {subscribing && offers.length > 0 && (
             <SubscriptionDisclosure
               cart={cart}
-              offer={subscriptionOffer}
+              offers={offers}
               renewalShippingQuote={renewalShippingQuote}
               acknowledged={acknowledged}
               onAcknowledge={setAcknowledged}

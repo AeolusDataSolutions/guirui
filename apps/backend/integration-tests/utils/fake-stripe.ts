@@ -263,10 +263,14 @@ export async function installFakeStripe(
   const payment = container.resolve(Modules.PAYMENT) as any
   const link = container.resolve(ContainerRegistrationKeys.LINK)
   const providers = payment.paymentProviderService_
-  await providers.create([{ id: STRIPE_PROVIDER, is_enabled: true }])
+  await providers.create([{ id: STRIPE_PROVIDER, is_enabled: true }]).catch((error: Error) => {
+    if (!/already exists/i.test(error.message)) throw error
+  })
   await link.create({
     [Modules.REGION]: { region_id: regionId },
     [Modules.PAYMENT]: { payment_provider_id: STRIPE_PROVIDER },
+  }).catch((error: Error) => {
+    if (!/already exists|duplicate key|unique constraint/i.test(error.message)) throw error
   })
   const holder = await payment.accountHolderService_.create({
     external_id: STRIPE_CUSTOMER,
@@ -281,7 +285,8 @@ export async function installFakeStripe(
 
   const statusOf = (data: any) => {
     const intent = fake.intents.get(data.id)!
-    return { data: { ...intent }, status: sessionStatus[intent.status] ?? "pending" }
+    const failed = intent.status === "requires_payment_method" && intent.last_payment_error
+    return { data: { ...intent }, status: failed ? "error" : sessionStatus[intent.status] ?? "pending" }
   }
   const stub: Record<string, (input: any) => unknown> = {
     createSession: ({ amount, currency_code, data, context }) => {
@@ -296,6 +301,12 @@ export async function installFakeStripe(
         payment_method: data.payment_method ?? null,
         metadata: { ...data.metadata, session_id: data.session_id },
       })
+      // A card that declines an immediate off-session charge: the real provider
+      // does not throw, it returns the failed intent as a session in error.
+      if (data.confirm && data.off_session && fake.cards[data.payment_method]?.outcome === "decline") {
+        fake.intents.set(intent.id, { ...intent, status: "requires_payment_method", payment_method: null, last_payment_error: { code: "card_declined" } })
+        return { id: intent.id, ...statusOf(intent) }
+      }
       fake.after?.(`create ${intent.id}`)
       return { id: intent.id, data: { ...intent }, status: "pending" }
     },

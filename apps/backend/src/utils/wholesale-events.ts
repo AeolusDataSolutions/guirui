@@ -2,6 +2,7 @@ import type { EmailEventPayload } from "../email/payload"
 import { adminBaseUrl } from "./admin-url"
 import { normalizeCountry, wholesalePageUrl } from "./lifecycle-payloads"
 import { formatInquiryTypes } from "./wholesale"
+import { formatOrderNumber } from "../modules/order-code/utils/format"
 
 /**
  * Pure builders for the wholesale email events. Each sets a stable uniqueId
@@ -34,6 +35,7 @@ export type ApplicantInput = {
 export type WholesaleOrderInput = {
   id: string
   display_id?: number | null
+  order_code?: { code?: string | null } | null
   email?: string | null
   currency_code?: string | null
   total?: number | string | null
@@ -172,7 +174,7 @@ export function buildWholesaleOrderPlaced(
     profile: { email: order.email as string },
     properties: compact({
       OrderId: order.id,
-      DisplayId: order.display_id ?? undefined,
+      OrderNumber: formatOrderNumber(order),
       CompanyName: companyName,
       Currency: order.currency_code ?? undefined,
       Total: Number.isFinite(total) ? total : undefined,
