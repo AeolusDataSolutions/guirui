@@ -1,4 +1,5 @@
 import { convertToLocale } from "@/lib/util/money"
+import { formatOrderNumber } from "@/lib/util/order-number"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
 import CalendarIcon from "@/modules/common/icons/calendar"
 import DocumentIcon from "@/modules/common/icons/document"
@@ -82,7 +83,7 @@ const OrderCard = ({ order }: OrderCardProps) => {
 
           <div className="flex items-center text-small-regular">
             <DocumentIcon className="inline-block mr-1" />
-            <span data-testid="order-display-id">#{order.display_id}</span>
+            <span data-testid="order-display-id">{formatOrderNumber(order)}</span>
           </div>
         </div>
 
