@@ -5,7 +5,7 @@ import { HttpTypes } from "@medusajs/types"
 import Container from "@/modules/common/components/panel"
 import Button from "@/modules/common/components/button"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
-import Item from "@/modules/order/components/item"
+import Items from "@/modules/order/components/items"
 import OrderDetails from "@/modules/order/components/order-details"
 import OrderSummary from "@/modules/order/components/order-summary"
 import ShippingDetails from "@/modules/order/components/shipping-details"
@@ -34,13 +34,9 @@ const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
 
       <div className="small:grid small:grid-cols-6 gap-4 flex flex-col-reverse">
         <div className="small:col-span-4 flex flex-col gap-y-2">
-          {order.items?.map((item) => {
-            return (
-              <Container key={item.id}>
-                <Item item={item} order={order} />
-              </Container>
-            )
-          })}
+          <Container>
+            <Items items={order.items ?? null} order={order} />
+          </Container>
 
           <Container>
             <OrderSummary order={order} />
