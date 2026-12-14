@@ -152,6 +152,26 @@ function buildServiceEmail(payload: EmailEventPayload) {
         line("Reason", p.Reason),
         action("Find us on Faire", p.FaireURL),
         "If your business details have changed or you’d like to discuss the decision, reply to this email.")
+    case "Wholesale Bulk Quote Request":
+      return message(
+        `Bulk quote request${p.CompanyName ? ` — ${p.CompanyName}` : ""}`,
+        "An approved wholesale buyer requested a bulk quote from the product page.",
+        summary("Quote request", [
+          line("Business", p.CompanyName),
+          line("Contact", p.BuyerName),
+          line("Email", p.BuyerEmail),
+          line("Phone", p.BuyerPhone),
+          line("Country", p.Country),
+          line("Product", p.ProductTitle),
+          line("SKU", p.VariantSku),
+          line("Quantity", p.Quantity),
+          line("Currency", p.Currency),
+          line("Order type", p.OrderType),
+          line("Target delivery", p.Timeline),
+          line("Notes", p.Notes),
+        ]),
+        action("View company in Medusa Admin", p.AdminURL),
+        "Reply directly to this email to respond to the buyer.")
     case "Placed Order":
       return message("Your Guirui order is confirmed", greeting,
         `Thanks for placing${order}. We’re preparing it now and will email you when it ships.`,

@@ -10,10 +10,12 @@ export default function QuantityPrices({
   breaks,
   currencyCode,
   current,
+  onRequestQuote,
 }: {
   breaks: readonly PriceBreak[]
   currencyCode: string
   current?: PriceBreak
+  onRequestQuote?: () => void
 }) {
   const t = useTranslations("Product")
   const format = useFormatter()
@@ -63,14 +65,24 @@ export default function QuantityPrices({
       <p className="text-ink-muted">
         {t.rich("quotePrompt", {
           quantity: QUOTE_QUANTITY,
-          link: (chunks) => (
-            <a
-              href={retailLinks.contact}
-              className="underline underline-offset-4 hover:text-matcha"
-            >
-              {chunks}
-            </a>
-          ),
+          link: (chunks) =>
+            onRequestQuote ? (
+              <button
+                type="button"
+                onClick={onRequestQuote}
+                className="underline underline-offset-4 hover:text-matcha"
+                data-testid="request-bulk-quote-trigger"
+              >
+                {chunks}
+              </button>
+            ) : (
+              <a
+                href={retailLinks.contact}
+                className="underline underline-offset-4 hover:text-matcha"
+              >
+                {chunks}
+              </a>
+            ),
         })}
       </p>
     </div>

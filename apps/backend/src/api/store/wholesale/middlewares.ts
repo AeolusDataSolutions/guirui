@@ -10,6 +10,7 @@ import {
 } from "../../middlewares/gate-wholesale-catalog"
 import { StoreWholesaleApplication } from "./applications/validators"
 import { StoreWholesalePriceBreaksQuery } from "./price-breaks/validators"
+import { StoreWholesaleQuoteRequest } from "./quote-request/validators"
 
 // Every Store API route that can return product data. Matchers without a method
 // also cover the routes below them, such as /store/products/:id.
@@ -64,6 +65,14 @@ export const storeWholesaleMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       authenticate("customer", ["session", "bearer"]),
       validateAndTransformQuery(StoreWholesalePriceBreaksQuery, {}),
+    ],
+  },
+  {
+    method: ["POST"],
+    matcher: "/store/wholesale/quote-request",
+    middlewares: [
+      authenticate("customer", ["session", "bearer"]),
+      validateAndTransformBody(StoreWholesaleQuoteRequest),
     ],
   },
 ]
