@@ -93,37 +93,54 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
   const compact = type === "preview"
   const itemControls = (
     <>
-      <div className="mt-2 flex items-center gap-3">
-        {quantityEditable ? (
-          <QuantityStepper
-            value={item.quantity}
-            onChange={changeQuantity}
-            max={maxQuantity}
-            disabled={updating}
-            decreaseLabel={`Decrease quantity for ${itemName}`}
-            increaseLabel={`Increase quantity for ${itemName}`}
-            outputLabel={`Quantity for ${itemName}`}
-            size={compact ? "compact" : "default"}
-          />
-        ) : (
-          <span
-            className={clx(
-              "inline-flex w-16 items-center justify-center bg-paper-deep text-storefront-small text-ink-muted tabular-nums",
-              compact ? "h-8" : "min-h-control"
-            )}
-            data-testid="subscription-fixed-quantity"
-          >
-            1
-          </span>
+      <div
+        className={clx(
+          "mt-2 flex items-center",
+          quantityEditable ? "gap-3" : "gap-2.5 text-xs text-ink-muted"
         )}
-        <DeleteButton
-          id={item.id}
-          itemName={itemName}
-          compact
-          className="shrink-0"
-          onError={setError}
-          data-testid="product-delete-button"
-        />
+      >
+        {quantityEditable ? (
+          <>
+            <QuantityStepper
+              value={item.quantity}
+              onChange={changeQuantity}
+              max={maxQuantity}
+              disabled={updating}
+              decreaseLabel={`Decrease quantity for ${itemName}`}
+              increaseLabel={`Increase quantity for ${itemName}`}
+              outputLabel={`Quantity for ${itemName}`}
+              size={compact ? "compact" : "default"}
+            />
+            <DeleteButton
+              id={item.id}
+              itemName={itemName}
+              compact
+              className="shrink-0"
+              onError={setError}
+              data-testid="product-delete-button"
+            />
+          </>
+        ) : (
+          <>
+            <span
+              className="tabular-nums"
+              data-testid="subscription-fixed-quantity"
+            >
+              Qty 1
+            </span>
+            <span aria-hidden="true">·</span>
+            <DeleteButton
+              id={item.id}
+              itemName={itemName}
+              compact
+              className="shrink-0"
+              onError={setError}
+              data-testid="product-delete-button"
+            >
+              Remove
+            </DeleteButton>
+          </>
+        )}
         {updating && <Spinner />}
       </div>
       <ErrorMessage error={error} data-testid="product-error-message" />
