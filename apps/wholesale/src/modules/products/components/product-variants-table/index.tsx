@@ -14,6 +14,7 @@ import Button from "@/modules/common/components/button"
 import ShoppingBag from "@/modules/common/icons/shopping-bag"
 import { useParams } from "next/navigation"
 import { FormEvent, useState, useSyncExternalStore } from "react"
+import BulkQuoteModal from "../bulk-quote-modal"
 import BulkTableQuantity from "../bulk-table-quantity"
 import QuantityPrices from "../quantity-prices"
 
@@ -33,6 +34,10 @@ const ProductVariantsTable = ({
   const { cart } = useSession()
   const isSample = isSampleProduct(product)
   const [isAdding, setIsAdding] = useState(false)
+  const [quoteTarget, setQuoteTarget] = useState<{
+    variantId: string
+    sku?: string | null
+  } | null>(null)
   // Keeps the submit button enabled in server HTML so the form posts without JavaScript.
   const isHydrated = useSyncExternalStore(
     () => () => {},
@@ -203,7 +208,7 @@ const ProductVariantsTable = ({
           </Table.Body>
         </Table>
       </div>
-      {variants.filter(hasLadder).map(({ id, title }) => (
+      {variants.filter(hasLadder).map(({ id, title, sku }) => (
         <div key={id} className="space-y-1">
           {variants.length > 1 && (
             <p className="text-storefront-small font-medium">{title}</p>
@@ -212,9 +217,25 @@ const ProductVariantsTable = ({
             breaks={priceBreaks[id] ?? []}
             current={currentBreak(id)}
             currencyCode={region.currency_code}
+            onRequestQuote={() => setQuoteTarget({ variantId: id, sku })}
           />
         </div>
       ))}
+      {quoteTarget && (
+        <BulkQuoteModal
+          key={quoteTarget.variantId}
+          open
+          onOpenChange={(open) => {
+            if (!open) setQuoteTarget(null)
+          }}
+          productTitle={product.title}
+          variantSku={quoteTarget.sku}
+          initialQuantity={
+            lineItemsMap.get(quoteTarget.variantId)?.quantity ?? 0
+          }
+          currencyCode={region.currency_code}
+        />
+      )}
       <Button
         type="submit"
         variant="primary"
