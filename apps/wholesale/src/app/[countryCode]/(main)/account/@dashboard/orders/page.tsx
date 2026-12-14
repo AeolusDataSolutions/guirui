@@ -15,10 +15,16 @@ export const metadata: Metadata = {
 }
 
 export default async function Orders() {
-  const customer = features.approvals ? await retrieveCustomer() : null
-  const orders = await listOrders()
+  const customer = await retrieveCustomer().catch(() => null)
+  if (!customer) {
+    return null
+  }
 
-  const companyId = customer?.employee?.company_id
+  const orders = (await listOrders().catch(() => [])) ?? []
+
+  const companyId = features.approvals
+    ? customer.employee?.company_id
+    : undefined
   const company = companyId ? await retrieveCompany(companyId) : null
   const approvalSettings = company?.approval_settings
 
