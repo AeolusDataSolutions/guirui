@@ -60,12 +60,12 @@ export default async function OrderCompletedTemplate({
     : await getLivePendingCarts()
 
   return (
-    <div className="bg-paper py-16 small:py-24 min-h-[calc(100vh-120px)]">
+    <div className="bg-paper py-14 small:py-20 min-h-[calc(100vh-120px)]">
       <ScrollToTop />
       <div className="content-container flex flex-col justify-center items-center gap-y-8 max-w-4xl h-full w-full">
         {isOnboarding && <OnboardingCta orderId={order.id} />}
         <div
-          className="flex w-full flex-col gap-10 small:gap-12"
+          className="flex w-full flex-col gap-10"
           data-testid="order-complete-container"
         >
           <OrderConfirmationHeader order={order} />
@@ -76,18 +76,18 @@ export default async function OrderCompletedTemplate({
             guest={guest}
             emailSignInEnabled={emailSignInEnabled}
           />
-          <div className="flex flex-col gap-4" data-testid="order-summary">
-            <h2 className="editorial-heading text-storefront-mobile-heading small:text-storefront-section">
+          <section className="flex flex-col gap-5" data-testid="order-summary">
+            <h2 className="editorial-heading text-storefront-mobile-heading">
               Order summary
             </h2>
             <Items order={order} />
             <CartTotals totals={order} />
-          </div>
+          </section>
           <div
-            className="grid grid-cols-1 gap-10 small:grid-cols-2 small:gap-12"
+            className="flex flex-col gap-10"
             data-testid="delivery-payment"
           >
-            <ShippingDetails order={order} layout="stacked" />
+            <ShippingDetails order={order} layout="stacked" showMap />
             <PaymentDetails order={order} />
           </div>
           <NextSteps />

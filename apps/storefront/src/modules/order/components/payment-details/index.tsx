@@ -25,33 +25,61 @@ const PaymentDetails = ({ order }: PaymentDetailsProps) => {
   })
 
   return (
-    <div className="flex flex-col gap-1" data-testid="payment-details">
-      <h2 className="editorial-heading mb-5 text-storefront-mobile-heading">Payment</h2>
-      <div className="flex items-center gap-2.5">
-        {provider?.icon && (
-          <Container className="flex h-7 w-fit items-center bg-paper border border-mist px-2.5">
-            {provider.icon}
-          </Container>
-        )}
-        <Text className="font-sans text-sm text-ink" data-testid="payment-method">
-          {primary}
-        </Text>
+    <section
+      className="border-b border-mist pb-10"
+      data-testid="payment-details"
+    >
+      <h2 className="editorial-heading mb-6 text-storefront-mobile-heading">
+        Payment
+      </h2>
+      <div className="grid grid-cols-1 gap-6 small:grid-cols-2 small:gap-10">
+        <div className="flex flex-col gap-1.5">
+          <Text className="label-eyebrow mb-0.5">Payment method</Text>
+          <div className="flex items-center gap-2.5">
+            {provider?.icon && (
+              <Container className="flex h-7 w-fit items-center bg-paper border border-mist px-2.5">
+                {provider.icon}
+              </Container>
+            )}
+            <Text
+              className="font-sans text-sm font-medium text-ink"
+              data-testid="payment-method"
+            >
+              {primary}
+            </Text>
+          </div>
+          {described.secondary && (
+            <Text
+              className="font-sans text-sm text-ink-soft"
+              data-testid="payment-expiry"
+            >
+              {described.secondary}
+            </Text>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Text className="label-eyebrow mb-0.5">Payment details</Text>
+          <Text
+            className="font-sans text-sm text-ink"
+            data-testid="payment-amount"
+          >
+            Paid {amount}
+            {payment.created_at ? (
+              <>
+                {" on "}
+                <LocalDate value={payment.created_at} />
+              </>
+            ) : null}
+          </Text>
+          {order.email && (
+            <Text className="font-sans text-sm text-ink-soft">
+              Receipt sent to {order.email}
+            </Text>
+          )}
+        </div>
       </div>
-      {described.secondary && (
-        <Text className="font-sans text-sm text-ink-soft" data-testid="payment-expiry">
-          {described.secondary}
-        </Text>
-      )}
-      <Text className="font-sans text-sm text-ink-soft" data-testid="payment-amount">
-        Paid {amount}
-        {payment.created_at ? (
-          <>
-            {" on "}
-            <LocalDate value={payment.created_at} />
-          </>
-        ) : null}
-      </Text>
-    </div>
+    </section>
   )
 }
 
