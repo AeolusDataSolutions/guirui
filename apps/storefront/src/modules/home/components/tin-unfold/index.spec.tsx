@@ -20,7 +20,7 @@ describe("TinUnfold", () => {
     const { container } = render(<TinUnfold refillLinks={REFILL_LINKS} />)
 
     expect(screen.getByTestId("lineup-refills")).toBeInTheDocument()
-    expect(screen.getByText("Keep the tin, refill the tea")).toBeInTheDocument()
+    expect(screen.getByText("Reduce, Reuse and Recycle")).toBeInTheDocument()
     expect(
       screen.getByRole("link", { name: "Shop Ceremonial Matcha refill" })
     ).toHaveAttribute("href", "/us/products/ceremonial-matcha?v_id=var_refill")
@@ -28,6 +28,14 @@ describe("TinUnfold", () => {
       screen.getByRole("link", { name: "Shop Roasted Hojicha refill" })
     ).toHaveAttribute("href", "/us/products/roasted-hojicha?v_id=var_refill")
     expect(screen.queryByText("Slips down over the collar.")).not.toBeInTheDocument()
-    expect(container.querySelectorAll("img")).toHaveLength(6)
+    const layers = ["shadow", "body", "refill", "lid", "front", "cap"]
+    const images = container.querySelectorAll("img")
+    expect(images).toHaveLength(layers.length)
+    layers.forEach((layer, index) => {
+      expect(decodeURIComponent(images[index].src)).toContain(
+        `/images/products/tin-parts/${layer}.webp`
+      )
+    })
+    expect(container.querySelector("source")).toBeNull()
   })
 })
