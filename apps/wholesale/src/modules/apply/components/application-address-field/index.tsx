@@ -15,6 +15,8 @@ type Props = {
   fields: ApplicationAddressFields
   onChange: (next: ApplicationAddressFields) => void
   fallback: ReactNode
+  /** Shown under the Stripe element, which has no slot for our own errors. */
+  footer?: ReactNode
 }
 
 // Stripe only offers address suggestions when a Payment Element shares the
@@ -53,6 +55,7 @@ export default function ApplicationAddressField({
   fields,
   onChange,
   fallback,
+  footer,
 }: Props) {
   const [loadFailed, setLoadFailed] = useState(false)
   // Stripe's Elements cannot switch accounts after mount, so the account and
@@ -114,6 +117,7 @@ export default function ApplicationAddressField({
       {HIDDEN_KEYS.map((key) => (
         <input key={key} type="hidden" name={key} value={fields[key]} />
       ))}
+      {footer}
     </div>
   )
 }
