@@ -351,7 +351,7 @@ it("renders the order transfer confirmation with a review link, and nothing with
       ConfirmURL: "https://shop.example/us/order/order_1/transfer/tok-1",
     },
   })
-  expect(email?.subject).toBe("Confirm adding your Guirui order to an account")
+  expect(email?.subject).toBe("Confirm adding your order to an account (9)")
   expect(email?.text).toContain("order 9")
   expect(email?.text).toContain("Review the transfer: https://shop.example/us/order/order_1/transfer/tok-1")
 
@@ -394,6 +394,23 @@ it.each([
 
   expect(email?.text.endsWith(`Guirui Matcha\n${usAddress}`)).toBe(true)
   expect(email?.html).toContain(usAddress)
+})
+
+it.each([
+  ["Placed Order", "Thank you for your order (GR-AB12CD)"],
+  ["Wholesale Order Placed", "Wholesale order confirmed (GR-AB12CD)"],
+  ["Shipped Order", "Your tea is on its way (GR-AB12CD)"],
+  ["Canceled Order", "Your order was canceled (GR-AB12CD)"],
+  ["Refunded Order", "Your refund has been issued (GR-AB12CD)"],
+  ["Exchange Created", "Your exchange is underway (GR-AB12CD)"],
+  ["Claim Created", "An update on your order (GR-AB12CD)"],
+])("formats editorial order lifecycle subject for %s", async (metricName, expectedSubject) => {
+  const email = await renderServiceEmail({
+    metricName,
+    properties: { OrderNumber: "GR-AB12CD" },
+    profile: { email: "buyer@example.com" },
+  })
+  expect(email?.subject).toBe(expectedSubject)
 })
 
 it("tells staff whether a failed renewal will be tried again", async () => {
