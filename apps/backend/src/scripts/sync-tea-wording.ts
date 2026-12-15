@@ -9,7 +9,14 @@ const TEA_TARGETS = [...RETAIL_CATALOG_V3, ...WHOLESALE_CATALOG].filter(
     product.metadata.kind === "matcha" || product.metadata.kind === "hojicha"
 )
 
-const METADATA_KEYS = ["tasting_notes", "best_for", "ingredients"] as const
+const METADATA_KEYS = [
+  "tasting_notes",
+  "best_for",
+  "ingredients",
+  "sourcing",
+  "harvest",
+  "milling",
+] as const
 
 /**
  * Syncs owner-approved tea titles, subtitles, descriptions, and tasting

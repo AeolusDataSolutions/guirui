@@ -569,7 +569,7 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
     summary:
       "Light-roast hojicha whisked into a bright golden shot and poured over chilled milk and ice.",
     metaDescription:
-      "How to make an iced light-roast hojicha latte: whisk 3 g light-roast hojicha with 30 ml water at 80°C into a smooth paste, then pour over solid ice and cold milk.",
+      "How to make an iced light-roast hojicha latte: whisk 3 g light-roast hojicha with 30 ml 80°C water into a smooth paste, then pour over ice and milk.",
     whenToDrink: "Warm afternoons and evenings when you want gentle toasted warmth and fresh tea character.",
     temperature: "evening",
     kind: "hojicha",

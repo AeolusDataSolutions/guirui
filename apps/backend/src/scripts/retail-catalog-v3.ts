@@ -137,18 +137,18 @@ export const RETAIL_CATALOG_V3: CatalogProduct[] = [
     {
       handle: "ceremonial-matcha",
       title: "Ceremonial Matcha",
-      subtitle: "Ceremonial grade",
+      subtitle: "Reserve ceremonial grade",
       description:
-        "First-harvest, single-cultivar matcha from Fanjing Mountain. Vibrant, grassy, and grounded with a clean earthiness that stays close to the raw high-mountain green tea leaf—preserving the full character of the harvest.",
+        "Our earliest, smallest spring harvest from Fanjing Mountain—single-cultivar, reserve ceremonial matcha milled to 5–10 µm. Concentrated, deeply aromatic high-mountain green tea with fresh spring shoots, fine earthiness, natural sweetness, and a long, clear finish.",
       packshotBackground: "/images/guirui/white-camellia.webp",
       hoverImage: "/images/guirui/matcha-powder-spoon.webp",
       facts: {
         sourcing: "Single origin, single cultivar",
         harvest: "First harvest",
-        milling: "10–15 µm",
+        milling: "5–10 µm",
       },
     },
-    "03-grove-matcha",
+    "05-summit-matcha",
     [TRIO_TIN_SKUS[0], REFILL_SKUS[0]],
     // Owner-approved 2026-12-02; Canadian prices lowered 2026-12-10.
     [{ usd: 38, cad: 45 }, { usd: 28, cad: 35 }],

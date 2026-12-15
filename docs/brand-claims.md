@@ -91,9 +91,9 @@ These rules cover every customer-facing message, not only the site:
   | --- | --- | --- |
   | 01 Mist | First or second | 15–25 µm |
   | 02 Dew | First or second | 10–15 µm |
-  | 03 Grove (also the retail Ceremonial Matcha) | First | 10–15 µm |
+  | 03 Grove | First | 10–15 µm |
   | 04 Ridge | First | 5–10 µm |
-  | 05 Summit | First | 5–10 µm |
+  | 05 Summit (also the retail Ceremonial Matcha) | First | 5–10 µm |
 
   These are the owner's figures. Put the farm's written confirmation on file, and
   don't present them as lab results.
