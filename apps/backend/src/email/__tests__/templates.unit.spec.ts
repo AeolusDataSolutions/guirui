@@ -402,7 +402,7 @@ it.each([
 it.each([
   ["Placed Order", "Thank you for your order (GR-AB12CD)"],
   ["Wholesale Order Placed", "Wholesale order confirmed (GR-AB12CD)"],
-  ["Shipped Order", "Your tea is on its way (GR-AB12CD)"],
+  ["Shipped Order", "Your tea is on its way"],
   ["Canceled Order", "Your order was canceled (GR-AB12CD)"],
   ["Refunded Order", "Your refund has been issued (GR-AB12CD)"],
   ["Exchange Created", "Your exchange is underway (GR-AB12CD)"],

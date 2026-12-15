@@ -201,7 +201,7 @@ function buildServiceEmail(payload: EmailEventPayload) {
       return message(withRef("Your order was canceled"), `We’ve canceled${order}. If you weren’t expecting this, get in touch and we’ll look into it.`, customerHelp)
     case "Shipped Order": {
       const tracking = records(p.Tracking)
-      return message(withRef("Your tea is on its way"), greeting,
+      return message("Your tea is on its way", greeting,
         `${ref ? `Order ${ref}` : "Your order"} is on its way. Here’s what’s inside.`,
         summary("Items", details(p.Items)),
         summary("Delivery", tracking.map((item) => line("Tracking number", item.Number))),
