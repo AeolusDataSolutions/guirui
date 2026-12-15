@@ -24,6 +24,7 @@ import { buildCompanyShippingAddress } from "../../utils/company-shipping-addres
 import { registerCompanyWorkflow } from "../company/workflows/register-company"
 import { approveCompanyWorkflow } from "./approve-company"
 import { assertInvitedApplicationStep } from "./steps/assert-invited-application"
+import { checkInviteUnusedStep } from "./steps/check-invite-unused"
 import { resolveApplicantStep } from "./steps/resolve-applicant"
 import { uploadResaleCertificateStep } from "./steps/upload-resale-certificate"
 
@@ -68,18 +69,25 @@ export type WholesaleApplicationResult = {
  * its admin employee. A customer who already has a company gets that company
  * back unchanged. A signed-in retail customer keeps their account. A new
  * applicant gets a customer tagged signup_channel "wholesale". A new company
- * whose applicant holds an invitation for their email is approved at once.
+ * whose applicant holds an invitation for their email is approved at once, if
+ * no company exists for that address yet.
  */
 export const submitWholesaleApplicationWorkflow = createWorkflow(
   "submit-wholesale-application",
   function (input: WholesaleApplicationInput) {
     // Serialize submits per auth identity (stable across stale tokens), so a
-    // double click finds the first application instead of racing it. The
+    // double click finds the first application instead of racing it. Invited
+    // submits also lock the address, which spans all of its casings. The
     // default locking provider is in-process; with several backend instances a
     // shared provider (Redis) is needed.
     const lockKey = transform(
       { input },
-      ({ input }) => `wholesale-application:${input.auth_identity_id}`,
+      ({ input }) => [
+        `wholesale-application:${input.auth_identity_id}`,
+        ...(input.invited_email
+          ? [`wholesale-invite:${input.invited_email.trim().toLowerCase()}`]
+          : []),
+      ],
     )
     acquireLockStep({ key: lockKey, timeout: 30, ttl: 60 })
 
@@ -91,13 +99,23 @@ export const submitWholesaleApplicationWorkflow = createWorkflow(
       })),
     )
 
-    const invited = transform(
+    const emailIsInvited = transform(
       { input, applicant },
       ({ input, applicant }) =>
         !applicant.company &&
         Boolean(input.invited_email) &&
         applicant.customer_email?.trim().toLowerCase() ===
           input.invited_email?.trim().toLowerCase(),
+    )
+
+    const inviteUnused = checkInviteUnusedStep(
+      transform({ input, emailIsInvited }, ({ input, emailIsInvited }) => ({
+        email: emailIsInvited ? input.invited_email! : null,
+      })),
+    )
+    const invited = transform(
+      { inviteUnused },
+      ({ inviteUnused }) => inviteUnused,
     )
 
     // Before anything is created, so an incomplete invitation leaves no trace.
