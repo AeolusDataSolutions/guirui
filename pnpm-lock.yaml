@@ -61,8 +61,8 @@ importers:
         specifier: 2.23.1
         version: 2.23.1
       '@medusajs/admin-shared':
-        specifier: 2.23.1
-        version: 2.23.1
+        specifier: 2.23.2
+        version: 2.23.2
       '@medusajs/caching':
         specifier: 2.23.1
         version: 2.23.1(@medusajs/framework@2.23.1(@medusajs/cli@2.23.1(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@8.4.0(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))(zod@4.6.7))(awilix@13.0.7)
@@ -1917,6 +1917,9 @@ packages:
 
   '@medusajs/admin-shared@2.23.1':
     resolution: {integrity: sha512-QhHNchvoTNpu3CQXO8bnjVuFVPMJ827EV6cECwOtVFZa0M2Fz2wm5vRak37JrockC68Kk3QRreOcIgI0xaSpLQ==}
+
+  '@medusajs/admin-shared@2.23.2':
+    resolution: {integrity: sha512-CV5LEWu7jgSRlhgz839q/Z1D0PFVNJLp+Svx5/zyE2xUdYVS4A+ygesLiijuuAohRWM1/eN0xR3W/u6TTgLZ/g==}
 
   '@medusajs/admin-vite-plugin@2.23.1':
     resolution: {integrity: sha512-6e2TQP14AD692qRpv7ao6IP+MBagpQnq1gEA00w+c9YK0vmX8UOOC9/YFWTXFl6LnK0BuA3Y8PyvOyb16RBSig==}
@@ -11268,6 +11271,8 @@ snapshots:
       zod: 4.6.7
 
   '@medusajs/admin-shared@2.23.1': {}
+
+  '@medusajs/admin-shared@2.23.2': {}
 
   '@medusajs/admin-vite-plugin@2.23.1(picomatch@4.0.7)(vite@8.4.0(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))':
     dependencies:
