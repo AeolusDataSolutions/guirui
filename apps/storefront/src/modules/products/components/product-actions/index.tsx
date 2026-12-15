@@ -24,7 +24,7 @@ import CartConflict from "@modules/products/components/purchase-mode/cart-confli
 import { useSelectedVariant } from "@modules/products/context/selected-variant"
 import { isEqual } from "lodash"
 import { useParams, useSearchParams } from "next/navigation"
-import { useEffect, useId, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import ProductPrice from "../product-price"
 import MobileActions from "./mobile-actions"
 
@@ -72,8 +72,6 @@ export default function ProductActions({
   const [quantity, setQuantity] = useState(1)
   const [addStatus, setAddStatus] = useState("")
   const [feedback, setFeedback] = useState<AddFeedback | null>(null)
-  const [subscriptionOpen, setSubscriptionOpen] = useState(false)
-  const subscriptionId = useId()
   const [purchaseKey, setPurchaseKey] = useState<string>(ONE_TIME_KEY)
   const countryCode = useParams().countryCode as string
 
@@ -128,7 +126,6 @@ export default function ProductActions({
 
   useEffect(() => {
     setPurchaseKey(ONE_TIME_KEY)
-    setSubscriptionOpen(false)
   }, [selectedVariant?.id])
 
   useEffect(() => {
@@ -288,65 +285,69 @@ export default function ProductActions({
         </div>
       )}
 
-      <fieldset disabled={purchaseDisabled || subscribing}>
-        <legend className={clx("mb-2 text-sm font-medium text-ink", isRitualSet && "mx-auto small:mx-0")}>Quantity</legend>
-        <QuantityStepper
-          value={selectedQuantity}
-          onChange={setQuantity}
-          max={stockLimit}
-          className={isRitualSet ? "border-mist-strong" : undefined}
-        />
-      </fieldset>
-
-      <div ref={isRitualSet ? actionsRef : undefined}>
-        <button
-          type="button"
-          onClick={() => handleAddToCart("inline")}
-          disabled={purchaseDisabled}
-          className={clx("btn-ink w-full", isRitualSet && "min-h-12 small:min-h-[52px]")}
-          data-testid="add-product-button"
-        >
-          {isAdding
-            ? "Adding…"
-            : !selectedVariant
-            ? "Select an option"
-            : !inStock
-            ? "Out of stock"
-            : subscribing
-            ? "Subscribe"
-            : "Add to cart"}
-        </button>
-      </div>
-
       {!!eligibleOffer?.allowed_frequencies.length && (
-        <>
+        <PurchaseMode
+          offer={eligibleOffer}
+          grossAmount={grossAmount}
+          currencyCode={currencyCode}
+          selected={purchaseKey}
+          onSelect={setPurchaseKey}
+          disabled={!!disabled || isAdding}
+        />
+      )}
+
+      <div
+        ref={isRitualSet ? actionsRef : undefined}
+        className="flex flex-col gap-y-2.5"
+      >
+        <div className="flex items-stretch gap-3">
+          {!subscribing && (
+            <QuantityStepper
+              value={selectedQuantity}
+              onChange={setQuantity}
+              max={stockLimit}
+              disabled={purchaseDisabled}
+              className={clx(
+                "shrink-0 bg-paper-light",
+                isRitualSet ? "border-mist-strong" : "border-mist-strong"
+              )}
+            />
+          )}
           <button
             type="button"
-            className="btn-secondary w-full"
-            aria-expanded={subscriptionOpen}
-            aria-controls={subscriptionId}
-            disabled={!!disabled || isAdding}
-            onClick={() => {
-              if (subscriptionOpen) setPurchaseKey(ONE_TIME_KEY)
-              setSubscriptionOpen(!subscriptionOpen)
-            }}
-          >
-            Subscribe &amp; save
-          </button>
-          <div id={subscriptionId} hidden={!subscriptionOpen}>
-            {subscriptionOpen && (
-              <PurchaseMode
-                offer={eligibleOffer}
-                grossAmount={grossAmount}
-                currencyCode={currencyCode}
-                selected={purchaseKey}
-                onSelect={setPurchaseKey}
-                disabled={!!disabled || isAdding}
-              />
+            onClick={() => handleAddToCart("inline")}
+            disabled={purchaseDisabled}
+            className={clx(
+              "btn-ink flex-1",
+              isRitualSet && "min-h-12 small:min-h-[52px]"
             )}
-          </div>
-        </>
-      )}
+            data-testid="add-product-button"
+          >
+            {isAdding
+              ? "Adding…"
+              : !selectedVariant
+              ? "Select an option"
+              : !inStock
+              ? "Out of stock"
+              : subscribing
+              ? subscriptionPrice !== null && currencyCode
+                ? `Subscribe — ${convertToLocale({ amount: subscriptionPrice, currency_code: currencyCode })}`
+                : "Subscribe"
+              : grossAmount !== null && currencyCode
+              ? `Add to cart — ${convertToLocale({ amount: grossAmount * selectedQuantity, currency_code: currencyCode })}`
+              : "Add to cart"}
+          </button>
+        </div>
+        {subscribing && (
+          <p
+            className="text-xs text-ink-muted"
+            data-testid="subscription-reassurance"
+          >
+            Plus shipping and tax. Skip, pause or cancel any time from your
+            account.
+          </p>
+        )}
+      </div>
 
       {!mobileFeedback && feedbackContent}
 
