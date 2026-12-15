@@ -9,9 +9,13 @@ jest.mock("../../email/dispatch", () => ({
   dispatchServiceEmail: jest.fn(),
   isEmailDelivery: jest.fn(),
 }))
-jest.mock("../../utils/invoiceninja", () => ({
-  issueWholesaleInvoice: jest.fn(),
-}))
+jest.mock("../../utils/invoiceninja", () => {
+  const actual = jest.requireActual("../../utils/invoiceninja")
+  return {
+    ...actual,
+    issueWholesaleInvoice: jest.fn(),
+  }
+})
 jest.mock("../../workflows/order-code/ensure-order-code-workflow", () => ({
   assignOrderCode: jest.fn(),
 }))
@@ -119,6 +123,28 @@ describe("emailWholesaleOrderPlacedHandler", () => {
 
     expect(logger.error).toHaveBeenCalledWith(
       expect.stringContaining("Invoice Ninja timeout"),
+    )
+    expect(runMetadata).not.toHaveBeenCalled()
+    expect(dispatchServiceEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ metricName: "Wholesale Order Placed" }),
+      container,
+      undefined,
+      undefined,
+    )
+  })
+
+  it("logs a warning with the expected entity token env var when Invoice Ninja is unconfigured", async () => {
+    jest.mocked(issueWholesaleInvoice).mockResolvedValue(undefined)
+    const { container, logger } = makeContainer()
+
+    await emailWholesaleOrderPlacedHandler({
+      event: { name: "guirui.email.wholesale-order-placed", data: { id: "order_ws_1" } } as never,
+      container: container as never,
+      pluginOptions: {},
+    })
+
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining("INVOICENINJA_US_TOKEN"),
     )
     expect(runMetadata).not.toHaveBeenCalled()
     expect(dispatchServiceEmail).toHaveBeenCalledWith(

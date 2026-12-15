@@ -4,6 +4,7 @@ import { dispatchServiceEmail, isEmailDelivery } from "../email/dispatch"
 import type { SmtpAttachment } from "../email/smtp"
 import {
   issueWholesaleInvoice,
+  resolveInvoiceNinjaEntity,
   type InvoiceCompanyInput,
   type WholesaleInvoiceOrderInput,
 } from "../utils/invoiceninja"
@@ -108,6 +109,12 @@ export default async function emailWholesaleOrderPlacedHandler({
           },
         })
       }
+    } else {
+      const entity = resolveInvoiceNinjaEntity(order as WholesaleInvoiceOrderInput)
+      const tokenVar = entity === "ca" ? "INVOICENINJA_CA_TOKEN" : "INVOICENINJA_US_TOKEN"
+      logger.warn(
+        `[InvoiceNinja] Skipped invoice for wholesale order ${order.id}: INVOICENINJA_API_URL or ${tokenVar} is not configured`,
+      )
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
