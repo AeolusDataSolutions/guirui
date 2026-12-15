@@ -208,6 +208,20 @@ function buildServiceEmail(payload: EmailEventPayload) {
         ...tracking.map((item) => action(text(item.Number) ? `Track ${text(item.Number)}` : "Track shipment", item.URL)),
         support, signIn, action("Brewing guide", p.BrewGuideURL, false))
     }
+    case "Review Request": {
+      const reviewItems = records(p.ReviewItems)
+      const actions = reviewItems.map((item, index) => {
+        const title = text(item.Title)
+        const label = title ? `Write a review for ${title}` : "Write a review"
+        return action(label, item.ReviewURL, index === 0)
+      })
+      if (!actions.some(Boolean)) return undefined
+      const subject = ref ? `How was your tea? (${ref})` : "How was your tea?"
+      return message(subject, greeting,
+        `We hope you’ve had a chance to enjoy${order}. If you have a moment, we’d love to hear how it tasted — your notes help other tea drinkers find the right cup.`,
+        ...actions,
+        replyForHelp)
+    }
     case "Return Requested":
       return message(withRef("We received your return request"), `We’ve received your return request for${order}. We’ll follow up with the next steps.`,
         summary("Items in the request", details(p.ReturnItems)), customerHelp)

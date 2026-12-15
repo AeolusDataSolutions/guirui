@@ -399,6 +399,26 @@ it.each([
   expect(email?.html).toContain(usAddress)
 })
 
+it("renders the post-delivery Review Request email with signed review buttons", async () => {
+  const email = await renderServiceEmail({
+    metricName: "Review Request",
+    profile: { email: "buyer@example.com", first_name: "Maya" },
+    properties: {
+      OrderNumber: "GR-AB12CD",
+      Currency: "USD",
+      ReviewItems: [
+        { Title: "Ceremonial Matcha", ReviewURL: "https://guiruimatcha.com/us/review/tok-1" },
+        { Title: "Light-Roast Hojicha", ReviewURL: "https://guiruimatcha.com/us/review/tok-2" },
+      ],
+    },
+  })
+  expect(email?.subject).toBe("How was your tea? (GR-AB12CD)")
+  expect(email?.text).toContain("Hi Maya,")
+  expect(email?.text).toContain("Write a review for Ceremonial Matcha: https://guiruimatcha.com/us/review/tok-1")
+  expect(email?.text).toContain("Write a review for Light-Roast Hojicha: https://guiruimatcha.com/us/review/tok-2")
+  expect(email?.text).toContain("2221 Remington Ave, Ontario, CA 91762")
+})
+
 it.each([
   ["Placed Order", "Thank you for your order (GR-AB12CD)"],
   ["Wholesale Order Placed", "Wholesale order confirmed (GR-AB12CD)"],
