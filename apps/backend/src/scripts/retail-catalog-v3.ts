@@ -95,7 +95,7 @@ function teaProduct(
     thumbnail: TIN_CUTOUT_THUMBNAIL,
     metadata: {
       kind: grade.kind,
-      use: grade.use,
+      use: legacyHandle === "05-summit-matcha" ? ["koicha", "usucha", "latte"] : grade.use,
       tasting_notes: grade.tastingNotes,
       taste: grade.taste,
       origin: "Fanjing Mountain, Tongren, Guizhou, China",
