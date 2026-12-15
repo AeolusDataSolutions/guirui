@@ -3,6 +3,10 @@
 import { sdk } from "@/lib/config"
 import { validateApplication } from "@/lib/util/application-input"
 import { companyAccess } from "@/lib/util/company-status"
+import {
+  resolveInviteState,
+  type InviteLookup,
+} from "@/lib/util/wholesale-invite"
 import { FetchError } from "@medusajs/js-sdk"
 import { redirect } from "next/navigation"
 import { getAuthHeaders, getLandingAttribution, setAuthToken } from "./cookies"
@@ -11,9 +15,30 @@ import { retrieveCustomer, revalidateAccountSession } from "./customer"
 export type ApplicationState =
   | { errors: Record<string, string> }
   | {
-      message: "signInFirst" | "submitFailed" | "invalidSubmission" | "received"
+      message:
+        | "signInFirst"
+        | "signInFirstInvited"
+        | "submitFailed"
+        | "invalidSubmission"
+        | "received"
     }
   | null
+
+export async function lookupWholesaleInvite(
+  token: string
+): Promise<InviteLookup> {
+  if (!/^[A-Za-z0-9_-]+$/.test(token)) return { status: "invalid" }
+  try {
+    const { email } = await sdk.client.fetch<{ email: string }>(
+      `/store/wholesale/invites/${token}`,
+      { cache: "no-store" }
+    )
+    return { status: "valid", email }
+  } catch (error) {
+    const expired = error instanceof FetchError && error.status === 410
+    return { status: expired ? "expired" : "invalid" }
+  }
+}
 
 async function registerApplicant(email: string, password: string) {
   try {
@@ -57,11 +82,24 @@ export async function submitApplication(
     redirect(`/${pageCountry}/account`)
   }
 
-  const result = validateApplication({
-    ...Object.fromEntries(formData),
-    inquiry_types: formData.getAll("inquiry_types"),
-    email: customer?.email ?? formData.get("email"),
-  })
+  const submittedEmail = customer?.email ?? formData.get("email")
+  const rawInvite = formData.get("invite")
+  const invite = typeof rawInvite === "string" && rawInvite ? rawInvite : null
+  const invited =
+    invite !== null &&
+    resolveInviteState(
+      await lookupWholesaleInvite(invite),
+      String(submittedEmail ?? "")
+    ).status === "invited"
+
+  const result = validateApplication(
+    {
+      ...Object.fromEntries(formData),
+      inquiry_types: formData.getAll("inquiry_types"),
+      email: submittedEmail,
+    },
+    { invited }
+  )
   if (!result.ok) return { errors: result.errors }
 
   const {
@@ -86,7 +124,9 @@ export async function submitApplication(
   try {
     if (!customer) {
       const token = await registerApplicant(email, String(password))
-      if (!token) return { message: "signInFirst" }
+      if (!token) {
+        return { message: invited ? "signInFirstInvited" : "signInFirst" }
+      }
       headers = { authorization: `Bearer ${token}` }
     }
 
@@ -110,6 +150,8 @@ export async function submitApplication(
               }
             : undefined,
           ...(attribution ? { attribution } : {}),
+          // The backend checks it again and ignores one it cannot use.
+          ...(invite ? { invite } : {}),
         },
       }
     )

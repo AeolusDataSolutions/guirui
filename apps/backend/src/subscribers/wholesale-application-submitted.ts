@@ -9,14 +9,18 @@ import {
   buildApplicationReceived,
 } from "../utils/wholesale-events"
 
-/** Confirms receipt to the applicant and notifies the wholesale inbox. */
+/**
+ * Confirms receipt to the applicant and notifies the wholesale inbox. An
+ * invited applicant is already approved and gets the approval email instead.
+ */
 export default async function wholesaleApplicationSubmittedHandler({
   event,
   container,
   pluginOptions,
-}: SubscriberArgs<{ id: string }>) {
+}: SubscriberArgs<{ id: string; invited?: true }>) {
   const { data } = event
-  if (!(await isEmailDelivery({ event, container, pluginOptions }, DELIVERY_EVENT, { id: data.id }))) return
+  const references = { id: data.id, ...(data.invited && { invited: true }) }
+  if (!(await isEmailDelivery({ event, container, pluginOptions }, DELIVERY_EVENT, references))) return
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
 
   const found = await loadCompanyWithApplicant(container, data.id)
@@ -28,7 +32,9 @@ export default async function wholesaleApplicationSubmittedHandler({
   const notifyEmail =
     process.env.WHOLESALE_NOTIFY_EMAIL || DEFAULT_WHOLESALE_NOTIFY_EMAIL
   await dispatchServiceEmails([
-    buildApplicationReceived(found.company, found.applicant),
+    ...(data.invited
+      ? []
+      : [buildApplicationReceived(found.company, found.applicant)]),
     buildApplicationInternalNotice(found.company, found.applicant, notifyEmail),
   ], container)
 }
