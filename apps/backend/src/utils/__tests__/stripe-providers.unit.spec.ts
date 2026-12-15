@@ -43,6 +43,12 @@ describe("stripeProviderConfigs", () => {
     expect(JSON.stringify(ca)).not.toContain("fake_us")
   })
 
+  it("throws when the US key has no US webhook secret", () => {
+    expect(() => stripeProviderConfigs(env({ STRIPE_API_KEY: "sk_test_fake_us" }))).toThrow(
+      "STRIPE_WEBHOOK_SECRET is required when STRIPE_API_KEY is configured."
+    )
+  })
+
   it("throws when the CA key has no CA webhook secret", () => {
     expect(() =>
       stripeProviderConfigs(env({ STRIPE_CA_API_KEY: "sk_test_fake_ca" }))

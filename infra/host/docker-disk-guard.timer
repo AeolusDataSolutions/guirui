@@ -1,9 +1,11 @@
 [Unit]
-Description=Run the Docker disk guard every 30 minutes
+Description=Run the Docker disk guard every 10 minutes
 
 [Timer]
 # The script only acts above its usage threshold, so frequent runs are cheap.
-OnCalendar=*:0/30
+# Every 10 minutes so back-to-back deploys (each about 5 minutes) find the build
+# cache already cleared.
+OnCalendar=*:0/10
 Persistent=true
 RandomizedDelaySec=60
 
