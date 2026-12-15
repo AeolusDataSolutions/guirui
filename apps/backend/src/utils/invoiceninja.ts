@@ -90,9 +90,18 @@ type InvoiceNinjaInvoiceRecord = {
   invitations?: { key?: string | null }[] | null
 }
 
-function asNumber(value: number | string | null | undefined): number {
+function asNumber(value: unknown): number {
   if (typeof value === "number") return Number.isFinite(value) ? value : 0
-  if (typeof value === "string" && value.trim()) {
+  if (typeof value === "string") {
+    const trimmed = value.trim()
+    if (!trimmed) return 0
+    const parsed = Number(trimmed)
+    return Number.isFinite(parsed) ? parsed : 0
+  }
+  if (value && typeof value === "object") {
+    const obj = value as { numeric_?: unknown; value?: unknown }
+    if (obj.numeric_ !== undefined) return asNumber(obj.numeric_)
+    if (obj.value !== undefined) return asNumber(obj.value)
     const parsed = Number(value)
     return Number.isFinite(parsed) ? parsed : 0
   }
