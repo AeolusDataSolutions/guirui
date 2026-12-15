@@ -65,9 +65,16 @@ it("omits missing receipt fields and does not promise wholesale shipment email",
   expect(wholesale).not.toMatch(/email you when it ships/i)
 })
 
-it("only shows a complete estimated delivery range", async () => {
-  expect(await render("Shipped Order", { EstimatedDeliveryFrom: "2026-11-10", EstimatedDeliveryTo: "2026-11-12" })).toContain("Estimated arrival: 2026-11-10 to 2026-11-12")
-  expect(await render("Shipped Order", { EstimatedDeliveryFrom: "2026-11-10" })).not.toContain("Estimated arrival")
+it("omits estimated arrival and cardboard note from Shipped Order and uses clean order phrasing", async () => {
+  const shipped = await render("Shipped Order", {
+    OrderNumber: "GR-YXVGDQ",
+    EstimatedDeliveryFrom: "2026-11-10",
+    EstimatedDeliveryTo: "2026-11-12",
+  })
+  expect(shipped).toContain("Order GR-YXVGDQ is on its way. Here’s what’s inside.")
+  expect(shipped).not.toContain("A shipment from")
+  expect(shipped).not.toContain("Estimated arrival")
+  expect(shipped).not.toContain("cardboard box")
 })
 
 it.each(["Standing Order Reminder", "Standing Order Payment Failed"])("shows only valid masked card details in %s", async (metric) => {
@@ -338,10 +345,6 @@ it("uses updated welcome copy on Wholesale Application Approved", async () => {
   expect(approved).not.toContain("You only pay shipping")
 })
 
-it("tells shipped-order customers how to recycle the box", async () => {
-  expect(await render("Shipped Order")).toContain("Your order ships in a cardboard box with a cardboard insert. Flatten both for recycling.")
-})
-
 it("renders the order transfer confirmation with a review link, and nothing without one", async () => {
   const email = await renderServiceEmail({
     metricName: "Order Transfer Requested",
@@ -351,7 +354,7 @@ it("renders the order transfer confirmation with a review link, and nothing with
       ConfirmURL: "https://shop.example/us/order/order_1/transfer/tok-1",
     },
   })
-  expect(email?.subject).toBe("Confirm adding your Guirui order to an account")
+  expect(email?.subject).toBe("Confirm adding your order to an account (9)")
   expect(email?.text).toContain("order 9")
   expect(email?.text).toContain("Review the transfer: https://shop.example/us/order/order_1/transfer/tok-1")
 
@@ -394,6 +397,23 @@ it.each([
 
   expect(email?.text.endsWith(`Guirui Matcha\n${usAddress}`)).toBe(true)
   expect(email?.html).toContain(usAddress)
+})
+
+it.each([
+  ["Placed Order", "Thank you for your order (GR-AB12CD)"],
+  ["Wholesale Order Placed", "Wholesale order confirmed (GR-AB12CD)"],
+  ["Shipped Order", "Your tea is on its way"],
+  ["Canceled Order", "Your order was canceled (GR-AB12CD)"],
+  ["Refunded Order", "Your refund has been issued (GR-AB12CD)"],
+  ["Exchange Created", "Your exchange is underway (GR-AB12CD)"],
+  ["Claim Created", "An update on your order (GR-AB12CD)"],
+])("formats editorial order lifecycle subject for %s", async (metricName, expectedSubject) => {
+  const email = await renderServiceEmail({
+    metricName,
+    properties: { OrderNumber: "GR-AB12CD" },
+    profile: { email: "buyer@example.com" },
+  })
+  expect(email?.subject).toBe(expectedSubject)
 })
 
 it("tells staff whether a failed renewal will be tried again", async () => {
