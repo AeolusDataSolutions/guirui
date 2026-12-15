@@ -8,6 +8,7 @@ import {
   certificateTypes,
   getCertificateError,
   inquiryTypes,
+  invitedRequiredFields,
   requiredApplicationFields,
   type InquiryType,
 } from "@/lib/util/application-input"
@@ -53,10 +54,17 @@ const fieldClass = "storefront-field w-full min-w-0 px-3 py-2"
 export default function ApplicationForm({
   countryCode,
   contact,
+  invite,
+  invitedEmail,
 }: {
   countryCode: string
   contact: Contact | null
+  /** The raw token, sent along so the backend can decide at submit time. */
+  invite: string | null
+  /** Set only when the invitation applies to this visitor. */
+  invitedEmail: string | null
 }) {
+  const invited = invitedEmail !== null
   const t = useTranslations("Application")
   const [state, action, pending] = useActionState(
     submitApplication.bind(null, countryCode),
@@ -113,7 +121,9 @@ export default function ApplicationForm({
       "aria-invalid": boolean
       "aria-describedby": string | undefined
     }) => ReactNode,
-    help?: string
+    help?: string,
+    label: string = t(`fields.${name}`),
+    markRequired = false
   ) => {
     const error = errors[name] as ErrorCode | undefined
     const id = `application-${name}`
@@ -123,7 +133,13 @@ export default function ApplicationForm({
     return (
       <div className="min-w-0 space-y-1.5">
         <label htmlFor={id} className="block text-sm font-medium">
-          {t(`fields.${name}`)}
+          {label}
+          {markRequired && (
+            <span className="font-normal text-ink-muted">
+              {" "}
+              {t("requiredMark")}
+            </span>
+          )}
         </label>
         {control({
           id,
@@ -154,7 +170,9 @@ export default function ApplicationForm({
       applicationFieldMaxLengths[
         name as keyof typeof applicationFieldMaxLengths
       ]
-    const required = name in requiredApplicationFields
+    const invitedRequired =
+      invited && invitedRequiredFields.some((field) => field === name)
+    const required = invitedRequired || name in requiredApplicationFields
     return renderField(
       name,
       (props) => (
@@ -166,7 +184,9 @@ export default function ApplicationForm({
           {...options}
         />
       ),
-      help
+      help,
+      undefined,
+      invitedRequired
     )
   }
 
@@ -176,6 +196,7 @@ export default function ApplicationForm({
       onReset={(event) => event.preventDefault()}
       className="space-y-8"
     >
+      {invite && <input type="hidden" name="invite" value={invite} />}
       <fieldset
         disabled={pending}
         className="min-w-0 border-t border-mist pt-4"
@@ -193,8 +214,8 @@ export default function ApplicationForm({
           {input("email", {
             type: "email",
             autoComplete: "email",
-            defaultValue: contact?.email,
-            readOnly: Boolean(contact),
+            defaultValue: contact?.email ?? invitedEmail ?? undefined,
+            readOnly: Boolean(contact) || invited,
           })}
           {input("phone", {
             type: "tel",
@@ -276,6 +297,15 @@ export default function ApplicationForm({
           <ApplicationAddressField
             fields={address}
             onChange={handleAddressChange}
+            footer={invitedRequiredFields.map(
+              (field) =>
+                errors[field] && (
+                  <p key={field} className="text-sm text-ember">
+                    {t(`fields.${field}`)}:{" "}
+                    {t(`errors.${errors[field] as ErrorCode}`)}
+                  </p>
+                )
+            )}
             fallback={
               <>
                 {input("name", { autoComplete: "organization" })}
@@ -317,11 +347,28 @@ export default function ApplicationForm({
               ))}
             </select>
           ))}
-          {input("company_phone", {
-            type: "tel",
-            maxLength: 40,
-            autoComplete: "work tel",
-          })}
+          {invited
+            ? renderField(
+                "company_phone",
+                // Not `required`: the contact phone counts as well.
+                (props) => (
+                  <input
+                    {...props}
+                    className={fieldClass}
+                    type="tel"
+                    maxLength={40}
+                    autoComplete="work tel"
+                  />
+                ),
+                t("businessPhoneHelp"),
+                t("fields.company_phone_invited"),
+                true
+              )
+            : input("company_phone", {
+                type: "tel",
+                maxLength: 40,
+                autoComplete: "work tel",
+              })}
           {input("website_or_social", {}, t("websiteHelp"))}
           {input("expected_monthly_volume", {}, t("volumeHelp"))}
           {country === "us" && input("us_ein", { maxLength: 20 }, t("einHelp"))}
@@ -355,7 +402,7 @@ export default function ApplicationForm({
       {message && (
         <p role="alert" className="text-sm text-ember">
           {t(message)}{" "}
-          {message === "signInFirst" && (
+          {(message === "signInFirst" || message === "signInFirstInvited") && (
             <LocalizedClientLink href="/account" className="underline">
               {t("signIn")}
             </LocalizedClientLink>

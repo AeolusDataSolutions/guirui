@@ -171,5 +171,19 @@
   },
   "AccountNav": {
     "standingOrders": "Commandes récurrentes"
+  },
+  "Application": {
+    "inviteTitle": "Votre compte est préapprouvé",
+    "inviteNotice": "Votre compte de gros s’ouvre dès l’envoi de ce formulaire. Votre courriel est déjà inscrit.",
+    "inviteRequired": "Le nom de l’entreprise, l’adresse, la ville, la province ou l’État, le code postal et un téléphone d’entreprise sont obligatoires. Les numéros de taxe sont facultatifs.",
+    "inviteExpired": "Cette invitation est expirée. Vous pouvez tout de même faire une demande ci-dessous et nous l’examinerons.",
+    "inviteInvalid": "Impossible de lire ce lien d’invitation. Vous pouvez tout de même faire une demande ci-dessous et nous l’examinerons.",
+    "inviteOtherEmail": "Cette invitation vise une autre adresse courriel. Pour l’utiliser, déconnectez-vous puis ouvrez le lien de nouveau. Vous pouvez aussi faire une demande ci-dessous et nous l’examinerons.",
+    "signInFirstInvited": "Vous avez déjà un compte Guirui avec ce courriel. Connectez-vous, puis ouvrez de nouveau votre lien d’invitation.",
+    "requiredMark": "(obligatoire)",
+    "businessPhoneHelp": "Si vous laissez ce champ vide, votre téléphone de contact sera utilisé.",
+    "fields": {
+      "company_phone_invited": "Téléphone de l’entreprise"
+    }
   }
 }

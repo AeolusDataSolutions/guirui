@@ -170,3 +170,40 @@ it("accepts wholesale, white_label, or both inquiry_types and rejects invalid ch
     "inquiryTypes"
   )
 })
+
+const invited = { invited: true }
+
+it("requires the business details on an invitation", () => {
+  for (const field of ["name", "address", "city", "state", "zip"] as const) {
+    const result = validateApplication({ ...fields, [field]: " " }, invited)
+    assert.equal(result.ok, false, field)
+    if (!result.ok) assert.deepEqual(result.errors, { [field]: "required" })
+  }
+  const noPhone = validateApplication(
+    { ...fields, phone: "", company_phone: "" },
+    invited
+  )
+  assert.equal(noPhone.ok, false)
+  if (!noPhone.ok) {
+    assert.deepEqual(noPhone.errors, { company_phone: "required" })
+  }
+})
+
+it("counts either the contact or the business phone on an invitation", () => {
+  assert.equal(validateApplication(fields, invited).ok, true)
+  assert.equal(
+    validateApplication(
+      { ...fields, phone: "", company_phone: "555-0101" },
+      invited
+    ).ok,
+    true
+  )
+})
+
+it("keeps the business details optional without an invitation", () => {
+  const result = validateApplication(
+    { first_name: "Sam", email: "sam@example.com" },
+    { invited: false }
+  )
+  assert.equal(result.ok, true)
+})

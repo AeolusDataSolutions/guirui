@@ -64,6 +64,8 @@ export const StoreWholesaleApplication = z
       .strict()
       .optional(),
     attribution: LandingAttributionSchema.optional(),
+    // A pre-approval token. An unusable one must not fail the application.
+    invite: z.string().max(2000).optional().catch(undefined),
   })
   .strict()
 

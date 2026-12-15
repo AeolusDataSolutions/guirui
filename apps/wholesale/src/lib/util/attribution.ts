@@ -25,6 +25,7 @@ const SENSITIVE_QUERY_KEYS = new Set([
   "secret",
   "password",
   "client_secret",
+  "invite",
 ])
 
 const REF_CODE_PATTERN = /^[A-Z0-9][A-Z0-9_-]{2,31}$/
