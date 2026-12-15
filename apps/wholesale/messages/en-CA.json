@@ -1,1 +1,16 @@
-{}
+{
+  "Application": {
+    "inviteTitle": "You’re pre-approved",
+    "inviteNotice": "Your wholesale account opens as soon as you send this form. Your email is already filled in.",
+    "inviteRequired": "Business name, street address, city, state or province, ZIP or postal code and a business phone are required. Tax numbers are optional.",
+    "inviteExpired": "This invitation has expired. You can still apply below and we’ll review your application.",
+    "inviteInvalid": "We couldn’t read this invitation link. You can still apply below and we’ll review your application.",
+    "inviteOtherEmail": "This invitation is for a different email address. To use it, sign out and open the link again. You can still apply below and we’ll review your application.",
+    "signInFirstInvited": "You already have a Guirui account with this email. Sign in, then open your invitation link again.",
+    "requiredMark": "(required)",
+    "businessPhoneHelp": "Your contact phone counts if you leave this blank.",
+    "fields": {
+      "company_phone_invited": "Business phone"
+    }
+  }
+}

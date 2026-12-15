@@ -6,6 +6,10 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { flattenAttribution } from "../../../../utils/attribution"
 import { captureServerEvent } from "../../../../utils/posthog"
 import { decodeResaleCertificate } from "../../../../utils/resale-certificate-input"
+import {
+  resolveWholesaleInviteSecret,
+  verifyWholesaleInvite,
+} from "../../../../utils/wholesale-invite-links"
 import { submitWholesaleApplicationWorkflow } from "../../../../workflows/wholesale/submit-wholesale-application"
 import { storeSafeCompanyColumns } from "../../companies/query-config"
 import type { StoreWholesaleApplicationType } from "./validators"
@@ -26,6 +30,12 @@ export const POST = async (
     decodeResaleCertificate(body.resale_certificate)
   }
 
+  const invite = body.invite
+    ? verifyWholesaleInvite(body.invite, {
+        secret: resolveWholesaleInviteSecret(req.scope),
+      })
+    : null
+
   const { result } = await submitWholesaleApplicationWorkflow(req.scope).run({
     input: {
       auth_identity_id: req.auth_context.auth_identity_id as string,
@@ -33,6 +43,7 @@ export const POST = async (
       customer: body.customer,
       company: body.company,
       resale_certificate: body.resale_certificate,
+      invited_email: invite?.status === "valid" ? invite.email : undefined,
     },
   })
 

@@ -26,6 +26,15 @@ export const optionalApplicationFields = {
   expected_monthly_volume: 200,
 } as const
 
+/** An invited company is approved unreviewed; a phone is required as well. */
+export const invitedRequiredFields = [
+  "name",
+  "address",
+  "city",
+  "state",
+  "zip",
+] as const
+
 export const applicationFieldMaxLengths = {
   ...requiredApplicationFields,
   ...optionalApplicationFields,
@@ -61,7 +70,8 @@ export function getCertificateError(file: File) {
 }
 
 export function validateApplication(
-  raw: Record<string, FormDataEntryValue | FormDataEntryValue[] | null>
+  raw: Record<string, FormDataEntryValue | FormDataEntryValue[] | null>,
+  { invited = false }: { invited?: boolean } = {}
 ):
   | { ok: true; value: ApplicationInput }
   | { ok: false; errors: Record<string, string> } {
@@ -137,6 +147,13 @@ export function validateApplication(
     errors.ca_gst_hst_number = "gstHst"
   }
   if (companyPhone.length > 40) errors.company_phone = "tooLong"
+
+  if (invited) {
+    for (const field of invitedRequiredFields) {
+      if (!optional[field]) errors[field] = "required"
+    }
+    if (!companyPhone && !optional.phone) errors.company_phone = "required"
+  }
 
   const file = raw.resale_certificate
   const certificate =
