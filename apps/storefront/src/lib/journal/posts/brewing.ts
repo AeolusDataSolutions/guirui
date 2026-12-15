@@ -736,14 +736,14 @@ export const BREWING_ARTICLES: JournalArticle[] = [
         type: "p",
         text: "For vivid green desserts, skip the oven entirely. Folding sifted matcha into whipped cream, mascarpone tiramisu, pastry cream after it cools, or white chocolate ganache keeps chlorophyll intact and fragrant. Because UV and bright kitchen light also fade green pigments over hours, store finished no-bake desserts covered in opaque containers inside the fridge.",
       },
-      { type: "h2", text: "Why everyday matcha or Roasted Hojicha beats ceremonial tea in ovens" },
+      { type: "h2", text: "Why everyday matcha or Light-Roast Hojicha beats ceremonial tea in ovens" },
       {
         type: "p",
         text: "Delicate first-harvest ceremonial matcha is milled for straight water, where subtle spring umami has room to breathe. Inside a cake batter rich with butter, sugar, and eggs, those quiet notes vanish. Everyday and café grades bring fuller leaf character and strong colour at a sensible price for kitchen use.",
       },
       {
         type: "p",
-        text: "Roasted Hojicha is even more at home in the oven. Because hojicha leaves and stems are already roasted, high baking heat does not ruin them—instead, toasted caramel and cocoa notes deepen alongside browned butter, choux pastry, and custard. You can whisk hojicha directly into warm milk for puddings or sift it straight into shortbread dough without worrying about colour loss.",
+        text: "Light-Roast Hojicha is even more at home in the oven. Because the leaves are already lightly roasted, baking heat does not dull them—instead, warm toasted-grain and gentle nutty notes pair cleanly with browned butter, choux pastry, and custard while keeping a lively tea character. You can whisk hojicha directly into warm milk for puddings or sift it straight into shortbread dough without worrying about colour loss.",
       },
       {
         type: "p",
@@ -755,17 +755,17 @@ export const BREWING_ARTICLES: JournalArticle[] = [
         headers: ["Dessert", "Best choice", "Kitchen tip"],
         rows: [
           ["No-bake tiramisu, whipped cream, white chocolate ganache", "Matcha (everyday to ceremonial grade)", "Keeps vivid green with zero oven heat; store covered in the dark"],
-          ["Baked sponge, cookies, financiers", "Matcha (everyday or café grade) or Roasted Hojicha", "Bake at 160–170°C, avoid heavy baking soda, and sift into flour"],
-          ["Caramel puddings, choux pastry, brownies", "Roasted Hojicha", "Toasted caramel notes deepen cleanly under high oven heat"],
+          ["Baked sponge, cookies, financiers", "Matcha (everyday or café grade) or Light-Roast Hojicha", "Bake at 160–170°C, avoid heavy baking soda, and sift into flour"],
+          ["Puddings, choux pastry, shortbread", "Light-Roast Hojicha", "Gentle toasted-grain and nutty tea notes hold up cleanly under oven heat"],
         ],
       },
-      { type: "cta", href: "/products/roasted-hojicha", label: "Bake with Roasted Hojicha" },
+      { type: "cta", href: "/products/roasted-hojicha", label: "Bake with Light-Roast Hojicha" },
       { type: "cta", href: "/journal/what-is-hojicha", label: "Learn more about hojicha" },
     ],
     faq: [
       {
         q: "Should I bake with expensive ceremonial matcha?",
-        a: "Usually no. Subtle spring umami disappears behind butter, flour, and sugar—save ceremonial matcha for bowls and lattes, and use an everyday or café grade, or Roasted Hojicha, for baking.",
+        a: "Usually no. Subtle spring notes disappear behind butter, flour, and sugar—save ceremonial matcha for bowls and lattes, and use an everyday or café grade, or Light-Roast Hojicha, for baking.",
       },
       {
         q: "Why did my matcha white chocolate ganache turn dull in a clear jar?",

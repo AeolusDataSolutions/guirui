@@ -372,20 +372,20 @@ export const WHOLESALE_GUIDES: readonly WholesaleGuide[] = [
   },
   {
     slug: "adding-roasted-hojicha-to-cafe-menu",
-    title: "Adding roasted hojicha to your café menu: evening and seasonal drinks",
-    dek: "Capture decaf-only afternoon and after-dinner guests with caramel-toasty roasted green tea lattes.",
+    title: "Adding light-roast hojicha to your café menu: evening and seasonal drinks",
+    dek: "Capture afternoon and after-dinner guests with bright golden-green light-roast hojicha lattes that preserve fresh tea character.",
     metaDescription:
-      "Grow afternoon and evening café sales with 1 kg roasted hojicha powder: low-caffeine caramel lattes, simple 80°C bar prep, and pastry pairings.",
+      "Grow afternoon and evening café sales with 1 kg light-roast hojicha powder: bright golden-green low-caffeine lattes, simple 80°C bar prep, and pastry pairings.",
     publishedAt: "2026-07-15",
     readMinutes: 4,
     hero: {
       src: "/images/guides/adding-roasted-hojicha-to-cafe-menu.webp",
-      alt: "A russet hojicha latte by a moon-gate window on an autumn evening",
+      alt: "A bright golden light-roast hojicha latte by a moon-gate window on an autumn evening",
     },
     blocks: [
       {
         type: "p",
-        text: "Most coffee bars see the same quiet drop after 2 p.m.: guests walk in wanting something warm, comforting, and café-made, but skip espresso because they don't want caffeine late in the day. Decaf espresso helps, though many cafés don't keep a dedicated decaf grinder dialled in all afternoon. Finely milled roasted hojicha solves that gap immediately, bringing warm notes of toasted hazelnut, cocoa, and roasted caramel without requiring a single extra piece of bar equipment.",
+        text: "Most coffee bars see the same quiet drop after 2 p.m.: guests walk in wanting something warm, comforting, and café-made, but skip espresso because they don't want caffeine late in the day. Decaf espresso helps, though many cafés don't keep a dedicated decaf grinder dialled in all afternoon. Finely milled light-roast hojicha solves that gap immediately—bringing a brighter golden-green hue, warm toasted-grain notes, and fresh high-mountain green tea character without requiring a single extra piece of bar equipment.",
       },
       {
         type: "h2",
@@ -393,7 +393,7 @@ export const WHOLESALE_GUIDES: readonly WholesaleGuide[] = [
       },
       {
         type: "p",
-        text: "Hojicha runs on the exact same katakuchi bowl, bamboo whisk, or handheld frother station you already use for matcha. Dose 2.5–3 g of Roasted Hojicha powder on your 0.1 g scale, whisk with 30 ml of 80°C water into a smooth russet paste, and pour over 150–180 ml of steamed or iced milk. Because the tea is roasted, it handles slightly warmer 80°C water cleanly and pairs naturally with barista oat milk, whole dairy, maple, brown sugar, or a pinch of sea salt.",
+        text: "Light-roast hojicha runs on the exact same katakuchi bowl, bamboo whisk, or handheld frother station you already use for matcha. Dose 2.5–3 g of 07 Ember powder on your 0.1 g scale, whisk with 30 ml of 80°C water into a smooth golden-green paste, and pour over 150–180 ml of steamed or iced milk. Because the leaf is gently roasted, it handles 80°C water cleanly and pairs naturally with barista oat milk, whole dairy, honey, or maple without masking the tea.",
       },
       {
         type: "h2",
@@ -418,7 +418,7 @@ export const WHOLESALE_GUIDES: readonly WholesaleGuide[] = [
       },
       {
         type: "p",
-        text: "Because hojicha leaves are already roasted before milling, the powder is far less sensitive to light and temperature swings than unroasted green matcha. Keep your 1 kg foil bag sealed tightly in a cool, dark room-temperature cupboard away from steam wands and ovens, and decant a small service tin onto the bar. Its roasted caramel aroma stays steady from the first scoop to the last, making it an easy staple to keep on menu year-round—warm with steamed milk in winter, or poured over ice with oat milk on late summer afternoons.",
+        text: "Because the leaves are lightly roasted before milling, the powder stays stable on the bar while keeping its brighter golden-green hue and lively green-tea aroma. Keep your 1 kg foil bag sealed tightly in a cool, dark room-temperature cupboard away from steam wands and ovens, and decant a small service tin onto the bar. Its gentle toasted-grain and nutty finish stays steady from the first scoop to the last, making it an easy staple to keep on menu year-round—warm with steamed milk in winter, or poured over ice with oat milk on late summer afternoons.",
       },
       { type: "cta", href: "/apply", label: "Apply for wholesale hojicha" },
     ],
@@ -432,8 +432,8 @@ export const WHOLESALE_GUIDES: readonly WholesaleGuide[] = [
         a: "Yes. Approved wholesale accounts can order one free 6 × 20 g sample box, which includes a 20 g pouch of Roasted Hojicha alongside all five matcha grades.",
       },
       {
-        q: "What milk pairs best with roasted hojicha on a café menu?",
-        a: "Barista oat milk and whole dairy milk both highlight hojicha's toasted hazelnut and caramel notes. Many cafés serve it unsweetened or with a light touch of brown sugar or maple syrup.",
+        q: "What milk pairs best with light-roast hojicha on a café menu?",
+        a: "Barista oat milk and whole dairy milk both highlight light-roast hojicha's warm toasted-grain and fresh green-tea notes. Many cafés serve it unsweetened or with a light touch of honey or maple syrup.",
       },
     ],
   },
