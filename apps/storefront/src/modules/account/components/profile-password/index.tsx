@@ -1,69 +1,72 @@
 "use client"
 
-import React from "react"
-import Input from "@modules/common/components/input"
-import AccountInfo from "../account-info"
+import { requestPasswordReset } from "@lib/data/password-reset"
 import { HttpTypes } from "@medusajs/types"
-// TODO: Re-add toast notifications when Toaster component is implemented
+import { useParams } from "next/navigation"
+import React, { useActionState } from "react"
 
 type MyInformationProps = {
   customer: HttpTypes.StoreCustomer
 }
 
-const ProfilePassword: React.FC<MyInformationProps> = ({ customer: _customer }) => {
-  const [successState, setSuccessState] = React.useState(false)
-
-  // TODO: Add support for password updates
-  const updatePassword = async () => {
-    // TODO: Re-add toast notification when Toaster component is implemented
-    console.info("Password update is not implemented")
-  }
-
-  const clearState = () => {
-    setSuccessState(false)
-  }
+const ProfilePassword: React.FC<MyInformationProps> = ({ customer }) => {
+  const params = useParams<{ countryCode?: string }>()
+  const countryCode =
+    typeof params?.countryCode === "string" ? params.countryCode : "us"
+  const [state, formAction, pending] = useActionState(requestPasswordReset, null)
 
   return (
     <form
-      action={updatePassword}
-      onReset={() => clearState()}
-      className="w-full"
+      action={formAction}
+      className="w-full text-sm"
+      data-testid="account-password-editor"
     >
-      <AccountInfo
-        label="Password"
-        currentInfo={
-          <span>The password is not shown for security reasons</span>
-        }
-        isSuccess={successState}
-        isError={false}
-        errorMessage={undefined}
-        clearState={clearState}
-        data-testid="account-password-editor"
-      >
-        <div className="grid grid-cols-2 gap-4">
-          <Input
-            label="Old password"
-            name="old_password"
-            required
-            type="password"
-            data-testid="old-password-input"
-          />
-          <Input
-            label="New password"
-            type="password"
-            name="new_password"
-            required
-            data-testid="new-password-input"
-          />
-          <Input
-            label="Confirm password"
-            type="password"
-            name="confirm_password"
-            required
-            data-testid="confirm-password-input"
-          />
+      <input type="hidden" name="email" value={customer.email} />
+      <input type="hidden" name="country_code" value={countryCode} />
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <span className="label-eyebrow">Password</span>
+          <span className="text-ink-soft" data-testid="current-info">
+            We&apos;ll email a reset link to{" "}
+            <span className="font-medium text-ink">{customer.email}</span>.
+          </span>
         </div>
-      </AccountInfo>
+        <div>
+          <button
+            className="btn-secondary px-4 py-2 min-w-[92px] text-[11px]"
+            type="submit"
+            disabled={pending}
+            data-testid="send-password-reset-button"
+          >
+            {pending
+              ? "Sending..."
+              : state?.state === "sent"
+                ? "Resend link"
+                : "Send reset link"}
+          </button>
+        </div>
+      </div>
+
+      {state?.state === "sent" && (
+        <div
+          role="status"
+          className="bg-paper-deep font-sans text-xs px-3 py-2.5 mt-3 text-ink"
+          data-testid="password-reset-sent"
+        >
+          We&apos;ve sent a password reset link to {customer.email}. Check your
+          inbox to set a new password.
+        </div>
+      )}
+
+      {state?.state === "error" && (
+        <div
+          role="alert"
+          className="bg-ember-tint font-sans text-xs px-3 py-2.5 mt-3 text-ember"
+          data-testid="password-reset-error"
+        >
+          {state.error}
+        </div>
+      )}
     </form>
   )
 }

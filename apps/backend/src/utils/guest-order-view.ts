@@ -1,3 +1,4 @@
+import { formatSubdivisionCode } from "./address"
 import { trackingUrl } from "./tracking"
 
 /**
@@ -231,7 +232,7 @@ function toAddressView(
   return {
     first_name: address.first_name ?? null,
     city: address.city ?? null,
-    province: address.province ?? null,
+    province: formatSubdivisionCode(address.province) || null,
     postal_code: address.postal_code ?? null,
     country_code: address.country_code ? address.country_code.toUpperCase() : null,
   }

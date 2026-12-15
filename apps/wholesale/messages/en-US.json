@@ -106,7 +106,7 @@
         "groveBestFor": "Signature lattes",
         "ridgeBestFor": "Whisked bowls (usucha and koicha)",
         "summitBestFor": "Thick koicha and tasting menus",
-        "emberBestFor": "Hojicha lattes, ice cream and baking"
+        "emberBestFor": "Light-roast hojicha lattes, ice cream and baking"
       },
       "harvest": {
         "firstOrSecond": "First or second",
@@ -162,7 +162,7 @@
       "items": {
         "menu": {
           "q": "Which tea fits our menu?",
-          "a": "02 Dew is built for everyday house lattes and blended drinks, and 03 Grove (first harvest) gives a creamier finish for signature lattes. Use 01 Mist for baking, 04 Ridge or 05 Summit for whisked bowls, and 07 Ember for hojicha lattes."
+          "a": "02 Dew is built for everyday house lattes and blended drinks, and 03 Grove (first harvest) brings vibrant spring-shoot character and a clean earthy finish for signature lattes. Use 01 Mist for baking, 04 Ridge or 05 Summit for whisked bowls, and 07 Ember for light-roast hojicha lattes."
         },
         "yield": {
           "q": "How many drinks come out of a 1 kg bag?",
@@ -170,7 +170,7 @@
         },
         "sampleShipping": {
           "q": "How does the free sample box work?",
-          "a": "Approved accounts can order one free sample box per business: six 20 g foil pouches covering all five matchas and roasted hojicha (120 g total, about 60 tastings at 2 g). Ordering a sample box does not use up free shipping on your first paid order."
+          "a": "Approved accounts can order one free sample box per business: six 20 g foil pouches covering all five matchas and light-roast hojicha (120 g total, about 60 tastings at 2 g). Ordering a sample box does not use up free shipping on your first paid order."
         },
         "shippingTerms": {
           "q": "Where do you ship, and what are the ordering terms?"

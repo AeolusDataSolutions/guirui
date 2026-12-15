@@ -121,7 +121,7 @@ describe("Invoice Ninja utility", () => {
       const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined
       calls.push({ url, method, body, token: headers["X-API-TOKEN"] })
 
-      if (url.includes("/api/v1/invoices?invoice_number=")) return jsonResponse({ data: [] })
+      if (url.includes("/api/v1/invoices?number=")) return jsonResponse({ data: [] })
       if (url.includes("/api/v1/clients?id_number=")) return jsonResponse({ data: [] })
       if (url.endsWith("/api/v1/clients") && method === "POST") return jsonResponse({ data: { id: "cli_123" } })
       if (url.includes("/api/v1/invoices?mark_sent=true&paid=true")) {
@@ -200,7 +200,7 @@ describe("Invoice Ninja utility", () => {
       const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined
       calls.push({ url, method, body, token: headers["X-API-TOKEN"] })
 
-      if (url.includes("/api/v1/invoices?invoice_number=")) return jsonResponse({ data: [] })
+      if (url.includes("/api/v1/invoices?number=")) return jsonResponse({ data: [] })
       if (url.includes("/api/v1/clients?id_number=")) return jsonResponse({ data: [{ id: "cli_ca", id_number: "comp_01" }] })
       if (url.includes("/api/v1/invoices?mark_sent=true&paid=true")) {
         return jsonResponse({
@@ -236,6 +236,68 @@ describe("Invoice Ninja utility", () => {
     })
   })
 
+  it.each([
+    ["usd", "us", "us-token"],
+    ["cad", "ca", "ca-token"],
+  ])("recovers an older %s invoice without saved metadata or a second create", async (currency, entity, token) => {
+    const original = {
+      id: `inv_${entity}`,
+      number: "GR-1042",
+      invitations: [{ key: `key_${entity}` }],
+    }
+    const invoices = [
+      ...Array.from({ length: 6 }, (_, i) => ({ id: `new_${i}`, number: `GR-${1043 + i}` })),
+      original,
+    ]
+    const pdf = `%PDF-1.4 original ${currency}`
+    const fetchFn = jest.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      const url = new URL(String(input))
+      expect(init?.method).toBe("GET")
+      expect(new Headers(init?.headers).get("X-API-TOKEN")).toBe(token)
+
+      if (url.pathname === "/api/v1/invoices") {
+        // Invoice Ninja applies the exact number filter before paginating.
+        // Unknown filters do not narrow the result.
+        const number = url.searchParams.get("number")
+        const records = number ? invoices.filter((invoice) => invoice.number === number) : invoices
+        return jsonResponse({ data: records.slice(0, Number(url.searchParams.get("per_page") ?? 5)) })
+      }
+      if (url.pathname === `/api/v1/invoice/key_${entity}/download`) return pdfResponse(pdf)
+      throw new Error(`Unexpected replay request: ${url.pathname}`)
+    })
+
+    const result = await issueWholesaleInvoice({ ...baseOrder, currency_code: currency, metadata: {} }, baseCompany, {
+      env: {
+        INVOICENINJA_API_URL: "https://invoice.example.test",
+        INVOICENINJA_US_TOKEN: "us-token",
+        INVOICENINJA_CA_TOKEN: "ca-token",
+      },
+      fetchFn,
+    })
+
+    expect(result).toMatchObject({
+      entity,
+      invoiceId: original.id,
+      pdf: { filename: "invoice-GR-1042.pdf", content: Buffer.from(pdf).toString("base64") },
+    })
+    expect(fetchFn).toHaveBeenCalledTimes(2)
+  })
+
+  it("skips invoicing rather than using a shared token for a region with no token", async () => {
+    const env = {
+      INVOICENINJA_API_URL: "https://invoice.example.test",
+      INVOICENINJA_US_TOKEN: "us-token",
+      INVOICENINJA_API_TOKEN: "legacy-token",
+    }
+    const fetchFn = jest.fn()
+    expect(readInvoiceNinjaConfig("us", env)?.token).toBe("us-token")
+    expect(await issueWholesaleInvoice({ ...baseOrder, currency_code: "cad" }, baseCompany, {
+      env,
+      fetchFn,
+    })).toBeUndefined()
+    expect(fetchFn).not.toHaveBeenCalled()
+  })
+
   it("reuses existing invoice metadata without calling POST /invoices again", async () => {
     const fetchFn = jest.fn(async (input: string | URL | Request) => {
       const url = String(input)
@@ -264,5 +326,54 @@ describe("Invoice Ninja utility", () => {
 
     expect(result?.invoiceId).toBe("inv_existing")
     expect(fetchFn).toHaveBeenCalledTimes(1)
+  })
+
+  it("extracts Medusa BigNumber objects for line item quantity, unit_price, shipping, and tax", async () => {
+    let postedLineItems: unknown
+    const fetchFn = jest.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input)
+      const method = init?.method ?? "GET"
+      if (url.includes("/api/v1/invoices?number=")) return jsonResponse({ data: [] })
+      if (url.includes("/api/v1/clients?id_number=")) return jsonResponse({ data: [{ id: "cli_123", id_number: "comp_01" }] })
+      if (url.includes("/api/v1/invoices?mark_sent=true&paid=true") && method === "POST") {
+        postedLineItems = JSON.parse(String(init?.body)).line_items
+        return jsonResponse({ data: { id: "inv_bn", number: "GR-1042", invitations: [{ key: "k_bn" }] } })
+      }
+      if (url.includes("/api/v1/invoice/k_bn/download")) return pdfResponse("%PDF-1.4 bn")
+      throw new Error(`Unexpected fetch: ${method} ${url}`)
+    }) as unknown as typeof fetch
+
+    await issueWholesaleInvoice(
+      {
+        ...baseOrder,
+        shipping_total: { numeric_: 24.5 } as unknown as number,
+        tax_total: { value: "12.34" } as unknown as number,
+        discount_total: { valueOf: () => 10 } as unknown as number,
+        items: [
+          {
+            product_title: "01 Mist",
+            title: "1 kg",
+            variant_sku: "GR-WS-01-1KG",
+            quantity: { numeric_: 8 } as unknown as number,
+            unit_price: { valueOf: () => 109 } as unknown as number,
+          },
+        ],
+      },
+      baseCompany,
+      {
+        env: {
+          INVOICENINJA_API_URL: "https://invoice.example.test",
+          INVOICENINJA_US_TOKEN: "us-token",
+        },
+        fetchFn,
+      },
+    )
+
+    expect(postedLineItems).toEqual([
+      { product_key: "GR-WS-01-1KG", notes: "01 Mist — 1 kg", cost: 109, quantity: 8 },
+      { product_key: "SHIPPING", notes: "Shipping", cost: 24.5, quantity: 1 },
+      { product_key: "DISCOUNT", notes: "Discount", cost: -10, quantity: 1 },
+      { product_key: "TAX", notes: "Sales Tax", cost: 12.34, quantity: 1 },
+    ])
   })
 })

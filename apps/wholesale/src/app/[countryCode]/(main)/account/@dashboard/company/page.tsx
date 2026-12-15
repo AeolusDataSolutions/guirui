@@ -6,7 +6,6 @@ import ApprovalSettingsCard from "@/modules/account/components/approval-settings
 import CompanyCard from "@/modules/account/components/company-card"
 import EmployeesCard from "@/modules/account/components/employees-card"
 import InviteEmployeeCard from "@/modules/account/components/invite-employee-card"
-import { Heading } from "@medusajs/ui"
 import { notFound } from "next/navigation"
 
 export default async function Company() {
@@ -18,37 +17,43 @@ export default async function Company() {
   const company = await retrieveCompany(customer.employee.company.id)
 
   return (
-    <div className="w-full">
-      <div className="mb-8 flex flex-col gap-y-4">
-        <Heading level="h2" className="text-lg text-ink">
-          Company details
-        </Heading>
-        <CompanyCard company={company} regions={regions} />
+    <div className="w-full" data-testid="company-page-wrapper">
+      <div className="mb-8 flex flex-col gap-y-2 border-b border-mist pb-6">
+        <h1 className="display text-storefront-section small:text-storefront-display">
+          Company
+        </h1>
+        <p className="mt-1 max-w-2xl font-sans text-sm leading-relaxed text-ink-soft">
+          Review and manage your wholesale business details and trade account
+          information.
+        </p>
       </div>
-      {features.approvals && (
-        <div className="mb-8 flex flex-col gap-y-4">
-          <Heading level="h2" className="text-lg text-ink">
-            Approval settings
-          </Heading>
-          <ApprovalSettingsCard company={company} customer={customer} />
-        </div>
-      )}
-      {features.employeeInvites && (
-        <div className="mb-8 flex flex-col gap-y-4">
-          <Heading level="h2" className="text-lg text-ink">
-            Employees
-          </Heading>
-          <EmployeesCard company={company} />
-        </div>
-      )}
-      {features.employeeInvites && (
-        <div className="mb-8 flex flex-col gap-y-4">
-          <Heading level="h2" className="text-lg text-ink">
-            Invite employees
-          </Heading>
-          <InviteEmployeeCard company={company} />
-        </div>
-      )}
+      <div className="flex flex-col gap-y-10">
+        <CompanyCard company={company} regions={regions} />
+        {features.approvals && (
+          <section className="flex flex-col gap-y-4">
+            <h2 className="editorial-heading text-storefront-mobile-heading">
+              Approval settings
+            </h2>
+            <ApprovalSettingsCard company={company} customer={customer} />
+          </section>
+        )}
+        {features.employeeInvites && (
+          <section className="flex flex-col gap-y-4">
+            <h2 className="editorial-heading text-storefront-mobile-heading">
+              Employees
+            </h2>
+            <EmployeesCard company={company} />
+          </section>
+        )}
+        {features.employeeInvites && (
+          <section className="flex flex-col gap-y-4">
+            <h2 className="editorial-heading text-storefront-mobile-heading">
+              Invite employees
+            </h2>
+            <InviteEmployeeCard company={company} />
+          </section>
+        )}
+      </div>
     </div>
   )
 }

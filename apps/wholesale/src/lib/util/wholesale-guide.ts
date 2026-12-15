@@ -95,7 +95,7 @@ export const TEA_COMPARISON_ROWS: readonly TeaComparisonRow[] = [
   {
     handle: "ember-hojicha-1kg",
     title: "07 Ember",
-    grade: "Roasted hojicha",
+    grade: "Light-roast hojicha",
     bestForKey: "emberBestFor",
     harvestKey: "notStated",
     milling: "Finely milled",

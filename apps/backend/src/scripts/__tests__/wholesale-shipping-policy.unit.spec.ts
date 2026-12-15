@@ -53,11 +53,18 @@ const freeOption = (): ShippingOptionFacts => ({
   price_set: { id: "ps_free", prices: [price("usd", 0), price("cad", 0)] },
 })
 
+const carrierRules = (country: "us" | "ca") => [
+  ...storeRules,
+  { id: `r_${country}_kind`, attribute: "wholesale_shipping_kind", operator: "in", value: ["sample_only", "standard"] },
+  { id: `r_${country}_country`, attribute: "wholesale_shipping_country", operator: "eq", value: country },
+]
+
 const usCarrier = (prices: Row[] = []): ShippingOptionFacts => ({
   id: "so_us_carrier",
   name: WHOLESALE_CARRIER_OPTIONS.us.name,
   service_zone_id: "sz_1",
   type: { code: WHOLESALE_CARRIER_OPTIONS.us.type.code },
+  rules: carrierRules("us"),
   price_set: { id: "ps_us_carrier", prices },
 })
 
@@ -66,6 +73,7 @@ const caCarrier = (prices: Row[] = []): ShippingOptionFacts => ({
   name: WHOLESALE_CARRIER_OPTIONS.ca.name,
   service_zone_id: "sz_1",
   type: { code: WHOLESALE_CARRIER_OPTIONS.ca.type.code },
+  rules: carrierRules("ca"),
   price_set: { id: "ps_ca_carrier", prices },
 })
 
@@ -181,6 +189,44 @@ describe("planWholesaleShipping", () => {
     expect(plan.priceAdjustments[0].priceSetId).toBe("ps_us_carrier")
     expect(plan.priceAdjustments[0].remove).toHaveLength(2)
     expect(plan.priceAdjustments[0].add).toHaveLength(2)
+  })
+
+  // Retail's free price moved to its own option, so retail standard no longer
+  // has one. The plan then took the USPS option for it (LEON-510).
+  it("never takes a carrier option for retail standard", () => {
+    const flatStd = standard([price("usd", 5), price("cad", 7)], withAllWholesaleExcluded)
+    const cleanExp = express(withAllWholesaleExcluded)
+    const cleanUs = usCarrier([price("usd", 13.65), ...tierRows("usd")])
+    const cleanCa = caCarrier([price("cad", 15.95), ...tierRows("cad")])
+
+    expect(
+      planWholesaleShipping([cleanUs, cleanCa, freeOption(), cleanExp, flatStd], CHANNEL),
+    ).toBeNull()
+  })
+
+  it("repairs a carrier option that was hidden and lost its wholesale prices", () => {
+    const flatStd = standard([price("usd", 5), price("cad", 7)], withAllWholesaleExcluded)
+    const brokenUs = { ...usCarrier([price("usd", 13.65)]), rules: withAllWholesaleExcluded }
+    const cleanCa = caCarrier([price("cad", 15.95), ...tierRows("cad")])
+    const plan = planWholesaleShipping(
+      [brokenUs, cleanCa, freeOption(), express(withAllWholesaleExcluded), flatStd],
+      CHANNEL,
+    )!
+
+    expect(plan.standardOptionId).toBe("so_standard")
+    expect(plan.priceAdjustments).toEqual([
+      { priceSetId: "ps_us_carrier", remove: [], add: wholesalePrices("usd", CHANNEL) },
+    ])
+    expect(plan.removeRuleIds).toEqual(["r_all"])
+    expect(plan.addRules).toEqual([
+      {
+        attribute: "wholesale_shipping_kind",
+        operator: "in",
+        value: ["sample_only", "standard"],
+        shipping_option_id: "so_us_carrier",
+      },
+    ])
+    expect(plan.createCarrierOptions).toEqual([])
   })
 
   it("creates only the US carrier when the option only has USD", () => {

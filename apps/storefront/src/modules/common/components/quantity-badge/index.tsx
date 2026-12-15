@@ -1,14 +1,16 @@
 type QuantityBadgeProps = {
   quantity: number
+  /** Show the badge even when quantity is 1 (used in read-only checkout summaries). */
+  showSingle?: boolean
 }
 
 /**
- * Quantity badge shown on a line item's thumbnail when there is more than
- * one. The quantity itself is the accessible label; at quantity 1 the badge
- * would only repeat what the line total already says, so nothing renders.
+ * Quantity badge shown on a line item's thumbnail. By default renders only
+ * when quantity > 1; pass `showSingle` on read-only summaries so every item
+ * displays its count consistently.
  */
-const QuantityBadge = ({ quantity }: QuantityBadgeProps) => {
-  if (quantity <= 1) {
+const QuantityBadge = ({ quantity, showSingle = false }: QuantityBadgeProps) => {
+  if (quantity < 1 || (!showSingle && quantity <= 1)) {
     return null
   }
 

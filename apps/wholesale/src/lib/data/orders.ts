@@ -19,7 +19,7 @@ export const retrieveOrder = async (id: string) => {
       method: "GET",
       query: {
         fields:
-          "*payment_collections.payments,*items,+items.metadata,*items.variant,*items.product",
+          "*payment_collections.payments,*items,+items.metadata,*items.variant,*items.product,+order_code.code",
       },
       headers,
       next,
@@ -48,7 +48,7 @@ export const listOrders = async (
         limit,
         offset,
         order: "-created_at",
-        fields: "*items,+items.metadata,*items.variant,*items.product",
+        fields: "*items,+items.metadata,*items.variant,*items.product,+order_code.code",
         ...filters,
       },
       headers,

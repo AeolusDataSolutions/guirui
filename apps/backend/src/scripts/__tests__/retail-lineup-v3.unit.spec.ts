@@ -317,7 +317,7 @@ describe("wholesale catalog details", () => {
       [undefined, "Finely milled by machine"],
     ])
     const [matcha, hojicha] = RETAIL_CATALOG_V3
-    expect(matcha.metadata).toMatchObject({ harvest: "First harvest", milling: "10–15 µm" })
+    expect(matcha.metadata).toMatchObject({ harvest: "First harvest", milling: "5–10 µm" })
     expect(hojicha.metadata).not.toHaveProperty("harvest")
   })
 

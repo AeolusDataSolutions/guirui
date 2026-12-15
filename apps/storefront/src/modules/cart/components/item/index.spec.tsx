@@ -1,4 +1,5 @@
 import { updateLineItem } from "@lib/data/cart"
+import type { SubscriptionFrequency } from "@lib/util/subscription-types"
 import type { HttpTypes } from "@medusajs/types"
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
@@ -29,13 +30,37 @@ const makeItem = (overrides: Record<string, unknown> = {}) =>
     ...overrides,
   }) as unknown as HttpTypes.StoreCartLineItem
 
+const FREQUENCIES: SubscriptionFrequency[] = [
+  {
+    frequency_interval: "week",
+    frequency_value: 4,
+    label: "Every 4 weeks",
+    discount: null,
+  },
+  {
+    frequency_interval: "week",
+    frequency_value: 8,
+    label: "Every 8 weeks",
+    discount: null,
+  },
+]
+
 const renderItem = (
   item: HttpTypes.StoreCartLineItem,
-  type: "full" | "preview"
-) => render(<Item item={item} type={type} currencyCode="usd" />)
+  type: "full" | "preview",
+  subscriptionFrequencies?: SubscriptionFrequency[]
+) =>
+  render(
+    <Item
+      item={item}
+      type={type}
+      currencyCode="usd"
+      subscriptionFrequencies={subscriptionFrequencies}
+    />
+  )
 
 describe("cart Item quantity badge and prices", () => {
-  it("shows the quantity stepper and no badge or unit price at quantity 1 in full view", () => {
+  it("shows the quantity stepper, Remove link, and no badge at quantity 1 in full view", () => {
     renderItem(makeItem(), "full")
 
     expect(screen.getByTestId("product-row").tagName).toBe("DIV")
@@ -52,23 +77,20 @@ describe("cart Item quantity badge and prices", () => {
     ).toBeEnabled()
     expect(screen.getByLabelText("Quantity for Ceremonial Matcha")).toHaveTextContent("1")
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument()
+    expect(screen.getByTestId("product-delete-button")).toHaveTextContent("Remove")
     expect(screen.getByTestId("product-original-price")).toHaveTextContent(
       "$30.00"
     )
     expect(screen.getByTestId("product-price")).toHaveTextContent("$27.00")
   })
 
-  it("shows the quantity stepper and no badge above quantity 1 in full view", async () => {
+  it("shows the quantity stepper and updates quantity in full view", async () => {
     const user = userEvent.setup()
     vi.mocked(updateLineItem).mockResolvedValue(undefined as never)
     renderItem(makeItem({ quantity: 3, total: 81, original_total: 90 }), "full")
 
     expect(screen.getByTestId("product-row").tagName).toBe("DIV")
     expect(screen.queryByTestId("product-quantity")).not.toBeInTheDocument()
-    expect(screen.queryByTestId("product-unit-price")).not.toBeInTheDocument()
-    expect(
-      screen.queryByTestId("product-unit-original-price")
-    ).not.toBeInTheDocument()
     expect(screen.getByLabelText("Quantity for Ceremonial Matcha")).toHaveTextContent("3")
     expect(screen.getByTestId("product-original-price")).toHaveTextContent(
       "$90.00"
@@ -81,7 +103,45 @@ describe("cart Item quantity badge and prices", () => {
     expect(updateLineItem).toHaveBeenCalledWith({ lineId: "line_1", quantity: 4 })
   })
 
-  it("shows a fixed quantity for a subscription line in full view", () => {
+  it("shows a cadence selector and updates cadence for a subscription line in full view", async () => {
+    const user = userEvent.setup()
+    vi.mocked(updateLineItem).mockResolvedValue(undefined as never)
+    renderItem(
+      makeItem({
+        quantity: 1,
+        metadata: {
+          is_subscription: true,
+          frequency_interval: "week",
+          frequency_value: 4,
+        },
+      }),
+      "full",
+      FREQUENCIES
+    )
+
+    expect(screen.getByTestId("subscription-line-label")).toHaveTextContent(
+      /^Subscription$/
+    )
+    const select = screen.getByTestId("subscription-cadence-select")
+    expect(select).toHaveValue("week:4")
+    expect(
+      screen.queryByRole("button", { name: /quantity for Ceremonial Matcha/i })
+    ).not.toBeInTheDocument()
+    expect(screen.getByTestId("product-delete-button")).toHaveTextContent("Remove")
+
+    await user.selectOptions(select, "week:8")
+    expect(updateLineItem).toHaveBeenCalledWith({
+      lineId: "line_1",
+      quantity: 1,
+      metadata: {
+        is_subscription: true,
+        frequency_interval: "week",
+        frequency_value: 8,
+      },
+    })
+  })
+
+  it("omits any fake quantity box when a subscription line has no alternate cadences in full view", () => {
     renderItem(
       makeItem({
         quantity: 1,
@@ -94,32 +154,29 @@ describe("cart Item quantity badge and prices", () => {
       "full"
     )
 
-    expect(screen.getByTestId("subscription-fixed-quantity")).toHaveTextContent("1")
+    expect(screen.getByTestId("subscription-line-label")).toHaveTextContent(
+      "Subscription · Every 4 weeks"
+    )
+    expect(screen.queryByTestId("subscription-cadence-select")).not.toBeInTheDocument()
     expect(
       screen.queryByRole("button", { name: /quantity for Ceremonial Matcha/i })
     ).not.toBeInTheDocument()
+    expect(screen.getByTestId("product-delete-button")).toHaveTextContent("Remove")
   })
 
-  it("shows the quantity stepper, no badge, and a nowrap price above quantity 1 in preview", () => {
+  it("renders a read-only preview row with a thumbnail quantity badge and nowrap price", () => {
     renderItem(
       makeItem({ quantity: 3, total: 81, original_total: 90 }),
       "preview"
     )
 
     expect(screen.getByTestId("product-row").tagName).toBe("DIV")
-    expect(screen.queryByTestId("product-quantity")).not.toBeInTheDocument()
+    expect(screen.getByTestId("product-quantity")).toHaveTextContent("3")
     expect(screen.queryByTestId("product-unit-price")).not.toBeInTheDocument()
     expect(
-      screen.queryByTestId("product-unit-original-price")
+      screen.queryByRole("button", { name: /quantity for Ceremonial Matcha/i })
     ).not.toBeInTheDocument()
-    expect(
-      screen.getByRole("button", { name: "Decrease quantity for Ceremonial Matcha" })
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole("button", { name: "Increase quantity for Ceremonial Matcha" })
-    ).toBeInTheDocument()
-    expect(screen.getByLabelText("Quantity for Ceremonial Matcha")).toHaveTextContent("3")
-    expect(screen.getByTestId("product-delete-button")).toBeInTheDocument()
+    expect(screen.queryByTestId("product-delete-button")).not.toBeInTheDocument()
     expect(
       screen.getByTestId("product-price").closest(".whitespace-nowrap")
     ).not.toBeNull()
@@ -129,7 +186,7 @@ describe("cart Item quantity badge and prices", () => {
     expect(screen.getByTestId("product-price")).toHaveTextContent("$81.00")
   })
 
-  it("shows fixed quantity and no stepper buttons for a subscription preview row", () => {
+  it("renders a read-only subscription preview row with count badge 1 and cadence label", () => {
     renderItem(
       makeItem({
         quantity: 1,
@@ -139,15 +196,17 @@ describe("cart Item quantity badge and prices", () => {
           frequency_value: 4,
         },
       }),
-      "preview"
+      "preview",
+      FREQUENCIES
     )
 
     expect(screen.getByTestId("product-row").tagName).toBe("DIV")
-    expect(screen.getByTestId("subscription-fixed-quantity")).toHaveTextContent("1")
-    expect(
-      screen.queryByRole("button", { name: /quantity for Ceremonial Matcha/i })
-    ).not.toBeInTheDocument()
-    expect(screen.getByTestId("product-delete-button")).toBeInTheDocument()
+    expect(screen.getByTestId("product-quantity")).toHaveTextContent("1")
+    expect(screen.getByTestId("subscription-line-label")).toHaveTextContent(
+      "Subscription · Every 4 weeks"
+    )
+    expect(screen.queryByTestId("subscription-cadence-select")).not.toBeInTheDocument()
+    expect(screen.queryByTestId("product-delete-button")).not.toBeInTheDocument()
   })
 
   it("shows only the plain tin cutout, never the packshot background, for a starter-tin preview row", () => {
@@ -179,28 +238,7 @@ describe("cart Item quantity badge and prices", () => {
     expect(srcs).not.toContain("/images/products/packshot-bg.webp")
     expect(srcs).toHaveLength(1)
     expect(container.querySelector("img")).toHaveClass("p-[4%]")
-    expect(screen.queryByTestId("product-quantity")).not.toBeInTheDocument()
-  })
-
-  it("renders the stepper then the delete button in one non-wrapping row, compact in preview", () => {
-    renderItem(makeItem(), "preview")
-
-    const decrease = screen.getByRole("button", {
-      name: "Decrease quantity for Ceremonial Matcha",
-    })
-    const stepper = decrease.parentElement as HTMLElement
-    expect(stepper).toHaveClass("h-8")
-    expect(stepper).not.toHaveClass("h-control")
-    const del = screen.getByTestId("product-delete-button")
-    const row = stepper.parentElement as HTMLElement
-    expect(row).toHaveClass("flex", "items-center", "gap-3")
-    expect(row.className).not.toMatch(/max-xsmall/)
-    expect(del.parentElement?.parentElement).toBe(row)
-    expect(del.parentElement).toHaveClass("shrink-0")
-    expect(
-      stepper.compareDocumentPosition(del.parentElement as HTMLElement) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy()
+    expect(screen.getByTestId("product-quantity")).toHaveTextContent("1")
   })
 
   it("keeps the default stepper size on the full cart page", () => {
@@ -210,21 +248,6 @@ describe("cart Item quantity badge and prices", () => {
       name: "Decrease quantity for Ceremonial Matcha",
     }).parentElement as HTMLElement
     expect(stepper).toHaveClass("h-control")
-  })
-
-  it("matches the compact height for the subscription pill in preview", () => {
-    renderItem(
-      makeItem({
-        metadata: {
-          is_subscription: true,
-          frequency_interval: "week",
-          frequency_value: 4,
-        },
-      }),
-      "preview"
-    )
-
-    expect(screen.getByTestId("subscription-fixed-quantity")).toHaveClass("h-8")
   })
 
   it("overrides the composite thumbnail with the refill-only cutout for a refill preview row", () => {

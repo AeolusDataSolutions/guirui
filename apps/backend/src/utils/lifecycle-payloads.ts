@@ -1,4 +1,5 @@
 import { createHash } from "crypto"
+import { formatSubdivisionCode } from "./address"
 import { starterRefillSkus } from "./retail-subscription-skus"
 import { MathBN } from "@medusajs/framework/utils"
 import type { EmailEventPayload, EmailEventsProfile } from "../email/payload"
@@ -303,7 +304,7 @@ function addressProperties(address: Address | null | undefined): Record<string, 
     Address1: address.address_1 ?? undefined,
     Address2: address.address_2 ?? undefined,
     City: address.city ?? undefined,
-    Province: address.province ?? undefined,
+    Province: formatSubdivisionCode(address.province) || undefined,
     PostalCode: address.postal_code ?? undefined,
     CountryCode: address.country_code ?? undefined,
   })

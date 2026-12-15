@@ -1,4 +1,5 @@
 import { formatOrderNumber } from "@lib/util/order-number"
+import LocalDate from "@modules/common/components/local-date"
 import ChevronDown from "@modules/common/icons/chevron-down"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { convertToLocale } from "@lib/util/money"
@@ -101,10 +102,10 @@ const Overview = ({ customer, orders }: OverviewProps) => {
                                 className="font-sans text-ink"
                                 data-testid="order-created-date"
                               >
-                                {new Date(order.created_at).toDateString()}
+                                <LocalDate value={order.created_at} />
                               </span>
                               <span
-                                className="text-ink tabular-nums"
+                                className="font-medium text-matcha tabular-nums"
                                 data-testid="order-id"
                                 data-value={formatOrderNumber(order)}
                               >

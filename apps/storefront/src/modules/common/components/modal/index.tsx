@@ -37,10 +37,10 @@ const Modal = ({
           <div aria-hidden="true" className="fixed inset-0 bg-ink/50" />
         </Transition.Child>
 
-        <div className="fixed inset-0 overflow-y-hidden">
+        <div className="fixed inset-0 overflow-y-auto">
           <div
             className={clx(
-              "flex min-h-full h-full justify-center p-4 text-center",
+              "flex min-h-full justify-center p-4 text-center",
               {
                 "items-center": !search,
                 "items-start": search,
@@ -59,7 +59,7 @@ const Modal = ({
               <Dialog.Panel
                 data-testid={dataTestId}
                 className={clx(
-                  "flex h-fit max-h-[75vh] w-full flex-col justify-start p-5 text-left",
+                  "flex h-fit max-h-[85vh] w-full flex-col justify-start overflow-y-auto p-6 text-left",
                   {
                     "max-w-md": size === "small",
                     "max-w-xl": size === "medium",
@@ -109,7 +109,7 @@ const Description: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 }
 
 const Body: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  return <div className="flex justify-center">{children}</div>
+  return <div className="mt-4 flex w-full flex-col">{children}</div>
 }
 
 const Footer: React.FC<{ children: React.ReactNode }> = ({ children }) => {

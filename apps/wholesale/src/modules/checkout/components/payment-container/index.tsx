@@ -10,6 +10,10 @@ import { Text, clx } from "@medusajs/ui"
 import { PaymentElement } from "@stripe/react-stripe-js"
 import { useTranslations } from "next-intl"
 import React, { useContext } from "react"
+import {
+  PaymentPreviewCapture,
+  type CapturePaymentPreviewRef,
+} from "./payment-preview-capture"
 
 type PaymentContainerProps = {
   paymentProviderId: string
@@ -57,7 +61,7 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
 
 export default PaymentContainer
 
-const PAYMENT_ELEMENT_OPTIONS = { layout: "accordion" as const }
+const PAYMENT_ELEMENT_OPTIONS = { layout: "tabs" as const }
 
 export const StripePaymentContainer = ({
   paymentProviderId,
@@ -65,15 +69,61 @@ export const StripePaymentContainer = ({
   disabled = false,
   setError,
   setPaymentComplete,
+  onPaymentTypeChange,
+  captureRef,
   locked = false,
+  soleProvider = false,
 }: Omit<PaymentContainerProps, "children"> & {
   setError: (error: string | null) => void
   setPaymentComplete: (complete: boolean) => void
+  onPaymentTypeChange?: (type: string) => void
+  captureRef?: CapturePaymentPreviewRef
   /** Hide the card form while the payment session is being replaced. */
   locked?: boolean
+  /** Omit the redundant outer radio row when Stripe is the only provider. */
+  soleProvider?: boolean
 }) => {
   const t = useTranslations("CheckoutPayment")
   const stripeReady = useContext(StripeContext)
+  const isSelected = soleProvider || selectedPaymentOptionId === paymentProviderId
+
+  const element = isSelected ? (
+    stripeReady && !locked ? (
+      <div className="my-4 transition-all duration-150 ease-in-out">
+        {!soleProvider && (
+          <Text className="txt-medium-plus text-ui-fg-base mb-1">
+            {t("paymentDetails")}
+          </Text>
+        )}
+        {captureRef && <PaymentPreviewCapture captureRef={captureRef} />}
+        <PaymentElement
+          options={PAYMENT_ELEMENT_OPTIONS}
+          onChange={(e) => {
+            setError(null)
+            setPaymentComplete(e.complete)
+            onPaymentTypeChange?.(e.value.type)
+          }}
+          onLoadError={(e) => {
+            setPaymentComplete(false)
+            setError(e.error?.message ?? t("loadFailed"))
+          }}
+        />
+      </div>
+    ) : (
+      <div className="my-4">
+        <SkeletonCardDetails />
+      </div>
+    )
+  ) : null
+
+  if (soleProvider) {
+    return (
+      <>
+        {element}
+        <Divider />
+      </>
+    )
+  }
 
   return (
     <PaymentContainer
@@ -81,29 +131,7 @@ export const StripePaymentContainer = ({
       selectedPaymentOptionId={selectedPaymentOptionId}
       disabled={disabled}
     >
-      {selectedPaymentOptionId === paymentProviderId &&
-        (stripeReady && !locked ? (
-          <div className="my-4 transition-all duration-150 ease-in-out">
-            <Text className="txt-medium-plus text-ui-fg-base mb-1">
-              {t("paymentDetails")}
-            </Text>
-            {/* Card is the only method in 1b because the Stripe Dashboard has
-                ACH and PAD disabled; do not filter methods in code. */}
-            <PaymentElement
-              options={PAYMENT_ELEMENT_OPTIONS}
-              onChange={(e) => {
-                setError(null)
-                setPaymentComplete(e.complete)
-              }}
-              onLoadError={(e) => {
-                setPaymentComplete(false)
-                setError(e.error?.message ?? t("loadFailed"))
-              }}
-            />
-          </div>
-        ) : (
-          <SkeletonCardDetails />
-        ))}
+      {element}
     </PaymentContainer>
   )
 }

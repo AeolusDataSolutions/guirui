@@ -1,8 +1,8 @@
 "use client"
 
-import { features } from "@/lib/features"
 import { currencySymbolMap } from "@/lib/constants"
 import { updateCompany } from "@/lib/data/companies"
+import { features } from "@/lib/features"
 import Button from "@/modules/common/components/button"
 import Input from "@/modules/common/components/input"
 import Select from "@/modules/common/components/native-select"
@@ -12,165 +12,151 @@ import {
   StoreUpdateCompany,
 } from "@/types"
 import { HttpTypes } from "@medusajs/types"
-import Container from "@/modules/common/components/panel"
-import { Text, clx, toast } from "@medusajs/ui"
+import { useRouter } from "next/navigation"
 import { useState } from "react"
+
+const toFormState = (
+  company: StoreCompanyResponse["company"]
+): StoreUpdateCompany => ({
+  id: company.id,
+  name: company.name ?? "",
+  phone: company.phone ?? "",
+  ...(features.approvals
+    ? {
+        spending_limit_reset_frequency: company.spending_limit_reset_frequency,
+      }
+    : {}),
+})
 
 const CompanyCard = ({
   company,
-  regions,
-}: StoreCompanyResponse & { regions: HttpTypes.StoreRegion[] }) => {
+}: StoreCompanyResponse & { regions?: HttpTypes.StoreRegion[] }) => {
+  const router = useRouter()
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [savedMessage, setSavedMessage] = useState<string | null>(null)
+  const [companyData, setCompanyData] = useState<StoreUpdateCompany>(() =>
+    toFormState(company)
+  )
 
-  const [companyData, setCompanyData] = useState<StoreUpdateCompany>({
-    id: company.id,
-    name: company.name,
-    email: company.email,
-    phone: company.phone,
-    address: company.address,
-    city: company.city,
-    state: company.state,
-    zip: company.zip,
-    country: company.country,
-    ...(features.approvals
-      ? {
-          spending_limit_reset_frequency:
-            company.spending_limit_reset_frequency,
-        }
-      : {}),
-  })
-
-  const handleSave = async () => {
-    setIsSaving(true)
-    await updateCompany(companyData).catch(() => {
-      toast.error("Error updating company")
-    })
-    setIsSaving(false)
-    setIsEditing(false)
-
-    toast.success("Company updated")
+  const startEditing = () => {
+    setCompanyData(toFormState(company))
+    setError(null)
+    setSavedMessage(null)
+    setIsEditing(true)
   }
 
-  const countriesInRegions = regions.flatMap((region) => region.countries ?? [])
+  const handleCancel = () => {
+    setCompanyData(toFormState(company))
+    setError(null)
+    setIsEditing(false)
+  }
+
+  const handleSave = async (event: React.FormEvent) => {
+    event.preventDefault()
+    setError(null)
+    setIsSaving(true)
+    try {
+      await updateCompany(companyData)
+      setIsEditing(false)
+      setSavedMessage("Company details updated.")
+      router.refresh()
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not update company details. Please try again."
+      )
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const currencyDisplay = company.currency_code
+    ? `${company.currency_code.toUpperCase()}${
+        currencySymbolMap[company.currency_code]
+          ? ` (${currencySymbolMap[company.currency_code]})`
+          : ""
+      }`
+    : "—"
 
   return (
-    <div className="h-fit">
-      <Container className="p-0 overflow-hidden">
-        <form
-          className={clx(
-            "grid grid-cols-2 gap-4 border-b border-mist overflow-hidden transition-all duration-300 ease-in-out ",
-            {
-              "max-h-[422px] opacity-100 p-4": isEditing,
-              "max-h-0 opacity-0": !isEditing,
-            }
-          )}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault()
-              handleSave()
-            }
-          }}
+    <section
+      className="flex flex-col gap-6"
+      data-testid="company-details-section"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="editorial-heading text-storefront-mobile-heading">
+          Business details
+        </h2>
+        {!isEditing && (
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={startEditing}
+            data-testid="edit-company-button"
+          >
+            Edit
+          </Button>
+        )}
+      </div>
+
+      {savedMessage && !isEditing && (
+        <p
+          role="status"
+          className="border border-mist bg-paper-deep px-4 py-3 font-sans text-sm text-matcha"
+          data-testid="company-saved-message"
         >
-          <div className="flex flex-col gap-y-2">
-            <Text className="font-medium text-ink">Company Name</Text>
+          {savedMessage}
+        </p>
+      )}
+
+      {isEditing ? (
+        <form
+          onSubmit={handleSave}
+          className="flex flex-col gap-6 border border-mist bg-paper p-6"
+          data-testid="company-edit-form"
+        >
+          <div className="grid grid-cols-1 gap-4 small:grid-cols-2">
             <Input
               label="Company name"
               name="name"
+              autoComplete="organization"
+              required
               value={companyData.name || ""}
               onChange={(e) =>
                 setCompanyData({ ...companyData, name: e.target.value })
               }
             />
-          </div>
-          <div className="flex flex-col gap-y-2">
-            <Text className="font-medium text-ink">Email</Text>
-            <Input
-              label="Email"
-              name="email"
-              value={companyData.email || ""}
-              onChange={(e) =>
-                setCompanyData({ ...companyData, email: e.target.value })
-              }
-            />
-          </div>
-          <div className="flex flex-col gap-y-2">
-            <Text className="font-medium text-ink">Phone</Text>
             <Input
               label="Phone"
               name="phone"
+              type="tel"
+              autoComplete="tel"
               value={companyData.phone || ""}
               onChange={(e) =>
                 setCompanyData({ ...companyData, phone: e.target.value })
               }
             />
           </div>
-          <div className="flex flex-col gap-y-2">
-            <Text className="font-medium text-ink">Address</Text>
-            <Input
-              label="Address"
-              name="address"
-              value={companyData.address || ""}
-              onChange={(e) =>
-                setCompanyData({ ...companyData, address: e.target.value })
-              }
-            />
+          <div className="flex flex-col gap-1 border-t border-mist pt-4">
+            <span className="label-eyebrow">Email</span>
+            <span className="font-sans text-sm font-medium text-ink">
+              {company.email || "—"}
+            </span>
           </div>
-          <div className="flex flex-col gap-y-2">
-            <Text className="font-medium text-ink">City</Text>
-            <Input
-              label="City"
-              name="city"
-              value={companyData.city || ""}
-              onChange={(e) =>
-                setCompanyData({ ...companyData, city: e.target.value })
-              }
-            />
-          </div>
-          <div className="flex flex-col gap-y-2">
-            <Text className="font-medium text-ink">State</Text>
-            <Input
-              label="State"
-              name="state"
-              value={companyData.state || ""}
-              onChange={(e) =>
-                setCompanyData({ ...companyData, state: e.target.value })
-              }
-            />
-          </div>
-          <div className="flex flex-col gap-y-2">
-            <Text className="font-medium text-ink">Zip</Text>
-            <Input
-              label="Zip"
-              name="zip"
-              value={companyData.zip || ""}
-              onChange={(e) =>
-                setCompanyData({ ...companyData, zip: e.target.value })
-              }
-            />
-          </div>
-          <div className="flex flex-col gap-y-2">
-            <Text className="font-medium text-ink">Country</Text>
-            <Select
-              name="country"
-              value={companyData.country || ""}
-              onChange={(e) =>
-                setCompanyData({ ...companyData, country: e.target.value })
-              }
-            >
-              {countriesInRegions.map((country, index) => (
-                <option key={index} value={country.id}>
-                  {country.name}
-                </option>
-              ))}
-            </Select>
-          </div>
+
           {features.approvals && (
-            <div className="flex flex-col gap-y-2">
-              <Text className="font-medium text-ink">
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="spending_limit_reset_frequency"
+                className="label-eyebrow"
+              >
                 Spending limit reset frequency
-              </Text>
+              </label>
               <Select
+                id="spending_limit_reset_frequency"
                 name="spending_limit_reset_frequency"
                 value={companyData.spending_limit_reset_frequency || ""}
                 onChange={(e) =>
@@ -191,85 +177,69 @@ const CompanyCard = ({
               </Select>
             </div>
           )}
-        </form>
-        <div
-          className={clx(
-            "grid grid-cols-2 gap-4 border-b border-mist transition-all duration-300 ease-in-out",
-            {
-              "opacity-0 max-h-0": isEditing,
-              "opacity-100 max-h-[280px] p-4": !isEditing,
-            }
+
+          {error && (
+            <p
+              role="alert"
+              className="font-sans text-sm text-ember"
+              data-testid="company-save-error"
+            >
+              {error}
+            </p>
           )}
-        >
-          <div className="flex flex-col gap-y-2">
-            <Text className="font-medium text-ink">Company Name</Text>
-            <Text className=" text-ink-muted">{company.name}</Text>
+
+          <div className="flex items-center justify-end gap-3 border-t border-mist pt-4">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={handleCancel}
+              disabled={isSaving}
+              data-testid="cancel-company-button"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              isLoading={isSaving}
+              data-testid="save-company-button"
+            >
+              Save changes
+            </Button>
           </div>
-          <div className="flex flex-col gap-y-2">
-            <Text className="font-medium text-ink">Email</Text>
-            <Text className=" text-ink-muted">{company.email}</Text>
+        </form>
+      ) : (
+        <dl className="grid grid-cols-1 gap-x-10 gap-y-6 border-t border-mist pt-6 font-sans text-sm small:grid-cols-2">
+          <div className="flex flex-col gap-1">
+            <dt className="label-eyebrow">Company name</dt>
+            <dd className="font-medium text-ink">{company.name || "—"}</dd>
           </div>
-          <div className="flex flex-col gap-y-2">
-            <Text className="font-medium text-ink">Phone</Text>
-            <Text className=" text-ink-muted">{company.phone}</Text>
+          <div className="flex flex-col gap-1">
+            <dt className="label-eyebrow">Email</dt>
+            <dd className="break-words text-ink">{company.email || "—"}</dd>
           </div>
-          <div className="flex flex-col gap-y-2">
-            <Text className="font-medium text-ink">Address</Text>
-            <Text className=" text-ink-muted">
-              {company.address}, {company.city}, {company.state}, {company.zip},{" "}
-              {company.country?.toUpperCase()}
-            </Text>
+          <div className="flex flex-col gap-1">
+            <dt className="label-eyebrow">Phone</dt>
+            <dd className="text-ink-soft">{company.phone || "—"}</dd>
           </div>
-          <div className="flex flex-col gap-y-2">
-            <Text className="font-medium text-ink">Currency</Text>
-            <Text className=" text-ink-muted">
-              {company.currency_code?.toUpperCase()}
-              {company.currency_code &&
-                currencySymbolMap[company.currency_code] &&
-                ` (${currencySymbolMap[company.currency_code]})`}
-            </Text>
+          <div className="flex flex-col gap-1">
+            <dt className="label-eyebrow">Currency</dt>
+            <dd className="text-ink-soft">{currencyDisplay}</dd>
           </div>
-          {features.approvals && (
-            <div className="flex flex-col gap-y-2">
-              <Text className="font-medium text-ink">
-                Spending limit reset frequency
-              </Text>
-              <Text className=" text-ink-muted">
+          {features.approvals && company.spending_limit_reset_frequency && (
+            <div className="flex flex-col gap-1">
+              <dt className="label-eyebrow">Spending limit reset frequency</dt>
+              <dd className="text-ink-soft">
                 {company.spending_limit_reset_frequency
-                  ?.charAt(0)
+                  .charAt(0)
                   .toUpperCase() +
-                  company.spending_limit_reset_frequency?.slice(1)}
-              </Text>
+                  company.spending_limit_reset_frequency.slice(1)}
+              </dd>
             </div>
           )}
-        </div>
-
-        <div className="flex items-center justify-end gap-2 bg-paper-deep p-4">
-          {isEditing ? (
-            <>
-              <Button
-                variant="secondary"
-                onClick={() => setIsEditing(false)}
-                disabled={isSaving}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="primary"
-                onClick={handleSave}
-                isLoading={isSaving}
-              >
-                Save
-              </Button>
-            </>
-          ) : (
-            <Button variant="secondary" onClick={() => setIsEditing(true)}>
-              Edit
-            </Button>
-          )}
-        </div>
-      </Container>
-    </div>
+        </dl>
+      )}
+    </section>
   )
 }
 

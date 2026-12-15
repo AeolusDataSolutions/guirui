@@ -4,16 +4,47 @@ import { transferCart } from "@/lib/data/customer"
 import { ExclamationCircleSolid } from "@medusajs/icons"
 import Button from "@/modules/common/components/button"
 import { useTranslations } from "next-intl"
-import { useState } from "react"
+import { useRouter } from "next/navigation"
+import { useEffect, useRef, useState } from "react"
 import { B2BCart, B2BCustomer } from "@/types/global"
 
 function CartMismatchBanner(props: { customer: B2BCustomer; cart: B2BCart }) {
   const { customer, cart } = props
+  const router = useRouter()
   const [isPending, setIsPending] = useState(false)
+  const [hasError, setHasError] = useState(false)
+  const attemptedCartIdRef = useRef<string | null>(null)
   const t = useTranslations("Layout")
 
-  if (!customer || !!cart.customer_id) {
-    return
+  const needsTransfer =
+    Boolean(customer) && !cart.customer_id && (cart.items?.length ?? 0) > 0
+
+  useEffect(() => {
+    if (!needsTransfer || attemptedCartIdRef.current === cart.id) {
+      return
+    }
+    attemptedCartIdRef.current = cart.id
+
+    let cancelled = false
+    transferCart()
+      .then(() => {
+        if (!cancelled) {
+          router.refresh()
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setHasError(true)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [needsTransfer, cart.id, router])
+
+  if (!needsTransfer || !hasError) {
+    return null
   }
 
   const handleSubmit = async () => {
@@ -21,6 +52,8 @@ function CartMismatchBanner(props: { customer: B2BCustomer; cart: B2BCart }) {
       setIsPending(true)
 
       await transferCart()
+      setHasError(false)
+      router.refresh()
     } catch {
       setIsPending(false)
     }
@@ -34,7 +67,9 @@ function CartMismatchBanner(props: { customer: B2BCustomer; cart: B2BCart }) {
           {t("cartNotConnected")}
         </span>
 
-        <span className="hidden small:inline" aria-hidden="true">·</span>
+        <span className="hidden small:inline" aria-hidden="true">
+          ·
+        </span>
 
         <Button
           variant="transparent"

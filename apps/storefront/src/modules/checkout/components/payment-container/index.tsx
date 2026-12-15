@@ -69,7 +69,7 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
 
 export default PaymentContainer
 
-const PAYMENT_ELEMENT_OPTIONS = { layout: "accordion" as const }
+const PAYMENT_ELEMENT_OPTIONS = { layout: "tabs" as const }
 
 export const StripePaymentContainer = ({
   paymentProviderId,
@@ -80,13 +80,56 @@ export const StripePaymentContainer = ({
   setPaymentComplete,
   onPaymentTypeChange,
   captureRef,
+  soleProvider = false,
 }: Omit<PaymentContainerProps, "children"> & {
   setError: (error: string | null) => void
   setPaymentComplete: (complete: boolean) => void
   onPaymentTypeChange?: (type: string) => void
   captureRef?: CapturePaymentPreviewRef
+  /** Omit the redundant outer radio row when Stripe is the only provider. */
+  soleProvider?: boolean
 }) => {
   const stripeReady = useContext(StripeContext)
+  const isSelected = soleProvider || selectedPaymentOptionId === paymentProviderId
+
+  const element = isSelected ? (
+    stripeReady ? (
+      <div className="my-4 min-h-[189px] transition-all duration-150 ease-in-out">
+        {!soleProvider && (
+          <span className="block font-sans text-sm font-medium text-ink mb-3">
+            Enter your payment details:
+          </span>
+        )}
+        {captureRef && <PaymentPreviewCapture captureRef={captureRef} />}
+        <PaymentElement
+          options={PAYMENT_ELEMENT_OPTIONS}
+          onChange={(e) => {
+            setError(null)
+            setPaymentComplete(e.complete)
+            onPaymentTypeChange?.(e.value.type)
+          }}
+          // Without a handler Stripe.js reports a failed mount as an
+          // unhandled "payment Element loaderror" and the option renders
+          // blank with no explanation. Surface it in the checkout's own
+          // error slot instead.
+          onLoadError={(e) => {
+            setPaymentComplete(false)
+            setError(
+              e.error?.message ?? "Could not load the payment methods."
+            )
+          }}
+        />
+      </div>
+    ) : (
+      <div className="my-4">
+        <SkeletonCardDetails />
+      </div>
+    )
+  ) : null
+
+  if (soleProvider) {
+    return element
+  }
 
   return (
     <PaymentContainer
@@ -95,35 +138,7 @@ export const StripePaymentContainer = ({
       paymentInfoMap={paymentInfoMap}
       disabled={disabled}
     >
-      {selectedPaymentOptionId === paymentProviderId &&
-        (stripeReady ? (
-          <div className="my-4 min-h-[189px] transition-all duration-150 ease-in-out">
-            <span className="block font-sans text-sm font-medium text-ink mb-3">
-              Enter your payment details:
-            </span>
-            {captureRef && <PaymentPreviewCapture captureRef={captureRef} />}
-            <PaymentElement
-              options={PAYMENT_ELEMENT_OPTIONS}
-              onChange={(e) => {
-                setError(null)
-                setPaymentComplete(e.complete)
-                onPaymentTypeChange?.(e.value.type)
-              }}
-              // Without a handler Stripe.js reports a failed mount as an
-              // unhandled "payment Element loaderror" and the option renders
-              // blank with no explanation. Surface it in the checkout's own
-              // error slot instead.
-              onLoadError={(e) => {
-                setPaymentComplete(false)
-                setError(
-                  e.error?.message ?? "Could not load the payment methods."
-                )
-              }}
-            />
-          </div>
-        ) : (
-          <SkeletonCardDetails />
-        ))}
+      {element}
     </PaymentContainer>
   )
 }

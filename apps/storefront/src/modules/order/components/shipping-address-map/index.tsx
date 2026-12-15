@@ -15,7 +15,7 @@ export default function ShippingAddressMap({
 
   return (
     <div
-      className="mb-6 overflow-hidden border border-mist bg-paper-deep"
+      className="overflow-hidden border border-mist bg-paper-deep"
       data-testid="shipping-address-map"
     >
       <iframe
@@ -23,7 +23,7 @@ export default function ShippingAddressMap({
         title="Delivery address map"
         loading="lazy"
         referrerPolicy="no-referrer-when-downgrade"
-        className="block h-[220px] w-full border-0 small:h-[260px]"
+        className="block h-[220px] w-full border-0 small:h-[240px]"
       />
       <div className="flex items-center justify-between gap-4 border-t border-mist bg-paper px-4 py-2.5 text-xs text-ink-muted">
         <span className="truncate">{map.query}</span>

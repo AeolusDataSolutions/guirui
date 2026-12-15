@@ -1,4 +1,5 @@
 import { clx } from "@modules/common/components/ui"
+import { useId } from "react"
 
 type StarRatingProps = {
   /** Average or single rating, 0 to 5. Halves are drawn with a clip. */
@@ -20,6 +21,7 @@ export default function StarRating({
   className,
   size = 16,
 }: StarRatingProps) {
+  const uid = useId()
   const clamped = Math.min(5, Math.max(0, value))
   const label = `${formatRating(clamped)} out of 5 stars`
 
@@ -32,7 +34,7 @@ export default function StarRating({
     >
       {Array.from({ length: 5 }, (_, i) => {
         const fill = Math.min(1, Math.max(0, clamped - i))
-        const clipId = `star-clip-${i}-${fill.toFixed(2)}`
+        const clipId = `${uid}-star-${i}`
         return (
           <svg
             key={i}
@@ -47,11 +49,12 @@ export default function StarRating({
                 <rect x="0" y="0" width={24 * fill} height="24" />
               </clipPath>
             </defs>
-            <path d={STAR_PATH} className="fill-paper stroke-ink" strokeWidth="1.2" />
+            <path d={STAR_PATH} className="fill-transparent stroke-mist-strong" strokeWidth="1.4" />
             {fill > 0 && (
               <path
                 d={STAR_PATH}
-                className="fill-matcha"
+                className="fill-matcha stroke-matcha"
+                strokeWidth="0.6"
                 clipPath={`url(#${clipId})`}
               />
             )}

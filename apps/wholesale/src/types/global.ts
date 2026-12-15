@@ -21,6 +21,7 @@ export interface B2BCart extends Omit<HttpTypes.StoreCart, "promotions"> {
 
 export interface B2BOrder extends HttpTypes.StoreOrder {
   company: QueryCompany
+  order_code?: { code?: string | null } | null
 }
 
 export interface B2BCustomer extends HttpTypes.StoreCustomer {

@@ -3,6 +3,7 @@ import { render } from "@react-email/render"
 import type { EmailEventPayload } from "./payload"
 import {
   companyAddress,
+  companyAddressUs,
   companyName,
   ServiceEmailLayout,
   type EmailBlock,
@@ -118,6 +119,7 @@ const replyForHelp = "If you have a question, reply to this email and we’ll he
 function buildServiceEmail(payload: EmailEventPayload) {
   const p = payload.properties
   const ref = text(p.OrderNumber ?? p.DisplayId ?? p.OrderId)
+  const withRef = (subject: string) => (ref ? `${subject} (${ref})` : subject)
   const order = ref ? ` order ${ref}` : " your order"
   const company = text(p.CompanyName)
   const firstName = text(payload.profile.first_name)
@@ -152,8 +154,28 @@ function buildServiceEmail(payload: EmailEventPayload) {
         line("Reason", p.Reason),
         action("Find us on Faire", p.FaireURL),
         "If your business details have changed or you’d like to discuss the decision, reply to this email.")
+    case "Wholesale Bulk Quote Request":
+      return message(
+        `Bulk quote request${p.CompanyName ? ` — ${p.CompanyName}` : ""}`,
+        "An approved wholesale buyer requested a bulk quote from the product page.",
+        summary("Quote request", [
+          line("Business", p.CompanyName),
+          line("Contact", p.BuyerName),
+          line("Email", p.BuyerEmail),
+          line("Phone", p.BuyerPhone),
+          line("Country", p.Country),
+          line("Product", p.ProductTitle),
+          line("SKU", p.VariantSku),
+          line("Quantity", p.Quantity),
+          line("Currency", p.Currency),
+          line("Order type", p.OrderType),
+          line("Target delivery", p.Timeline),
+          line("Notes", p.Notes),
+        ]),
+        action("View company in Medusa Admin", p.AdminURL),
+        "Reply directly to this email to respond to the buyer.")
     case "Placed Order":
-      return message("Your Guirui order is confirmed", greeting,
+      return message(withRef("Thank you for your order"), greeting,
         `Thanks for placing${order}. We’re preparing it now and will email you when it ships.`,
         orderSummary("Order summary", orderSummaryItems(p.Items, p.Currency), [
           totalRow("Subtotal", money(p.Subtotal, p.Currency)),
@@ -169,49 +191,59 @@ function buildServiceEmail(payload: EmailEventPayload) {
         action("Returns policy", p.ReturnsPolicyURL, false),
         action("Brewing guide", p.BrewGuideURL, false))
     case "Wholesale Order Placed":
-      return message("Your Guirui order is confirmed", greeting,
+      return message(withRef("Wholesale order confirmed"), greeting,
         `We’ve received${order}${company ? ` for ${company}` : ""}. You can find the details in your wholesale account.`,
         orderSummary("Order summary", orderSummaryItems(p.Items, p.Currency), [
           totalRow("Total", money(p.TotalValue ?? p.Total, p.Currency), true),
         ]),
         signIn, customerHelp)
     case "Canceled Order":
-      return message("Your Guirui order was canceled", `We’ve canceled${order}. If you weren’t expecting this, get in touch and we’ll look into it.`, customerHelp)
+      return message(withRef("Your order was canceled"), `We’ve canceled${order}. If you weren’t expecting this, get in touch and we’ll look into it.`, customerHelp)
     case "Shipped Order": {
       const tracking = records(p.Tracking)
-      const from = text(p.EstimatedDeliveryFrom)
-      const to = text(p.EstimatedDeliveryTo)
-      const estimate = from && to ? `${from} to ${to}` : ""
-      return message("Your Guirui shipment is on its way", greeting,
-        `A shipment from${order} is on its way. Here’s what’s in this shipment.`,
-        "Your order ships in a cardboard box with a cardboard insert. Flatten both for recycling.",
-        summary("In this shipment", details(p.Items)),
-        summary("Delivery", [line("Estimated arrival", estimate), ...tracking.map((item) => line("Tracking number", item.Number))]),
+      return message("Your tea is on its way", greeting,
+        `${ref ? `Order ${ref}` : "Your order"} is on its way. Here’s what’s inside.`,
+        summary("Items", details(p.Items)),
+        summary("Delivery", tracking.map((item) => line("Tracking number", item.Number))),
         ...tracking.map((item) => action(text(item.Number) ? `Track ${text(item.Number)}` : "Track shipment", item.URL)),
         support, signIn, action("Brewing guide", p.BrewGuideURL, false))
     }
+    case "Review Request": {
+      const reviewItems = records(p.ReviewItems)
+      const actions = reviewItems.map((item, index) => {
+        const title = text(item.Title)
+        const label = title ? `Write a review for ${title}` : "Write a review"
+        return action(label, item.ReviewURL, index === 0)
+      })
+      if (!actions.some(Boolean)) return undefined
+      const subject = ref ? `How was your tea? (${ref})` : "How was your tea?"
+      return message(subject, greeting,
+        `We hope you’ve had a chance to enjoy${order}. If you have a moment, we’d love to hear how it tasted — your notes help other tea drinkers find the right cup.`,
+        ...actions,
+        replyForHelp)
+    }
     case "Return Requested":
-      return message("We received your return request", `We’ve received your return request for${order}. We’ll follow up with the next steps.`,
+      return message(withRef("We received your return request"), `We’ve received your return request for${order}. We’ll follow up with the next steps.`,
         summary("Items in the request", details(p.ReturnItems)), customerHelp)
     case "Return Received":
-      return message("We received your return", `Your returned items from${order} have arrived. If a refund applies, we’ll email you when it’s issued.`,
+      return message(withRef("We received your return"), `Your returned items from${order} have arrived. If a refund applies, we’ll email you when it’s issued.`,
         summary("Items received", details(p.ReturnItems)), customerHelp)
     case "Refunded Order":
-      return message("Your Guirui refund was issued", `We’ve issued a refund for${order} to your original payment method. Your bank may take a few business days to show it.`,
+      return message(withRef("Your refund has been issued"), `We’ve issued a refund for${order} to your original payment method. Your bank may take a few business days to show it.`,
         summary("Refund details", [line("Refund amount", money(p.RefundAmount, p.Currency))]), customerHelp)
     case "Exchange Created":
-      return message("Your Guirui exchange was created", `We’ve opened an exchange for${order}. Here are the items on the exchange.`,
+      return message(withRef("Your exchange is underway"), `We’ve opened an exchange for${order}. Here are the items on the exchange.`,
         summary("Exchange items", details(p.ExchangeItems)), customerHelp)
     case "Claim Created":
-      return message("An update on your Guirui order", `We’ve opened a ${p.ClaimType === "replace" ? "replacement" : "refund"} request for${order}. We’ll follow up when there’s an update.`,
+      return message(withRef("An update on your order"), `We’ve opened a ${p.ClaimType === "replace" ? "replacement" : "refund"} request for${order}. We’ll follow up when there’s an update.`,
         summary("Items in the request", details(p.ClaimItems)), customerHelp)
     case "Requested Order Help":
-      return message("We received your support request", `Thanks for getting in touch about${order}. Our team will follow up by email. You can reply here to add anything to your request.`,
+      return message(withRef("We received your support request"), `Thanks for getting in touch about${order}. Our team will follow up by email. You can reply here to add anything to your request.`,
         summary("Support request", [line("Reference", p.Reference)]))
     case "Order Transfer Requested": {
       const confirm = action("Review the transfer", p.ConfirmURL)
       if (!confirm) return undefined
-      return message("Confirm adding your Guirui order to an account",
+      return message(withRef("Confirm adding your order to an account"),
         `Someone signed in to a Guirui account asked to add${order} to that account.`,
         "If that was you, review the request below, sign in, and accept it. The order will then appear in that account.", confirm,
         "If you didn’t ask for this, decline it on that page or ignore this email. Nothing changes until it is accepted.")
@@ -416,13 +448,33 @@ function buildServiceEmail(payload: EmailEventPayload) {
   }
 }
 
+function isUsEmailPayload(payload: EmailEventPayload): boolean {
+  const p = payload.properties
+  const currency = text(p.Currency).toLowerCase()
+  if (currency === "usd") return true
+  if (currency === "cad") return false
+
+  const shipping = p.ShippingAddress && typeof p.ShippingAddress === "object"
+    ? (p.ShippingAddress as Record<string, unknown>)
+    : undefined
+  const country = (
+    text(shipping?.CountryCode) ||
+    text(p.CountryCode) ||
+    text(p.Country)
+  ).toLowerCase()
+  return country === "us" || country === "usa" || country === "united states"
+}
+
 export async function renderServiceEmail(payload: EmailEventPayload) {
   const copy = buildServiceEmail(payload)
-  return copy ? renderEmail(copy) : undefined
+  if (!copy) return undefined
+  const footerAddress = isUsEmailPayload(payload) ? companyAddressUs : companyAddress
+  return renderEmail({ ...copy, footerAddress })
 }
 
 /** Renders any store email in the shared layout, which always includes the company address. */
-export async function renderEmail(copy: { subject: string; blocks: EmailBlock[] }) {
+export async function renderEmail(copy: { subject: string; blocks: EmailBlock[]; footerAddress?: string }) {
+  const footerAddress = copy.footerAddress ?? companyAddress
   const paragraphs = copy.blocks.map((block) => {
     if (typeof block === "string") return block
     if (block.kind === "action") return `${block.label}: ${block.url}`
@@ -440,7 +492,7 @@ export async function renderEmail(copy: { subject: string; blocks: EmailBlock[] 
 
   return {
     subject: copy.subject,
-    text: [...paragraphs, `${companyName}\n${companyAddress}`].join("\n\n"),
-    html: await render(createElement(ServiceEmailLayout, copy)),
+    text: [...paragraphs, `${companyName}\n${footerAddress}`].join("\n\n"),
+    html: await render(createElement(ServiceEmailLayout, { ...copy, footerAddress })),
   }
 }

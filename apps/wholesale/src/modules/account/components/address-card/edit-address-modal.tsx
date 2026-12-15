@@ -5,7 +5,9 @@ import {
   updateCustomerAddress,
 } from "@/lib/data/customer"
 import useToggleState from "@/lib/hooks/use-toggle-state"
+import type { MedusaAddressFields } from "@/lib/util/stripe-address"
 import CountrySelect from "@/modules/checkout/components/country-select"
+import StripeAddressField from "@/modules/checkout/components/stripe-address-field"
 import { SubmitButton } from "@/modules/checkout/components/submit-button"
 import Button from "@/modules/common/components/button"
 import Input from "@/modules/common/components/input"
@@ -24,14 +26,38 @@ type EditAddressProps = {
   isActive?: boolean
 }
 
+const fromAddress = (
+  address: HttpTypes.StoreCustomerAddress,
+  region: HttpTypes.StoreRegion
+): MedusaAddressFields => ({
+  first_name: address.first_name ?? "",
+  last_name: address.last_name ?? "",
+  address_1: address.address_1 ?? "",
+  address_2: address.address_2 ?? "",
+  city: address.city ?? "",
+  province: address.province ?? "",
+  postal_code: address.postal_code ?? "",
+  country_code:
+    address.country_code ?? region.countries?.[0]?.iso_2 ?? "us",
+})
+
 const EditAddress: React.FC<EditAddressProps> = ({
   region,
   address,
-  customer,
   isActive = false,
 }) => {
   const [removing, setRemoving] = useState(false)
   const { state, open, close } = useToggleState(false)
+  const [addressFields, setAddressFields] = useState<MedusaAddressFields>(() =>
+    fromAddress(address, region)
+  )
+  const [resetKey, setResetKey] = useState(0)
+
+  const handleOpen = () => {
+    setAddressFields(fromAddress(address, region))
+    setResetKey((k) => k + 1)
+    open()
+  }
 
   const [formState, formAction] = useActionState(
     async (
@@ -59,29 +85,29 @@ const EditAddress: React.FC<EditAddressProps> = ({
     <>
       <div
         className={clx(
-          "border p-5 min-h-[220px] h-full w-full flex flex-col justify-between transition-colors",
+          "flex h-full min-h-[220px] w-full flex-col justify-between border border-mist bg-paper p-6 transition-colors",
           {
             "border-ink": isActive,
           }
         )}
         data-testid="address-container"
       >
-        <div className="flex flex-col">
+        <div className="flex flex-col gap-1">
           <Heading
-            className="text-left text-base-semi"
+            className="font-serif text-lg text-ink"
             data-testid="address-name"
           >
             {address.first_name} {address.last_name}
           </Heading>
           {address.company && (
             <Text
-              className="txt-compact-small text-ui-fg-base"
+              className="font-sans text-sm font-medium text-ink"
               data-testid="address-company"
             >
               {address.company}
             </Text>
           )}
-          <Text className="flex flex-col text-left text-base-regular mt-2">
+          <Text className="mt-2 flex flex-col gap-0.5 font-sans text-sm text-ink-soft">
             <span data-testid="address-address">
               {address.address_1}
               {address.address_2 && <span>, {address.address_2}</span>}
@@ -95,17 +121,19 @@ const EditAddress: React.FC<EditAddressProps> = ({
             </span>
           </Text>
         </div>
-        <div className="flex items-center gap-x-4">
+        <div className="mt-6 flex items-center gap-x-5 border-t border-mist pt-4">
           <button
-            className="text-small-regular text-ui-fg-base flex items-center gap-x-2"
-            onClick={open}
+            type="button"
+            className="flex items-center gap-x-1.5 font-sans text-xs text-ink-soft transition-colors hover:text-ink"
+            onClick={handleOpen}
             data-testid="address-edit-button"
           >
             <Edit />
             Edit
           </button>
           <button
-            className="text-small-regular text-ui-fg-base flex items-center gap-x-2"
+            type="button"
+            className="flex items-center gap-x-1.5 font-sans text-xs text-ink-soft transition-colors hover:text-ember"
             onClick={removeAddress}
             data-testid="address-delete-button"
           >
@@ -122,24 +150,83 @@ const EditAddress: React.FC<EditAddressProps> = ({
         <form action={formAction}>
           <Modal.Body>
             <div className="grid grid-cols-1 gap-y-2">
-              <div className="grid grid-cols-2 gap-x-2">
-                <Input
-                  label="First name"
-                  name="first_name"
-                  required
-                  autoComplete="given-name"
-                  defaultValue={address.first_name || undefined}
-                  data-testid="first-name-input"
-                />
-                <Input
-                  label="Last name"
-                  name="last_name"
-                  required
-                  autoComplete="family-name"
-                  defaultValue={address.last_name || undefined}
-                  data-testid="last-name-input"
-                />
-              </div>
+              <StripeAddressField
+                mode="shipping"
+                region={region}
+                fields={addressFields}
+                resetKey={resetKey}
+                onChange={setAddressFields}
+                fallback={
+                  <>
+                    <div className="grid grid-cols-2 gap-x-2">
+                      <Input
+                        label="First name"
+                        name="first_name"
+                        required
+                        autoComplete="given-name"
+                        defaultValue={address.first_name || undefined}
+                        data-testid="first-name-input"
+                      />
+                      <Input
+                        label="Last name"
+                        name="last_name"
+                        required
+                        autoComplete="family-name"
+                        defaultValue={address.last_name || undefined}
+                        data-testid="last-name-input"
+                      />
+                    </div>
+                    <Input
+                      label="Address"
+                      name="address_1"
+                      required
+                      autoComplete="address-line1"
+                      defaultValue={address.address_1 || undefined}
+                      data-testid="address-1-input"
+                    />
+                    <Input
+                      label="Apartment, suite, etc."
+                      name="address_2"
+                      autoComplete="address-line2"
+                      defaultValue={address.address_2 || undefined}
+                      data-testid="address-2-input"
+                    />
+                    <div className="grid grid-cols-[144px_1fr] gap-x-2">
+                      <Input
+                        label="Postal code"
+                        name="postal_code"
+                        required
+                        autoComplete="postal-code"
+                        defaultValue={address.postal_code || undefined}
+                        data-testid="postal-code-input"
+                      />
+                      <Input
+                        label="City"
+                        name="city"
+                        required
+                        autoComplete="address-level2"
+                        defaultValue={address.city || undefined}
+                        data-testid="city-input"
+                      />
+                    </div>
+                    <Input
+                      label="Province / State"
+                      name="province"
+                      autoComplete="address-level1"
+                      defaultValue={address.province || undefined}
+                      data-testid="state-input"
+                    />
+                    <CountrySelect
+                      name="country_code"
+                      region={region}
+                      required
+                      autoComplete="country"
+                      defaultValue={address.country_code || undefined}
+                      data-testid="country-select"
+                    />
+                  </>
+                }
+              />
               <Input
                 label="Company"
                 name="company"
@@ -148,69 +235,21 @@ const EditAddress: React.FC<EditAddressProps> = ({
                 data-testid="company-input"
               />
               <Input
-                label="Address"
-                name="address_1"
-                required
-                autoComplete="address-line1"
-                defaultValue={address.address_1 || undefined}
-                data-testid="address-1-input"
-              />
-              <Input
-                label="Apartment, suite, etc."
-                name="address_2"
-                autoComplete="address-line2"
-                defaultValue={address.address_2 || undefined}
-                data-testid="address-2-input"
-              />
-              <div className="grid grid-cols-[144px_1fr] gap-x-2">
-                <Input
-                  label="Postal code"
-                  name="postal_code"
-                  required
-                  autoComplete="postal-code"
-                  defaultValue={address.postal_code || undefined}
-                  data-testid="postal-code-input"
-                />
-                <Input
-                  label="City"
-                  name="city"
-                  required
-                  autoComplete="locality"
-                  defaultValue={address.city || undefined}
-                  data-testid="city-input"
-                />
-              </div>
-              <Input
-                label="Province / State"
-                name="province"
-                autoComplete="address-level1"
-                defaultValue={address.province || undefined}
-                data-testid="state-input"
-              />
-              <CountrySelect
-                name="country_code"
-                region={region}
-                required
-                autoComplete="country"
-                defaultValue={address.country_code || undefined}
-                data-testid="country-select"
-              />
-              <Input
                 label="Phone"
                 name="phone"
-                autoComplete="phone"
+                autoComplete="tel"
                 defaultValue={address.phone || undefined}
                 data-testid="phone-input"
               />
             </div>
             {formState.error && (
-              <div className="text-ember text-small-regular py-2">
+              <div className="py-2 text-small-regular text-ember">
                 {formState.error}
               </div>
             )}
           </Modal.Body>
           <Modal.Footer>
-            <div className="flex gap-3 mt-6">
+            <div className="mt-6 flex gap-3">
               <Button
                 type="reset"
                 variant="secondary"

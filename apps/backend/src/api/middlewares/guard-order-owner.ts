@@ -3,6 +3,7 @@ import type {
   MedusaNextFunction,
   MedusaRequest,
   MedusaResponse,
+  MedusaStoreRequest,
 } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { isOrderReadAllowed } from "../../utils/order-ownership-guard"
@@ -29,13 +30,26 @@ export const guardOrderOwner = async (
     data: [order],
   } = await query.graph({
     entity: "order",
-    fields: ["id", "customer_id"],
+    fields: ["id", "customer_id", "sales_channel_id"],
     filters: { id: orderId },
   })
 
   // Unknown order: the core route answers 404 with its usual shape.
   if (!order) {
     return next()
+  }
+
+  // Isolate retail and wholesale portals: an order created on another sales
+  // channel is invisible through this portal's publishable key.
+  const allowedChannels = (req as MedusaStoreRequest).publishable_key_context
+    ?.sales_channel_ids
+  if (
+    allowedChannels?.length &&
+    order.sales_channel_id &&
+    !allowedChannels.includes(order.sales_channel_id)
+  ) {
+    res.status(404).json({ type: "not_found", message: "Order not found." })
+    return
   }
 
   let customerHasAccount = false

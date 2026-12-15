@@ -17,12 +17,14 @@ export default function StandingOrderList({
   const t = useTranslations("StandingOrder.account")
 
   return (
-    <div className="flex w-full flex-col gap-y-4" data-testid="standing-orders-page">
-      <div className="flex flex-col gap-y-1">
-        <h1 className="font-serif text-storefront-mobile-heading tracking-[-0.02em] text-ink">
+    <div className="flex w-full flex-col" data-testid="standing-orders-page">
+      <div className="mb-8 flex flex-col gap-y-2 border-b border-mist pb-6">
+        <h1 className="display text-storefront-section small:text-storefront-display">
           {t("title")}
         </h1>
-        <p className="break-words text-storefront-small text-ink-muted">{t("intro")}</p>
+        <p className="mt-1 max-w-2xl break-words font-sans text-sm leading-relaxed text-ink-soft">
+          {t("intro")}
+        </p>
       </div>
 
       {loadFailed ? (

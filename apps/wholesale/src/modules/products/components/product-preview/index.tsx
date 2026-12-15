@@ -7,7 +7,6 @@ import type { HttpTypes } from "@medusajs/types"
 import { getTranslations } from "next-intl/server"
 import ProductPrice from "../product-price"
 import Thumbnail from "../thumbnail"
-import PreviewAddToCart from "./preview-add-to-cart"
 
 export default async function ProductPreview({
   product,
@@ -60,17 +59,14 @@ export default async function ProductPreview({
           access={access}
           currencyCode={region.currency_code}
         />
-        {canOrder &&
-          (isFree ? (
-            <LocalizedClientLink
-              href={`/products/${product.handle}`}
-              className="text-storefront-small underline underline-offset-4 hover:text-matcha"
-            >
-              {t("viewSampleBox")}
-            </LocalizedClientLink>
-          ) : (
-            <PreviewAddToCart product={product} region={region} />
-          ))}
+        {isFree && (
+          <LocalizedClientLink
+            href={`/products/${product.handle}`}
+            className="text-storefront-small underline underline-offset-4 hover:text-matcha"
+          >
+            {t("viewSampleBox")}
+          </LocalizedClientLink>
+        )}
       </div>
     </article>
   )

@@ -31,16 +31,19 @@ const steps = [
 
 const NextSteps = () => (
   <section
-    className="flex flex-col gap-y-4 py-2"
+    className="flex flex-col gap-y-6"
     data-testid="next-steps"
     aria-labelledby="next-steps-heading"
   >
-    <h2 id="next-steps-heading" className="editorial-heading text-storefront-mobile-heading">
+    <h2
+      id="next-steps-heading"
+      className="editorial-heading text-storefront-mobile-heading"
+    >
       What happens next
     </h2>
-    <ol className="flex flex-col gap-y-4">
+    <ol className="grid grid-cols-1 gap-x-10 gap-y-6 small:grid-cols-2">
       {steps.map((step, index) => (
-        <li key={step.title} className="grid grid-cols-[2.5rem_1fr] gap-x-3">
+        <li key={step.title} className="grid grid-cols-[2.25rem_1fr] gap-x-3">
           <span
             className="font-serif text-2xl text-matcha leading-none tabular-nums"
             aria-hidden="true"

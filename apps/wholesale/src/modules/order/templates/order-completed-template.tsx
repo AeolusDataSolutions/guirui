@@ -1,7 +1,8 @@
-import { Heading } from "@medusajs/ui"
 import CheckoutTotals from "@/modules/checkout/components/checkout-totals"
+import ScrollToTop from "@/modules/common/components/scroll-to-top"
 import Items from "@/modules/order/components/items"
-import OrderDetails from "@/modules/order/components/order-details"
+import NextSteps from "@/modules/order/components/next-steps"
+import OrderConfirmationHeader from "@/modules/order/components/order-confirmation-header"
 import PaymentDetails from "@/modules/order/components/payment-details"
 import ShippingDetails from "@/modules/order/components/shipping-details"
 import StandingOrderConfirmation from "@/modules/order/components/standing-order-confirmation"
@@ -17,31 +18,31 @@ export default async function OrderCompletedTemplate({
   waitForStandingOrder = false,
 }: OrderCompletedTemplateProps) {
   return (
-    <div className="py-16 small:py-24 min-h-[calc(100vh-64px)]">
-      <div className="content-container flex flex-col justify-center items-center gap-y-10 max-w-4xl h-full w-full">
+    <div className="min-h-[calc(100vh-120px)] bg-paper py-14 small:py-20">
+      <ScrollToTop />
+      <div className="content-container flex h-full w-full max-w-4xl flex-col items-center justify-center">
         <div
-          className="flex flex-col gap-4 max-w-4xl h-full bg-paper w-full py-10"
+          className="flex w-full flex-col gap-10"
           data-testid="order-complete-container"
         >
-          <Heading
-            level="h1"
-            className="mb-4 flex flex-col gap-y-3 text-storefront-mobile-heading small:text-storefront-section"
-          >
-            <span>Thank you!</span>
-            <span>Your order was placed successfully.</span>
-          </Heading>
+          <OrderConfirmationHeader order={order} />
           <StandingOrderConfirmation
             orderId={order.id}
             waitForCreation={waitForStandingOrder}
           />
-          <OrderDetails order={order} />
-          <Heading level="h2" className="flex flex-row text-storefront-card-lg">
-            Summary
-          </Heading>
-          <Items items={order.items} order={order} />
-          <CheckoutTotals cartOrOrder={order} />
-          <ShippingDetails order={order} />
+          <section
+            className="flex flex-col gap-5 border-b border-mist pb-10"
+            data-testid="order-summary"
+          >
+            <h2 className="editorial-heading text-storefront-mobile-heading">
+              Order summary
+            </h2>
+            <Items items={order.items} order={order} />
+            <CheckoutTotals cartOrOrder={order} />
+          </section>
+          <ShippingDetails order={order} layout="stacked" showMap />
           <PaymentDetails order={order} />
+          <NextSteps />
         </div>
       </div>
     </div>

@@ -45,7 +45,8 @@ export default function SubscriptionDisclosure({
 }: SubscriptionDisclosureProps) {
   // Fixed at mount so the first renewal date does not change under the reader.
   const [now] = useState(() => new Date())
-  const availableOffers = offers.length > 0 ? offers : singleOffer ? [singleOffer] : []
+  const availableOffers =
+    offers.length > 0 ? offers : singleOffer ? [singleOffer] : []
   const mixed = isMixedSubscriptionCheckoutCart(cart)
   const consentLines = mixed
     ? buildSubscriptionConsentLines({
@@ -90,8 +91,7 @@ export default function SubscriptionDisclosure({
   const text =
     !mixed && offer && resolved
       ? buildAutoRenewalDisclosure({
-          productTitle:
-            resolved.item.product_title ?? resolved.item.title,
+          productTitle: resolved.item.product_title ?? resolved.item.title,
           cadence: resolved.cadence,
           totalLabel: formatMoney(cart.total ?? 0),
           discountLabel: resolved.frequency.discount
@@ -110,47 +110,82 @@ export default function SubscriptionDisclosure({
 
   return (
     <div
-      className="flex flex-col gap-y-3 p-5 mb-6 bg-paper-deep"
+      className="mb-6 flex flex-col gap-y-4 border border-mist bg-paper-deep p-5"
       data-testid="subscription-disclosure"
     >
-      <p className="label-eyebrow">Auto-renewal</p>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="font-serif text-base text-ink">Recurring delivery</p>
+        <span className="font-sans text-xs text-ink-muted">
+          Pause, skip, or cancel anytime
+        </span>
+      </div>
+
       {mixed && consentLines ? (
         <div
-          className="flex flex-col gap-2 font-sans text-sm leading-relaxed text-ink"
+          className="flex flex-col gap-3"
           data-testid="subscription-disclosure-text"
         >
-          <p>You are subscribing to:</p>
-          <ul className="flex flex-col gap-1" data-testid="subscription-consent-lines">
-            {consentLines.map((line) => (
-              <li key={line.key} data-testid="subscription-consent-line">
-                {line.productTitle}
-                {line.variantTitle ? ` (${line.variantTitle})` : ""}: renews{" "}
-                {line.cadenceLabel.toLowerCase()} at{" "}
-                {formatMoney(line.renewalPrice, line.currencyCode)}.
-                {line.starterToRefill ? " Renewals ship a 30g refill." : ""}
-              </li>
-            ))}
+          <ul
+            className="divide-y divide-mist border border-mist bg-paper"
+            data-testid="subscription-consent-lines"
+          >
+            {consentLines.map((line) => {
+              const subtitleParts = [
+                line.variantTitle,
+                line.starterToRefill ? "30g refill on renewals" : null,
+              ].filter(Boolean)
+
+              return (
+                <li
+                  key={line.key}
+                  className="flex items-baseline justify-between gap-4 px-4 py-3 font-sans text-sm"
+                  data-testid="subscription-consent-line"
+                >
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <span className="font-medium text-ink">
+                      {line.productTitle}
+                    </span>
+                    {subtitleParts.length > 0 && (
+                      <span className="text-xs text-ink-soft">
+                        {subtitleParts.join(" · ")}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end text-right tabular-nums">
+                    <span className="font-medium text-ink">
+                      {formatMoney(line.renewalPrice, line.currencyCode)}
+                    </span>
+                    <span className="text-xs text-ink-muted">
+                      {line.cadenceLabel.toLowerCase()}
+                    </span>
+                  </div>
+                </li>
+              )
+            })}
           </ul>
-          <p>
-            Renewal pricing follows current catalog pricing. Shipping and tax
-            at renewal may differ. Manage or cancel in your account.
+          <p className="font-sans text-xs leading-relaxed text-ink-muted">
+            Renewal prices reflect current catalog pricing, plus applicable
+            shipping and tax. Manage, skip, or cancel anytime in your account.
           </p>
         </div>
       ) : (
         <p
-          className="font-sans text-sm leading-relaxed text-ink"
+          className="font-sans text-sm leading-relaxed text-ink-soft"
           data-testid="subscription-disclosure-text"
         >
           {text}
         </p>
       )}
-      <EditorialCheckbox
-        align="start"
-        checked={acknowledged}
-        onChange={(event) => onAcknowledge(event.target.checked)}
-        label="I understand this subscription renews automatically and my card will be charged as described above until I cancel."
-        data-testid="subscription-acknowledge"
-      />
+
+      <div className="border-t border-mist pt-3.5">
+        <EditorialCheckbox
+          align="start"
+          checked={acknowledged}
+          onChange={(event) => onAcknowledge(event.target.checked)}
+          label="I agree to automatic renewals and authorize recurring charges to my payment method until I cancel."
+          data-testid="subscription-acknowledge"
+        />
+      </div>
     </div>
   )
 }

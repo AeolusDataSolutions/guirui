@@ -80,7 +80,7 @@ describe("selectMethods", () => {
     ])
   })
 
-  it("Roasted Hojicha: only hojicha latte, recommended", () => {
+  it("Light-Roast Hojicha: only hojicha latte, recommended", () => {
     assert.deepEqual(summarize({ kind: "hojicha", use: ["latte", "baking"] }), [
       ["hojicha-latte", true],
     ])
@@ -252,7 +252,7 @@ describe("phase 2 method data", () => {
     for (const method of all) {
       assert.equal(
         method.bestWith,
-        method.kind === "matcha" ? "Ceremonial Matcha" : "Roasted Hojicha"
+        method.kind === "matcha" ? "Ceremonial Matcha" : "Light-Roast Hojicha"
       )
     }
   })

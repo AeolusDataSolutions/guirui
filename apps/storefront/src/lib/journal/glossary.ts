@@ -157,7 +157,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     reading: "焙じ茶",
     category: "Tea & Harvest",
     definition:
-      "Green tea leaves that are slow-roasted until amber-brown, giving them a warm, toasty, caramel-sweet flavour and naturally low caffeine. Ground into powder, hojicha whisks smoothly into evening lattes and baked goods.",
+      "Roasted green tea leaves, ground into a fine powder for whisking. Darker roasts lean caramel and cocoa; lighter roasts keep a brighter golden-green hue and preserve the fresh green tea character alongside gentle toasted-grain warmth.",
     relatedHref: "/journal/what-is-hojicha",
     relatedLabel: "What is hojicha",
   },
