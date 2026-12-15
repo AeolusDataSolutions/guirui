@@ -343,13 +343,28 @@ export async function applyPromotions(codes: string[]) {
   }
 
   await updateCart({ promo_codes: codes })
-    .then(async () => {
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag, { expire: 0 })
-      const fullfillmentCacheTag = await getCacheTag("fulfillment")
-      revalidateTag(fullfillmentCacheTag, { expire: 0 })
-    })
-    .catch(medusaError)
+  const cartCacheTag = await getCacheTag("carts")
+  revalidateTag(cartCacheTag, { expire: 0 })
+  const fullfillmentCacheTag = await getCacheTag("fulfillment")
+  revalidateTag(fullfillmentCacheTag, { expire: 0 })
+}
+
+export async function applyPromotionCodesSafe(
+  codes: string[]
+): Promise<{ success: true } | { success: false; error: string }> {
+  try {
+    await applyPromotions(codes)
+    return { success: true }
+  } catch (error) {
+    const raw = error instanceof Error ? error.message : String(error ?? "")
+    const cleaned = raw
+      .replace(/^(?:Error setting up the request:\s*)+/i, "")
+      .trim()
+    return {
+      success: false,
+      error: cleaned || "Could not apply the promotion code. Please try again.",
+    }
+  }
 }
 
 export async function applyGiftCard(code: string) {

@@ -327,4 +327,53 @@ describe("Invoice Ninja utility", () => {
     expect(result?.invoiceId).toBe("inv_existing")
     expect(fetchFn).toHaveBeenCalledTimes(1)
   })
+
+  it("extracts Medusa BigNumber objects for line item quantity, unit_price, shipping, and tax", async () => {
+    let postedLineItems: unknown
+    const fetchFn = jest.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input)
+      const method = init?.method ?? "GET"
+      if (url.includes("/api/v1/invoices?number=")) return jsonResponse({ data: [] })
+      if (url.includes("/api/v1/clients?id_number=")) return jsonResponse({ data: [{ id: "cli_123", id_number: "comp_01" }] })
+      if (url.includes("/api/v1/invoices?mark_sent=true&paid=true") && method === "POST") {
+        postedLineItems = JSON.parse(String(init?.body)).line_items
+        return jsonResponse({ data: { id: "inv_bn", number: "GR-1042", invitations: [{ key: "k_bn" }] } })
+      }
+      if (url.includes("/api/v1/invoice/k_bn/download")) return pdfResponse("%PDF-1.4 bn")
+      throw new Error(`Unexpected fetch: ${method} ${url}`)
+    }) as unknown as typeof fetch
+
+    await issueWholesaleInvoice(
+      {
+        ...baseOrder,
+        shipping_total: { numeric_: 24.5 } as unknown as number,
+        tax_total: { value: "12.34" } as unknown as number,
+        discount_total: { valueOf: () => 10 } as unknown as number,
+        items: [
+          {
+            product_title: "01 Mist",
+            title: "1 kg",
+            variant_sku: "GR-WS-01-1KG",
+            quantity: { numeric_: 8 } as unknown as number,
+            unit_price: { valueOf: () => 109 } as unknown as number,
+          },
+        ],
+      },
+      baseCompany,
+      {
+        env: {
+          INVOICENINJA_API_URL: "https://invoice.example.test",
+          INVOICENINJA_US_TOKEN: "us-token",
+        },
+        fetchFn,
+      },
+    )
+
+    expect(postedLineItems).toEqual([
+      { product_key: "GR-WS-01-1KG", notes: "01 Mist — 1 kg", cost: 109, quantity: 8 },
+      { product_key: "SHIPPING", notes: "Shipping", cost: 24.5, quantity: 1 },
+      { product_key: "DISCOUNT", notes: "Discount", cost: -10, quantity: 1 },
+      { product_key: "TAX", notes: "Sales Tax", cost: 12.34, quantity: 1 },
+    ])
+  })
 })

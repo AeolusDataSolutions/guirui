@@ -1,4 +1,5 @@
 import repeat from "@lib/util/repeat"
+import type { SubscriptionOffer } from "@lib/util/subscription-types"
 import { HttpTypes } from "@medusajs/types"
 import { Table } from "@modules/common/components/ui"
 
@@ -7,9 +8,13 @@ import SkeletonLineItem from "@modules/skeletons/components/skeleton-line-item"
 
 type ItemsTemplateProps = {
   cart?: HttpTypes.StoreCart
+  subscriptionOffers?: SubscriptionOffer[]
 }
 
-const ItemsTemplate = ({ cart }: ItemsTemplateProps) => {
+const ItemsTemplate = ({
+  cart,
+  subscriptionOffers = [],
+}: ItemsTemplateProps) => {
   const items = cart?.items
   return (
     <div>
@@ -23,11 +28,17 @@ const ItemsTemplate = ({ cart }: ItemsTemplateProps) => {
               return (a.created_at ?? "") > (b.created_at ?? "") ? -1 : 1
             })
             .map((item) => {
+              const offer = subscriptionOffers.find(
+                (o) =>
+                  o.product_id === item.product_id &&
+                  o.variant_id === item.variant_id
+              )
               return (
                 <Item
                   key={item.id}
                   item={item}
                   currencyCode={cart?.currency_code}
+                  subscriptionFrequencies={offer?.allowed_frequencies}
                 />
               )
             })}

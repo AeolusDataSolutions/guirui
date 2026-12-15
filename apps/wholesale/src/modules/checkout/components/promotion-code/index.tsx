@@ -1,24 +1,27 @@
 "use client"
 
-import { applyPromotions, submitPromotionForm } from "@/lib/data/cart"
+import { applyPromotionCodesSafe } from "@/lib/data/cart"
 import { getCartApprovalStatus } from "@/lib/util/get-cart-approval-status"
 import { convertToLocale } from "@/lib/util/money"
 import Trash from "@/modules/common/icons/trash"
 import { B2BCart } from "@/types"
 import { ChevronDownMini, ChevronUpMini } from "@medusajs/icons"
 import Tag from "@/modules/common/components/tag"
+import Button from "@/modules/common/components/button"
 import { Text } from "@medusajs/ui"
 import { usePathname } from "next/navigation"
-import React, { useActionState } from "react"
+import React, { useState, useTransition } from "react"
 import ErrorMessage from "../error-message"
-import { SubmitButton } from "../submit-button"
 
 type PromotionCodeProps = {
   cart: B2BCart
 }
 
 const PromotionCode: React.FC<PromotionCodeProps> = ({ cart }) => {
-  const [isOpen, setIsOpen] = React.useState(false)
+  const [isOpen, setIsOpen] = useState(false)
+  const [codeInput, setCodeInput] = useState("")
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [isPending, startTransition] = useTransition()
   const pathname = usePathname()
 
   const isCheckout = pathname.includes("/checkout")
@@ -31,43 +34,53 @@ const PromotionCode: React.FC<PromotionCodeProps> = ({ cart }) => {
   const isPendingApproval =
     isPendingAdminApproval || isPendingSalesManagerApproval
 
-  const removePromotionCode = async (code: string) => {
-    const validPromotions = promotions.filter(
-      (promotion) => promotion.code !== code
-    )
+  const removePromotionCode = (code: string) => {
+    setErrorMessage(null)
+    const remaining = promotions
+      .map((p) => p.code)
+      .filter((c): c is string => Boolean(c) && c !== code)
 
-    await applyPromotions(
-      validPromotions.filter((p) => p.code === undefined).map((p) => p.code!)
-    )
+    startTransition(async () => {
+      const res = await applyPromotionCodesSafe(remaining)
+      if (!res.success) {
+        setErrorMessage(res.error)
+      }
+    })
   }
 
-  const addPromotionCode = async (formData: FormData) => {
-    const code = formData.get("code")
-    if (!code) {
+  const handleApply = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const trimmed = codeInput.trim()
+    if (!trimmed || isPending) {
       return
     }
-    const input = document.getElementById("promotion-input") as HTMLInputElement
-    const codes = promotions
-      .filter((p) => p.code === undefined)
-      .map((p) => p.code!)
-    codes.push(code.toString())
 
-    await applyPromotions(codes)
+    setErrorMessage(null)
+    const existing = promotions
+      .map((p) => p.code)
+      .filter((c): c is string => Boolean(c))
+    const nextCodes = Array.from(new Set([...existing, trimmed]))
 
-    if (input) {
-      input.value = ""
-    }
+    startTransition(async () => {
+      const res = await applyPromotionCodesSafe(nextCodes)
+      if (!res.success) {
+        setErrorMessage(res.error)
+        return
+      }
+      setCodeInput("")
+    })
   }
-
-  const [message, formAction] = useActionState(submitPromotionForm, null)
 
   return (
     <div className="w-full flex flex-col">
       <div className="txt-medium">
         {!isCheckout && !isPendingApproval && (
-          <form action={(a) => addPromotionCode(a)} className="w-full mb-5">
+          <form onSubmit={handleApply} className="w-full mb-5">
             <button
-              onClick={() => setIsOpen(!isOpen)}
+              onClick={() => {
+                setIsOpen(!isOpen)
+                setErrorMessage(null)
+              }}
               type="button"
               className="my-2 flex min-h-11 items-center gap-x-1 text-sm text-ink underline-offset-4 hover:underline"
               data-testid="add-discount-button"
@@ -84,20 +97,29 @@ const PromotionCode: React.FC<PromotionCodeProps> = ({ cart }) => {
                     id="promotion-input"
                     name="code"
                     type="text"
+                    value={codeInput}
+                    onChange={(e) => {
+                      setCodeInput(e.target.value)
+                      if (errorMessage) setErrorMessage(null)
+                    }}
+                    disabled={isPending}
                     autoFocus={false}
                     data-testid="discount-input"
                   />
-                  <SubmitButton
+                  <Button
+                    type="submit"
                     className="w-fit"
                     variant="secondary"
+                    isLoading={isPending}
+                    disabled={isPending || !codeInput.trim()}
                     data-testid="discount-apply-button"
                   >
                     Apply
-                  </SubmitButton>
+                  </Button>
                 </div>
 
                 <ErrorMessage
-                  error={message}
+                  error={errorMessage}
                   data-testid="discount-error-message"
                 />
               </>

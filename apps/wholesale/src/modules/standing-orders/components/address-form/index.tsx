@@ -2,6 +2,8 @@
 
 import { saveStandingOrderAddress } from "@/lib/data/standing-orders"
 import { toAddressInput, type EditTarget } from "@/lib/util/standing-order"
+import type { MedusaAddressFields } from "@/lib/util/stripe-address"
+import StripeAddressField from "@/modules/checkout/components/stripe-address-field"
 import Button from "@/modules/common/components/button"
 import Input from "@/modules/common/components/input"
 import type { StandingOrder } from "@/types/standing-order"
@@ -24,7 +26,24 @@ const FIELDS = [
   { name: "phone", label: "phone", required: false, autoComplete: "tel" },
 ] as const
 
+const FALLBACK_STRIPE_FIELDS = FIELDS.filter(
+  (f) => f.name !== "company" && f.name !== "phone"
+)
+
 const text = (value: unknown): string => (typeof value === "string" ? value : "")
+
+const toMedusaFields = (
+  address: StandingOrder["shipping_address"]
+): MedusaAddressFields => ({
+  first_name: text(address.first_name),
+  last_name: text(address.last_name),
+  address_1: text(address.address_1),
+  address_2: text(address.address_2),
+  city: text(address.city),
+  province: text(address.province),
+  postal_code: text(address.postal_code),
+  country_code: text(address.country_code).toLowerCase() || "us",
+})
 
 /** The shipping address of the standing order, shown and edited. */
 export default function AddressForm({
@@ -42,9 +61,19 @@ export default function AddressForm({
   const done = useTranslations("StandingOrder.account.done")
   const [editing, setEditing] = useState(false)
   const [missing, setMissing] = useState(false)
+  const [stripeFields, setStripeFields] = useState<MedusaAddressFields>(() =>
+    toMedusaFields(order.shipping_address)
+  )
+  const [resetKey, setResetKey] = useState(0)
   const editButton = useRef<HTMLButtonElement>(null)
   const address = order.shipping_address
   const country = text(address.country_code).toUpperCase()
+
+  const startEditing = () => {
+    setStripeFields(toMedusaFields(address))
+    setResetKey((k) => k + 1)
+    setEditing(true)
+  }
 
   const close = () => {
     setEditing(false)
@@ -77,17 +106,43 @@ export default function AddressForm({
               })
           }}
         >
-          {FIELDS.map((field) => (
-            <Input
-              key={field.name}
-              name={field.name}
-              label={t(field.label)}
-              defaultValue={text(address[field.name])}
-              required={field.required}
-              autoComplete={field.autoComplete}
-              maxLength={200}
-            />
-          ))}
+          <StripeAddressField
+            mode="shipping"
+            currencyCode={order.currency_code}
+            allowedCountries={country ? [country] : ["US", "CA"]}
+            fields={stripeFields}
+            resetKey={resetKey}
+            onChange={setStripeFields}
+            fallback={
+              <>
+                {FALLBACK_STRIPE_FIELDS.map((field) => (
+                  <Input
+                    key={field.name}
+                    name={field.name}
+                    label={t(field.label)}
+                    defaultValue={text(address[field.name])}
+                    required={field.required}
+                    autoComplete={field.autoComplete}
+                    maxLength={200}
+                  />
+                ))}
+              </>
+            }
+          />
+          <Input
+            name="company"
+            label={t("company")}
+            defaultValue={text(address.company)}
+            autoComplete="organization"
+            maxLength={200}
+          />
+          <Input
+            name="phone"
+            label={t("phone")}
+            defaultValue={text(address.phone)}
+            autoComplete="tel"
+            maxLength={200}
+          />
           <p className="text-storefront-small text-ink-muted">
             {t("country")}: {country}
           </p>
@@ -132,7 +187,7 @@ export default function AddressForm({
                 ref={editButton}
                 type="button"
                 className="btn-secondary"
-                onClick={() => setEditing(true)}
+                onClick={startEditing}
                 data-testid="standing-order-address-edit"
               >
                 {t("edit")}

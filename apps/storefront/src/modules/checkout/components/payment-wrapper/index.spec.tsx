@@ -238,4 +238,28 @@ describe("PaymentWrapper (deferred intent)", () => {
     )
     expect(screen.getByTestId("selected")).toHaveTextContent(US)
   })
+
+  it("does not mount a hidden Payment Element when an empty cart (total 0, no gift card) already mounts Stripe", () => {
+    const { rerender } = render(
+      <PaymentWrapper
+        cart={makeCart({ total: 0 })}
+        availablePaymentMethods={[{ id: US }]}
+      >
+        <span>child</span>
+      </PaymentWrapper>
+    )
+    expect(screen.queryByTestId("hidden-payment-element")).toBeNull()
+
+    // When a gift card covers the full total, Payment hides its real element,
+    // so the hidden fallback mounts for address autocomplete.
+    rerender(
+      <PaymentWrapper
+        cart={makeCart({ total: 0, gift_cards: [{ id: "gc_1" }] })}
+        availablePaymentMethods={[{ id: US }]}
+      >
+        <span>child</span>
+      </PaymentWrapper>
+    )
+    expect(screen.getAllByTestId("hidden-payment-element")).toHaveLength(1)
+  })
 })

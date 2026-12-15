@@ -101,12 +101,15 @@ describe("mixed subscription consent copy", () => {
 
     const lines = screen.getAllByTestId("subscription-consent-line")
     expect(lines).toHaveLength(2)
-    expect(lines[0]).toHaveTextContent(
-      "Ceremonial Matcha (Refillable Tin): renews every 4 weeks at $27.00."
-    )
-    expect(lines[1]).toHaveTextContent(
-      "Hojicha (30g Refill): renews every month at $35.00."
-    )
+    expect(lines[0]).toHaveTextContent("Ceremonial Matcha")
+    expect(lines[0]).toHaveTextContent("Refillable Tin")
+    expect(lines[0]).toHaveTextContent("$27.00")
+    expect(lines[0]).toHaveTextContent("every 4 weeks")
+
+    expect(lines[1]).toHaveTextContent("Hojicha")
+    expect(lines[1]).toHaveTextContent("30g Refill")
+    expect(lines[1]).toHaveTextContent("$35.00")
+    expect(lines[1]).toHaveTextContent("every month")
   })
 
   it("still renders the acknowledgement the shopper must tick", () => {

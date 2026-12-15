@@ -1,4 +1,6 @@
-import { MinusMini, PlusMini } from "@medusajs/icons"
+"use client"
+
+import QuantityStepper from "@/modules/common/components/quantity-stepper"
 import { useTranslations } from "next-intl"
 import { useEffect, useState } from "react"
 
@@ -19,16 +21,15 @@ const BulkTableQuantity = ({
   const [quantity, setQuantity] = useState("0")
   const [shiftPressed, setShiftPressed] = useState(false)
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value =
-      Number(e.target.value) > max ? max.toString() : e.target.value
+  const handleChange = (raw: string) => {
+    const value = Number(raw) > max ? max.toString() : raw
     setQuantity(value)
-    onChange(variantId, Number(value))
+    onChange(variantId, Number(value) || 0)
   }
 
   const handleAdd = () => {
     const q = Math.min(
-      Math.max(Number(quantity) + (shiftPressed ? 10 : 1), 0),
+      Math.max((Number(quantity) || 0) + (shiftPressed ? 10 : 1), 0),
       max
     )
     setQuantity(q.toString())
@@ -36,7 +37,7 @@ const BulkTableQuantity = ({
   }
 
   const handleSubtract = () => {
-    const q = Math.max(Number(quantity) - (shiftPressed ? 10 : 1), 0)
+    const q = Math.max((Number(quantity) || 0) - (shiftPressed ? 10 : 1), 0)
     setQuantity(q.toString())
     onChange(variantId, q)
   }
@@ -46,7 +47,6 @@ const BulkTableQuantity = ({
       e.preventDefault()
       handleAdd()
     }
-
     if (e.key === "ArrowDown") {
       e.preventDefault()
       handleSubtract()
@@ -54,57 +54,35 @@ const BulkTableQuantity = ({
   }
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Shift") {
-        setShiftPressed(true)
-      }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Shift") setShiftPressed(true)
     }
-
-    const handleKeyUp = (e: KeyboardEvent) => {
-      if (e.key === "Shift") {
-        setShiftPressed(false)
-      }
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === "Shift") setShiftPressed(false)
     }
-
-    window.addEventListener("keydown", handleKeyDown)
-    window.addEventListener("keyup", handleKeyUp)
-
+    window.addEventListener("keydown", onKeyDown)
+    window.addEventListener("keyup", onKeyUp)
     return () => {
-      window.removeEventListener("keydown", handleKeyDown)
-      window.removeEventListener("keyup", handleKeyUp)
+      window.removeEventListener("keydown", onKeyDown)
+      window.removeEventListener("keyup", onKeyUp)
     }
   }, [])
 
   return (
-    <div className="flex flex-row justify-between gap-2 w-full">
-      <button
-        type="button"
-        aria-label={t("decreaseQuantity", { label })}
-        onClick={() => handleSubtract()}
-        className="btn-secondary min-w-8 px-0"
-      >
-        <MinusMini />
-      </button>
-      <input
-        name={`quantity[${variantId}]`}
-        aria-label={label}
-        min={0}
-        max={Number.isFinite(max) ? max : undefined}
-        value={quantity}
-        onChange={(e) => handleChange(e)}
-        onKeyDown={handleKeyDown}
-        type="number"
-        className="storefront-field w-12 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-      />
-      <button
-        type="button"
-        aria-label={t("increaseQuantity", { label })}
-        onClick={() => handleAdd()}
-        className="btn-secondary min-w-8 px-0"
-      >
-        <PlusMini />
-      </button>
-    </div>
+    <QuantityStepper
+      name={`quantity[${variantId}]`}
+      value={quantity}
+      numericValue={Number(quantity) || 0}
+      min={0}
+      max={max}
+      inputLabel={label}
+      decreaseLabel={t("decreaseQuantity", { label })}
+      increaseLabel={t("increaseQuantity", { label })}
+      onDecrement={handleSubtract}
+      onIncrement={handleAdd}
+      onInputChange={handleChange}
+      onInputKeyDown={handleKeyDown}
+    />
   )
 }
 

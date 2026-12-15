@@ -7,22 +7,37 @@ import {
   toStripeAddressDefaults,
   type MedusaAddressFields,
 } from "@/lib/util/stripe-address"
-import { stripeAppearance, SharedStripeElementsContext } from "@/modules/checkout/components/payment-wrapper/stripe-wrapper"
+import {
+  stripeAppearance,
+  SharedStripeElementsContext,
+} from "@/modules/checkout/components/payment-wrapper/stripe-wrapper"
 import type { B2BCart } from "@/types"
-import { AddressElement, Elements } from "@stripe/react-stripe-js"
+import type { HttpTypes } from "@medusajs/types"
+import {
+  AddressElement,
+  Elements,
+  PaymentElement,
+} from "@stripe/react-stripe-js"
+import type { StripeElementsOptions } from "@stripe/stripe-js"
 import React, { useContext, useMemo, useState } from "react"
 
 type StripeAddressFieldProps = {
   mode: "shipping" | "billing"
-  prefix: "shipping_address" | "billing_address"
-  cart: B2BCart | null
+  prefix?: "shipping_address" | "billing_address" | ""
+  cart?: B2BCart | null
+  region?: HttpTypes.StoreRegion | null
+  currencyCode?: string | null
+  allowedCountries?: string[]
   fields: MedusaAddressFields
   resetKey?: number
   onChange: (next: MedusaAddressFields) => void
   fallback: React.ReactNode
 }
 
-const ELEMENTS_OPTIONS = { appearance: stripeAppearance }
+// Stripe only offers address suggestions when a Payment Element shares the
+// Elements group. When rendered outside checkout, this inert one is hidden and
+// never confirmed; setup mode requires no amount.
+const HIDDEN_PAYMENT_ELEMENT_OPTIONS = { layout: "accordion" as const }
 
 const HIDDEN_KEYS: readonly (keyof MedusaAddressFields)[] = [
   "first_name",
@@ -37,8 +52,11 @@ const HIDDEN_KEYS: readonly (keyof MedusaAddressFields)[] = [
 
 export default function StripeAddressField({
   mode,
-  prefix,
-  cart,
+  prefix = "",
+  cart = null,
+  region = null,
+  currencyCode = null,
+  allowedCountries: allowedCountriesProp,
   fields,
   resetKey = 0,
   onChange,
@@ -47,15 +65,38 @@ export default function StripeAddressField({
   const [loadFailed, setLoadFailed] = useState(false)
   const inSharedElements = useContext(SharedStripeElementsContext)
 
-  const allowedKey = allowedCountriesForRegion(cart?.region).join(",")
+  const resolvedRegion = region ?? cart?.region ?? null
+  const resolvedCurrency = (
+    currencyCode ??
+    cart?.currency_code ??
+    resolvedRegion?.currency_code ??
+    "usd"
+  ).toLowerCase()
+
+  const allowedKey = (
+    allowedCountriesProp && allowedCountriesProp.length > 0
+      ? allowedCountriesProp.map((c) => c.toUpperCase())
+      : allowedCountriesForRegion(resolvedRegion)
+  ).join(",")
   const allowedCountries = useMemo(
     () => allowedKey.split(",").filter(Boolean),
     [allowedKey]
   )
-  const regionCountry = cart?.region?.countries?.[0]?.iso_2
+  const regionCountry =
+    resolvedRegion?.countries?.[0]?.iso_2 ??
+    fields.country_code ??
+    allowedCountries[0]?.toLowerCase()
   const stripePromise = useMemo(
-    () => stripeForRegion(cart?.currency_code, regionCountry),
-    [cart?.currency_code, regionCountry]
+    () => stripeForRegion(resolvedCurrency, regionCountry),
+    [resolvedCurrency, regionCountry]
+  )
+  const standaloneElementsOptions = useMemo<StripeElementsOptions>(
+    () => ({
+      mode: "setup",
+      currency: resolvedCurrency === "cad" ? "cad" : "usd",
+      appearance: stripeAppearance,
+    }),
+    [resolvedCurrency]
   )
   const addressOptions = useMemo(
     () => ({
@@ -93,16 +134,28 @@ export default function StripeAddressField({
         <Elements
           key={`${mode}-${allowedKey}-${resetKey}`}
           stripe={stripePromise}
-          options={ELEMENTS_OPTIONS}
+          options={standaloneElementsOptions}
         >
           {addressElement}
+          <div
+            aria-hidden="true"
+            ref={(el) => {
+              if (el) el.inert = true
+            }}
+            className="pointer-events-none fixed -left-[9999px] top-0 h-px w-px overflow-hidden opacity-0"
+          >
+            <PaymentElement
+              options={HIDDEN_PAYMENT_ELEMENT_OPTIONS}
+              onLoadError={() => {}}
+            />
+          </div>
         </Elements>
       )}
       {HIDDEN_KEYS.map((key) => (
         <input
           key={key}
           type="hidden"
-          name={`${prefix}.${key}`}
+          name={prefix ? `${prefix}.${key}` : key}
           value={fields[key]}
         />
       ))}

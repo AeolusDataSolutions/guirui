@@ -12,6 +12,7 @@ const DeleteButton = ({
   children,
   className,
   compact = false,
+  showIcon = true,
   onError,
   "data-testid": dataTestId,
 }: {
@@ -20,6 +21,7 @@ const DeleteButton = ({
   children?: React.ReactNode
   className?: string
   compact?: boolean
+  showIcon?: boolean
   onError?: (error: string | null) => void
   "data-testid"?: string
 }) => {
@@ -50,19 +52,21 @@ const DeleteButton = ({
         aria-label={`Remove ${itemName}`}
         aria-disabled={isDeleting || undefined}
         className={clx(
-          "flex items-center gap-x-1 text-ui-fg-subtle hover:text-ui-fg-base cursor-pointer",
-          compact
-            ? "min-h-11 min-w-11 justify-center xsmall:min-w-6 xsmall:justify-start"
-            : "min-h-11 min-w-11"
+          "inline-flex items-center gap-x-1 text-ink-muted hover:text-ink transition-colors cursor-pointer",
+          !showIcon
+            ? "text-xs underline underline-offset-4 decoration-mist hover:decoration-ink py-1"
+            : compact
+              ? "min-h-11 min-w-11 justify-center xsmall:min-w-6 xsmall:justify-start"
+              : "min-h-11 min-w-11"
         )}
         onClick={handleDelete}
         data-testid={dataTestId}
       >
         {isDeleting ? (
           <Spinner className="animate-spin" aria-hidden="true" />
-        ) : (
+        ) : showIcon ? (
           <Trash aria-hidden="true" />
-        )}
+        ) : null}
         {children && <span>{children}</span>}
       </button>
       <ErrorMessage error={error} />

@@ -1,14 +1,10 @@
 import { convertToLocale } from "@/lib/util/money"
 import { formatOrderNumber } from "@/lib/util/order-number"
-import LocalizedClientLink from "@/modules/common/components/localized-client-link"
-import CalendarIcon from "@/modules/common/icons/calendar"
-import DocumentIcon from "@/modules/common/icons/document"
-import { HttpTypes } from "@medusajs/types"
-import Button from "@/modules/common/components/button"
-import Container from "@/modules/common/components/panel"
-import { clx } from "@medusajs/ui"
-import Image from "next/image"
 import { resolveProductImage } from "@/lib/util/packshot"
+import LocalDate from "@/modules/common/components/local-date"
+import LocalizedClientLink from "@/modules/common/components/localized-client-link"
+import { HttpTypes } from "@medusajs/types"
+import Image from "next/image"
 import { useMemo } from "react"
 
 type OrderCardProps = {
@@ -16,7 +12,6 @@ type OrderCardProps = {
 }
 
 const OrderCard = ({ order }: OrderCardProps) => {
-  const createdAt = new Date(order.created_at)
   const numberOfLines = useMemo(() => {
     return (
       order.items?.reduce((acc, item) => {
@@ -25,103 +20,80 @@ const OrderCard = ({ order }: OrderCardProps) => {
     )
   }, [order])
 
+  const extraItems = Math.max(0, (order.items?.length ?? 0) - 3)
+
   return (
-    <>
-      <Container className="flex flex-col items-start gap-y-2 border-x-0 border-t-0 px-0 py-4 small:flex-row small:items-center small:justify-between">
-        <div className="flex gap-x-4 items-center ">
-          <div className="flex min-w-10">
-            {order.items?.slice(0, 3).map((i, index) => {
-              const numItems = order.items?.length ?? 0
+    <div
+      className="flex flex-col gap-4 border-b border-mist py-5 small:flex-row small:items-center small:justify-between"
+      data-testid="order-card"
+    >
+      <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2">
+          {order.items?.slice(0, 3).map((i) => (
+            <div
+              key={i.id}
+              className="relative h-12 w-12 shrink-0 overflow-hidden border border-mist bg-paper-deep"
+            >
+              {i.thumbnail && (
+                <Image
+                  src={resolveProductImage(i.thumbnail)}
+                  alt={i.title}
+                  className="h-full w-full object-contain object-center p-1"
+                  draggable={false}
+                  width={48}
+                  height={48}
+                />
+              )}
+            </div>
+          ))}
+          {extraItems > 0 && (
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-mist bg-paper-deep font-sans text-xs text-ink-muted">
+              +{extraItems}
+            </div>
+          )}
+        </div>
 
-              return (
-                <div
-                  key={i.id}
-                  className={clx(
-                    "block w-7 h-7 border border-paper bg-paper-deep p-2 bg-cover bg-center ml-[-5px]",
-                    {
-                      "-rotate-3": index === 0 && numItems > 1,
-                      "rotate-0": index === 0 && numItems === 1,
-                      "rotate-3":
-                        (index === 1 && numItems === 2) ||
-                        (index === 2 && numItems > 2),
-                    }
-                  )}
-                >
-                  {i.thumbnail && (
-                    <Image
-                      src={resolveProductImage(i.thumbnail)}
-                      alt={i.title}
-                      className={clx("h-full w-full object-cover object-center", {
-                        "-rotate-3": index === 0 && numItems > 1,
-                        "rotate-0": index === 0 && numItems === 1,
-                        "rotate-3":
-                          (index === 1 && numItems === 2) ||
-                          (index === 2 && numItems > 2),
-                      })}
-                      draggable={false}
-                      quality={50}
-                      width={20}
-                      height={20}
-                    />
-                  )}
-                </div>
-              )
-            })}
-          </div>
-
-          <div
-            className="flex pr-2 text-small-regular items-center"
+        <div className="flex flex-col gap-1">
+          <span
+            className="font-serif text-lg leading-snug tabular-nums text-matcha"
+            data-testid="order-display-id"
+          >
+            {formatOrderNumber(order)}
+          </span>
+          <span
+            className="font-sans text-xs text-ink-muted"
             data-testid="order-created-at"
           >
-            <CalendarIcon className="inline-block mr-1" />
-            {createdAt.toLocaleDateString("en-GB", {
-              year: "numeric",
-              month: "numeric",
-              day: "numeric",
+            <LocalDate value={order.created_at} />
+          </span>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between gap-6 small:justify-end">
+        <div className="flex flex-col items-start small:items-end tabular-nums">
+          <span
+            className="font-sans text-sm font-medium text-ink"
+            data-testid="order-amount"
+          >
+            {convertToLocale({
+              amount: order.total,
+              currency_code: order.currency_code,
             })}
-          </div>
-
-          <div className="flex items-center text-small-regular">
-            <DocumentIcon className="inline-block mr-1" />
-            <span data-testid="order-display-id">{formatOrderNumber(order)}</span>
-          </div>
+          </span>
+          <span className="font-sans text-xs text-ink-muted">
+            {`${numberOfLines} ${numberOfLines === 1 ? "item" : "items"}`}
+          </span>
         </div>
 
-        <div className="flex gap-x-4 small:divide-x divide-mist small:justify-normal justify-between w-full small:w-auto">
-          <div className="flex items-center text-small-regular text-ui-fg-base">
-            <span className="px-2" data-testid="order-amount">
-              {convertToLocale({
-                amount: order.total,
-                currency_code: order.currency_code,
-              })}
-            </span>
-            {"·"}
-            <span className="px-2">{`${numberOfLines} ${
-              numberOfLines > 1 ? "items" : "item"
-            }`}</span>
-          </div>
-
-          <div className="flex items-center gap-x-2 pl-4">
-            {/* <Button
-              data-testid="card-details-link"
-              variant="secondary"
-              className="text-xs"
-            >
-              Export to PDF
-            </Button> */}
-            <LocalizedClientLink href={`/account/orders/details/${order.id}`}>
-              <Button
-                data-testid="card-details-link"
-                variant="secondary"
-                className="text-xs"
-              >
-                Details
-              </Button>
-            </LocalizedClientLink>
-          </div>
-        </div>
-      </Container>
-    </>
+        <LocalizedClientLink
+          href={`/account/orders/details/${order.id}`}
+          className="btn-secondary shrink-0"
+          data-testid="card-details-link"
+        >
+          View details
+        </LocalizedClientLink>
+      </div>
+    </div>
   )
 }
 

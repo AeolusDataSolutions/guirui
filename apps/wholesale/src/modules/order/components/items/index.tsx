@@ -13,8 +13,12 @@ type ItemsProps = {
 const Items = ({ items, order }: ItemsProps) => {
   return (
     <div className="flex flex-col">
+      <div className="h-px w-full bg-mist" />
       <Table>
-        <Table.Body data-testid="products-table" className="border-none">
+        <Table.Body
+          data-testid="products-table"
+          className="[&_tr]:border-mist"
+        >
           {items?.length
             ? items
                 .sort((a, b) => {

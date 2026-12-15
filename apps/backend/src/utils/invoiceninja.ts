@@ -1,4 +1,5 @@
 import { formatOrderNumber } from "../modules/order-code/utils/format"
+import { formatSubdivisionCode } from "./address"
 
 const DEFAULT_TIMEOUT_MS = 15_000
 const MAX_PDF_BYTES = 5 * 1024 * 1024
@@ -90,9 +91,18 @@ type InvoiceNinjaInvoiceRecord = {
   invitations?: { key?: string | null }[] | null
 }
 
-function asNumber(value: number | string | null | undefined): number {
+function asNumber(value: unknown): number {
   if (typeof value === "number") return Number.isFinite(value) ? value : 0
-  if (typeof value === "string" && value.trim()) {
+  if (typeof value === "string") {
+    const trimmed = value.trim()
+    if (!trimmed) return 0
+    const parsed = Number(trimmed)
+    return Number.isFinite(parsed) ? parsed : 0
+  }
+  if (value && typeof value === "object") {
+    const obj = value as { numeric_?: unknown; value?: unknown }
+    if (obj.numeric_ !== undefined) return asNumber(obj.numeric_)
+    if (obj.value !== undefined) return asNumber(obj.value)
     const parsed = Number(value)
     return Number.isFinite(parsed) ? parsed : 0
   }
@@ -239,12 +249,12 @@ async function findOrCreateClient(
         address1: billing?.address_1?.trim() || company.address?.trim() || "",
         address2: billing?.address_2?.trim() || "",
         city: billing?.city?.trim() || company.city?.trim() || "",
-        state: billing?.province?.trim() || company.state?.trim() || "",
+        state: formatSubdivisionCode(billing?.province) || formatSubdivisionCode(company.state),
         postal_code: billing?.postal_code?.trim() || company.zip?.trim() || "",
         shipping_address1: shipping?.address_1?.trim() || "",
         shipping_address2: shipping?.address_2?.trim() || "",
         shipping_city: shipping?.city?.trim() || "",
-        shipping_state: shipping?.province?.trim() || "",
+        shipping_state: formatSubdivisionCode(shipping?.province),
         shipping_postal_code: shipping?.postal_code?.trim() || "",
         contacts,
       },
