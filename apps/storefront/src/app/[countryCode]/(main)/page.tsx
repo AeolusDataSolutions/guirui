@@ -8,6 +8,7 @@ import {
   buildAlternates,
   buildOpenGraph,
 } from "@lib/util/seo"
+import FarmContours from "@modules/home/components/farm-contours"
 import Hero from "@modules/home/components/hero"
 import Lineup from "@modules/home/components/lineup"
 import HomeStories from "@modules/home/components/sections/home-stories"
@@ -51,8 +52,9 @@ export default async function Home(props: {
   return (
     <>
       <Hero />
-      <div className="pt-14 pb-12 small:pt-20 small:pb-20">
+      <div className="isolate pt-14 pb-12 small:pt-20 small:pb-20">
         <Lineup products={products} region={region} />
+        <FarmContours />
         <HomeStories />
       </div>
     </>
