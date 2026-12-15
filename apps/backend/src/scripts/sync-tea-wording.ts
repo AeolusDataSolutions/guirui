@@ -10,6 +10,8 @@ const TEA_TARGETS = [...RETAIL_CATALOG_V3, ...WHOLESALE_CATALOG].filter(
 )
 
 const METADATA_KEYS = [
+  "use",
+  "taste",
   "tasting_notes",
   "best_for",
   "ingredients",
