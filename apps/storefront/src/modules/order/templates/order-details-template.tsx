@@ -57,6 +57,9 @@ const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
 }) => {
   const fulfillments = trackedFulfillments ?? order.fulfillments ?? []
   const shipped = fulfillments.some((f) => f.shipped_at && !f.canceled_at)
+  const canReview = fulfillments.some(
+    (f) => (f.delivered_at || f.shipped_at) && !f.canceled_at
+  )
 
   const returnItems: StartReturnItem[] = (order.items ?? []).map((item) => ({
     id: item.id,
@@ -103,6 +106,8 @@ const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
         <OrderDetails order={order} showStatus />
       </header>
 
+      <ReviewLinks enabled={canReview} links={reviewLinksFor(order)} />
+
       <FulfillmentTracking fulfillments={fulfillments} />
 
       <section className="flex flex-col gap-5" data-testid="order-summary">
@@ -125,7 +130,6 @@ const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
           returnShippingOptionId={returnShippingOptionId}
         />
         <ReportProblem orderId={order.id} items={problemItems} />
-        <ReviewLinks enabled={shipped} links={reviewLinksFor(order)} />
       </div>
       <Help />
     </div>
