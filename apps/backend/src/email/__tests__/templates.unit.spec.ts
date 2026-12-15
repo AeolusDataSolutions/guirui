@@ -385,6 +385,17 @@ it.each(["Placed Order", "Wholesale Application Approved"])("shows the company a
   expect(email?.html).toContain(address)
 })
 
+it.each([
+  { label: "USD order", metricName: "Wholesale Order Placed", properties: { Currency: "USD" } },
+  { label: "US country", metricName: "Wholesale Application Approved", properties: { Country: "us" } },
+])("shows the US address in the footer for $label", async ({ metricName, properties }) => {
+  const email = await renderServiceEmail({ metricName, properties, profile: { email: "buyer@example.com" } })
+  const usAddress = "2221 Remington Ave, Ontario, CA 91762"
+
+  expect(email?.text.endsWith(`Guirui Matcha\n${usAddress}`)).toBe(true)
+  expect(email?.html).toContain(usAddress)
+})
+
 it("tells staff whether a failed renewal will be tried again", async () => {
   const base = { Reference: "SUB-X", Product: "Matcha", Reason: "Not enough stock", AdminURL: "https://api.example.com/app/subscriptions/renewals/cycle_1" }
   const retrying = await render("Retail Renewal Needs Attention", { ...base, Stopped: false, Attempts: "1 of 6", NextRetry: "2026-12-12 12:55 UTC" })

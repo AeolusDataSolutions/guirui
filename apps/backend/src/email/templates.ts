@@ -3,6 +3,7 @@ import { render } from "@react-email/render"
 import type { EmailEventPayload } from "./payload"
 import {
   companyAddress,
+  companyAddressUs,
   companyName,
   ServiceEmailLayout,
   type EmailBlock,
@@ -436,13 +437,33 @@ function buildServiceEmail(payload: EmailEventPayload) {
   }
 }
 
+function isUsEmailPayload(payload: EmailEventPayload): boolean {
+  const p = payload.properties
+  const currency = text(p.Currency).toLowerCase()
+  if (currency === "usd") return true
+  if (currency === "cad") return false
+
+  const shipping = p.ShippingAddress && typeof p.ShippingAddress === "object"
+    ? (p.ShippingAddress as Record<string, unknown>)
+    : undefined
+  const country = (
+    text(shipping?.CountryCode) ||
+    text(p.CountryCode) ||
+    text(p.Country)
+  ).toLowerCase()
+  return country === "us" || country === "usa" || country === "united states"
+}
+
 export async function renderServiceEmail(payload: EmailEventPayload) {
   const copy = buildServiceEmail(payload)
-  return copy ? renderEmail(copy) : undefined
+  if (!copy) return undefined
+  const footerAddress = isUsEmailPayload(payload) ? companyAddressUs : companyAddress
+  return renderEmail({ ...copy, footerAddress })
 }
 
 /** Renders any store email in the shared layout, which always includes the company address. */
-export async function renderEmail(copy: { subject: string; blocks: EmailBlock[] }) {
+export async function renderEmail(copy: { subject: string; blocks: EmailBlock[]; footerAddress?: string }) {
+  const footerAddress = copy.footerAddress ?? companyAddress
   const paragraphs = copy.blocks.map((block) => {
     if (typeof block === "string") return block
     if (block.kind === "action") return `${block.label}: ${block.url}`
@@ -460,7 +481,7 @@ export async function renderEmail(copy: { subject: string; blocks: EmailBlock[] 
 
   return {
     subject: copy.subject,
-    text: [...paragraphs, `${companyName}\n${companyAddress}`].join("\n\n"),
-    html: await render(createElement(ServiceEmailLayout, copy)),
+    text: [...paragraphs, `${companyName}\n${footerAddress}`].join("\n\n"),
+    html: await render(createElement(ServiceEmailLayout, { ...copy, footerAddress })),
   }
 }

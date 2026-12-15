@@ -1,4 +1,5 @@
 import { formatOrderNumber } from "../modules/order-code/utils/format"
+import { formatSubdivisionCode } from "./address"
 
 const DEFAULT_TIMEOUT_MS = 15_000
 const MAX_PDF_BYTES = 5 * 1024 * 1024
@@ -248,12 +249,12 @@ async function findOrCreateClient(
         address1: billing?.address_1?.trim() || company.address?.trim() || "",
         address2: billing?.address_2?.trim() || "",
         city: billing?.city?.trim() || company.city?.trim() || "",
-        state: billing?.province?.trim() || company.state?.trim() || "",
+        state: formatSubdivisionCode(billing?.province) || formatSubdivisionCode(company.state),
         postal_code: billing?.postal_code?.trim() || company.zip?.trim() || "",
         shipping_address1: shipping?.address_1?.trim() || "",
         shipping_address2: shipping?.address_2?.trim() || "",
         shipping_city: shipping?.city?.trim() || "",
-        shipping_state: shipping?.province?.trim() || "",
+        shipping_state: formatSubdivisionCode(shipping?.province),
         shipping_postal_code: shipping?.postal_code?.trim() || "",
         contacts,
       },
