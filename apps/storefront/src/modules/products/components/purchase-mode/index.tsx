@@ -28,12 +28,25 @@ type PurchaseModeProps = {
   disabled: boolean
 }
 
-const optionClass = (selected: boolean) =>
+const RadioDot = ({ checked }: { checked: boolean }) => (
+  <span
+    aria-hidden="true"
+    className={clx(
+      "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors",
+      checked ? "border-ink" : "border-mist-strong"
+    )}
+  >
+    {checked && <span className="h-2 w-2 rounded-full bg-ink" />}
+  </span>
+)
+
+const cardClass = (selected: boolean, disabled: boolean) =>
   clx(
-    "flex items-start justify-between gap-4 px-3.5 py-3 text-left transition-colors focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current disabled:opacity-50",
+    "border transition-colors",
     selected
-      ? "bg-ink text-paper-light"
-      : "bg-paper-light text-ink hover:bg-paper-deep"
+      ? "border-ink bg-paper-deep/50"
+      : "border-mist bg-paper-light",
+    !selected && !disabled && "hover:border-ink/40 hover:bg-paper-deep/25"
   )
 
 /**
@@ -108,7 +121,7 @@ export default function PurchaseMode({
       <div
         role="radiogroup"
         aria-label="Purchase"
-        className="grid grid-cols-1 divide-y divide-mist border border-mist-strong"
+        className="flex flex-col gap-y-2.5"
       >
         <button
           type="button"
@@ -116,10 +129,18 @@ export default function PurchaseMode({
           aria-checked={!isSubscribing}
           onClick={() => onSelect(ONE_TIME_KEY)}
           disabled={disabled}
-          className={optionClass(!isSubscribing)}
+          className={clx(
+            cardClass(!isSubscribing, disabled),
+            "flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left text-ink focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink disabled:opacity-50 cursor-pointer"
+          )}
           data-testid="purchase-one-time"
         >
-          <span className="text-storefront-small">One-time purchase</span>
+          <span className="flex items-center gap-3">
+            <RadioDot checked={!isSubscribing} />
+            <span className="text-storefront-small font-medium">
+              One-time purchase
+            </span>
+          </span>
           <span className="text-storefront-small tabular-nums">
             {money(grossAmount)}
           </span>
@@ -130,11 +151,9 @@ export default function PurchaseMode({
             if (!disabled) onSelect(cadenceKey(activeFrequency))
           }}
           className={clx(
-            "flex flex-col transition-colors",
-            isSubscribing
-              ? "bg-ink text-paper-light"
-              : "bg-paper-light text-ink",
-            !isSubscribing && !disabled && "cursor-pointer hover:bg-paper-deep"
+            cardClass(isSubscribing, disabled),
+            "flex flex-col text-ink",
+            !isSubscribing && !disabled && "cursor-pointer"
           )}
         >
           <button
@@ -146,22 +165,20 @@ export default function PurchaseMode({
               event.stopPropagation()
               onSelect(cadenceKey(activeFrequency))
             }}
-            className="flex w-full items-baseline justify-between gap-4 px-3.5 py-3 text-left focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current disabled:opacity-50"
+            className="flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink disabled:opacity-50 cursor-pointer"
             data-testid="purchase-subscribe"
           >
-            <span className="text-storefront-small">
-              {activeDiscount
-                ? `Subscribe & save ${activeDiscount}`
-                : "Subscribe"}
+            <span className="flex items-center gap-3">
+              <RadioDot checked={isSubscribing} />
+              <span className="text-storefront-small font-medium">
+                {activeDiscount
+                  ? `Subscribe & save ${activeDiscount}`
+                  : "Subscribe"}
+              </span>
             </span>
             <span className="flex items-baseline gap-2 text-storefront-small tabular-nums">
               {activePrice !== null && activePrice !== grossAmount && (
-                <span
-                  className={clx(
-                    "text-xs line-through",
-                    isSubscribing ? "text-paper-light/60" : "text-ink-muted"
-                  )}
-                >
+                <span className="text-xs text-ink-muted line-through">
                   {money(grossAmount)}
                 </span>
               )}
@@ -169,93 +186,67 @@ export default function PurchaseMode({
             </span>
           </button>
 
-          <div className="flex flex-col gap-y-2.5 px-3.5 pb-3.5">
-            {showStarterBreakdown ? (
-              <p
-                className={clx(
-                  "text-xs",
-                  isSubscribing ? "text-paper-light/75" : "text-ink-muted"
-                )}
-                data-testid="purchase-starter-breakdown"
-              >
-                {"First order with tin · Then "}
-                <strong
-                  className={clx(
-                    "font-semibold tabular-nums",
-                    isSubscribing ? "text-paper-light" : "text-ink"
-                  )}
-                >
-                  {recurringMoney(activeRecurringPrice)}
-                </strong>
-                {hasMultipleCadences
-                  ? " per 30g refill"
-                  : ` ${formatCadence(activeFrequency).toLowerCase()} per 30g refill`}
-              </p>
-            ) : (
-              !hasMultipleCadences && (
+          {(showStarterBreakdown || !hasMultipleCadences || isSubscribing) && (
+            <div className="flex flex-col gap-y-2.5 pl-11 pr-4 pb-3.5">
+              {showStarterBreakdown ? (
                 <p
-                  className={clx(
-                    "text-xs",
-                    isSubscribing ? "text-paper-light/75" : "text-ink-muted"
-                  )}
+                  className="text-xs text-ink-muted"
+                  data-testid="purchase-starter-breakdown"
                 >
-                  {formatCadence(activeFrequency)}
+                  {"First order with tin · Then "}
+                  <strong className="font-semibold tabular-nums text-ink">
+                    {recurringMoney(activeRecurringPrice)}
+                  </strong>
+                  {hasMultipleCadences
+                    ? " per 30g refill"
+                    : ` ${formatCadence(activeFrequency).toLowerCase()} per 30g refill`}
                 </p>
-              )
-            )}
+              ) : (
+                !hasMultipleCadences && (
+                  <p className="text-xs text-ink-muted">
+                    {formatCadence(activeFrequency)}
+                  </p>
+                )
+              )}
 
-            {hasMultipleCadences && (
-              <div
-                className="flex flex-wrap gap-2"
-                role="group"
-                aria-label="Delivery frequency"
-              >
-                {offer.allowed_frequencies.map((frequency) => {
-                  const key = cadenceKey(frequency)
-                  const isActive = key === cadenceKey(activeFrequency)
-                  return (
-                    <button
-                      type="button"
-                      key={key}
-                      disabled={disabled}
-                      aria-pressed={isSubscribing && isActive}
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        setActiveKey(key)
-                        onSelect(key)
-                      }}
-                      data-testid={`purchase-cadence-${key}`}
-                      className={clx(
-                        "rounded-full border px-3.5 py-1.5 text-xs transition-colors disabled:opacity-50",
-                        isSubscribing
-                          ? isActive
-                            ? "border-paper-light bg-paper-light text-ink"
-                            : "border-paper-light/35 text-paper-light/85 hover:border-paper-light"
-                          : isActive
-                            ? "border-ink bg-paper-deep/60 text-ink"
-                            : "border-mist-strong text-ink-soft hover:border-ink hover:text-ink"
-                      )}
-                    >
-                      {formatCadence(frequency)}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-          </div>
+              {isSubscribing && hasMultipleCadences && (
+                <div
+                  className="flex flex-wrap gap-2"
+                  role="group"
+                  aria-label="Delivery frequency"
+                >
+                  {offer.allowed_frequencies.map((frequency) => {
+                    const key = cadenceKey(frequency)
+                    const isActive = key === cadenceKey(activeFrequency)
+                    return (
+                      <button
+                        type="button"
+                        key={key}
+                        disabled={disabled}
+                        aria-pressed={isActive}
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          setActiveKey(key)
+                          onSelect(key)
+                        }}
+                        data-testid={`purchase-cadence-${key}`}
+                        className={clx(
+                          "rounded-full border px-3.5 py-1.5 text-xs transition-colors disabled:opacity-50 cursor-pointer",
+                          isActive
+                            ? "border-ink bg-ink text-paper-light"
+                            : "border-mist-strong bg-paper-light text-ink-soft hover:border-ink hover:text-ink"
+                        )}
+                      >
+                        {formatCadence(frequency)}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
-
-      {chosen && (
-        <p
-          className="text-xs text-ink-muted"
-          data-testid="purchase-subscribe-note"
-        >
-          {showStarterBreakdown
-            ? "Plus shipping and tax. Skip, pause or cancel any time from your account."
-            : `Delivered ${formatCadence(chosen).toLowerCase()}. Skip, pause or cancel any time from your account.`}
-        </p>
-      )}
     </fieldset>
   )
 }
