@@ -65,9 +65,16 @@ it("omits missing receipt fields and does not promise wholesale shipment email",
   expect(wholesale).not.toMatch(/email you when it ships/i)
 })
 
-it("only shows a complete estimated delivery range", async () => {
-  expect(await render("Shipped Order", { EstimatedDeliveryFrom: "2026-11-10", EstimatedDeliveryTo: "2026-11-12" })).toContain("Estimated arrival: 2026-11-10 to 2026-11-12")
-  expect(await render("Shipped Order", { EstimatedDeliveryFrom: "2026-11-10" })).not.toContain("Estimated arrival")
+it("omits estimated arrival and cardboard note from Shipped Order and uses clean order phrasing", async () => {
+  const shipped = await render("Shipped Order", {
+    OrderNumber: "GR-YXVGDQ",
+    EstimatedDeliveryFrom: "2026-11-10",
+    EstimatedDeliveryTo: "2026-11-12",
+  })
+  expect(shipped).toContain("Order GR-YXVGDQ is on its way. Here’s what’s inside.")
+  expect(shipped).not.toContain("A shipment from")
+  expect(shipped).not.toContain("Estimated arrival")
+  expect(shipped).not.toContain("cardboard box")
 })
 
 it.each(["Standing Order Reminder", "Standing Order Payment Failed"])("shows only valid masked card details in %s", async (metric) => {
@@ -336,10 +343,6 @@ it("uses updated welcome copy on Wholesale Application Approved", async () => {
     "Reply to this email with any questions regarding matcha selection, pricing, shipping or just say hi.\nWe'd love to hear from you!"
   )
   expect(approved).not.toContain("You only pay shipping")
-})
-
-it("tells shipped-order customers how to recycle the box", async () => {
-  expect(await render("Shipped Order")).toContain("Your order ships in a cardboard box with a cardboard insert. Flatten both for recycling.")
 })
 
 it("renders the order transfer confirmation with a review link, and nothing without one", async () => {

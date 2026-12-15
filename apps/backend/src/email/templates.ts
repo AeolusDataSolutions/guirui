@@ -201,14 +201,10 @@ function buildServiceEmail(payload: EmailEventPayload) {
       return message(withRef("Your order was canceled"), `We’ve canceled${order}. If you weren’t expecting this, get in touch and we’ll look into it.`, customerHelp)
     case "Shipped Order": {
       const tracking = records(p.Tracking)
-      const from = text(p.EstimatedDeliveryFrom)
-      const to = text(p.EstimatedDeliveryTo)
-      const estimate = from && to ? `${from} to ${to}` : ""
       return message(withRef("Your tea is on its way"), greeting,
-        `A shipment from${order} is on its way. Here’s what’s in this shipment.`,
-        "Your order ships in a cardboard box with a cardboard insert. Flatten both for recycling.",
-        summary("In this shipment", details(p.Items)),
-        summary("Delivery", [line("Estimated arrival", estimate), ...tracking.map((item) => line("Tracking number", item.Number))]),
+        `${ref ? `Order ${ref}` : "Your order"} is on its way. Here’s what’s inside.`,
+        summary("Items", details(p.Items)),
+        summary("Delivery", tracking.map((item) => line("Tracking number", item.Number))),
         ...tracking.map((item) => action(text(item.Number) ? `Track ${text(item.Number)}` : "Track shipment", item.URL)),
         support, signIn, action("Brewing guide", p.BrewGuideURL, false))
     }
