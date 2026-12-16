@@ -115,6 +115,20 @@ describe("product details accordions", () => {
     expect(screen.getByText("Bamboo whisk (chasen)")).toBeVisible()
     await user.click(screen.getByRole("button", { name: "Care" }))
     expect(screen.getByText("Rinse and air dry.")).toBeVisible()
+    const care = within(screen.getByRole("region", { name: "Care" }))
+    expect(care.getByRole("link", { name: "How to care for a handmade ceramic chawan" })).toHaveAttribute(
+      "href",
+      "/us/journal/how-to-care-for-ceramic-chawan"
+    )
+    expect(care.getByRole("link", { name: "How to prepare, clean and maintain a bamboo matcha whisk" })).toHaveAttribute(
+      "href",
+      "/us/journal/how-to-clean-and-maintain-a-matcha-whisk"
+    )
+    expect(care.getByRole("link", { name: "When to replace your matcha whisk" })).toHaveAttribute(
+      "href",
+      "/us/journal/when-to-replace-a-matcha-whisk"
+    )
+    expect(care.getByRole("link", { name: "Explore the tools guide" })).toHaveAttribute("href", "/us/brew/tools")
     await user.click(screen.getByRole("button", { name: "Shipping & returns" }))
     expect(screen.getByText(/Unused teaware/)).toBeVisible()
   })

@@ -109,7 +109,7 @@ export default async function Footer({ countryCode }: { countryCode?: string } =
               {organic.certificateId ? ` · ${organic.certificateId}` : ""}
             </span>
           )}
-          <span>© {new Date().getFullYear()} {brand.legalName}</span>
+          <span>© {new Date().getFullYear()} {brand.name}. All rights reserved.</span>
         </div>
       </div>
     </footer>

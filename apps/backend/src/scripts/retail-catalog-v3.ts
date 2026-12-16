@@ -57,8 +57,8 @@ export const RITUAL_SET_SKU = "GR-SET-RP"
 export const RITUAL_SET_PRICES = { usd: 79, cad: 99 } satisfies CatalogPrices
 
 export const RITUAL_SET_COPY = {
-  subtitle: "Four tools for preparing matcha",
-  description: "A pouring chawan, bamboo whisk, ceramic whisk stand, and bamboo spoon for preparing matcha.",
+  subtitle: "",
+  description: "Our ceramics are unique and handmade by local craftsmen.",
   metadata: {
     contents: [
       "Matcha bowl (chawan)",
