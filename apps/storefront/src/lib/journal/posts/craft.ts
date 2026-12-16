@@ -297,8 +297,8 @@ export const CRAFT_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-06-02",
     readMinutes: 5,
     hero: {
-      src: "/images/brew/hero-brew.webp",
-      alt: "A Song-style painting of Fanjing Mountain's split summit above shaded tea terraces, with a scholar whisking matcha in a pavilion",
+      src: "/images/journal/why-shade-growing-matters-for-matcha.webp",
+      alt: "Song-style painting of woven bamboo-and-reed shade canopies stretched over terraced high-mountain tea bushes in misty Guizhou",
     },
     blocks: [
       {
@@ -383,8 +383,8 @@ export const CRAFT_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-05-25",
     readMinutes: 5,
     hero: {
-      src: "/images/journal/how-green-tea-is-turned-into-matcha.webp",
-      alt: "Song-style courtyard scroll showing shaded tea rows, hand-picked shoots, steamed drying trays, and milled jade-green matcha",
+      src: "/images/journal/what-is-tencha.webp",
+      alt: "Song-style botanical study of flat, deveined deep-jade tencha leaf flakes beside whole steamed tea leaves and a separated stem on a woven bamboo tray",
     },
     blocks: [
       {
