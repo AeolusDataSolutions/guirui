@@ -489,8 +489,8 @@ export const BREWING_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-03-22",
     readMinutes: 5,
     hero: {
-      src: "/images/brew/method-iced.webp",
-      alt: "Song-style painting of a tall chilled glass of jade-green iced matcha on a quiet stone terrace",
+      src: "/images/journal/cold-whisked-and-cold-brew-matcha.webp",
+      alt: "Song-style painting of a celadon bowl with bamboo whisk, glass carafe of cool water, chilled glass of emerald cold-whisked matcha over ice, and fresh bamboo leaves on a pale stone tea table",
     },
     blocks: [
       {
@@ -568,8 +568,8 @@ export const BREWING_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-03-14",
     readMinutes: 4,
     hero: {
-      src: "/images/brew/step-iced-pour.webp",
-      alt: "Whisked jade-green matcha poured cleanly from a dark bowl over ice in a tall pale cup",
+      src: "/images/journal/iced-matcha-latte-ratios-for-melting-ice.webp",
+      alt: "Song-style painting of a dark stoneware spouted bowl pouring a concentrated jade-green matcha shot over large solid ice cubes and creamy milk in a tall clear glass",
     },
     blocks: [
       {
@@ -644,8 +644,8 @@ export const BREWING_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-03-06",
     readMinutes: 4,
     hero: {
-      src: "/images/brew/method-latte.webp",
-      alt: "A calm matcha latte beside a whisked jade matcha shot and porcelain milk pitcher",
+      src: "/images/journal/how-to-layer-iced-matcha-drinks.webp",
+      alt: "Song-style painting of a layered iced strawberry matcha latte with distinct bands of berry purée, cold milk over ice, and emerald matcha beside a celadon spouted bowl and two strawberries",
     },
     blocks: [
       {
@@ -714,8 +714,8 @@ export const BREWING_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-02-26",
     readMinutes: 5,
     hero: {
-      src: "/images/brew/method-hojicha-latte.webp",
-      alt: "Song-style painting of warm roasted tea beside autumn pastries by a moon-gate window",
+      src: "/images/journal/baking-with-matcha-and-hojicha.webp",
+      alt: "Song-style painting of a vivid green matcha cream pastry slice and golden tea shortbread beside bowls of bright honey-amber hojicha powder, emerald matcha powder, and a brass mesh sifter",
     },
     blocks: [
       {
