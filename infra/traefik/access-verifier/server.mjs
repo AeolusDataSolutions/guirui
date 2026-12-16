@@ -62,6 +62,7 @@ export const normalizeTeamDomain = (value) => value.trim().replace(/^https?:\/\/
 export function createServer({
   teamDomain,
   audiences,
+  prodAdminAudiences = [],
   certsUrl = `https://${teamDomain}/cdn-cgi/access/certs`,
   port = 8080,
   host = "0.0.0.0",
@@ -90,15 +91,17 @@ export function createServer({
   const refresh = () => (inflight ??= load().finally(() => (inflight = null)))
   const refetchAllowed = () => Date.now() - lastFetch >= refetchCooldownMs
 
-  const check = (token) => verifyAccessJwt(token, { keys, issuer, audiences })
+  const check = (token, allowedAudiences) =>
+    verifyAccessJwt(token, { keys, issuer, audiences: allowedAudiences })
 
-  async function decide(token) {
+  async function decide(token, allowedAudiences) {
+    if (allowedAudiences.length === 0) return { status: 403, reason: "no-audiences" }
     if (keys.size === 0 && refetchAllowed()) await refresh()
     if (keys.size === 0) return { status: 503, reason: "no-keys" }
-    let result = check(token)
+    let result = check(token, allowedAudiences)
     if (result.reason === "unknown-kid" && refetchAllowed()) {
       await refresh()
-      result = check(token)
+      result = check(token, allowedAudiences)
     }
     return result.ok ? { status: 200 } : { status: 403, reason: result.reason }
   }
@@ -110,8 +113,9 @@ export function createServer({
 
   const handler = async (req, res) => {
     if (req.url === "/healthz") return reply(res, keys.size > 0 ? 200 : 503, keys.size > 0 ? "ok" : "no keys")
+    const allowedAudiences = req.url === "/verify/prod-admin" ? prodAdminAudiences : audiences
     const token = req.headers["cf-access-jwt-assertion"]
-    const { status, reason } = token ? await decide(token) : { status: 403, reason: "missing-token" }
+    const { status, reason } = token ? await decide(token, allowedAudiences) : { status: 403, reason: "missing-token" }
     if (status !== 200) {
       log(`reject ${status} ${reason} ${req.method} ${req.headers["x-forwarded-host"] ?? "-"} ${req.headers["x-forwarded-uri"] ?? "-"}`)
     }
@@ -144,11 +148,13 @@ export function createServer({
 function configFromEnv(env) {
   const teamDomain = normalizeTeamDomain(env.CF_ACCESS_TEAM_DOMAIN ?? "")
   const audiences = (env.CF_ACCESS_AUD ?? "").split(",").map((s) => s.trim()).filter(Boolean)
+  const prodAdminAudiences = (env.CF_ACCESS_PROD_ADMIN_AUD ?? "").split(",").map((s) => s.trim()).filter(Boolean)
   if (!teamDomain) throw new Error("CF_ACCESS_TEAM_DOMAIN is required (e.g. guirui.cloudflareaccess.com)")
   if (audiences.length === 0) throw new Error("CF_ACCESS_AUD is required (comma-separated AUD tags)")
   return {
     teamDomain,
     audiences,
+    prodAdminAudiences,
     port: Number(env.PORT) || 8080,
     ...(env.CF_ACCESS_CERTS_URL ? { certsUrl: env.CF_ACCESS_CERTS_URL } : {}),
   }
