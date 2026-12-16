@@ -9,8 +9,9 @@ import {
   type StoreReview,
 } from "@lib/data/reviews"
 import { clx } from "@modules/common/components/ui"
+import ChevronDown from "@modules/common/icons/chevron-down"
 import ReviewCard from "./review-card"
-import { formatRating } from "./star-rating"
+import StarRating, { formatRating } from "./star-rating"
 
 const PAGE_SIZE = 10
 
@@ -66,71 +67,93 @@ export default function ProductReviews({
     <section
       id="reviews"
       aria-labelledby="reviews-heading"
-      className="content-container flex scroll-mt-28 flex-col gap-10 py-16 small:py-24"
+      className="content-container flex scroll-mt-28 flex-col py-16 small:py-24"
       data-testid="product-reviews"
     >
-      <h2 id="reviews-heading" className="editorial-heading text-storefront-mobile-heading small:text-storefront-section">
-        Reviews
-      </h2>
+      <div className="mx-auto flex w-full max-w-4xl flex-col">
+        <div className="flex flex-col gap-6 border-b border-mist pb-8 small:flex-row small:items-end small:justify-between">
+          <div className="flex flex-col gap-3">
+            <h2
+              id="reviews-heading"
+              className="editorial-heading text-storefront-mobile-heading small:text-storefront-section"
+            >
+              Reviews
+            </h2>
 
-      {summary.count > 0 && summary.average !== null ? (
-        <p className="text-sm text-ink-soft">
-          {formatRating(summary.average)} out of 5 from {summary.count}{" "}
-          {summary.count === 1 ? "review" : "reviews"}
-        </p>
-      ) : (
-        <p className="text-sm text-ink-soft">No reviews yet.</p>
-      )}
-
-      {reviews.length > 0 && (
-        <>
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-ink-muted">Sort by</span>
-              <select
-                value={order}
-                onChange={(e) => changeOrder(e.target.value as ReviewOrder)}
-                disabled={pending}
-                className="storefront-field px-3 text-sm"
-                data-testid="review-sort"
-              >
-                {SORT_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {summary.count > 0 && summary.average !== null ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="font-serif text-3xl leading-none text-ink tabular-nums">
+                  {formatRating(summary.average)}
+                </span>
+                <StarRating value={summary.average} size={17} />
+                <span className="text-xs text-ink-muted">
+                  Based on {summary.count}{" "}
+                  {summary.count === 1 ? "review" : "reviews"}
+                </span>
+              </div>
+            ) : (
+              <p className="text-sm text-ink-soft">No reviews yet.</p>
+            )}
           </div>
 
-          <ul
-            className={clx(
-              "divide-y divide-mist border-y border-mist",
-              pending && "opacity-60"
-            )}
-            aria-busy={pending}
-          >
-            {reviews.map((review) => (
-              <li key={review.id}>
-                <ReviewCard review={review} />
-              </li>
-            ))}
-          </ul>
-
-          {hasMore && (
-            <div>
-              <button
-                type="button"
-                onClick={loadMore}
-                disabled={pending}
-                className="btn-secondary"
-              >
-                {pending ? "Loading" : "Load more"}
-              </button>
-            </div>
+          {total > 1 && (
+            <label className="flex items-center gap-2.5 text-xs text-ink-muted">
+              <span>Sort by</span>
+              <span className="relative inline-flex items-center">
+                <select
+                  value={order}
+                  onChange={(e) => changeOrder(e.target.value as ReviewOrder)}
+                  disabled={pending}
+                  className="h-9 appearance-none border border-mist bg-paper pl-3 pr-8 text-xs text-ink transition-colors hover:border-ink/60 focus:border-ink focus:outline-none disabled:opacity-50 cursor-pointer"
+                  data-testid="review-sort"
+                >
+                  {SORT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size="13"
+                  className="pointer-events-none absolute right-2.5 text-ink-muted"
+                  aria-hidden="true"
+                />
+              </span>
+            </label>
           )}
-        </>
-      )}
+        </div>
+
+        {reviews.length > 0 && (
+          <>
+            <ul
+              className={clx(
+                "divide-y divide-mist border-b border-mist",
+                pending && "opacity-60"
+              )}
+              aria-busy={pending}
+            >
+              {reviews.map((review) => (
+                <li key={review.id}>
+                  <ReviewCard review={review} />
+                </li>
+              ))}
+            </ul>
+
+            {hasMore && (
+              <div className="pt-8">
+                <button
+                  type="button"
+                  onClick={loadMore}
+                  disabled={pending}
+                  className="btn-secondary"
+                >
+                  {pending ? "Loading" : "Load more"}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </section>
   )
 }

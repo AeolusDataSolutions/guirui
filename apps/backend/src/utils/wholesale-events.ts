@@ -189,3 +189,67 @@ export function buildWholesaleOrderPlaced(
     uniqueId: `wholesale-order-placed-${order.id}`,
   }
 }
+
+export type BulkQuoteRequestInput = {
+  requestId: string
+  productTitle: string
+  variantSku?: string | null
+  quantity: number
+  orderType: "one_time" | "recurring"
+  cadence?: "monthly" | "bimonthly" | "quarterly" | null
+  timeline: "within_2_weeks" | "one_to_two_months" | "planning_ahead"
+  currencyCode?: string | null
+  notes?: string | null
+}
+
+const ORDER_TYPE_LABELS: Record<BulkQuoteRequestInput["orderType"], string> = {
+  one_time: "One-time order",
+  recurring: "Recurring order",
+}
+
+const CADENCE_LABELS: Record<NonNullable<BulkQuoteRequestInput["cadence"]>, string> = {
+  monthly: "Monthly",
+  bimonthly: "Every 2 months",
+  quarterly: "Quarterly",
+}
+
+const TIMELINE_LABELS: Record<BulkQuoteRequestInput["timeline"], string> = {
+  within_2_weeks: "Within 2 weeks",
+  one_to_two_months: "1–2 months",
+  planning_ahead: "Planning ahead",
+}
+
+export function buildBulkQuoteInternalNotice(
+  company: CompanyInput,
+  customer: ApplicantInput,
+  quote: BulkQuoteRequestInput,
+  notifyEmail: string,
+): EmailEventPayload {
+  const adminBase = adminBaseUrl()
+  const orderTypeLabel =
+    quote.orderType === "recurring" && quote.cadence
+      ? `${ORDER_TYPE_LABELS.recurring} (${CADENCE_LABELS[quote.cadence]})`
+      : ORDER_TYPE_LABELS[quote.orderType]
+
+  return {
+    metricName: "Wholesale Bulk Quote Request",
+    profile: { email: notifyEmail },
+    properties: compact({
+      CompanyId: company.id,
+      CompanyName: company.name ?? undefined,
+      Country: company.country ?? undefined,
+      BuyerName: fullName(customer),
+      BuyerEmail: customer.email,
+      BuyerPhone: customer.phone ?? undefined,
+      ProductTitle: quote.productTitle,
+      VariantSku: quote.variantSku || undefined,
+      Quantity: `${quote.quantity} kg`,
+      Currency: quote.currencyCode?.toUpperCase() || undefined,
+      OrderType: orderTypeLabel,
+      Timeline: TIMELINE_LABELS[quote.timeline],
+      Notes: quote.notes || undefined,
+      AdminURL: `${adminBase}/app/companies/${company.id}`,
+    }),
+    uniqueId: `wholesale-bulk-quote-${company.id}-${quote.requestId}`,
+  }
+}

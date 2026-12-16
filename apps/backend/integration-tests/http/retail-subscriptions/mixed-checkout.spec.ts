@@ -246,6 +246,34 @@ medusaIntegrationTestRunner({
       for (const row of afterCardUpdate as { payment_context?: { payment_method_reference?: string } }[]) {
         expect(row.payment_context?.payment_method_reference).toBe("pm_bad")
       }
+
+      // Adding a card starts a SetupIntent on the subscription's own Stripe customer.
+      const setupUrl = `/store/customers/me/subscriptions/${first.data.subscriptions[0].id}/payment-method-setup`
+      const setup = await api.post(setupUrl, {}, ownerHeaders)
+      expect(setup.status).toBe(200)
+      expect(setup.data).toEqual({
+        provider_id: STRIPE_PROVIDER,
+        client_secret: expect.stringMatching(/^seti_\d+_secret_fake$/),
+      })
+      expect(fake.setups.at(-1)).toMatchObject({
+        customer: STRIPE_CUSTOMER,
+        usage: "off_session",
+        payment_method_types: ["card"],
+      })
+
+      // Another customer cannot start a card setup on this subscription.
+      const stranger = await registerBuyer({ api, headers: world.retail.headers, email: "card-stranger@example.com" })
+      const strangerSetup = await api
+        .post(
+          setupUrl,
+          {},
+          { headers: { ...world.retail.headers.headers, Authorization: `Bearer ${stranger.token}` } }
+        )
+        .catch((error: { response: unknown }) => error.response)
+      expect(strangerSetup.status).toBe(404)
+      expect(fake.setups.length).toBe(
+        fake.setups.filter((setupRow) => setupRow.customer === STRIPE_CUSTOMER).length
+      )
     })
     it("answers 404 when the mixed checkout flag is off", async () => {
       process.env.MIXED_SUBSCRIPTION_CHECKOUT_ENABLED = "false"

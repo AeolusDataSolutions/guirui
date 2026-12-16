@@ -106,7 +106,7 @@
         "groveBestFor": "Signature lattes",
         "ridgeBestFor": "Whisked bowls (usucha and koicha)",
         "summitBestFor": "Thick koicha and tasting menus",
-        "emberBestFor": "Hojicha lattes, ice cream and baking"
+        "emberBestFor": "Light-roast hojicha lattes, ice cream and baking"
       },
       "harvest": {
         "firstOrSecond": "First or second",
@@ -162,7 +162,7 @@
       "items": {
         "menu": {
           "q": "Which tea fits our menu?",
-          "a": "02 Dew is built for everyday house lattes and blended drinks, and 03 Grove (first harvest) gives a creamier finish for signature lattes. Use 01 Mist for baking, 04 Ridge or 05 Summit for whisked bowls, and 07 Ember for hojicha lattes."
+          "a": "02 Dew is built for everyday house lattes and blended drinks, and 03 Grove (first harvest) brings vibrant spring-shoot character and a clean earthy finish for signature lattes. Use 01 Mist for baking, 04 Ridge or 05 Summit for whisked bowls, and 07 Ember for light-roast hojicha lattes."
         },
         "yield": {
           "q": "How many drinks come out of a 1 kg bag?",
@@ -170,7 +170,7 @@
         },
         "sampleShipping": {
           "q": "How does the free sample box work?",
-          "a": "Approved accounts can order one free sample box per business: six 20 g foil pouches covering all five matchas and roasted hojicha (120 g total, about 60 tastings at 2 g). Ordering a sample box does not use up free shipping on your first paid order."
+          "a": "Approved accounts can order one free sample box per business: six 20 g foil pouches covering all five matchas and light-roast hojicha (120 g total, about 60 tastings at 2 g). Ordering a sample box does not use up free shipping on your first paid order."
         },
         "shippingTerms": {
           "q": "Where do you ship, and what are the ordering terms?"
@@ -282,7 +282,8 @@
       "expected_monthly_volume": "Expected monthly volume",
       "us_ein": "US EIN (optional)",
       "ca_gst_hst_number": "GST/HST number (optional)",
-      "resale_certificate": "Resale certificate (optional)"
+      "resale_certificate": "Resale certificate (optional)",
+      "company_phone_invited": "Business phone"
     },
     "errors": {
       "required": "Fill in this field.",
@@ -297,7 +298,16 @@
       "fileSize": "Choose a file no larger than 4 MB.",
       "fileInvalid": "Choose a file that contains data and has a name of at most 120 characters.",
       "password": "Use at least 8 characters for your password."
-    }
+    },
+    "inviteTitle": "You’re pre-approved",
+    "inviteNotice": "Your wholesale account opens as soon as you send this form. Your email is already filled in.",
+    "inviteRequired": "Business name, street address, city, state or province, ZIP or postal code and a business phone are required. Tax numbers are optional.",
+    "inviteExpired": "This invitation has expired. You can still apply below and we’ll review your application.",
+    "inviteInvalid": "We couldn’t read this invitation link. You can still apply below and we’ll review your application.",
+    "inviteOtherEmail": "This invitation is for a different email address. To use it, sign out and open the link again. You can still apply below and we’ll review your application.",
+    "signInFirstInvited": "You already have a Guirui account with this email. Sign in, then open your invitation link again.",
+    "requiredMark": "(required)",
+    "businessPhoneHelp": "Your contact phone counts if you leave this blank."
   },
   "ApplicationStatus": {
     "writeToUs": "Write to us",

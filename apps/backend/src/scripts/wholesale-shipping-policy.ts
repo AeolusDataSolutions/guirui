@@ -93,7 +93,7 @@ export type WholesaleShippingPlan = {
   priceAdjustments: PriceAdjustment[]
   /** Stale rule IDs to delete (e.g. old partial wholesale_shipping_kind nin rule). */
   removeRuleIds: string[]
-  /** Rules to add to retail options so they stay hidden from all wholesale carts. */
+  /** Rules that hide retail options from wholesale carts and show the carrier options. */
   addRules: (NewRule & { shipping_option_id: string })[]
   /** The wholesale Free Shipping option, when it doesn't exist yet. */
   createFree: {
@@ -214,13 +214,45 @@ const normalizeRuleValues = (value: unknown): string[] => {
   return []
 }
 
-const hasAllWholesaleKindsExcluded = (rule: Rule | null | undefined): boolean => {
-  if (!rule || rule.attribute !== SHIPPING_KIND_ATTRIBUTE || rule.operator !== "nin") {
-    return false
-  }
-  const actual = normalizeRuleValues(rule.value)
-  const expected = [...ALL_WHOLESALE_KINDS].sort()
-  return actual.length === expected.length && actual.every((val, i) => val === expected[i])
+const WHOLESALE_OPTION_CODES: readonly string[] = [
+  FREE_OPTION.type.code,
+  ...Object.values(WHOLESALE_CARRIER_OPTIONS).map(({ type }) => type.code),
+]
+const isWholesaleOptionCode = (code: string | null | undefined) =>
+  Boolean(code && WHOLESALE_OPTION_CODES.includes(code))
+
+/**
+ * Makes one `wholesale_shipping_kind` rule the only one on an option. Returns
+ * the rules to remove and add, both empty when it is already right.
+ */
+const planKindRule = (
+  option: ShippingOptionFacts,
+  operator: "in" | "nin",
+  kinds: readonly string[],
+): { remove: string[]; add: (NewRule & { shipping_option_id: string })[] } => {
+  const existing = (option.rules ?? []).flatMap((rule) =>
+    rule?.attribute === SHIPPING_KIND_ATTRIBUTE ? [rule] : [],
+  )
+  const expected = [...kinds].sort()
+  const actual = normalizeRuleValues(existing[0]?.value)
+  const valid =
+    existing.length === 1 &&
+    existing[0].operator === operator &&
+    actual.length === expected.length &&
+    actual.every((value, i) => value === expected[i])
+  return valid
+    ? { remove: [], add: [] }
+    : {
+        remove: existing.flatMap(({ id }) => (id ? [id] : [])),
+        add: [
+          {
+            attribute: SHIPPING_KIND_ATTRIBUTE,
+            operator,
+            value: [...kinds],
+            shipping_option_id: option.id,
+          },
+        ],
+      }
 }
 
 /**
@@ -233,6 +265,7 @@ const hasAllWholesaleKindsExcluded = (rule: Rule | null | undefined): boolean =>
  * 3. Creates or updates dedicated regional wholesale carrier options:
  *    - US: `USPS Ground Advantage` ($13.65 USD flat, free >= $250)
  *    - CA: `Canada Post Standard Parcel` ($15.95 CAD flat, free >= $350)
+ *    A carrier option that was hidden or lost its prices is repaired.
  */
 export function planWholesaleShipping(
   options: readonly ShippingOptionFacts[],
@@ -242,10 +275,13 @@ export function planWholesaleShipping(
     price_set?.prices?.some((p) => p && Number(p.amount) === 0 && hasRule(p, THRESHOLD_RULE) && !isPolicyPrice(p, channelId))
   const hasPolicyPrice = ({ price_set }: ShippingOptionFacts) =>
     price_set?.prices?.some((p) => p && isPolicyPrice(p, channelId))
+  // Carrier options carry policy prices too, so they must never be taken for
+  // the retail one: that would strip their prices and hide them (LEON-510).
+  const retailOptions = options.filter(({ type }) => !isWholesaleOptionCode(type?.code))
   const standard =
-    options.find(hasRetailFree) ??
-    options.find(hasPolicyPrice) ??
-    options.find(({ type }) => type?.code === STANDARD_CODE)
+    retailOptions.find(hasRetailFree) ??
+    retailOptions.find(hasPolicyPrice) ??
+    retailOptions.find(({ type }) => type?.code === STANDARD_CODE)
   if (!standard?.price_set) {
     return null
   }
@@ -277,22 +313,9 @@ export function planWholesaleShipping(
       (opt.id === standard.id || opt.type?.code === EXPRESS_CODE),
   )
   for (const opt of retailOptionsToHide) {
-    const existingKindRules = (opt.rules ?? []).filter(
-      (r): r is Rule => Boolean(r && r.attribute === SHIPPING_KIND_ATTRIBUTE),
-    )
-    const alreadyValid =
-      existingKindRules.length === 1 && hasAllWholesaleKindsExcluded(existingKindRules[0])
-    if (!alreadyValid) {
-      for (const r of existingKindRules) {
-        if (r.id) removeRuleIds.push(r.id)
-      }
-      addRules.push({
-        attribute: SHIPPING_KIND_ATTRIBUTE,
-        operator: "nin",
-        value: [...ALL_WHOLESALE_KINDS],
-        shipping_option_id: opt.id,
-      })
-    }
+    const kindRule = planKindRule(opt, "nin", ALL_WHOLESALE_KINDS)
+    removeRuleIds.push(...kindRule.remove)
+    addRules.push(...kindRule.add)
   }
 
   const baseRules = (standard.rules ?? []).flatMap((rule) =>
@@ -359,6 +382,10 @@ export function planWholesaleShipping(
       }
       continue
     }
+
+    const kindRule = planKindRule(existing, "in", PAID_KINDS)
+    removeRuleIds.push(...kindRule.remove)
+    addRules.push(...kindRule.add)
 
     if (existing.price_set) {
       const existingPrices = (existing.price_set.prices ?? []).flatMap((p) => (p ? [p] : []))

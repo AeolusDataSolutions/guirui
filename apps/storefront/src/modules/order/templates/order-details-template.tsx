@@ -2,11 +2,12 @@
 
 import { XMark } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
+import CartTotals from "@modules/common/components/cart-totals"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Help from "@modules/order/components/help"
 import Items from "@modules/order/components/items"
 import OrderDetails from "@modules/order/components/order-details"
-import OrderSummary from "@modules/order/components/order-summary"
+import PaymentDetails from "@modules/order/components/payment-details"
 import ShippingDetails from "@modules/order/components/shipping-details"
 import FulfillmentTracking, {
   type TrackingFulfillment,
@@ -56,6 +57,9 @@ const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
 }) => {
   const fulfillments = trackedFulfillments ?? order.fulfillments ?? []
   const shipped = fulfillments.some((f) => f.shipped_at && !f.canceled_at)
+  const canReview = fulfillments.some(
+    (f) => (f.delivered_at || f.shipped_at) && !f.canceled_at
+  )
 
   const returnItems: StartReturnItem[] = (order.items ?? []).map((item) => ({
     id: item.id,
@@ -82,49 +86,52 @@ const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
   }))
 
   return (
-    <div className="flex flex-col justify-center gap-y-10 small:gap-y-12">
-      <div className="flex flex-wrap gap-3 justify-between items-end pb-5 border-b border-mist">
-        <div>
+    <div
+      className="flex flex-col justify-center gap-10"
+      data-testid="order-details-container"
+    >
+      <header className="flex flex-col gap-y-6 border-b border-mist pb-8">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <h1 className="display mt-1 text-storefront-section small:text-storefront-display">
             Order details
           </h1>
+          <LocalizedClientLink
+            href="/account/orders"
+            className="inline-flex items-center gap-2 text-storefront-small text-ink-soft transition-colors hover:text-ink"
+            data-testid="back-to-overview-button"
+          >
+            <XMark /> Back to overview
+          </LocalizedClientLink>
         </div>
-        <LocalizedClientLink
-          href="/account/orders"
-          className="inline-flex gap-2 items-center text-ink-soft hover:text-ink transition-colors text-storefront-small"
-          data-testid="back-to-overview-button"
-        >
-          <XMark /> Back to overview
-        </LocalizedClientLink>
+        <OrderDetails order={order} showStatus />
+      </header>
+
+      <ReviewLinks enabled={canReview} links={reviewLinksFor(order)} />
+
+      <FulfillmentTracking fulfillments={fulfillments} />
+
+      <section className="flex flex-col gap-5" data-testid="order-summary">
+        <h2 className="editorial-heading text-storefront-mobile-heading">
+          Order summary
+        </h2>
+        <Items order={order} />
+        <CartTotals totals={order} />
+      </section>
+
+      <ShippingDetails order={order} layout="stacked" showMap />
+      <PaymentDetails order={order} />
+
+      <div className="flex flex-col gap-8">
+        <StartReturn
+          mode="account"
+          orderId={order.id}
+          items={returnItems}
+          fulfillments={fulfillments}
+          returnShippingOptionId={returnShippingOptionId}
+        />
+        <ReportProblem orderId={order.id} items={problemItems} />
       </div>
-      <div
-        className="flex flex-col gap-8 h-full w-full"
-        data-testid="order-details-container"
-      >
-        <div className="border-t border-mist pt-6 flex flex-col gap-6">
-          <OrderDetails order={order} showStatus />
-          <FulfillmentTracking fulfillments={fulfillments} />
-        </div>
-        <div className="border-t border-mist pt-6">
-          <Items order={order} />
-        </div>
-        <div className="border-t border-mist pt-6 flex flex-col gap-6">
-          <ShippingDetails order={order} />
-          <OrderSummary order={order} />
-        </div>
-        <div className="border-t border-mist pt-6 flex flex-col gap-8">
-          <StartReturn
-            mode="account"
-            orderId={order.id}
-            items={returnItems}
-            fulfillments={fulfillments}
-            returnShippingOptionId={returnShippingOptionId}
-          />
-          <ReportProblem orderId={order.id} items={problemItems} />
-          <ReviewLinks enabled={shipped} links={reviewLinksFor(order)} />
-        </div>
-        <Help />
-      </div>
+      <Help />
     </div>
   )
 }

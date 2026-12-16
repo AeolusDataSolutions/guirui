@@ -19,6 +19,7 @@ it.each([
   "Shipped Order",
   "Requested Order Help",
   "Retail Subscription Started",
+  "Retail Subscription Paused",
   "Partnership Inquiry",
   "Ambassador Welcome",
 ])("treats %s as retail", (metricName) => {

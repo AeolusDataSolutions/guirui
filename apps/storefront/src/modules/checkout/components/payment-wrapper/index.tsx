@@ -49,8 +49,14 @@ const ElementsShell: React.FC<PaymentWrapperProps> = ({
       ? "ca"
       : "default"
     : `region-${cart.currency_code}`
+  // Match Payment's own mount condition so Elements never holds both the real
+  // Payment Element and the inert fallback at the same time (e.g. when a cart
+  // is cleared to total 0 without gift cards).
+  const paidByGiftcard =
+    Boolean((cart as { gift_cards?: unknown[] }).gift_cards?.length) &&
+    (cart.total ?? 0) === 0
   const realPaymentElementMounts =
-    isStripeLike(selectedProviderId) && (cart.total ?? 0) > 0
+    !paidByGiftcard && isStripeLike(selectedProviderId)
 
   return (
     <DeferredStripeWrapper

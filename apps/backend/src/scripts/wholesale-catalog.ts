@@ -58,7 +58,7 @@ function bag(definition: BagDefinition) {
       ...(definition.grade ? { grade: definition.grade } : {}),
       best_for: definition.bestFor,
       tasting_notes: notes.tastingNotes,
-      ingredients: kind === "hojicha" ? "Roasted green tea powder" : "Green tea powder",
+      ingredients: kind === "hojicha" ? "Lightly roasted green tea powder" : "Green tea powder",
       ...SHARED_SPECIFICATIONS,
       ...(definition.harvest
         ? { sourcing: "Single origin, single cultivar", harvest: definition.harvest }
@@ -96,7 +96,7 @@ export const WHOLESALE_CATALOG = [
     bestFor: "Baking, desserts and sauces",
     notesFrom: "01-mist-matcha",
     introduction:
-      "A bright, robust matcha with enough body to hold its own against sugar, milk and the heat of the oven. Our kitchen grade, for cakes, ice cream, sauces and batch recipes.",
+      "A bright, robust high-mountain matcha with a bold grassy tea backbone that holds its own against milk, sugar and the heat of the oven. Our kitchen grade, for cakes, ice cream, sauces and batch recipes.",
     harvest: "First or second harvest",
     particleSize: "15–25 µm",
     prices: { usd: 230, cad: 320 },
@@ -111,7 +111,7 @@ export const WHOLESALE_CATALOG = [
     bestFor: "Iced and hot lattes, blended drinks",
     notesFrom: "02-dew-matcha",
     introduction:
-      "Smooth, with gentle umami and enough structure to come through milk. A dependable base for house lattes, iced drinks and barista blends.",
+      "Fresh, grassy and cleanly structured—a green-tea-forward matcha that comes through milk and ice without losing its leaf character. A dependable base for house lattes, iced drinks and barista blends.",
     harvest: "First or second harvest",
     particleSize: "10–15 µm",
     prices: { usd: 298, cad: 420 },
@@ -126,7 +126,7 @@ export const WHOLESALE_CATALOG = [
     bestFor: "Signature lattes",
     notesFrom: "03-grove-matcha",
     introduction:
-      "Creamy and rounded with a long, sweet finish. Our most refined latte grade, for a menu where matcha is the signature drink.",
+      "First-harvest single-cultivar matcha with vibrant spring shoots, gentle earthiness and a clean, lingering green-tea finish. Our most refined latte grade, for a menu where matcha is the signature drink.",
     harvest: "First harvest",
     particleSize: "10–15 µm",
     prices: { usd: 390, cad: 550 },
@@ -141,7 +141,7 @@ export const WHOLESALE_CATALOG = [
     bestFor: "Whisked bowls (usucha and koicha)",
     notesFrom: "04-ridge-matcha",
     introduction:
-      "Deep umami, a velvet texture and very little bitterness. A ceremonial grade for whisked bowls served on their own.",
+      "Picked from the youngest spring shoots. Expressive high-mountain green tea—layered with fresh spring shoots, warm earth and a smooth, rounded body for straight whisked bowls.",
     harvest: "First harvest",
     particleSize: "5–10 µm",
     prices: { usd: 478, cad: 670 },
@@ -156,7 +156,7 @@ export const WHOLESALE_CATALOG = [
     bestFor: "Thick koicha and tasting menus",
     notesFrom: "05-summit-matcha",
     introduction:
-      "The top of the range: concentrated and sweet enough to prepare as thick koicha. For tea bars and tasting menus.",
+      "Our earliest, smallest spring pick: concentrated, deeply aromatic high-mountain green tea with fine earthiness, natural sweetness and a long, clear finish. For tea bars and tasting menus.",
     harvest: "First harvest",
     particleSize: "5–10 µm",
     prices: { usd: 598, cad: 840 },
@@ -166,11 +166,11 @@ export const WHOLESALE_CATALOG = [
     handle: "ember-hojicha-1kg",
     title: "07 Ember · 1 kg",
     sku: "GR-E07-1KG",
-    subtitle: "Roasted hojicha",
-    bestFor: "Hojicha lattes and baking",
+    subtitle: "Light-roast hojicha",
+    bestFor: "Light-roast hojicha lattes and baking",
     notesFrom: "06-ember-hojicha",
     introduction:
-      "Our green tea, slow-roasted until it turns the colour of autumn leaves. Toasty and caramel-sweet, for hojicha lattes, ice cream and baking.",
+      "Our high-mountain green tea, lightly roasted to keep its bright golden-green color and fresh tea character intact. Smooth and gently toasty with mild nuttiness—distinctive in lattes, ice cream and pastry.",
     // Raised from US$115 / C$160 (owner, 2026-12-02): the tea costs as much as 02 Dew.
     prices: { usd: 278, cad: 390 },
     wholesalePrices: { usd: 139, cad: 195 },

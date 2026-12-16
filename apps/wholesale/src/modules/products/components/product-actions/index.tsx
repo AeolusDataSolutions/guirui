@@ -36,11 +36,13 @@ export default async function ProductActions({
 
   return (
     <div className="flex w-full flex-col gap-y-4">
-      <ProductPrice
-        product={product}
-        access={access}
-        currencyCode={region.currency_code}
-      />
+      {!canOrder && (
+        <ProductPrice
+          product={product}
+          access={access}
+          currencyCode={region.currency_code}
+        />
+      )}
       {canOrder && (
         <ProductVariantsTable
           product={product}

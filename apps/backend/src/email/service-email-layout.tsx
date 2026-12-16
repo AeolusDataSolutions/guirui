@@ -27,7 +27,12 @@ export type EmailBlock =
 type ServiceEmailLayoutProps = {
   subject: string
   blocks: EmailBlock[]
+  footerAddress?: string
 }
+
+export const companyName = "Guirui Matcha"
+export const companyAddress = "1033 Marinaside Cres, Vancouver, B.C. V6Z 3A3, Canada"
+export const companyAddressUs = "2221 Remington Ave, Ontario, CA 91762"
 
 // Mirrors the storefront's paper, ink, mist, and matcha palette.
 const paper = "#F8F1EC"
@@ -213,7 +218,7 @@ function OrderSummary({
   )
 }
 
-export function ServiceEmailLayout({ subject, blocks }: ServiceEmailLayoutProps) {
+export function ServiceEmailLayout({ subject, blocks, footerAddress = companyAddress }: ServiceEmailLayoutProps) {
   const wordmarkUrl = "https://raw.githubusercontent.com/AeolusDataSolutions/guirui/638dd0b/apps/storefront/public/images/brand/guirui-wordmark-email.png"
   const preview = blocks.find((block) => typeof block === "string")?.slice(0, 120) || subject
   const firstAction = blocks.findIndex((block) => typeof block !== "string" && block.kind === "action" && block.primary)
@@ -285,7 +290,10 @@ export function ServiceEmailLayout({ subject, blocks }: ServiceEmailLayoutProps)
                     <tr>
                       <td className="email-gutter" style={{ backgroundColor: footer, padding: "18px 40px" }}>
                         <p style={{ margin: 0, color: paper, fontSize: 12, lineHeight: "18px", letterSpacing: "0.08em" }}>
-                          Guirui Matcha
+                          {companyName}
+                        </p>
+                        <p style={{ margin: "4px 0 0", color: mist, fontSize: 12, lineHeight: "18px" }}>
+                          {footerAddress}
                         </p>
                       </td>
                     </tr>

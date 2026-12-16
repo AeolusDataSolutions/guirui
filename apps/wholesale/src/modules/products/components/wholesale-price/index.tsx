@@ -22,15 +22,12 @@ export default function WholesalePrice({
       data-price-kind={view.kind}
     >
       {view.kind === "wholesale" && (
-        <div className="flex flex-wrap gap-x-2 font-medium text-ink">
-          <span>{t("yourPrice")}</span>
-          <span data-testid="product-price">
-            {format.number(view.price, {
-              style: "currency",
-              currency: currencyCode,
-            })}
-          </span>
-        </div>
+        <p className="font-medium text-ink" data-testid="product-price">
+          {format.number(view.price, {
+            style: "currency",
+            currency: currencyCode,
+          })}
+        </p>
       )}
       {view.kind === "free" && (
         <p className="font-medium text-ink" data-testid="product-price">

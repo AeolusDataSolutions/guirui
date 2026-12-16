@@ -49,6 +49,7 @@ import { stripReservedCartMetadata } from '../utils/cart-metadata-guard'
 import { guardStaffOnlyReturnFields } from '../utils/return-guard'
 import { guardCompletedCartPayment } from './middlewares/guard-completed-cart-payment'
 import { guardOrderOwner } from './middlewares/guard-order-owner'
+import { scopeOrdersBySalesChannel } from './middlewares/scope-orders-by-sales-channel'
 import { ensureOrderCodeOnRead } from './middlewares/ensure-order-code'
 import { guardPaginationQuery } from './middlewares/guard-pagination-query'
 
@@ -417,6 +418,13 @@ export default defineMiddlewares({
     },
     {
       method: ['POST'],
+      matcher: '/store/customers/me/subscriptions/:id/payment-method-setup',
+      middlewares: [
+        authenticate('customer', ['session', 'bearer']),
+      ],
+    },
+    {
+      method: ['POST'],
       matcher: '/store/customers/me/subscriptions/:id/payment-method-all',
       middlewares: [
         authenticate('customer', ['session', 'bearer']),
@@ -484,6 +492,11 @@ export default defineMiddlewares({
     // Medusa treats an order id as the guest's access secret. A signed-in
     // shopper must only reach their own orders; guests keep the confirmation
     // redirect working while guest links use encrypted tokens instead.
+    {
+      method: ['GET'],
+      matcher: '/store/orders',
+      middlewares: [scopeOrdersBySalesChannel],
+    },
     {
       method: ['GET'],
       matcher: '/store/orders/:id',

@@ -99,9 +99,10 @@ const CartTotals: React.FC<CartTotalsProps> = ({
         )}
       </div>
       <div className="my-4 h-px bg-mist" />
-      <div className="flex items-baseline justify-between gap-3 text-storefront-body font-medium text-ink tabular-nums">
+      <div className="flex items-baseline justify-between gap-3 text-base font-medium text-ink tabular-nums">
         <span>Total</span>
         <span
+          className="text-lg font-medium text-ink"
           data-testid="cart-total"
           data-value={total || 0}
         >

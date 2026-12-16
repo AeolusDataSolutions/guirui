@@ -3,7 +3,6 @@ import OrderCard from "@/modules/account/components/order-card"
 import PreviouslyPurchasedProducts from "@/modules/account/components/previously-purchased"
 import { B2BCustomer } from "@/types/global"
 import { HttpTypes } from "@medusajs/types"
-import { Heading } from "@medusajs/ui"
 
 type OverviewProps = {
   customer: B2BCustomer | null
@@ -16,44 +15,48 @@ const Overview = ({ customer, orders }: OverviewProps) => {
   return (
     <div data-testid="overview-page-wrapper">
       <div className="hidden small:block">
-        <div className="flex justify-between items-center mb-4 font-serif text-storefront-card-lg">
-          <span data-testid="welcome-message" data-value={customer?.first_name}>
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-mist pb-6">
+          <h1
+            className="display mt-1 text-storefront-section small:text-storefront-display"
+            data-testid="welcome-message"
+            data-value={customer?.first_name}
+          >
             {t("AccountNav.greeting", { name: customer?.first_name ?? "" })}
-          </span>
-          <span className="text-storefront-small text-ink-muted">
+          </h1>
+          <span className="font-sans text-xs text-ink-soft">
             {t("AccountOverview.signedIn", { email: customer?.email ?? "" })}
           </span>
         </div>
-        <div className="flex flex-col gap py-8 border-t border-mist">
-          <div className="flex flex-col gap-y-8 h-full col-span-1 row-span-2 flex-1">
-            <div className="flex items-start gap-x-16 mb-6">
-              <div className="flex flex-col gap-y-4">
-                <h3 className="text-storefront-card">{t("AccountNav.profile")}</h3>
-                <div className="flex items-end gap-x-2">
+        <div className="flex flex-col py-8">
+          <div className="flex flex-1 flex-col gap-y-12">
+            <div className="grid max-w-xl grid-cols-2 gap-4">
+              <div className="flex flex-col gap-y-2 bg-paper-deep p-5">
+                <h2 className="label-eyebrow">{t("AccountNav.profile")}</h2>
+                <div className="flex items-baseline gap-x-2">
                   <span
-                    className="font-serif text-3xl leading-none"
+                    className="font-serif text-3xl leading-none tabular-nums text-ink"
                     data-testid="customer-profile-completion"
                     data-value={getProfileCompletion(customer)}
                   >
                     {getProfileCompletion(customer)}%
                   </span>
-                  <span className="text-base-regular text-ink-muted">
+                  <span className="label-eyebrow">
                     {t("AccountOverview.completed")}
                   </span>
                 </div>
               </div>
 
-              <div className="flex flex-col gap-y-4">
-                <h3 className="text-storefront-card">{t("AccountNav.addresses")}</h3>
-                <div className="flex items-end gap-x-2">
+              <div className="flex flex-col gap-y-2 bg-paper-deep p-5">
+                <h2 className="label-eyebrow">{t("AccountNav.addresses")}</h2>
+                <div className="flex items-baseline gap-x-2">
                   <span
-                    className="font-serif text-3xl leading-none"
+                    className="font-serif text-3xl leading-none tabular-nums text-ink"
                     data-testid="addresses-count"
                     data-value={customer?.addresses?.length || 0}
                   >
                     {customer?.addresses?.length || 0}
                   </span>
-                  <span className="text-base-regular text-ink-muted">
+                  <span className="label-eyebrow">
                     {t("AccountOverview.saved")}
                   </span>
                 </div>
@@ -61,11 +64,9 @@ const Overview = ({ customer, orders }: OverviewProps) => {
             </div>
 
             <div className="flex flex-col gap-y-4">
-              <div className="flex items-center gap-x-2">
-                <Heading level="h2" className="text-lg text-ink">
-                  {t("AccountOverview.recentOrders")}
-                </Heading>
-              </div>
+              <h2 className="editorial-heading text-storefront-mobile-heading">
+                {t("AccountOverview.recentOrders")}
+              </h2>
               <div
                 className="flex flex-col gap-y-2"
                 data-testid="orders-wrapper"
@@ -83,11 +84,9 @@ const Overview = ({ customer, orders }: OverviewProps) => {
             </div>
 
             <div className="flex flex-col gap-y-4">
-              <div className="flex items-center gap-x-2">
-                <Heading level="h2" className="text-lg text-ink">
-                  {t("AccountOverview.previouslyPurchased")}
-                </Heading>
-              </div>
+              <h2 className="editorial-heading text-storefront-mobile-heading">
+                {t("AccountOverview.previouslyPurchased")}
+              </h2>
               <div
                 className="flex flex-col gap-y-2"
                 data-testid="previously-purchased-items-wrapper"

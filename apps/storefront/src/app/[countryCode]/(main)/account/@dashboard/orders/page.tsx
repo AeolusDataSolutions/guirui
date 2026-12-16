@@ -12,10 +12,12 @@ export const metadata: Metadata = {
 }
 
 export default async function Orders() {
-  const [orders, customer] = await Promise.all([
-    listOrders(),
-    retrieveCustomer(),
-  ])
+  const customer = await retrieveCustomer().catch(() => null)
+  if (!customer) {
+    return null
+  }
+
+  const orders = await listOrders().catch(() => null)
 
   if (!orders) {
     notFound()

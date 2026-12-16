@@ -87,7 +87,7 @@ export const PREP_ILLUSTRATIONS = {
   },
   hojicha: {
     src: "/images/brew/method-hojicha-latte.webp",
-    alt: "A russet hojicha latte by a moon-gate window on an autumn evening",
+    alt: "A golden light-roast hojicha latte by a moon-gate window on an autumn evening",
   },
   koichaKnead: {
     src: "/images/brew/step-koicha-knead.webp",
@@ -103,7 +103,7 @@ export const PREP_ILLUSTRATIONS = {
   },
   hojichaWhisk: {
     src: "/images/brew/step-hojicha-whisk.webp",
-    alt: "Whisking amber-brown roasted hojicha in a brown tea bowl at dusk",
+    alt: "Whisking bright golden-green light-roast hojicha in a tea bowl at dusk",
   },
   toolsCare: {
     src: "/images/brew/tools-care.webp",
@@ -131,7 +131,7 @@ export const PREP_ILLUSTRATIONS = {
   },
   icedHojichaLatte: {
     src: "/images/brew/method-iced-hojicha-latte.webp",
-    alt: "Whisking amber-brown roasted hojicha in a brown bowl for an iced latte",
+    alt: "Whisking bright golden-green light-roast hojicha in a bowl for an iced latte",
   },
 } as const satisfies Record<string, Illustration>
 
@@ -355,13 +355,13 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
     name: "Hojicha latte",
     gloss: "evening, low caffeine",
     summary:
-      "Roasted hojicha with steamed milk: warm, toasty and low in caffeine.",
+      "Light-roast hojicha with steamed milk: bright golden-green, gently toasty, and low in caffeine with fresh green-tea character.",
     metaDescription:
-      "How to make a roasted hojicha latte: whisk 2–3 g sifted hojicha with 30 ml water at 80°C into a smooth paste, then top with 150 ml steamed milk.",
+      "How to make a light-roast hojicha latte: whisk 2–3 g sifted hojicha with 30 ml water at 80°C into a smooth paste, then top with 150 ml steamed milk.",
     whenToDrink: "After dinner, or late in the day.",
     temperature: "evening",
     kind: "hojicha",
-    bestWith: "Roasted Hojicha",
+    bestWith: "Light-Roast Hojicha",
     illustration: I.hojicha,
     steps: [
       {
@@ -384,11 +384,11 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
       },
     ],
     tips: [
-      "A little honey brings out the caramel notes.",
+      "A little honey brings out the warm toasted-grain and nutty notes.",
       "To drink it straight, top the paste with 120ml of hot water instead of milk.",
     ],
     faq: [
-      { q: "Is hojicha matcha?", a: "No. Hojicha is roasted green tea, ground to a powder. It is low in caffeine." },
+      { q: "Is hojicha matcha?", a: "No. Light-roast hojicha is lightly roasted green tea, ground to a bright golden-green powder. It is naturally lower in caffeine while keeping the character of green tea." },
       { q: "Can I drink it without milk?", a: "Yes. Top the paste with 120ml of hot water instead of milk." },
       { q: "Why not boiling water?", a: "Hojicha is made with water around 80°C. Let boiled water rest a few minutes first." },
     ],
@@ -565,26 +565,26 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
   "iced-hojicha-latte": {
     id: "iced-hojicha-latte",
     name: "Iced hojicha latte",
-    gloss: "evening, roasted & chilled",
+    gloss: "evening, light-roast & chilled",
     summary:
-      "Slow-roasted hojicha whisked into an amber caramel shot and poured over chilled milk and ice.",
+      "Light-roast hojicha whisked into a bright golden shot and poured over chilled milk and ice.",
     metaDescription:
-      "How to make an iced hojicha latte: whisk 3 g roasted hojicha with 30 ml water at 80°C into a smooth paste, then pour over solid ice and cold milk.",
-    whenToDrink: "Warm afternoons and evenings when you want low-caffeine toasted sweetness.",
+      "How to make an iced light-roast hojicha latte: whisk 3 g light-roast hojicha with 30 ml 80°C water into a smooth paste, then pour over ice and milk.",
+    whenToDrink: "Warm afternoons and evenings when you want gentle toasted warmth and fresh tea character.",
     temperature: "evening",
     kind: "hojicha",
-    bestWith: "Roasted Hojicha",
+    bestWith: "Light-Roast Hojicha",
     publishedAt: "2026-06-15",
     illustration: I.icedHojichaLatte,
     steps: [
       {
         title: "Sift",
         grams: 3,
-        body: "Sift roasted hojicha into a bowl.",
+        body: "Sift light-roast hojicha into a bowl.",
         illustration: I.sift,
       },
       {
-        title: "Make an amber paste",
+        title: "Make a golden paste",
         waterMl: 30,
         tempC: 80,
         body: "Whisk thoroughly with 30 ml hot water until completely smooth.",
@@ -598,7 +598,7 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
       },
     ],
     tips: [
-      "A drop of maple syrup or honey pairs naturally with roasted hojicha's toasted caramel notes.",
+      "A drop of maple syrup or honey pairs naturally with light-roast hojicha's warm grain and gentle nutty notes.",
     ],
     faq: [
       {

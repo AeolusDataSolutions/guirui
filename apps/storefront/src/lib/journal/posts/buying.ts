@@ -496,7 +496,7 @@ export const BUYING_ARTICLES: JournalArticle[] = [
         ],
       },
       { type: "cta", href: "/products/ceremonial-matcha", label: "Shop Ceremonial Matcha refill" },
-      { type: "cta", href: "/products/roasted-hojicha", label: "Shop Roasted Hojicha refill" },
+      { type: "cta", href: "/products/roasted-hojicha", label: "Shop Light-Roast Hojicha refill" },
     ],
     faq: [
       {

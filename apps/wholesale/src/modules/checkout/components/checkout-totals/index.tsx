@@ -1,9 +1,7 @@
 "use client"
 
 import { convertToLocale } from "@/lib/util/money"
-import Divider from "@/modules/common/components/divider"
 import { B2BCart, B2BOrder } from "@/types"
-import { Text } from "@medusajs/ui"
 import React from "react"
 
 const CheckoutTotals: React.FC<{
@@ -23,67 +21,67 @@ const CheckoutTotals: React.FC<{
 
   return (
     <div>
-      <div className="flex flex-col gap-y-2 text-sm text-ink-muted">
-        <div className="flex items-center justify-between">
-          <Text className="flex gap-x-1 items-center">
-            Subtotal (excl. shipping and taxes)
-          </Text>
-          <Text
+      <div className="flex flex-col gap-3 text-storefront-small text-ink-muted tabular-nums">
+        <div className="flex justify-between gap-3">
+          <span>Subtotal (excl. shipping and taxes)</span>
+          <span
             data-testid="cart-item-subtotal"
             data-value={item_subtotal || 0}
           >
             {convertToLocale({ amount: item_subtotal ?? 0, currency_code })}
-          </Text>
+          </span>
+        </div>
+        <div className="flex justify-between gap-3">
+          <span>Shipping</span>
+          <span data-testid="cart-shipping" data-value={shipping_total || 0}>
+            {convertToLocale({ amount: shipping_total ?? 0, currency_code })}
+          </span>
         </div>
         {!!discount_total && (
-          <div className="flex items-center justify-between">
-            <Text>Discount</Text>
-            <Text
+          <div className="flex justify-between gap-3">
+            <span>Discount</span>
+            <span
               className="text-ink"
               data-testid="cart-discount"
               data-value={discount_total || 0}
             >
               -{" "}
               {convertToLocale({ amount: discount_total ?? 0, currency_code })}
-            </Text>
+            </span>
           </div>
         )}
-        <div className="flex items-center justify-between">
-          <Text>Shipping</Text>
-          <Text data-testid="cart-shipping" data-value={shipping_total || 0}>
-            {convertToLocale({ amount: shipping_total ?? 0, currency_code })}
-          </Text>
-        </div>
-        <div className="flex justify-between">
-          <Text className="flex gap-x-1 items-center ">Taxes</Text>
-          <Text data-testid="cart-taxes" data-value={tax_total || 0}>
-            {convertToLocale({ amount: tax_total ?? 0, currency_code })}
-          </Text>
-        </div>
+        {!!tax_total && (
+          <div className="flex justify-between gap-3">
+            <span>Taxes</span>
+            <span data-testid="cart-taxes" data-value={tax_total || 0}>
+              {convertToLocale({ amount: tax_total ?? 0, currency_code })}
+            </span>
+          </div>
+        )}
         {!!gift_card_total && (
-          <div className="flex items-center justify-between">
-            <Text>Gift card</Text>
-            <Text
+          <div className="flex justify-between gap-3">
+            <span>Gift card</span>
+            <span
               className="text-ink"
               data-testid="cart-gift-card-amount"
               data-value={gift_card_total || 0}
             >
               -{" "}
               {convertToLocale({ amount: gift_card_total ?? 0, currency_code })}
-            </Text>
+            </span>
           </div>
         )}
       </div>
-      <Divider className="my-4" />
-      <div className="flex items-center justify-between mb-2 text-sm text-ink">
-        <Text className="font-medium">Total</Text>
-        <Text
-          className="font-serif text-xl"
+      <div className="my-4 h-px bg-mist" />
+      <div className="flex items-baseline justify-between gap-3 text-base font-medium text-ink tabular-nums">
+        <span>Total</span>
+        <span
+          className="text-lg font-medium text-ink"
           data-testid="cart-total"
           data-value={total || 0}
         >
           {convertToLocale({ amount: total ?? 0, currency_code })}
-        </Text>
+        </span>
       </div>
     </div>
   )

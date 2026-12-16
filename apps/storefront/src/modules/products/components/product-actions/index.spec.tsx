@@ -90,7 +90,7 @@ describe("retail product actions", () => {
     expect(screen.getByTestId("product-price")).toHaveTextContent("$26.00")
 
     await user.click(screen.getByRole("button", { name: "Increase quantity" }))
-    await user.click(screen.getByRole("button", { name: "Add to cart" }))
+    await user.click(screen.getByRole("button", { name: /Add to cart/i }))
     expect(addToCart).toHaveBeenCalledWith({
       variantId: "refill",
       quantity: 2,
@@ -100,16 +100,14 @@ describe("retail product actions", () => {
     })
   })
 
-  it("keeps the subscription cadence and adds a single unit", async () => {
+  it("keeps the subscription cadence, hides the quantity stepper, and adds a single unit", async () => {
     const user = userEvent.setup()
     renderActions(offer)
 
-    const toggle = screen.getByRole("button", { name: "Subscribe & save" })
-    expect(toggle).toHaveAttribute("aria-expanded", "false")
-    await user.click(toggle)
+    expect(screen.queryByRole("button", { name: "Subscribe & save" })).not.toBeInTheDocument()
     await user.click(screen.getByRole("radio", { name: /Subscribe & save/ }))
-    expect(screen.getByRole("button", { name: "Increase quantity" })).toBeDisabled()
-    await user.click(screen.getByRole("button", { name: "Subscribe" }))
+    expect(screen.queryByRole("button", { name: "Increase quantity" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: /^Subscribe/ }))
     expect(addToCart).toHaveBeenCalledWith(expect.objectContaining({
       variantId: "tin",
       quantity: 1,
@@ -120,23 +118,21 @@ describe("retail product actions", () => {
   it("does not carry a subscription to another variant", async () => {
     const user = userEvent.setup()
     renderActions(offer)
-    await user.click(screen.getByRole("button", { name: "Subscribe & save" }))
     await user.click(screen.getByRole("radio", { name: /Subscribe & save/ }))
     await user.click(screen.getByRole("button", { name: refill.title }))
-    expect(screen.queryByRole("button", { name: "Subscribe & save" })).not.toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: "Add to cart" }))
+    expect(screen.queryByTestId("purchase-mode")).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: /Add to cart/i }))
     expect(addToCart).toHaveBeenCalledWith(expect.objectContaining({ variantId: "refill", subscription: undefined }))
   })
 
-  it("shows Subscribe & save after choosing the refill variant with an offer", async () => {
+  it("shows purchase mode after choosing the refill variant with an offer", async () => {
     const user = userEvent.setup()
     renderActions({ ...offer, variant_id: refill.id })
 
-    expect(screen.queryByRole("button", { name: "Subscribe & save" })).not.toBeInTheDocument()
+    expect(screen.queryByTestId("purchase-mode")).not.toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: refill.title }))
-    await user.click(screen.getByRole("button", { name: "Subscribe & save" }))
     await user.click(screen.getByRole("radio", { name: /Subscribe & save/ }))
-    await user.click(screen.getByRole("button", { name: "Subscribe" }))
+    await user.click(screen.getByRole("button", { name: /^Subscribe/ }))
 
     expect(addToCart).toHaveBeenCalledWith(expect.objectContaining({
       variantId: "refill",
@@ -187,13 +183,13 @@ describe("retail product actions", () => {
       </SelectedVariantProvider>
     )
 
-    expect(screen.queryByRole("button", { name: "Subscribe & save" })).not.toBeInTheDocument()
+    expect(screen.queryByTestId("purchase-mode")).not.toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: refill.title }))
-    expect(screen.getByRole("button", { name: "Subscribe & save" })).toBeInTheDocument()
+    expect(screen.getByTestId("purchase-mode")).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: tin.title }))
-    expect(screen.queryByRole("button", { name: "Subscribe & save" })).not.toBeInTheDocument()
+    expect(screen.queryByTestId("purchase-mode")).not.toBeInTheDocument()
   })
 
   it("shows first shipment and recurring refill pricing for a Tin starter offer", async () => {
@@ -216,9 +212,6 @@ describe("retail product actions", () => {
       </SelectedVariantProvider>
     )
 
-    const toggle = screen.getByRole("button", { name: "Subscribe & save" })
-    await user.click(toggle)
-
     const subscribeRadio = screen.getByRole("radio", { name: /Subscribe & save/ })
     expect(subscribeRadio).toHaveTextContent("$28.80")
     expect(subscribeRadio).toHaveTextContent("$32.00")
@@ -230,7 +223,7 @@ describe("retail product actions", () => {
     expect(screen.queryByText("Delivery frequency")).not.toBeInTheDocument()
 
     await user.click(subscribeRadio)
-    await user.click(screen.getByRole("button", { name: "Subscribe" }))
+    await user.click(screen.getByRole("button", { name: /^Subscribe/ }))
 
     expect(addToCart).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -241,7 +234,7 @@ describe("retail product actions", () => {
     )
   })
 
-  it("groups multi-cadence Tin starter options under one Subscribe card without duplicating rows", async () => {
+  it("expands cadence pills only when Subscribe is selected on multi-cadence Tin starter offers", async () => {
     const user = userEvent.setup()
     render(
       <SelectedVariantProvider initialVariantId="tin">
@@ -275,24 +268,23 @@ describe("retail product actions", () => {
       </SelectedVariantProvider>
     )
 
-    await user.click(screen.getByRole("button", { name: "Subscribe & save" }))
-
-    expect(screen.queryByText("Delivery frequency")).not.toBeInTheDocument()
-    expect(screen.getAllByText(/First order with tin/)).toHaveLength(1)
-    expect(screen.getAllByText(/\$28\.80/)).toHaveLength(1)
-    expect(screen.getAllByText(/\$25\.20/)).toHaveLength(1)
+    // Cadence pills stay collapsed while One-time is selected
+    expect(screen.queryByTestId("purchase-cadence-week:4")).not.toBeInTheDocument()
     expect(screen.getByRole("radio", { name: /Subscribe & save/ })).toHaveTextContent("$28.80")
     expect(screen.getByTestId("purchase-starter-breakdown")).toHaveTextContent(
       "First order with tin · Then $25.20 per 30g refill"
     )
 
+    // Selecting Subscribe expands the cadence pills
+    await user.click(screen.getByRole("radio", { name: /Subscribe & save/ }))
+    expect(screen.getByTestId("purchase-cadence-week:4")).toBeInTheDocument()
     await user.click(screen.getByTestId("purchase-cadence-week:8"))
     expect(screen.getByRole("radio", { name: /Subscribe & save/ })).toHaveAttribute(
       "aria-checked",
       "true"
     )
 
-    await user.click(screen.getByRole("button", { name: "Subscribe" }))
+    await user.click(screen.getByRole("button", { name: /^Subscribe/ }))
     expect(addToCart).toHaveBeenCalledWith(
       expect.objectContaining({
         variantId: "tin",

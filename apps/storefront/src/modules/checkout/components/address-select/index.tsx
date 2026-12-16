@@ -33,7 +33,7 @@ const AddressSelect = ({
   }, [addresses, addressInput])
 
   return (
-    <Listbox onChange={handleSelect} value={selectedAddress?.id}>
+    <Listbox onChange={handleSelect} value={selectedAddress?.id ?? ""}>
       <div className="relative">
         <Listbox.Button
           className="storefront-field relative flex w-full justify-between items-center px-4 py-2.5 cursor-pointer text-left text-base hover:border-ink/60 motion-safe:transition-colors"

@@ -23,13 +23,15 @@ export default function TinUnfold({ refillLinks }: { refillLinks: RefillLink[] }
 
   useEffect(() => {
     const track = trackRef.current
-    if (!track || (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false)) {
-      return
-    }
-
+    if (!track) return
+    const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)")
     let frame = 0
     const update = () => {
       frame = 0
+      if (motion?.matches) {
+        track.style.removeProperty("--tin-open")
+        return
+      }
       const { top, height } = track.getBoundingClientRect()
       track.style.setProperty(
         "--tin-open",
@@ -37,14 +39,16 @@ export default function TinUnfold({ refillLinks }: { refillLinks: RefillLink[] }
       )
     }
     const schedule = () => {
-      frame ||= requestAnimationFrame(update)
+      if (!motion?.matches) frame ||= requestAnimationFrame(update)
     }
 
     update()
+    motion?.addEventListener("change", update)
     window.addEventListener("scroll", schedule, { passive: true })
     window.addEventListener("resize", schedule)
     return () => {
       cancelAnimationFrame(frame)
+      motion?.removeEventListener("change", update)
       window.removeEventListener("scroll", schedule)
       window.removeEventListener("resize", schedule)
     }
@@ -57,7 +61,7 @@ export default function TinUnfold({ refillLinks }: { refillLinks: RefillLink[] }
     >
       <div className="tin-reveal-text flex max-w-[400px] flex-col justify-center gap-4 small:col-span-5 small:col-start-2">
         <h3 className="editorial-heading text-storefront-mobile-heading small:text-storefront-section">
-          Keep the tin, refill the tea
+          Reduce, Reuse and Recycle
         </h3>
         <p className="text-storefront-body text-ink-soft">
           We design our tin with reusability in mind to reduce waste and carbon

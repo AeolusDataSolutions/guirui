@@ -85,6 +85,43 @@ describe("retail subscription notice job", () => {
     await job(container)
     expect((dispatchServiceEmail as jest.Mock).mock.calls.some(([payload]) => payload.uniqueId === "retail-subscription:sub_1:payment-failed:old_cycle")).toBe(true)
   })
+  describe("pause for failed payment", () => {
+    const pausedAt = "2026-12-03T20:00:00.000Z"
+    const paused = (patch: Record<string, unknown> = {}) => ({ ...subscription, status: "paused", paused_at: pausedAt, metadata: { pause_context: { reason: "payment_failed" } }, ...patch }) as any
+    const pauseEmails = () => (dispatchServiceEmail as jest.Mock).mock.calls.map(([payload]) => payload).filter((payload) => payload.metricName === "Retail Subscription Paused")
+    it("emails once per pause, keyed by when it was paused", async () => {
+      currentSubscription = paused()
+      await job(container)
+      await job(container)
+      expect(pauseEmails().map((payload) => payload.uniqueId)).toEqual([
+        "retail-subscription:sub_1:payment-paused:2026-12-03T20:00:00.000Z",
+        "retail-subscription:sub_1:payment-paused:2026-12-03T20:00:00.000Z",
+      ])
+      expect(pauseEmails()[0].profile.email).toBe("buyer@example.com")
+    })
+    it("sends a new key for a later pause", async () => {
+      currentSubscription = paused({ paused_at: "2026-12-03T22:00:00.000Z" })
+      await job(container)
+      expect(pauseEmails().map((payload) => payload.uniqueId)).toEqual(["retail-subscription:sub_1:payment-paused:2026-12-03T22:00:00.000Z"])
+    })
+    it.each([
+      ["a customer pause", { metadata: { pause_context: { reason: "traveling" } } }],
+      ["a pause with no reason", { metadata: { pause_context: { reason: null } } }],
+      ["a pause with no context", { metadata: {} }],
+      ["a resumed subscription", { status: "active", paused_at: null }],
+      ["a canceled subscription", { status: "cancelled" }],
+      ["a subscription with a cancellation date", { cancel_effective_at: now }],
+      ["a cancelled_at date", { cancelled_at: now }],
+      ["a subscription that started before notices began", { started_at: "2026-12-02T00:00:00Z" }],
+      ["a pause older than a day", { paused_at: "2026-12-02T20:00:00.000Z" }],
+      ["a pause before notices began", { paused_at: "2026-12-02T23:00:00.000Z" }],
+      ["a pause in the future", { paused_at: "2026-12-04T01:00:00.000Z" }],
+    ])("sends nothing for %s", async (_name, patch) => {
+      currentSubscription = paused(patch)
+      await job(container)
+      expect(pauseEmails()).toEqual([])
+    })
+  })
   it("fails closed without an activation timestamp", async () => {
     delete process.env.RETAIL_SUBSCRIPTION_EMAIL_START_AT
     await job(container)

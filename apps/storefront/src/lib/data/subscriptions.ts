@@ -22,6 +22,7 @@ import type {
   SubscriptionRenewalShippingQuote,
   SubscriptionSummary,
 } from "@lib/util/subscription-types"
+import { parseCardSetupStart } from "@lib/util/subscription-card"
 import { formatRenewalDate, getSubscriptionItems, isSubscriptionsEnabled, parsePaymentMethodUpdateSummary, paymentMethodUpdateMessage, referenceMatchesOrder, resolveSubscriptionLines } from "@lib/util/subscriptions"
 import { isSubscriptionEnrollmentEnabled } from "./subscription-enrollment"
 import { HttpTypes } from "@medusajs/types"
@@ -679,12 +680,32 @@ export async function resumeSubscription(
   _state: SubscriptionActionState,
   formData: FormData
 ): Promise<SubscriptionActionState> {
-  return postSubscriptionAction(
-    formData,
-    "resume",
-    {},
-    "Your subscription is active again."
-  )
+  const id = readText(formData, "subscription_id")
+  if (!isValidId(id)) {
+    return FAILURE("Subscription not found.")
+  }
+
+  try {
+    const raw = await sdk.client.fetch<unknown>(
+      `/store/customers/me/subscriptions/${id}/resume`,
+      {
+        method: "POST",
+        headers: { ...(await getAuthHeaders()) },
+        body: {},
+      }
+    )
+    // A resumed subscription may have moved its next renewal forward, so say when.
+    const detail = parseSubscriptionDetail(raw)
+    const next = detail?.effective_next_renewal_at ?? detail?.next_renewal_at
+    const date = next && new Date(next).getTime() > Date.now() ? formatRenewalDate(next) : null
+    return SUCCESS(
+      date
+        ? `Your subscription is active again. Your next renewal is ${date}.`
+        : "Your subscription is active again."
+    )
+  } catch (error) {
+    return FAILURE(errorMessage(error, "Something went wrong. Try again."))
+  }
 }
 
 export async function cancelSubscription(
@@ -784,6 +805,27 @@ export async function selectPaymentMethod(
     return SUCCESS(paymentMethodUpdateMessage(parsePaymentMethodUpdateSummary(raw)))
   } catch (error) {
     return FAILURE(errorMessage(error, "Something went wrong. Try again."))
+  }
+}
+
+/** Starts saving a new card for this subscription: the client secret for the card form and the Stripe provider it saves to. */
+export async function startSubscriptionCardSetup(
+  id: string
+): Promise<{ ok: true; clientSecret: string; providerId: string } | { ok: false; message: string }> {
+  if (!isValidId(id)) {
+    return { ok: false, message: "Subscription not found." }
+  }
+  try {
+    const raw = await sdk.client.fetch<unknown>(
+      `/store/customers/me/subscriptions/${id}/payment-method-setup`,
+      { method: "POST", headers: { ...(await getAuthHeaders()) }, body: {} }
+    )
+    const start = parseCardSetupStart(raw)
+    return start
+      ? { ok: true, ...start }
+      : { ok: false, message: "Stripe did not start the card form. Try again." }
+  } catch (error) {
+    return { ok: false, message: errorMessage(error, "Something went wrong. Try again.") }
   }
 }
 

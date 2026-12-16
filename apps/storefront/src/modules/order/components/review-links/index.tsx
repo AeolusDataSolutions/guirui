@@ -25,18 +25,24 @@ const ReviewLinks = ({
   }
 
   return (
-    <section className="flex flex-col gap-y-3" data-testid="review-links">
-      <h2 className="editorial-heading text-storefront-mobile-heading">How did it taste?</h2>
-      <p className="font-sans text-sm text-ink-soft leading-relaxed">
-        Tell other tea drinkers what you think. We check each review before it
-        is published.
-      </p>
-      <ul className="flex flex-col gap-y-2">
+    <section
+      className="flex flex-col gap-4 border border-mist bg-paper-deep/50 px-5 py-4 small:flex-row small:items-center small:justify-between"
+      data-testid="review-links"
+    >
+      <div className="flex flex-col gap-1">
+        <h2 className="font-serif text-lg leading-snug text-ink">
+          How did it taste?
+        </h2>
+        <p className="font-sans text-xs text-ink-soft">
+          Share your notes — we review each submission before publishing.
+        </p>
+      </div>
+      <ul className="flex flex-wrap items-center gap-2.5">
         {links.map((link) => (
-          <li key={link.productId} className="font-sans text-sm">
+          <li key={link.productId} className="font-sans text-xs">
             {link.reviewed || !link.href ? (
               <span
-                className="inline-block text-storefront-small text-ink-muted"
+                className="inline-flex items-center gap-1.5 border border-mist bg-paper px-3 py-1.5 text-ink-muted"
                 data-testid="review-link-reviewed"
               >
                 Reviewed: {link.title}
@@ -44,7 +50,7 @@ const ReviewLinks = ({
             ) : (
               <LocalizedClientLink
                 href={link.href}
-                className="underline underline-offset-4 text-ink hover:text-matcha transition-colors"
+                className="btn-secondary inline-flex items-center py-2 px-3.5 text-xs"
                 data-testid="review-link"
               >
                 Write a review for {link.title}

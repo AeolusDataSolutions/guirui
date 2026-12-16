@@ -2,11 +2,18 @@
 
 import { useCart } from "@/lib/context/cart-context"
 import { convertToLocale } from "@/lib/util/money"
-import Divider from "@/modules/common/components/divider"
-import { Text } from "@medusajs/ui"
 import React from "react"
 
-const CartTotals: React.FC = () => {
+type CartTotalsProps = {
+  /**
+   * "compact" renders only the net subtotal plus a shipping/taxes caption —
+   * for cart surfaces where delivery and tax address are not known yet.
+   * "full" renders the shipping/discount/taxes/total ledger.
+   */
+  variant?: "full" | "compact"
+}
+
+const CartTotals: React.FC<CartTotalsProps> = ({ variant = "full" }) => {
   const { isUpdatingCart, cart } = useCart()
 
   if (!cart) return null
@@ -21,72 +28,93 @@ const CartTotals: React.FC = () => {
     gift_card_total,
   } = cart
 
+  if (variant === "compact") {
+    const netSubtotal = Math.max(
+      0,
+      (item_subtotal ?? 0) - (discount_total ?? 0)
+    )
+
+    return (
+      <div>
+        <div className="flex items-baseline justify-between gap-3 text-storefront-body font-medium text-ink tabular-nums">
+          <span>Subtotal</span>
+          {isUpdatingCart ? (
+            <div className="h-6 w-24 animate-pulse bg-paper" />
+          ) : (
+            <span data-testid="cart-item-subtotal" data-value={netSubtotal}>
+              {convertToLocale({ amount: netSubtotal, currency_code })}
+            </span>
+          )}
+        </div>
+        <p className="mt-1 text-storefront-small text-ink-muted">
+          Shipping &amp; taxes calculated at checkout
+        </p>
+      </div>
+    )
+  }
+
   return (
     <div>
-      <div className="flex flex-col gap-y-2 text-sm text-ink-muted">
-        <div className="flex items-center justify-between">
-          <Text className="flex gap-x-1 items-center">
-            Subtotal (excl. shipping and taxes)
-          </Text>
-          <Text
+      <div className="flex flex-col gap-3 text-storefront-small text-ink-muted tabular-nums">
+        <div className="flex justify-between gap-3">
+          <span>Subtotal (excl. shipping and taxes)</span>
+          <span
             data-testid="cart-item-subtotal"
             data-value={item_subtotal || 0}
           >
             {convertToLocale({ amount: item_subtotal ?? 0, currency_code })}
-          </Text>
+          </span>
+        </div>
+        <div className="flex justify-between gap-3">
+          <span>Shipping</span>
+          <span data-testid="cart-shipping" data-value={shipping_total || 0}>
+            {convertToLocale({ amount: shipping_total ?? 0, currency_code })}
+          </span>
         </div>
         {!!discount_total && (
-          <div className="flex items-center justify-between">
-            <Text>Discount</Text>
-            <Text
+          <div className="flex justify-between gap-3">
+            <span>Discount</span>
+            <span
               className="text-ink"
               data-testid="cart-discount"
               data-value={discount_total || 0}
             >
               -{" "}
               {convertToLocale({ amount: discount_total ?? 0, currency_code })}
-            </Text>
+            </span>
           </div>
         )}
-        <div className="flex items-center justify-between">
-          <Text>Shipping</Text>
-          <Text data-testid="cart-shipping" data-value={shipping_total || 0}>
-            {convertToLocale({ amount: shipping_total ?? 0, currency_code })}
-          </Text>
-        </div>
-        <div className="flex justify-between">
-          <Text className="flex gap-x-1 items-center ">Taxes</Text>
-          <Text data-testid="cart-taxes" data-value={tax_total || 0}>
-            {convertToLocale({ amount: tax_total ?? 0, currency_code })}
-          </Text>
-        </div>
+        {!!tax_total && (
+          <div className="flex justify-between gap-3">
+            <span>Taxes</span>
+            <span data-testid="cart-taxes" data-value={tax_total || 0}>
+              {convertToLocale({ amount: tax_total ?? 0, currency_code })}
+            </span>
+          </div>
+        )}
         {!!gift_card_total && (
-          <div className="flex items-center justify-between">
-            <Text>Gift card</Text>
-            <Text
+          <div className="flex justify-between gap-3">
+            <span>Gift card</span>
+            <span
               className="text-ink"
               data-testid="cart-gift-card-amount"
               data-value={gift_card_total || 0}
             >
               -{" "}
               {convertToLocale({ amount: gift_card_total ?? 0, currency_code })}
-            </Text>
+            </span>
           </div>
         )}
       </div>
-      <Divider className="my-4" />
-      <div className="flex items-center justify-between mb-2 text-sm text-ink">
-        <Text className="font-medium">Total</Text>
+      <div className="my-4 h-px bg-mist" />
+      <div className="flex items-baseline justify-between gap-3 text-storefront-body font-medium text-ink tabular-nums">
+        <span>Total</span>
         {isUpdatingCart ? (
-          <div className="w-28 h-6 mt-[3px] bg-paper-deep animate-pulse" />
+          <div className="h-6 w-28 animate-pulse bg-paper" />
         ) : (
-          <Text
-            className="font-serif text-xl"
-            data-testid="cart-total"
-            data-value={total || 0}
-          >
+          <span data-testid="cart-total" data-value={total || 0}>
             {convertToLocale({ amount: total ?? 0, currency_code })}
-          </Text>
+          </span>
         )}
       </div>
     </div>

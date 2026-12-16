@@ -42,7 +42,7 @@ const Summary = ({ customer, spendLimitExceeded }: SummaryProps) => {
 
   return (
     <div className="flex flex-col gap-y-5 bg-paper-deep p-6 small:p-8">
-      <CartTotals />
+      <CartTotals variant="compact" />
       <Divider className="my-0" />
       <PromotionCode cart={cart} />
       <Divider className="my-0" />

@@ -1,4 +1,5 @@
 import { sendSmtpEmail } from "./smtp"
+import { renderEmail } from "./templates"
 
 export type SubscriptionSignInEmail = {
   to: string
@@ -13,17 +14,12 @@ export async function sendSubscriptionSignInEmail({
   to,
   code,
 }: SubscriptionSignInEmail): Promise<void> {
-  await sendSmtpEmail({
-    to,
+  const email = await renderEmail({
     subject: "Your Guirui sign-in code",
-    text: [
+    blocks: [
       `Your Guirui sign-in code is ${code}.`,
-      "",
       "It expires in 10 minutes. If you did not ask for this email, you can ignore it.",
-    ].join("\n"),
-    html: [
-      `<p>Your Guirui sign-in code is <strong>${code}</strong>.</p>`,
-      "<p>It expires in 10 minutes. If you did not ask for this email, you can ignore it.</p>",
-    ].join(""),
+    ],
   })
+  await sendSmtpEmail({ to, ...email })
 }

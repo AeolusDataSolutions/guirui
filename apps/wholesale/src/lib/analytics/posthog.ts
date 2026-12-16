@@ -1,4 +1,7 @@
-import { redactSensitivePath, sanitizeUrlForAnalytics } from "@/lib/util/attribution"
+import {
+  redactSensitivePath,
+  sanitizeUrlForAnalytics,
+} from "../util/attribution.ts"
 import type { CaptureResult, PostHog } from "posthog-js"
 
 const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim() || ""
@@ -13,17 +16,34 @@ export function isPostHogConfigured(): boolean {
 }
 
 /** Strips signed tokens and sensitive query params from PostHog payloads. */
-export function sanitizePostHogEvent<T extends { properties?: Record<string, unknown> }>(
-  event: T
-): T {
+export function sanitizePostHogEvent<
+  T extends {
+    properties?: Record<string, unknown>
+    $set_once?: Record<string, unknown>
+  },
+>(event: T): T {
   const props = event?.properties
   if (!props || typeof props !== "object") return event
 
+  return {
+    ...event,
+    properties: sanitizeProperties(props),
+    ...(event.$set_once && {
+      $set_once: sanitizeProperties(event.$set_once),
+    }),
+  }
+}
+
+function sanitizeProperties(
+  props: Record<string, unknown>
+): Record<string, unknown> {
   const sanitized: Record<string, unknown> = { ...props }
   for (const key of [
     "$current_url",
     "$referrer",
     "$initial_current_url",
+    "$session_entry_url",
+    "$session_entry_referrer",
     "$referring_domain",
   ]) {
     const val = sanitized[key]
@@ -38,7 +58,7 @@ export function sanitizePostHogEvent<T extends { properties?: Record<string, unk
       sanitized[key] = redactSensitivePath(val)
     }
   }
-  return { ...event, properties: sanitized }
+  return sanitized
 }
 
 export async function initPostHog(): Promise<PostHog | null> {
@@ -56,7 +76,11 @@ export async function initPostHog(): Promise<PostHog | null> {
           capture_pageleave: true,
           autocapture: true,
           capture_exceptions: true,
-          disable_session_recording: false,
+          // A replay records the raw page address, which before_send does not
+          // reach. An invitation link must not end up in one.
+          disable_session_recording: new URLSearchParams(
+            window.location.search
+          ).has("invite"),
           session_recording: {
             maskAllInputs: true,
             maskTextSelector: "[data-ph-mask]",

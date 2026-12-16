@@ -292,6 +292,7 @@ export function parseSubscriptionDetail(
     payment_provider_id: str(record.payment_provider_id),
     payment_method: parsePaymentMethod(record.payment_method),
     payment_recovery: parseRecovery(record.payment_recovery),
+    paused_for_payment: record.paused_for_payment === true,
     scheduled_plan_change: parsePlanChange(record.scheduled_plan_change),
   }
 }

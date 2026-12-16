@@ -1,4 +1,5 @@
 import { retrieveOrder } from "@/lib/data/orders"
+import { formatOrderNumber } from "@/lib/util/order-number"
 import OrderDetailsTemplate from "@/modules/order/templates/order-details-template"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -15,8 +16,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     notFound()
   }
 
+  const orderNumber = formatOrderNumber(order)
   return {
-    title: `Order #${order.display_id}`,
+    title: orderNumber ? `Order ${orderNumber}` : "Order",
     description: `View your order`,
   }
 }

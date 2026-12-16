@@ -228,8 +228,8 @@ export default function FamilyPage() {
               Taste what the family makes
             </h2>
             <p className="text-base text-ink-soft leading-relaxed">
-              The family makes a ceremonial matcha and a roasted hojicha, available
-              in a 30 g refillable tin and 30 g refills.
+              The family makes a ceremonial matcha and a light-roast hojicha,
+              available in a 30 g refillable tin and 30 g refills.
             </p>
           </div>
           <div className="small:col-span-6 flex flex-wrap gap-3 small:justify-end">

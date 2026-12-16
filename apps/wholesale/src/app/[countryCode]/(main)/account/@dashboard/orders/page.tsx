@@ -6,7 +6,6 @@ import { listOrders } from "@/lib/data/orders"
 import OrderOverview from "@/modules/account/components/order-overview"
 import PendingCustomerApprovals from "@/modules/account/components/pending-customer-approvals"
 import { ApprovalStatusType } from "@/types/approval"
-import { Heading } from "@medusajs/ui"
 import { Metadata } from "next"
 
 export const metadata: Metadata = {
@@ -15,10 +14,16 @@ export const metadata: Metadata = {
 }
 
 export default async function Orders() {
-  const customer = features.approvals ? await retrieveCustomer() : null
-  const orders = await listOrders()
+  const customer = await retrieveCustomer().catch(() => null)
+  if (!customer) {
+    return null
+  }
 
-  const companyId = customer?.employee?.company_id
+  const orders = (await listOrders().catch(() => [])) ?? []
+
+  const companyId = features.approvals
+    ? customer.employee?.company_id
+    : undefined
   const company = companyId ? await retrieveCompany(companyId) : null
   const approvalSettings = company?.approval_settings
 
@@ -31,30 +36,35 @@ export default async function Orders() {
     : null
 
   return (
-    <div
-      className="w-full flex flex-col gap-y-4"
-      data-testid="orders-page-wrapper"
-    >
-      <div className="mb-4">
-        <Heading>Orders</Heading>
+    <div className="w-full" data-testid="orders-page-wrapper">
+      <div className="mb-8 flex flex-col gap-y-2 border-b border-mist pb-6">
+        <h1 className="display text-storefront-section small:text-storefront-display">
+          Orders
+        </h1>
+        <p className="mt-1 max-w-2xl font-sans text-sm leading-relaxed text-ink-soft">
+          View your previous wholesale orders, delivery details, and payment
+          records.
+        </p>
       </div>
-      {approvals && (
-        <div>
-          <Heading level="h2" className="text-ink mb-4">
-            Pending approvals
-          </Heading>
-
-          <PendingCustomerApprovals
-            cartsWithApprovals={approvals.carts_with_approvals}
-          />
-        </div>
-      )}
-      <div>
-        <Heading level="h2" className="text-ink mb-4">
-          Completed orders
-        </Heading>
-
-        <OrderOverview orders={orders} />
+      <div className="flex flex-col gap-y-10">
+        {approvals && (
+          <section className="flex flex-col gap-y-4">
+            <h2 className="editorial-heading text-storefront-mobile-heading">
+              Pending approvals
+            </h2>
+            <PendingCustomerApprovals
+              cartsWithApprovals={approvals.carts_with_approvals}
+            />
+          </section>
+        )}
+        <section className="flex flex-col gap-y-4">
+          {approvals && (
+            <h2 className="editorial-heading text-storefront-mobile-heading">
+              Completed orders
+            </h2>
+          )}
+          <OrderOverview orders={orders} />
+        </section>
       </div>
     </div>
   )

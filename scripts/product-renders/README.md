@@ -37,3 +37,39 @@ part should pass through another.
 `tin_layers.py` renders the same parts as transparent layers for the scroll-apart tin on the product
 pages (`apps/storefront/public/images/products/tin-parts`). If the offsets or the canvas change,
 update `.tin-reveal-*` in the storefront's `globals.css`.
+
+## Homepage terrain
+
+The retail homepage uses `apps/storefront/public/images/guirui/fanjing-landscape.svg`.
+The original tin layers include the engraving. The map stays hidden until the
+sticky opening finishes. The SVG then takes over at the same position, holding
+the original strokes in place until the tin disappears. Its initial curvature
+uses a 37.5 mm radius and a 15° camera elevation. Keep the projection aligned with
+the 800 × 1888 animation layers when changing the camera or render dimensions.
+The continuous terrain comes from
+[Copernicus DEM GLO-30](https://registry.opendata.aws/copernicus-dem/) tile N27E108.
+To match the engraving, smooth elevations with a Gaussian filter (sigma 16 grid
+cells on each axis) before tracing contours at 175 m intervals starting at 850 m.
+The tin’s `guirui-75x80-laser-master.svg` beside `guirui-75x80-finish.blend` in the
+packaging handoff omits contours beneath the wordmark. The flat map includes
+the complete terrain behind that gap. Keep the web crop (`62 4 108 40`) and
+marker percentages in sync.
+
+Run `python3 scripts/product-renders/register-contours.py /path/to/guirui-75x80-laser-master.svg`
+to rebuild the SVG's `data-tin` coordinates. Each of the 18 laser strokes is
+paired with the corresponding terrain line at the same elevation. Repeated
+anchors expand into the additional map detail. If the terrain export changes
+its path order, check the stroke indices and the split at the wordmark first.
+
+The garden marker represents Guangdongping village in [Guirui’s growing area](https://www.tongren.gov.cn/2024/0731/322119.shtml).
+It uses the [Guizhou village boundary](https://github.com/chenzhuanxin/china-administrative-divisions-5level/releases/tag/v2026.10)
+centroid (522226206213, 27.922137 N, 108.522257 E). Replace this estimate when a
+verified garden pin is available. To place a point, scale longitude by cos(27.915°)
+and use south-positive latitude, then rotate, scale and translate to match the
+packaging reference points in SVG units.
+
+| Reference | Latitude N | Longitude E | x | y |
+| --- | --- | --- | --- | --- |
+| Lijiazhai (factory village) | 27.919762 | 108.475643 | 68.98 | 37.46 |
+| Red Clouds Golden Summit | 27.9089 | 108.6956 | 143 | 26 |
+| Guangdongping (approximate) | 27.922137 | 108.522257 | 84.29 | 33.27 |
