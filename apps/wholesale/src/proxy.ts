@@ -152,11 +152,24 @@ export async function proxy(request: NextRequest) {
     ? null
     : matchOutreachAlias(request.nextUrl.pathname)
 
+  const isPrefetch =
+    request.headers.get("next-router-prefetch") === "1" ||
+    request.headers.get("purpose") === "prefetch" ||
+    request.nextUrl.searchParams.has("_rsc")
+
   const skipAttribution =
     request.method !== "GET" ||
+    isPrefetch ||
     request.nextUrl.pathname.startsWith("/api") ||
     request.nextUrl.pathname.startsWith("/ingest") ||
     request.nextUrl.pathname.includes(".")
+  const currentHost =
+    (
+      request.headers.get("x-forwarded-host") ?? request.headers.get("host")
+    )
+      ?.split(",")[0]
+      .trim()
+      .split(":")[0] || request.nextUrl.hostname
   const existingAttr = skipAttribution
     ? null
     : decodeAttribution(request.cookies.get(ATTRIBUTION_COOKIE)?.value)
@@ -166,7 +179,7 @@ export async function proxy(request: NextRequest) {
         pathname: request.nextUrl.pathname,
         searchParams: request.nextUrl.searchParams,
         referer: request.headers.get("referer"),
-        currentHost: request.nextUrl.hostname,
+        currentHost,
       })
   const attrResult =
     touch && !skipAttribution

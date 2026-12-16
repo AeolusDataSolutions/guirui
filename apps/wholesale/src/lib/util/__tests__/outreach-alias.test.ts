@@ -139,6 +139,24 @@ describe("outreach short links", () => {
     assert.equal(decoded?.first_touch.utm_source, "cafe_outreach")
     assert.equal(decoded?.first_touch.utm_medium, "contact_form")
   })
+
+  it("ignores first-party guiruimatcha referers behind a proxy container host", () => {
+    const alias = land("/us/apply/e")
+    const followUp = extractTouchFromRequest({
+      pathname: "/us/account",
+      searchParams: new URLSearchParams(),
+      referer: "https://staging-wholesale.guiruimatcha.com/us/apply/e",
+      currentHost: "0.0.0.0",
+      now: new Date("2026-12-16T10:01:00.000Z"),
+    })
+    assert.equal(followUp.hasSignal, false)
+    assert.equal(followUp.touch.referrer_host, undefined)
+    const merged = mergeAttribution(alias.next, followUp.touch, followUp.hasSignal)
+    assert.equal(merged.changed, false)
+    assert.equal(merged.next.first_touch.utm_source, "cafe_outreach")
+    assert.equal(merged.next.first_touch.utm_medium, "email")
+    assert.equal(merged.next.last_touch, undefined)
+  })
 })
 
 describe("analytics for short links", () => {

@@ -165,11 +165,10 @@ function isSelfHost(host: string, currentHost?: string | null): boolean {
   const h = host.toLowerCase()
   if (h === "localhost" || h === "127.0.0.1") return true
   if (h === "guiruimatcha.com" || h.endsWith(".guiruimatcha.com")) {
-    if (!currentHost) return true
-    const c = currentHost.toLowerCase()
-    if (c === "guiruimatcha.com" || c.endsWith(".guiruimatcha.com")) return true
+    return true
   }
-  return !!currentHost && h === currentHost.toLowerCase()
+  const normalizedCurrent = currentHost?.toLowerCase().split(":")[0]
+  return !!normalizedCurrent && h === normalizedCurrent
 }
 
 export function extractExternalReferrerHost(
