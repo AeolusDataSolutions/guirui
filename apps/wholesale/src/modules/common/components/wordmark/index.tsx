@@ -1,8 +1,10 @@
 export default function Wordmark({ className }: { className?: string }) {
   return (
     <svg
-      viewBox="56 33.25 488 125.5"
-      className={className}
+      viewBox="54 30 492 134"
+      width={492}
+      height={134}
+      className={className ? `overflow-visible ${className}` : "overflow-visible"}
       fill="currentColor"
       aria-hidden="true"
       focusable="false"
