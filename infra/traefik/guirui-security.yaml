@@ -109,6 +109,15 @@ http:
         authRequestHeaders:
           - Cf-Access-Jwt-Assertion
 
+    # Production Medusa Admin gate: separate Cloudflare Access app (720h OTP
+    # session, human allow policy only — no staging CI service tokens).
+    guirui-prod-admin-access:
+      forwardAuth:
+        address: http://guirui-access-verifier:8080/verify/prod-admin
+        trustForwardHeader: false
+        authRequestHeaders:
+          - Cf-Access-Jwt-Assertion
+
     guirui-https-redirect:
       redirectScheme:
         scheme: https
@@ -174,7 +183,7 @@ http:
       tls:
         certResolver: letsencrypt
 
-    # Medusa admin dashboard. Basic auth plus admin CSP.
+    # Medusa admin dashboard. Cloudflare Access (720h session) plus admin CSP.
     guirui-backend-admin:
       entryPoints:
         - https
@@ -183,13 +192,13 @@ http:
       middlewares:
         - guirui-cloudflare-ipallow
         - guirui-common-headers
-        - guirui-admin-auth
+        - guirui-prod-admin-access
         - guirui-admin-csp
       priority: 1100
       tls:
         certResolver: letsencrypt
 
-    # Admin login endpoints: basic auth plus the stricter rate limit.
+    # Admin login endpoints: Cloudflare Access plus the stricter rate limit.
     # Priority 1300 wins over /app and /admin so /admin/auth is covered.
     guirui-backend-admin-auth:
       entryPoints:
@@ -199,7 +208,7 @@ http:
       middlewares:
         - guirui-cloudflare-ipallow
         - guirui-common-headers
-        - guirui-admin-auth
+        - guirui-prod-admin-access
         - guirui-admin-ratelimit
       priority: 1300
       tls:
