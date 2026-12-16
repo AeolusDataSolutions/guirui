@@ -12,6 +12,13 @@ import Accordion from "./accordion"
 
 const linkClass = "underline underline-offset-4 hover:text-matcha-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
 
+const teawareCareGuides = [
+  { label: "How to care for a handmade ceramic chawan", href: "/journal/how-to-care-for-ceramic-chawan" },
+  { label: "How to prepare, clean and maintain a bamboo matcha whisk", href: "/journal/how-to-clean-and-maintain-a-matcha-whisk" },
+  { label: "When to replace your matcha whisk", href: "/journal/when-to-replace-a-matcha-whisk" },
+  { label: "Explore the tools guide", href: "/brew/tools" },
+]
+
 function storageText() {
   return "Store sealed in a cool, dry, dark place. Use within about six weeks of opening."
 }
@@ -117,7 +124,18 @@ export default function ProductTabs({ product }: { product: HttpTypes.StoreProdu
             </ul>
           </Accordion.Item>
           <Accordion.Item value="care" title="Care" indicator={indicator}>
-            {typeof metadata.care === "string" && <p className="py-2">{metadata.care}</p>}
+            <div className="space-y-3 py-2">
+              {typeof metadata.care === "string" && <p>{metadata.care}</p>}
+              <ul className="space-y-1.5">
+                {teawareCareGuides.map(({ label, href }) => (
+                  <li key={href}>
+                    <LocalizedClientLink href={href} className={linkClass}>
+                      {label}
+                    </LocalizedClientLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </Accordion.Item>
         </>
       )}
