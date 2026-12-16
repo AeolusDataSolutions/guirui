@@ -2,6 +2,7 @@ import {
   LandingAttributionSchema,
   extractOrderAttribution,
   flattenAttribution,
+  wholesaleHostFromUrl,
 } from "../attribution"
 import { isServerPostHogEnabled, pseudonymousDistinctId } from "../posthog"
 
@@ -38,6 +39,40 @@ describe("backend attribution and posthog helpers", () => {
       last_touch_utm_source: "newsletter",
       last_touch_ref: "MEIQI15",
     })
+  })
+
+  it("flattens outreach short link touches into source and medium", () => {
+    const attribution = {
+      first_touch: {
+        landing_path: "/us/apply/e",
+        utm_source: "cafe_outreach",
+        utm_medium: "email",
+        landed_at: "2026-12-16T10:00:00.000Z",
+      },
+      last_touch: {
+        landing_path: "/ca/apply/f",
+        utm_source: "cafe_outreach",
+        utm_medium: "contact_form",
+        landed_at: "2026-12-16T11:00:00.000Z",
+      },
+    }
+    expect(LandingAttributionSchema.safeParse(attribution).success).toBe(true)
+    expect(flattenAttribution(attribution)).toEqual({
+      first_touch_landing_path: "/us/apply/e",
+      first_touch_utm_source: "cafe_outreach",
+      first_touch_utm_medium: "email",
+      last_touch_landing_path: "/ca/apply/f",
+      last_touch_utm_source: "cafe_outreach",
+      last_touch_utm_medium: "contact_form",
+    })
+  })
+
+  it("reads the portal host from WHOLESALE_URL", () => {
+    expect(wholesaleHostFromUrl("https://wholesale.guiruimatcha.com/")).toBe(
+      "wholesale.guiruimatcha.com",
+    )
+    expect(wholesaleHostFromUrl(undefined)).toBeUndefined()
+    expect(wholesaleHostFromUrl("not a url")).toBeUndefined()
   })
 
   it("drops malformed attribution metadata safely", () => {

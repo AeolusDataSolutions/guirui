@@ -3,7 +3,10 @@ import type {
   MedusaResponse,
 } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { flattenAttribution } from "../../../../utils/attribution"
+import {
+  flattenAttribution,
+  wholesaleHostFromUrl,
+} from "../../../../utils/attribution"
 import { captureServerEvent } from "../../../../utils/posthog"
 import { decodeResaleCertificate } from "../../../../utils/resale-certificate-input"
 import {
@@ -47,10 +50,13 @@ export const POST = async (
     },
   })
 
+  const portalHost = wholesaleHostFromUrl(process.env.WHOLESALE_URL)
   await captureServerEvent({
     distinctId: result.company.id,
     event: "wholesale_application_submitted",
     properties: {
+      // Lets reports tell the production portal from staging.
+      ...(portalHost ? { $host: portalHost } : {}),
       country: body.company.country,
       business_type: body.company.business_type ?? undefined,
       inquiry_types: body.company.inquiry_types,
