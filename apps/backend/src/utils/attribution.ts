@@ -45,6 +45,15 @@ const TOUCH_KEYS = [
   "ref",
 ] as const
 
+export function wholesaleHostFromUrl(raw?: string | null): string | undefined {
+  if (!raw?.trim()) return undefined
+  try {
+    return new URL(raw.trim()).hostname.toLowerCase() || undefined
+  } catch {
+    return undefined
+  }
+}
+
 export function extractOrderAttribution(
   metadata: Record<string, unknown> | null | undefined
 ): LandingAttribution | null {

@@ -1,4 +1,5 @@
 import {
+  matchOutreachAlias,
   redactSensitivePath,
   sanitizeUrlForAnalytics,
 } from "../util/attribution.ts"
@@ -18,6 +19,7 @@ export function isPostHogConfigured(): boolean {
 /** Strips signed tokens and sensitive query params from PostHog payloads. */
 export function sanitizePostHogEvent<
   T extends {
+    event?: string
     properties?: Record<string, unknown>
     $set_once?: Record<string, unknown>
   },
@@ -27,10 +29,40 @@ export function sanitizePostHogEvent<
 
   return {
     ...event,
-    properties: sanitizeProperties(props),
+    properties: tagOutreachPageview(
+      event,
+      sanitizeProperties(props),
+      props
+    ),
     ...(event.$set_once && {
       $set_once: sanitizeProperties(event.$set_once),
     }),
+  }
+}
+
+/** Adds channel and market to a landing pageview on one of the four short links. */
+function tagOutreachPageview(
+  event: { event?: string },
+  sanitized: Record<string, unknown>,
+  raw: Record<string, unknown>
+): Record<string, unknown> {
+  if (event.event !== "$pageview") return sanitized
+  const rawUrl = raw.$current_url
+  if (typeof rawUrl !== "string" || !rawUrl) return sanitized
+  try {
+    const url = new URL(rawUrl, "https://wholesale.guiruimatcha.com")
+    if (url.searchParams.has("invite")) return sanitized
+    const alias = matchOutreachAlias(url.pathname)
+    if (!alias) return sanitized
+    return {
+      ...sanitized,
+      utm_source: alias.utm_source,
+      utm_medium: alias.utm_medium,
+      outreach_market: alias.market,
+      outreach_channel: alias.channel,
+    }
+  } catch {
+    return sanitized
   }
 }
 
