@@ -1,6 +1,14 @@
 import { retrieveCustomer } from "@/lib/data/customer"
 import { listRegions } from "@/lib/data/regions"
 import { lookupWholesaleInvite } from "@/lib/data/wholesale"
+import {
+  buildApplyAlternates,
+  resolveApplyRobots,
+} from "@/lib/util/apply-metadata"
+import {
+  OUTREACH_ALIAS_HEADER,
+  matchOutreachAlias,
+} from "@/lib/util/attribution"
 import { companyAccess } from "@/lib/util/company-status"
 import {
   DEFAULT_COUNTRY_CODE,
@@ -14,6 +22,7 @@ import ApplicationForm from "@/modules/apply/components/application-form"
 import FaireDirectLink from "@/modules/common/components/faire-direct-link"
 import LocalizedClientLink from "@/modules/common/components/localized-client-link"
 import { getTranslations } from "next-intl/server"
+import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
 export async function generateMetadata({
@@ -30,22 +39,24 @@ export async function generateMetadata({
   const defaultCountry = getDefaultCountryCode(regions) || DEFAULT_COUNTRY_CODE
   const title = t("title")
   const description = t("metaDescription")
+  const requestHeaders = await headers()
+  const robots = resolveApplyRobots({
+    isOutreachAlias: Boolean(
+      matchOutreachAlias(requestHeaders.get(OUTREACH_ALIAS_HEADER))
+    ),
+    isStaging: process.env.NEXT_PUBLIC_DEPLOY_ENV === "staging",
+  })
 
   return {
     title,
     description,
-    alternates: {
-      canonical: `${origin}/${countryCode}/apply`,
-      languages: {
-        ...Object.fromEntries(
-          listCountryCodes(regions).map((code) => [
-            `en-${code.toUpperCase()}`,
-            `${origin}/${code}/apply`,
-          ])
-        ),
-        "x-default": `${origin}/${defaultCountry}/apply`,
-      },
-    },
+    ...(robots ? { robots } : {}),
+    alternates: buildApplyAlternates({
+      origin,
+      countryCode,
+      countryCodes: listCountryCodes(regions),
+      defaultCountry,
+    }),
     openGraph: buildWholesaleOpenGraph({
       origin,
       countryCode,

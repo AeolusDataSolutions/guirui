@@ -30,6 +30,59 @@ const SENSITIVE_QUERY_KEYS = new Set([
 
 const REF_CODE_PATTERN = /^[A-Z0-9][A-Z0-9_-]{2,31}$/
 
+// Branded cafe outreach short links. The channel comes from the path only.
+export const OUTREACH_ALIAS_HEADER = "x-wholesale-outreach-alias"
+export const OUTREACH_UTM_SOURCE = "cafe_outreach"
+
+export type OutreachChannel = "email" | "contact_form"
+export type OutreachMarket = "us" | "ca"
+export type OutreachAlias = {
+  market: OutreachMarket
+  channel: OutreachChannel
+  aliasPath: string
+  targetPath: string
+  utm_source: typeof OUTREACH_UTM_SOURCE
+  utm_medium: OutreachChannel
+}
+
+function outreachAlias(
+  market: OutreachMarket,
+  channel: OutreachChannel
+): OutreachAlias {
+  return {
+    market,
+    channel,
+    aliasPath: `/${market}/apply/${channel === "email" ? "e" : "f"}`,
+    targetPath: `/${market}/apply`,
+    utm_source: OUTREACH_UTM_SOURCE,
+    utm_medium: channel,
+  }
+}
+
+const OUTREACH_APPLY_ALIASES: Readonly<Record<string, OutreachAlias>> =
+  Object.freeze({
+    "/us/apply/e": outreachAlias("us", "email"),
+    "/us/apply/f": outreachAlias("us", "contact_form"),
+    "/ca/apply/e": outreachAlias("ca", "email"),
+    "/ca/apply/f": outreachAlias("ca", "contact_form"),
+  })
+
+/** Exact match on the four whitelisted paths; anything else is null. */
+export function matchOutreachAlias(
+  pathname: string | null | undefined
+): OutreachAlias | null {
+  if (!pathname) return null
+  return Object.prototype.hasOwnProperty.call(OUTREACH_APPLY_ALIASES, pathname)
+    ? OUTREACH_APPLY_ALIASES[pathname]
+    : null
+}
+
+const ALLOWED_ANALYTICS_QUERY_KEYS = new Set<string>([
+  ...UTM_KEYS,
+  ...CLICK_ID_KEYS,
+  "ref",
+])
+
 export type AttributionTouch = {
   landing_path: string
   referrer_host?: string
@@ -84,9 +137,19 @@ export function sanitizeUrlForAnalytics(rawUrl: string): string {
   try {
     const url = new URL(rawUrl, "https://wholesale.guiruimatcha.com")
     url.pathname = redactSensitivePath(url.pathname)
-    for (const key of Array.from(url.searchParams.keys())) {
-      if (SENSITIVE_QUERY_KEYS.has(key.toLowerCase())) {
-        url.searchParams.delete(key)
+    url.hash = ""
+    if (matchOutreachAlias(url.pathname)) {
+      // A short link carries no query data into analytics.
+      url.search = ""
+    } else {
+      for (const key of Array.from(url.searchParams.keys())) {
+        const lower = key.toLowerCase()
+        if (
+          SENSITIVE_QUERY_KEYS.has(lower) ||
+          !ALLOWED_ANALYTICS_QUERY_KEYS.has(lower)
+        ) {
+          url.searchParams.delete(key)
+        }
       }
     }
     if (rawUrl.startsWith("/")) {
@@ -102,11 +165,10 @@ function isSelfHost(host: string, currentHost?: string | null): boolean {
   const h = host.toLowerCase()
   if (h === "localhost" || h === "127.0.0.1") return true
   if (h === "guiruimatcha.com" || h.endsWith(".guiruimatcha.com")) {
-    if (!currentHost) return true
-    const c = currentHost.toLowerCase()
-    if (c === "guiruimatcha.com" || c.endsWith(".guiruimatcha.com")) return true
+    return true
   }
-  return !!currentHost && h === currentHost.toLowerCase()
+  const normalizedCurrent = currentHost?.toLowerCase().split(":")[0]
+  return !!normalizedCurrent && h === normalizedCurrent
 }
 
 export function extractExternalReferrerHost(
@@ -158,6 +220,16 @@ export function extractTouchFromRequest(input: {
   if (referrerHost) {
     touch.referrer_host = referrerHost
     hasSignal = true
+  }
+
+  // A signed invitation link never counts as an outreach short link.
+  const alias = input.searchParams.has("invite")
+    ? null
+    : matchOutreachAlias(input.pathname)
+  if (alias) {
+    touch.utm_source = alias.utm_source
+    touch.utm_medium = alias.utm_medium
+    return { touch, hasSignal: true }
   }
 
   for (const key of UTM_KEYS) {

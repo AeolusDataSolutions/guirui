@@ -12,8 +12,8 @@ export const CHASEN_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-09-06",
     readMinutes: 5,
     hero: {
-      src: "/images/brew/tools.webp",
-      alt: "Matcha tools laid out on a low table: bamboo whisk, bamboo scoop, sieve, tea bowl, whisk rest, ewer and tea caddy",
+      src: "/images/journal/how-to-choose-a-matcha-whisk-chasen.webp",
+      alt: "Song-style craft study of three carved bamboo matcha whisks side by side: a coarse-tined whisk, a pale golden 80-prong whisk, and a fine smoked kurotake whisk",
     },
     blocks: [
       {
@@ -187,8 +187,8 @@ export const CHASEN_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-04-23",
     readMinutes: 4,
     hero: {
-      src: "/images/brew/tools-care.webp",
-      alt: "A bamboo whisk drying upright on a porcelain whisk rest beside a bamboo scoop on linen",
+      src: "/images/journal/when-to-replace-a-matcha-whisk.webp",
+      alt: "Song-style study comparing a fresh rounded-crown bamboo chasen beside a worn whisk with splayed and broken tines next to a pale celadon whisk stand",
     },
     blocks: [
       {
@@ -269,8 +269,8 @@ export const CHASEN_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-04-15",
     readMinutes: 5,
     hero: {
-      src: "/images/brew/tools.webp",
-      alt: "Matcha tools laid out on a low table: bamboo whisk, bamboo scoop, sieve, tea bowl, whisk rest, ewer and tea caddy",
+      src: "/images/journal/essential-matcha-tools-guide.webp",
+      alt: "Song-style arrangement of essential matcha tools: fine mesh tea sifter dusting green powder into a stoneware bowl beside a bamboo scoop, whisk, and celadon stand",
     },
     blocks: [
       {

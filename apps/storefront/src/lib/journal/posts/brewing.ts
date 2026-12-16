@@ -12,8 +12,8 @@ export const BREWING_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-12-09",
     readMinutes: 4,
     hero: {
-      src: "/images/brew/method-koicha.webp",
-      alt: "Illustration of glossy thick matcha in a dark tea bowl",
+      src: "/images/journal/koicha-vs-usucha.webp",
+      alt: "Song-style painting comparing two ceramic matcha bowls side by side: glossy deep-emerald koicha on the left and frothy pale-jade usucha on the right beside a bamboo whisk",
     },
     blocks: [
       {
@@ -89,8 +89,8 @@ export const BREWING_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-11-23",
     readMinutes: 5,
     hero: {
-      src: "/images/brew/step-1-sift.webp",
-      alt: "Hands sifting bright green matcha through a fine sieve into a dark tea bowl",
+      src: "/images/journal/whisk-without-lumps.webp",
+      alt: "Song-style still life of a fine-mesh tea sifter resting over a crackle-glazed celadon chawan with a soft mound of sifted jade matcha and a bamboo scoop",
     },
     blocks: [
       {
@@ -174,8 +174,8 @@ export const BREWING_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-08-21",
     readMinutes: 5,
     hero: {
-      src: "/images/brew/step-2-pour.webp",
-      alt: "Hot water poured gently from a slender porcelain ewer into a tea bowl of sifted matcha",
+      src: "/images/journal/why-does-matcha-taste-bitter.webp",
+      alt: "Song-style still life of a dark-clay yuzamashi cooling pitcher with gentle steam beside a celadon stoneware chawan of jade matcha and a bamboo scoop",
     },
     blocks: [
       {
@@ -253,8 +253,8 @@ export const BREWING_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-08-13",
     readMinutes: 5,
     hero: {
-      src: "/images/brew/step-latte-milk.webp",
-      alt: "Warm milk poured from a white porcelain ewer into bright jade-green whisked matcha",
+      src: "/images/journal/why-matcha-latte-looks-dull-or-brownish.webp",
+      alt: "Song-style still life of a crackle-glazed katakuchi pouring luminous jade-green matcha into a clear glass of warm ivory milk",
     },
     blocks: [
       {
@@ -331,8 +331,8 @@ export const BREWING_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-04-07",
     readMinutes: 4,
     hero: {
-      src: "/images/brew/step-3-whisk.webp",
-      alt: "A bamboo whisk frothing bright jade-green matcha inside a dark tea bowl",
+      src: "/images/journal/w-and-m-whisking-motion-for-microfoam.webp",
+      alt: "Song-style painting of a hand-carved golden bamboo chasen poised above a dark stoneware chawan with swirling pale-jade microfoam",
     },
     blocks: [
       {
@@ -409,8 +409,8 @@ export const BREWING_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-03-30",
     readMinutes: 5,
     hero: {
-      src: "/images/brew/step-2-pour.webp",
-      alt: "Steaming water poured from a slender white porcelain ewer into a tea bowl",
+      src: "/images/journal/water-temperature-and-water-quality-for-matcha.webp",
+      alt: "Song-style still life of a dark cast-iron kettle pouring a slender arc of gently steaming water into a celadon chawan beside a smooth river stone",
     },
     blocks: [
       {

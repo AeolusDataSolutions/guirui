@@ -1,9 +1,11 @@
 import { countryCodeHeader } from "@/i18n/locales"
 import {
   ATTRIBUTION_COOKIE,
+  OUTREACH_ALIAS_HEADER,
   decodeAttribution,
   encodeAttribution,
   extractTouchFromRequest,
+  matchOutreachAlias,
   mergeAttribution,
 } from "@/lib/util/attribution"
 import { isCatalogPath, signInPath } from "@/lib/util/catalog-access"
@@ -145,10 +147,29 @@ export async function proxy(request: NextRequest) {
 
   const isRoot = request.nextUrl.pathname === "/" && countryCode && !cartId
 
+  // Signed invitation links are never treated as outreach short links.
+  const outreachAlias = searchParams.has("invite")
+    ? null
+    : matchOutreachAlias(request.nextUrl.pathname)
+
+  const isPrefetch =
+    request.headers.get("next-router-prefetch") === "1" ||
+    request.headers.get("purpose") === "prefetch" ||
+    request.nextUrl.searchParams.has("_rsc")
+
   const skipAttribution =
+    request.method !== "GET" ||
+    isPrefetch ||
     request.nextUrl.pathname.startsWith("/api") ||
     request.nextUrl.pathname.startsWith("/ingest") ||
     request.nextUrl.pathname.includes(".")
+  const currentHost =
+    (
+      request.headers.get("x-forwarded-host") ?? request.headers.get("host")
+    )
+      ?.split(",")[0]
+      .trim()
+      .split(":")[0] || request.nextUrl.hostname
   const existingAttr = skipAttribution
     ? null
     : decodeAttribution(request.cookies.get(ATTRIBUTION_COOKIE)?.value)
@@ -158,7 +179,7 @@ export async function proxy(request: NextRequest) {
         pathname: request.nextUrl.pathname,
         searchParams: request.nextUrl.searchParams,
         referer: request.headers.get("referer"),
-        currentHost: request.nextUrl.hostname,
+        currentHost,
       })
   const attrResult =
     touch && !skipAttribution
@@ -196,11 +217,17 @@ export async function proxy(request: NextRequest) {
     }
 
     const requestHeaders = new Headers(request.headers)
+    // Only the proxy may set this; never trust a client-supplied value.
+    requestHeaders.delete(OUTREACH_ALIAS_HEADER)
+    if (outreachAlias) {
+      requestHeaders.set(OUTREACH_ALIAS_HEADER, outreachAlias.aliasPath)
+    }
     if (countryCode) {
       requestHeaders.set(countryCodeHeader, countryCode)
     }
     const options = { request: { headers: requestHeaders } }
     const shouldServeMarkdown =
+      !outreachAlias &&
       wantsMarkdown(
         request.headers.get("accept"),
         request.headers.get(MARKDOWN_BYPASS_HEADER)
@@ -221,9 +248,19 @@ export async function proxy(request: NextRequest) {
       return setAttrCookie(mdResponse)
     }
 
-    const pageResponse = isRoot
-      ? NextResponse.rewrite(new URL(`/${countryCode}`, request.url), options)
-      : NextResponse.next(options)
+    const pageResponse = outreachAlias
+      ? NextResponse.rewrite(new URL(outreachAlias.targetPath, request.url), options)
+      : isRoot
+        ? NextResponse.rewrite(new URL(`/${countryCode}`, request.url), options)
+        : NextResponse.next(options)
+    if (outreachAlias) {
+      pageResponse.headers.set(
+        "X-Robots-Tag",
+        process.env.NEXT_PUBLIC_DEPLOY_ENV === "staging"
+          ? "noindex, nofollow"
+          : "noindex, follow"
+      )
+    }
     appendVaryAccept(pageResponse.headers)
     if (!cacheIdCookie) {
       pageResponse.cookies.set(WHOLESALE_CACHE_ID_COOKIE, cacheId, {

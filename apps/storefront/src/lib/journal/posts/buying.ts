@@ -12,8 +12,8 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-11-16",
     readMinutes: 5,
     hero: {
-      src: "/images/brew/method-latte.webp",
-      alt: "A matcha latte with a leaf pattern beside a whisked matcha shot and a small milk pitcher",
+      src: "/images/journal/latte-or-ceremonial.webp",
+      alt: "Song-style painting pairing a dark stoneware chawan of whisked jade matcha beside a tall clear glass of layered iced matcha latte",
     },
     blocks: [
       {
@@ -99,8 +99,8 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-07-28",
     readMinutes: 5,
     hero: {
-      src: "/images/brew/tools.webp",
-      alt: "Matcha tools laid out on a low table: bamboo whisk, bamboo scoop, sieve, tea bowl, whisk rest, ewer and tea caddy",
+      src: "/images/journal/how-to-store-matcha-for-freshness.webp",
+      alt: "Song-style still life of a matte dark-charcoal airtight matcha tin with its inner lid beside a folded refill pouch on a cool shaded stone shelf",
     },
     blocks: [
       {
@@ -187,8 +187,8 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-07-12",
     readMinutes: 5,
     hero: {
-      src: "/images/journal/matcha-cultivars-explained.webp",
-      alt: "Song-style botanical study of three distinct tea twigs beside three porcelain tasting cups of jade-green matcha",
+      src: "/images/journal/matcha-color-myth-bright-green.webp",
+      alt: "Song-style still life of three pale ceramic tasting dishes showing natural matcha tones from deep forest jade to soft olive-moss beside a bamboo scoop",
     },
     blocks: [
       {
@@ -269,8 +269,8 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-07-04",
     readMinutes: 5,
     hero: {
-      src: "/images/journal/guizhou-matcha-old-tea-province.webp",
-      alt: "Song-style painting of mist-wrapped terraced tea gardens below Fanjing Mountain with woven baskets of spring tea leaves",
+      src: "/images/journal/why-matcha-is-expensive-and-global-shortage.webp",
+      alt: "Song-style painting of a granite stone tea mill grinding a fine trickle of jade-green matcha against misty terraced mountain tea slopes",
     },
     blocks: [
       {
@@ -348,8 +348,8 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     updatedAt: "2026-12-09",
     readMinutes: 5,
     hero: {
-      src: "/images/brew/method-usucha.webp",
-      alt: "A bowl of frothy usucha beside a bamboo whisk, osmanthus cakes and a plum blossom branch",
+      src: "/images/journal/how-to-buy-quality-matcha-us-canada.webp",
+      alt: "Song-style still life of an open matte dark-olive airtight tea tin revealing vibrant jade matcha beside a celadon tasting bowl and fresh tea sprig",
     },
     blocks: [
       {
@@ -445,8 +445,8 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     publishedAt: "2026-01-29",
     readMinutes: 5,
     hero: {
-      src: "/images/brew/tools-care.webp",
-      alt: "A bamboo whisk drying upright on a porcelain whisk rest beside a bamboo scoop on linen",
+      src: "/images/journal/refillable-matcha-tins-and-freshness.webp",
+      alt: "Song-style still life of a matte dark-charcoal cylindrical tea tin with its double-sealing inner lid beside a kraft refill pouch and bamboo scoop",
     },
     blocks: [
       {
