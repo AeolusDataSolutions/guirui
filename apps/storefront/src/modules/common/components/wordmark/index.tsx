@@ -10,11 +10,11 @@ export default function Wordmark({
 }) {
   return (
     <svg
-      viewBox="56 33.25 488 125.5"
-      width={488}
-      height={125.5}
+      viewBox="54 30 492 134"
+      width={492}
+      height={134}
       fill="currentColor"
-      className={clx("block h-auto shrink-0", inverse ? "text-paper" : "text-ink", className)}
+      className={clx("block h-auto shrink-0 overflow-visible", inverse ? "text-paper" : "text-ink", className)}
       aria-hidden="true"
       focusable="false"
     >
