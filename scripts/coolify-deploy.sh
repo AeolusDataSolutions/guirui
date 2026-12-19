@@ -44,7 +44,20 @@ MAX_POLL_FAILURES=3
 POLL_RETRY_DELAY=5
 POLL_FAILURES=0
 POLL_STATUS=""
+POLL_UPDATED_AT=""
 POLL_DETAIL=""
+
+# A healthy build keeps writing log lines, which moves updated_at. A deployment that
+# died while still in_progress stops moving. STALL_POLLS is how many checks in a row
+# may show in_progress with the same updated_at before the job gives up. The default
+# of 60 is about 20 minutes at 20-second checks.
+STALL_POLLS="${STALL_POLLS:-60}"
+if ! [[ "$STALL_POLLS" =~ ^[1-9][0-9]*$ ]]; then
+  echo "::error::STALL_POLLS must be a positive whole number (got: ${STALL_POLLS})"
+  exit 1
+fi
+STALL_COUNT=0
+LAST_UPDATED_AT=""
 
 # Sets POLL_STATUS on success. Returns 1 (with POLL_DETAIL set) on any failed poll.
 poll_once() {
@@ -64,6 +77,8 @@ poll_once() {
     POLL_DETAIL="HTTP 200 with an unreadable body"
     return 1
   }
+  # Empty if the API ever omits the field; the stall check is then skipped.
+  POLL_UPDATED_AT=$(printf '%s' "$body" | jq -r '.updated_at // ""' 2> /dev/null) || POLL_UPDATED_AT=""
 }
 
 # Poll for up to 30 minutes so a failed build or migration turns the job red.
@@ -81,6 +96,22 @@ for i in $(seq 1 90); do
   POLL_FAILURES=0
   STATUS="$POLL_STATUS"
   echo "[$i] ${LABEL} ${DEPLOYMENT_UUID}: ${STATUS}"
+  if [ "$STATUS" = "in_progress" ] && [ -n "$POLL_UPDATED_AT" ]; then
+    if [ "$POLL_UPDATED_AT" = "$LAST_UPDATED_AT" ]; then
+      STALL_COUNT=$((STALL_COUNT + 1))
+    else
+      STALL_COUNT=0
+    fi
+    LAST_UPDATED_AT="$POLL_UPDATED_AT"
+    if [ "$STALL_COUNT" -ge "$STALL_POLLS" ]; then
+      echo "::error::Coolify ${LABEL} ${DEPLOYMENT_UUID} has shown in_progress for ${STALL_POLLS} checks with no change (updated_at ${LAST_UPDATED_AT}), so it is treated as stalled. Cancel it in Coolify before redeploying."
+      "$(dirname "$0")/coolify-logs.sh" "$DEPLOYMENT_UUID" "$UUID" || true
+      exit 1
+    fi
+  else
+    STALL_COUNT=0
+    LAST_UPDATED_AT=""
+  fi
   case "$STATUS" in
     finished)
       echo "Coolify ${LABEL} finished."
