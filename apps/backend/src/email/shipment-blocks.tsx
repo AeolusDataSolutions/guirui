@@ -10,6 +10,7 @@ export type ShipmentBlock = {
   intro: string[]
   parcels: ShipmentParcel[]
   items: OrderSummaryItem[]
+  addressTitle: string
   address: string[]
   orderNumber?: string
   orderUrl?: string
@@ -81,7 +82,7 @@ export function Shipment({ block }: { block: ShipmentBlock }) {
       )}
       {block.address.length > 0 && (
         <div style={{ padding: "8px 0 20px" }}>
-          <p style={{ ...smallLabel, margin: "0 0 8px" }}>Shipping to</p>
+          <p style={{ ...smallLabel, margin: "0 0 8px" }}>{block.addressTitle}</p>
           {block.address.map((line, index) => <p key={index} style={bodyText}>{line}</p>)}
         </div>
       )}
@@ -105,7 +106,7 @@ export function shipmentText(block: ShipmentBlock): string {
     block.items.length > 0 || block.orderNumber
       ? orderSummaryText(ITEMS_TITLE, block.items, orderRows(block))
       : "",
-    block.address.length > 0 ? ["Shipping to", ...block.address].join("\n") : "",
+    block.address.length > 0 ? [block.addressTitle, ...block.address].join("\n") : "",
     block.orderUrl ? `View your order: ${block.orderUrl}` : "",
   ].filter(Boolean).join("\n\n")
 }

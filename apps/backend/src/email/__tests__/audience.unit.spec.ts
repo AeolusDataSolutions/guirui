@@ -7,6 +7,7 @@ it.each([
   "Wholesale Application Rejected",
   "Wholesale Order Placed",
   "Wholesale Order Shipped",
+  "Wholesale Order Delivered",
   "Wholesale Inquiry",
   "Standing Order Started",
   "Standing Order Payment Failed",
@@ -18,6 +19,8 @@ it.each([
 it.each([
   "Placed Order",
   "Shipped Order",
+  "Delivered Order",
+  "Shipment Needs Attention",
   "Requested Order Help",
   "Retail Subscription Started",
   "Retail Subscription Paused",

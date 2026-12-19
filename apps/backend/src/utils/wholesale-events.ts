@@ -215,19 +215,15 @@ function shippedItems(order: WholesaleOrderInput, fulfillment: Fulfillment) {
   })
 }
 
-export function buildWholesaleOrderShipped(
+/** What the shipped and delivered emails share. */
+function parcelEvent(
+  metricName: string,
   order: WholesaleOrderInput,
   fulfillment: Fulfillment,
-  companyName?: string | null,
-): EmailEventPayload {
-  const tracking = (fulfillment.labels ?? []).flatMap((label) => {
-    if (!label) return []
-    const number = label.tracking_number?.trim() || undefined
-    const url = trackingUrl(label)
-    return number || url ? [compact({ Number: number, URL: url })] : []
-  })
+  companyName: string | null | undefined,
+): Pick<EmailEventPayload, "metricName" | "profile" | "properties"> {
   return {
-    metricName: "Wholesale Order Shipped",
+    metricName,
     profile: compact({
       email: order.email as string,
       first_name: order.customer?.first_name || undefined,
@@ -238,7 +234,6 @@ export function buildWholesaleOrderShipped(
       CompanyName: companyName || undefined,
       Currency: order.currency_code ?? undefined,
       FulfillmentId: fulfillment.id,
-      Tracking: tracking,
       ShippingAddress: order.shipping_address
         ? compact({
             ...addressProperties(order.shipping_address),
@@ -252,7 +247,36 @@ export function buildWholesaleOrderShipped(
         "OrderURL",
       ),
     }),
+  }
+}
+
+export function buildWholesaleOrderShipped(
+  order: WholesaleOrderInput,
+  fulfillment: Fulfillment,
+  companyName?: string | null,
+): EmailEventPayload {
+  const tracking = (fulfillment.labels ?? []).flatMap((label) => {
+    if (!label) return []
+    const number = label.tracking_number?.trim() || undefined
+    const url = trackingUrl(label)
+    return number || url ? [compact({ Number: number, URL: url })] : []
+  })
+  const event = parcelEvent("Wholesale Order Shipped", order, fulfillment, companyName)
+  return {
+    ...event,
+    properties: { ...event.properties, Tracking: tracking },
     uniqueId: `wholesale-shipped-${fulfillment.id}`,
+  }
+}
+
+export function buildWholesaleOrderDelivered(
+  order: WholesaleOrderInput,
+  fulfillment: Fulfillment,
+  companyName?: string | null,
+): EmailEventPayload {
+  return {
+    ...parcelEvent("Wholesale Order Delivered", order, fulfillment, companyName),
+    uniqueId: `wholesale-delivered-${fulfillment.id}`,
   }
 }
 

@@ -469,6 +469,8 @@ it.each([
   ["Wholesale Order Placed", "Wholesale order confirmed (GR-AB12CD)"],
   ["Shipped Order", "Your tea is on its way"],
   ["Wholesale Order Shipped", "Your wholesale order is on its way"],
+  ["Delivered Order", "Your tea has arrived"],
+  ["Wholesale Order Delivered", "Your wholesale order has arrived"],
   ["Canceled Order", "Your order was canceled (GR-AB12CD)"],
   ["Refunded Order", "Your refund has been issued (GR-AB12CD)"],
   ["Exchange Created", "Your exchange is underway (GR-AB12CD)"],
@@ -480,6 +482,29 @@ it.each([
     profile: { email: "buyer@example.com" },
   })
   expect(email?.subject).toBe(expectedSubject)
+})
+
+it.each(["Delivered Order", "Wholesale Order Delivered"])("says what arrived and where for %s", async (metricName) => {
+  const delivered = await render(metricName, {
+    OrderNumber: "GR-AB12CD",
+    ShippingAddress: { FirstName: "Mei", Address1: "1 Main St", City: "Seattle", Province: "WA", PostalCode: "98101", CountryCode: "us" },
+    Items: [{ ItemName: "Grove", VariantName: "30 g tin", Quantity: 2 }],
+  })
+  expect(delivered).toContain("has been delivered")
+  expect(delivered).toContain("In this parcel\n• 2 × Grove (30 g tin)\nOrder number: GR-AB12CD")
+  expect(delivered).toContain("Delivered to\nMei\n1 Main St\nSeattle, WA 98101\nUnited States")
+  expect(delivered).toContain("Can’t find it")
+  expect(delivered).not.toMatch(/Shipping to|Track/)
+})
+
+it("gives staff what they need to chase a problem parcel", async () => {
+  const alert = await render("Shipment Needs Attention", {
+    OrderNumber: "GR-AB12CD", CustomerEmail: "buyer@example.com", TrackingNumber: "T1",
+    TrackingURL: "https://chitchats.com/tracking/T1", AdminURL: "https://api.example.com/app/orders/order_1",
+  })
+  expect(alert).toContain("Customer: buyer@example.com")
+  expect(alert).toContain("https://chitchats.com/tracking/T1")
+  expect(alert).toContain("https://api.example.com/app/orders/order_1")
 })
 
 it("tells staff whether a failed renewal will be tried again", async () => {

@@ -92,7 +92,7 @@ Storefront (build arg): `NEXT_PUBLIC_KLAVIYO_COMPANY_ID`, the 6-character public
 | Ordered Product | backend, `order.placed`, one per line item | Reporting by SKU only. Replenishment uses Shipped Order |
 | Canceled Order | backend, `order.canceled` | Cancellation email |
 | Shipped Order | backend, `shipment.created` | Shipping email, arrived email, review request, replenishment (`HasTin`, `HasPouch`), step up, win-back |
-| Delivered Order | backend, `delivery.created` | Reporting. Fires only when a fulfillment is marked delivered by hand |
+| Delivered Order | backend, `delivery.created` | Delivered email. Fires when staff or the hourly Chit Chats check mark a fulfillment delivered |
 | Return Requested | backend, `order.return_requested` | Return instructions |
 | Return Received | backend, `order.return_received` | "We received your return" |
 | Refunded Order | backend, `payment.refunded` | Refund confirmation, one per refund |

@@ -21,7 +21,7 @@ Related: [returns-policy.md](./returns-policy.md) (the internal runbook),
 | Order placed | Confirmation: items, totals, shipping address, return summary, brew guide link, help link, Flight credit code if a Flight was bought | Transactional | `order.placed` (Placed Order) |
 | Order canceled | Cancellation and refund note | Transactional | `order.canceled` (Canceled Order) |
 | Shipped | Tracking link, delivery estimate, storage tips | Transactional | `shipment.created` (Shipped Order) |
-| Delivered (when marked) | No email at launch. The metric is sent for reporting and future flows | n/a | `delivery.created` (Delivered Order) |
+| Delivered | What arrived, the delivery address, how to get help, brew guide link | Transactional | `delivery.created` (Delivered Order) |
 | T+4 | "It's arrived: your first bowl." Brew guide by grade, storage, "something wrong?" link. Skipped if they asked for help | Lifecycle | Shipped Order, 4-day delay |
 | T+14 (T+7 for a Flight) | Feedback and review request: one 1-5 star button per product. Every rating lands on the same public review form | Lifecycle | Shipped Order, 14-day delay (7 for a Flight) |
 | T+21 | Review reminder, only if no review has been submitted | Lifecycle | Shipped Order, 21-day delay |
@@ -559,8 +559,8 @@ Smart Sending is on for every lifecycle and marketing flow; it does not apply to
   don't end in `-T30`/`-P100`, so they are matched by kit: Ritual Starter sets
   `HasTin`, Tin + Refill sets `HasTin` and `HasPouch`. Kit buyers get the same
   replenishment as tin and pouch buyers.
-- **Delivered Order.** Only fires when a fulfillment is marked delivered by hand.
-  Add a carrier integration for real delivered events; until then the review
-  request is timed from shipment, not from delivery.
+- **Delivered Order.** Fires when staff mark a fulfillment delivered, or when the
+  hourly Chit Chats check sees the parcel delivered. Other carriers still need
+  staff to mark it.
 - **Delivery windows** are business-day estimates (US 3 to 5, other countries 5 to 8,
   Monday to Friday). Holidays are not excluded.
