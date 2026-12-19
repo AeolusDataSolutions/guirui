@@ -1,0 +1,73 @@
+import {
+  profilesMissingOption,
+  staffOptionInput,
+  teaCustomsUpdate,
+} from "../chit-chats-setup"
+
+const OURS = "chit-chats_chit-chats"
+
+describe("profilesMissingOption", () => {
+  it("lists profiles with no Chit Chats option in the zone", () => {
+    expect(
+      profilesMissingOption(
+        ["sp_1", "sp_2"],
+        [
+          { provider_id: OURS, shipping_profile_id: "sp_1", service_zone_id: "z" },
+          { provider_id: "manual_manual", shipping_profile_id: "sp_2", service_zone_id: "z" },
+        ],
+        "z",
+      ),
+    ).toEqual(["sp_2"])
+  })
+
+  it("is empty on a second run", () => {
+    const options = [
+      { provider_id: OURS, shipping_profile_id: "sp_1", service_zone_id: "z" },
+      { provider_id: OURS, shipping_profile_id: "sp_2", service_zone_id: "z" },
+    ]
+    expect(profilesMissingOption(["sp_1", "sp_2"], options, "z")).toEqual([])
+  })
+
+  it("counts only the right zone", () => {
+    expect(
+      profilesMissingOption(["sp_1"], [{ provider_id: OURS, shipping_profile_id: "sp_1", service_zone_id: "other" }], "z"),
+    ).toEqual(["sp_1"])
+  })
+})
+
+describe("staffOptionInput", () => {
+  it("is flat, free, and hidden from the store", () => {
+    const option = staffOptionInput("z", "sp_1")
+    expect(option).toMatchObject({
+      name: "Chit Chats (staff)",
+      price_type: "flat",
+      provider_id: OURS,
+      service_zone_id: "z",
+      shipping_profile_id: "sp_1",
+      type: { code: "chit-chats" },
+      data: { id: "chit-chats" },
+      rules: [{ attribute: "enabled_in_store", value: "false", operator: "eq" }],
+    })
+    expect(option.prices.every((price) => price.amount === 0)).toBe(true)
+  })
+})
+
+describe("teaCustomsUpdate", () => {
+  it("fills empty HS code and origin on matcha and hojicha", () => {
+    expect(teaCustomsUpdate({ id: "p", handle: "03-grove-matcha" })).toEqual({
+      hs_code: "0902109050",
+      origin_country: "cn",
+    })
+    expect(teaCustomsUpdate({ id: "p", handle: "06-ember-hojicha", hs_code: " " })).toEqual({
+      hs_code: "0902109050",
+      origin_country: "cn",
+    })
+  })
+
+  it("keeps values already set and skips other products", () => {
+    expect(
+      teaCustomsUpdate({ id: "p", handle: "03-grove-matcha", hs_code: "1", origin_country: "jp" }),
+    ).toEqual({})
+    expect(teaCustomsUpdate({ id: "p", handle: "whisk-and-bowl-set" })).toEqual({})
+  })
+})

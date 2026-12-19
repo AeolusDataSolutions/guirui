@@ -132,6 +132,23 @@ if (process.env.S3_BUCKET && process.env.S3_ACCESS_KEY_ID && process.env.S3_SECR
   })
 }
 
+// Fulfillment providers. The stock manual provider stays (id "manual", so
+// existing shipping options keep provider manual_manual) next to Chit Chats
+// (id chit-chats_chit-chats), which staff use to buy labels from the order
+// page. It is always registered so the release script can create its shipping
+// options anywhere; without CHIT_CHATS_CLIENT_ID and CHIT_CHATS_API_TOKEN every
+// action fails with a "not configured" message.
+modules.push({
+  resolve: "@medusajs/medusa/fulfillment",
+  key: Modules.FULFILLMENT,
+  options: {
+    providers: [
+      { resolve: "@medusajs/medusa/fulfillment-manual", id: "manual" },
+      { resolve: "./src/modules/chit-chats", id: "chit-chats" },
+    ],
+  },
+})
+
 const stripeProviders = stripePaymentModuleProviders(process.env)
 
 if (stripeProviders.length) {
