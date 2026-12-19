@@ -5,8 +5,12 @@ import { isWholesaleOrder } from "../utils/wholesale"
 import {
   buildShippedOrder,
   orderQueryFields,
+  type Fulfillment,
   type OrderInput,
 } from "../utils/lifecycle-payloads"
+import { buildWholesaleOrderShipped, type WholesaleOrderInput } from "../utils/wholesale-events"
+
+const ORDER_FIELDS = [...orderQueryFields, "customer.employee.company.name"]
 
 /**
  * shipment.created carries only the fulfillment id, so the order is found
@@ -44,19 +48,27 @@ export default async function emailShipmentCreatedHandler({
     data: [order],
   } = await query.graph({
     entity: "order",
-    fields: orderQueryFields,
+    fields: ORDER_FIELDS,
     filters: { id: orderId },
   })
-
-  if (isWholesaleOrder(order)) {
-    return
-  }
 
   const fulfillment = (order?.fulfillments ?? []).find(
     (candidate) => candidate?.id === data.id
   )
   if (!order || !order.email || !fulfillment) {
     logger.warn(`[Email] Fulfillment ${data.id} not found on its order; skipping shipped event`)
+    return
+  }
+
+  if (isWholesaleOrder(order)) {
+    await dispatchServiceEmail(
+      buildWholesaleOrderShipped(
+        order as WholesaleOrderInput,
+        fulfillment as Fulfillment,
+        order.customer?.employee?.company?.name,
+      ),
+      container,
+    )
     return
   }
 

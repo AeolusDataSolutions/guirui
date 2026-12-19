@@ -6,6 +6,7 @@ it.each([
   "Wholesale Application Approved",
   "Wholesale Application Rejected",
   "Wholesale Order Placed",
+  "Wholesale Order Shipped",
   "Wholesale Inquiry",
   "Standing Order Started",
   "Standing Order Payment Failed",

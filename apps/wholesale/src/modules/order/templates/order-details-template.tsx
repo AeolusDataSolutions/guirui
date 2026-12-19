@@ -7,6 +7,7 @@ import LocalizedClientLink from "@/modules/common/components/localized-client-li
 import BillingDetails from "@/modules/order/components/billing-details"
 import Items from "@/modules/order/components/items"
 import OrderDetails from "@/modules/order/components/order-details"
+import ParcelTracking from "@/modules/order/components/parcel-tracking"
 import PaymentDetails from "@/modules/order/components/payment-details"
 import ShippingDetails from "@/modules/order/components/shipping-details"
 import { B2BOrder } from "@/types/global"
@@ -51,6 +52,7 @@ const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
         <CheckoutTotals cartOrOrder={order as B2BOrder} />
       </section>
 
+      <ParcelTracking order={order} />
       <ShippingDetails order={order} layout="stacked" showMap />
       <PaymentDetails order={order} />
       <BillingDetails order={order} />
