@@ -1,5 +1,6 @@
 // No lawyer has reviewed these terms. California law and no arbitration clause are
 // a conservative default for a California LLC selling to consumers; confirm them
+// (including US/CA and Canadian auto-renewal disclosures and cancellation rules)
 // with counsel. The seller's street address comes from brand.seller.address.
 import { Metadata } from "next"
 
@@ -102,6 +103,69 @@ export default function TermsPage() {
             Returns page
           </LocalizedClientLink>
           . That page is part of these terms.
+        </p>
+      </ContentRow>
+
+      <ContentRow title="Subscriptions and automatic renewals">
+        <p>
+          If you choose a subscription option at checkout, your order renews
+          automatically on the delivery cadence shown beside the total (for
+          example, every 4, 6 or 8 weeks, depending on the tea) until you cancel.
+          We authorize recurring charges only after you confirm the renewal
+          disclosure at checkout.
+        </p>
+        <p>
+          Your first order may include a reusable tin; subsequent renewals ship
+          as a 30 g refill cartridge unless your order specifies otherwise. Each
+          renewal is charged to the payment method on file on your scheduled
+          renewal date at the current catalog price for the recurring item, less
+          any subscription discount shown at checkout. One-time promotional codes
+          apply only to the initial order and do not carry over to future
+          renewals unless explicitly stated.
+        </p>
+        <p>
+          Applicable shipping and taxes are added to each renewal. Because a
+          single 30 g refill is below our free-shipping threshold (
+          ${shippingPolicy.freeShippingThreshold.usd} USD / $
+          {shippingPolicy.freeShippingThreshold.cad} CAD), standard shipping
+          applies unless the renewal meets the threshold.
+        </p>
+        <p>
+          You can skip a delivery, pause, cancel or update your payment method
+          anytime at{" "}
+          <LocalizedClientLink
+            href="/account/subscriptions"
+            className="underline underline-offset-4"
+          >
+            Account &rarr; Subscriptions
+          </LocalizedClientLink>{" "}
+          (including via a one-time email code if you checked out as a guest),
+          or by emailing{" "}
+          <EmailLink
+            email={supportEmail}
+            className="underline underline-offset-4"
+          />
+          . Changes made before a renewal charge is processed apply to that
+          cycle.
+        </p>
+        <p>
+          Where subscription email notices are enabled, we send a reminder before
+          your scheduled renewal charge. If the recurring price increases, we
+          will notify you in advance by email before charging the new price so
+          you can adjust or cancel first.
+        </p>
+        <p>
+          If a renewal order has already been charged, email us before it ships
+          for a full refund. Once shipped, renewal orders follow our{" "}
+          <LocalizedClientLink
+            href={policyPaths.returns}
+            className="underline underline-offset-4"
+          >
+            Returns page
+          </LocalizedClientLink>{" "}
+          (unopened refills may be returned within 30 days; opened tea cannot be
+          returned as food). Cancelling a single renewal order does not cancel
+          future renewals unless you also cancel the subscription.
         </p>
       </ContentRow>
 

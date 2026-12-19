@@ -1,7 +1,6 @@
 "use client"
 
 import Image from "next/image"
-import type { Hit as HitType } from "instantsearch.js"
 
 import { captureEvent } from "@lib/analytics/posthog"
 import { isCutoutImage } from "@lib/util/packshot"
@@ -10,14 +9,16 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import PlaceholderImage from "@modules/common/icons/placeholder-image"
 import { Text } from "@modules/common/components/ui"
 
-export type ProductHit = HitType<{
-  title: string | null
-  handle: string | null
-  thumbnail: string | null
-}>
+export type SearchHitProduct = {
+  id: string
+  title: string | null | undefined
+  handle: string | null | undefined
+  thumbnail?: string | null
+  priceLabel?: string | null
+}
 
 type SearchHitProps = {
-  hit: ProductHit
+  hit: SearchHitProduct
   onNavigate?: () => void
 }
 
@@ -57,9 +58,19 @@ const SearchHit = ({ hit, onNavigate }: SearchHitProps) => {
             </div>
           )}
         </div>
-        <Text className="txt-medium text-ink line-clamp-2">
-          {hit.title}
-        </Text>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <Text className="txt-medium text-ink line-clamp-2">
+            {hit.title}
+          </Text>
+          {hit.priceLabel ? (
+            <Text
+              className="text-xs text-ink-muted tabular-nums"
+              data-testid="search-hit-price"
+            >
+              {hit.priceLabel}
+            </Text>
+          ) : null}
+        </div>
       </LocalizedClientLink>
     </li>
   )
