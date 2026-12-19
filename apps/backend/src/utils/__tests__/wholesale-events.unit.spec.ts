@@ -238,6 +238,23 @@ describe("buildWholesaleOrderShipped", () => {
     })
   })
 
+  it("carries the buyer's name, the address and the variant", () => {
+    const event = buildWholesaleOrderShipped(
+      {
+        ...order,
+        customer: { first_name: "Ada" },
+        shipping_address: { first_name: "Ada", company: "Test Cafe", city: "Seattle", province: "us-wa", country_code: "us" },
+        items: [{ id: "line_1", product_title: "Free sample box", variant_title: "Six 20 g pouches", quantity: 1 }],
+      },
+      { id: "ful_4" },
+    )
+    expect(event.profile).toEqual({ email: order.email, first_name: "Ada" })
+    expect(event.properties).toMatchObject({
+      Items: [{ ItemName: "Free sample box", VariantName: "Six 20 g pouches" }],
+      ShippingAddress: { FirstName: "Ada", Company: "Test Cafe", City: "Seattle", Province: "WA", CountryCode: "us" },
+    })
+  })
+
   it("never shows more than was ordered when a kit's parts are counted", () => {
     const event = buildWholesaleOrderShipped(order, {
       id: "ful_2",

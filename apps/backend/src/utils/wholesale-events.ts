@@ -1,6 +1,6 @@
 import type { EmailEventPayload } from "../email/payload"
 import { adminBaseUrl } from "./admin-url"
-import { normalizeCountry, wholesalePageUrl, type Fulfillment } from "./lifecycle-payloads"
+import { addressProperties, normalizeCountry, wholesalePageUrl, type Address, type Fulfillment } from "./lifecycle-payloads"
 import { trackingUrl } from "./tracking"
 import { formatInquiryTypes } from "./wholesale"
 import { formatOrderNumber } from "../modules/order-code/utils/format"
@@ -40,12 +40,14 @@ export type WholesaleOrderInput = {
   email?: string | null
   currency_code?: string | null
   total?: number | string | null
-  shipping_address?: { country_code?: string | null } | null
+  shipping_address?: (Address & { company?: string | null }) | null
+  customer?: { first_name?: string | null } | null
   items?:
     | ({
         id?: string | null
         product_title?: string | null
         title?: string | null
+        variant_title?: string | null
         variant_sku?: string | null
         quantity: number | string
       } | null | undefined)[]
@@ -205,6 +207,7 @@ function shippedItems(order: WholesaleOrderInput, fulfillment: Fulfillment) {
     return [
       compact({
         ItemName: item.product_title || item.title || undefined,
+        VariantName: item.variant_title || undefined,
         SKU: item.variant_sku || undefined,
         Quantity: quantity,
       }),
@@ -225,7 +228,10 @@ export function buildWholesaleOrderShipped(
   })
   return {
     metricName: "Wholesale Order Shipped",
-    profile: { email: order.email as string },
+    profile: compact({
+      email: order.email as string,
+      first_name: order.customer?.first_name || undefined,
+    }),
     properties: compact({
       OrderId: order.id,
       OrderNumber: formatOrderNumber(order),
@@ -233,6 +239,12 @@ export function buildWholesaleOrderShipped(
       Currency: order.currency_code ?? undefined,
       FulfillmentId: fulfillment.id,
       Tracking: tracking,
+      ShippingAddress: order.shipping_address
+        ? compact({
+            ...addressProperties(order.shipping_address),
+            Company: order.shipping_address.company || undefined,
+          })
+        : undefined,
       Items: shippedItems(order, fulfillment),
       OrderURL: wholesalePageUrl(
         `/account/orders/details/${order.id}`,
