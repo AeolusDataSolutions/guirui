@@ -10,7 +10,7 @@ import { brand } from "@lib/brand"
 export const supportEmail = brand.email
 
 /** Effective date of the Privacy and Terms pages. Change it with the text. */
-export const policiesUpdated = "December 1, 2026"
+export const policiesUpdated = "December 19, 2026"
 
 /** Legal seller, with its street address once there is one to publish. */
 export const sellerLine = [brand.seller.name, brand.seller.address]
@@ -43,7 +43,7 @@ export const shippingPolicy = {
 }
 
 export type ReturnCase = {
-  key: "problem" | "unopened" | "opened" | "bundle" | "cancel"
+  key: "problem" | "unopened" | "opened" | "bundle" | "cancel" | "renewals"
   title: string
   remedy: string
   action: string
@@ -95,6 +95,13 @@ export const returnsPolicy = {
       title: "Cancelling an order",
       remedy: "Full refund at any time before your order ships.",
       action: `Email ${brand.email} with your order number.`,
+    },
+    {
+      key: "renewals",
+      title: "Subscription renewal orders",
+      remedy:
+        "Renewal orders follow the same rules as one-time orders: full refund if cancelled before shipment, reship or full refund if damaged, wrong or lost, and returns accepted on unopened refills within 30 days (return postage paid by you). Opened tea cannot be returned. Cancelling a single order does not automatically cancel future renewals.",
+      action: `To stop future renewals, cancel in your account under Subscriptions or email ${brand.email}.`,
     },
   ] satisfies ReturnCase[],
   refundTiming:
@@ -167,6 +174,19 @@ export const faq: FaqItem[] = [
   {
     question: "Can I cancel my order?",
     answer: `Yes, until it ships. Email ${brand.email} with your order number and we'll refund you in full.`,
+  },
+  {
+    question: "How do refill subscriptions work?",
+    answer:
+      "When subscription enrollment is offered, your first order may include a reusable tin, and future renewals ship as a 30 g refill cartridge on the delivery schedule shown at checkout. Each renewal charges the payment method on file at the current refill price (with any subscription discount shown at checkout), plus applicable shipping and taxes. A single 30 g refill is below our free-shipping threshold ($60 USD / $80 CAD). One-time promo codes do not carry over to renewals unless stated otherwise.",
+  },
+  {
+    question: "How do I skip, pause, or cancel a subscription?",
+    answer: `Open Account → Subscriptions (you can sign in with a one-time email code, even if you checked out as a guest) to skip the next cycle, pause, or cancel anytime before your next renewal charge is processed. You can also email ${brand.email}. If a renewal has already been charged, email us before it ships for a full refund.`,
+  },
+  {
+    question: "How do I change the card or shipping address on my subscription?",
+    answer: `Sign in at Account → Subscriptions with your email code to add or update your payment method. To update the shipping address on an upcoming renewal before it is charged, email ${brand.email}.`,
   },
   {
     question: "I forgot my password.",

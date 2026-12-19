@@ -24,6 +24,12 @@ export default async function Nav({ countryCode }: { countryCode?: string } = {}
     listLocales(),
     getLocale(),
   ])
+  const activeRegion =
+    regions?.find((region) =>
+      region.countries?.some(
+        (country) => country.iso_2?.toLowerCase() === resolvedCountry
+      )
+    ) ?? regions?.[0]
 
   const { usd, cad } = shippingPolicy.freeShippingThreshold
 
@@ -83,7 +89,10 @@ export default async function Nav({ countryCode }: { countryCode?: string } = {}
           </ul>
 
           <div className="flex h-full items-center justify-end small:gap-2">
-            <Search />
+            <Search
+              regionId={activeRegion?.id}
+              currencyCode={activeRegion?.currency_code}
+            />
             <LocalizedClientLink
               className="nav-icon"
               href="/account"
