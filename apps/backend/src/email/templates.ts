@@ -309,7 +309,7 @@ function buildServiceEmail(payload: EmailEventPayload) {
       })
       if (!actions.some(Boolean)) return undefined
       return message("How was your order?", greeting,
-        "We hope you’ve had a chance to enjoy your order. If you have a moment, we’d love to hear what you think. Your review helps other customers choose.",
+        "We hope you’ve had a chance to enjoy your order. If you have a moment, we’d love to hear what you think. Your review helps us provide a better experience for all of our customers.",
         ...actions,
         replyForHelp)
     }
