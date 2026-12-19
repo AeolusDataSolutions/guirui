@@ -18,3 +18,11 @@ export const paragraph: CSSProperties = {
   lineHeight: "24px",
   overflowWrap: "anywhere",
 }
+
+export const smallLabel: CSSProperties = {
+  color: mutedInk,
+  fontSize: 11,
+  letterSpacing: "0.12em",
+  textTransform: "uppercase",
+  lineHeight: "16px",
+}

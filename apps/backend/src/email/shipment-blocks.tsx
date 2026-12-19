@@ -1,23 +1,28 @@
 import type { CSSProperties } from "react"
-import { ink, matcha, mist, mutedInk, paper, paragraph } from "./email-theme"
+import { ink, matcha, mutedInk, paper, paragraph, smallLabel } from "./email-theme"
+import { OrderSummary, orderSummaryText, type OrderSummaryItem, type OrderSummaryRow } from "./order-summary"
 
 export type ShipmentParcel = { label: string; number?: string; url?: string }
-export type ShipmentItem = { name: string; variant?: string; quantity: string }
 
-/** Tracking first, then plain divided rows: what is inside, where it goes, which order. */
+/** Tracking first, then the same item list as the order confirmation, the address and the order. */
 export type ShipmentBlock = {
   kind: "shipment"
   intro: string[]
   parcels: ShipmentParcel[]
-  items: ShipmentItem[]
+  items: OrderSummaryItem[]
   address: string[]
   orderNumber?: string
   orderUrl?: string
 }
 
+// Not "Order summary": a parcel may hold only part of the order.
+const ITEMS_TITLE = "In this parcel"
+
 const bodyText: CSSProperties = { ...paragraph, margin: 0, fontSize: 16, lineHeight: "26px" }
 const heading: CSSProperties = { ...bodyText, color: mutedInk, fontSize: 14, lineHeight: "22px" }
-const section: CSSProperties = { borderTop: `1px solid ${mist}`, padding: "20px 0" }
+
+const orderRows = (block: ShipmentBlock): OrderSummaryRow[] =>
+  block.orderNumber ? [{ label: "Order number", value: block.orderNumber }] : []
 
 function TrackButton({ label, url }: { label: string; url: string }) {
   return (
@@ -62,23 +67,6 @@ function Parcel({ parcel }: { parcel: ShipmentParcel }) {
   )
 }
 
-function Items({ items }: { items: ShipmentItem[] }) {
-  return (
-    <div style={section}>
-      <p style={{ ...heading, margin: "0 0 6px" }}>In this parcel</p>
-      {items.map((item, index) => (
-        <div key={index} style={{ padding: "4px 0" }}>
-          {/* Tea names start with a number, so the count is lighter to keep "12 × 01 Mist" clear. */}
-          <p style={{ ...bodyText, fontWeight: 600 }}>
-            <span style={{ color: mutedInk, fontWeight: 400 }}>{item.quantity} ×</span> {item.name}
-          </p>
-          {item.variant && <p style={heading}>{item.variant}</p>}
-        </div>
-      ))}
-    </div>
-  )
-}
-
 export function Shipment({ block }: { block: ShipmentBlock }) {
   return (
     <>
@@ -88,29 +76,20 @@ export function Shipment({ block }: { block: ShipmentBlock }) {
         ))}
       </div>
       {block.parcels.map((parcel, index) => <Parcel key={index} parcel={parcel} />)}
-      {block.items.length > 0 && <Items items={block.items} />}
+      {(block.items.length > 0 || block.orderNumber) && (
+        <OrderSummary title={ITEMS_TITLE} items={block.items} totals={orderRows(block)} />
+      )}
       {block.address.length > 0 && (
-        <div style={section}>
-          <p style={{ ...heading, margin: "0 0 6px" }}>Shipping to</p>
+        <div style={{ padding: "8px 0 20px" }}>
+          <p style={{ ...smallLabel, margin: "0 0 8px" }}>Shipping to</p>
           {block.address.map((line, index) => <p key={index} style={bodyText}>{line}</p>)}
         </div>
       )}
-      {(block.orderNumber || block.orderUrl) && (
-        <div style={section}>
-          {block.orderNumber && (
-            <>
-              <p style={{ ...heading, margin: "0 0 6px" }}>Order number</p>
-              <p style={bodyText}>{block.orderNumber}</p>
-            </>
-          )}
-          {block.orderUrl && (
-            <p style={bodyText}>
-              <a href={block.orderUrl} style={{ color: matcha, textDecoration: "underline" }}>View your order</a>
-            </p>
-          )}
-        </div>
+      {block.orderUrl && (
+        <p style={{ ...bodyText, margin: "0 0 12px" }}>
+          <a href={block.orderUrl} style={{ color: matcha, textDecoration: "underline" }}>View your order</a>
+        </p>
       )}
-      <div style={{ borderTop: `1px solid ${mist}`, height: 20, lineHeight: "20px" }} />
     </>
   )
 }
@@ -123,11 +102,10 @@ export function shipmentText(block: ShipmentBlock): string {
         .filter(Boolean)
         .join("\n"),
     ),
-    block.items.length > 0
-      ? ["In this parcel", ...block.items.map((item) => `• ${item.quantity} × ${item.name}${item.variant ? ` (${item.variant})` : ""}`)].join("\n")
+    block.items.length > 0 || block.orderNumber
+      ? orderSummaryText(ITEMS_TITLE, block.items, orderRows(block))
       : "",
     block.address.length > 0 ? ["Shipping to", ...block.address].join("\n") : "",
-    block.orderNumber ? `Order number: ${block.orderNumber}` : "",
     block.orderUrl ? `View your order: ${block.orderUrl}` : "",
   ].filter(Boolean).join("\n\n")
 }

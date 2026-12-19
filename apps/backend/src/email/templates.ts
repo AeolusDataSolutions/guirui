@@ -7,9 +7,8 @@ import {
   companyName,
   ServiceEmailLayout,
   type EmailBlock,
-  type OrderSummaryItem,
-  type OrderSummaryRow,
 } from "./service-email-layout"
+import { orderSummaryText, type OrderSummaryItem, type OrderSummaryRow } from "./order-summary"
 import { shipmentText, type ShipmentBlock } from "./shipment-blocks"
 
 const text = (value: unknown): string =>
@@ -540,15 +539,7 @@ export async function renderEmail(copy: { subject: string; blocks: EmailBlock[];
     if (typeof block === "string") return block
     if (block.kind === "action") return `${block.label}: ${block.url}`
     if (block.kind === "shipment") return shipmentText(block)
-    if (block.kind === "order-summary") {
-      const itemLines = block.items.map((item) => {
-        const variant = item.variant ? ` (${item.variant})` : ""
-        const price = item.price ? ` — ${item.price}` : ""
-        return `• ${item.quantity} × ${item.name}${variant}${price}`
-      })
-      const totalLines = block.totals.map((row) => `${row.label}: ${row.value}`)
-      return [block.title, ...itemLines, ...totalLines].join("\n")
-    }
+    if (block.kind === "order-summary") return orderSummaryText(block.title, block.items, block.totals)
     return [block.title, ...block.lines].join("\n")
   })
 

@@ -78,7 +78,7 @@ it("renders the wholesale shipped email with tracking and the order link", async
   expect(shipped).toContain("Track your parcel: https://chitchats.com/tracking/ABC\nTracking number: GFUS0001")
   expect(shipped).toContain("2 × Free sample box (Six 20 g pouches)")
   expect(shipped).toContain("Shipping to\nAda Lee\nTest Cafe\n1 Main St\nSeattle, WA 98101\nUnited States")
-  expect(shipped).toContain("Order number: GR-AB12CD")
+  expect(shipped).toContain("In this parcel\n• 2 × Free sample box (Six 20 g pouches)\nOrder number: GR-AB12CD")
   expect(shipped).toContain("https://chitchats.com/tracking/ABC")
   expect(shipped).toContain("/account/orders/details/order_01")
 })
@@ -86,7 +86,7 @@ it("renders the wholesale shipped email with tracking and the order link", async
 it("renders the wholesale shipped email without tracking", async () => {
   const shipped = await render("Wholesale Order Shipped", { OrderNumber: "GR-AB12CD", Tracking: [] })
   expect(shipped).toContain("Your order has shipped.")
-  expect(shipped).not.toMatch(/undefined|Tracking number|Track your parcel|track it below|Shipping to|In this parcel/)
+  expect(shipped).not.toMatch(/undefined|Tracking number|Track your parcel|track it below|Shipping to/)
 })
 
 it("does not repeat a size that is already in the product name", async () => {
