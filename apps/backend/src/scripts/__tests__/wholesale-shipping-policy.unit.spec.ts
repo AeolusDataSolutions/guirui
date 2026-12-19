@@ -139,8 +139,8 @@ describe("planWholesaleShipping", () => {
       type: { code: "free" },
     })
     expect(plan.createCarrierOptions.map((c) => [c.name, c.prices[0]])).toEqual([
-      ["USPS Ground Advantage", { currency_code: "usd", amount: 13.65 }],
-      ["Canada Post Standard Parcel", { currency_code: "cad", amount: 15.95 }],
+      ["Standard Ground Shipping", { currency_code: "usd", amount: 13.65 }],
+      ["Standard Ground Shipping", { currency_code: "cad", amount: 15.95 }],
     ])
   })
 
@@ -233,7 +233,7 @@ describe("planWholesaleShipping", () => {
     const usdOnly = standard([price("usd", 5)])
     const plan = planWholesaleShipping([usdOnly], CHANNEL)!
     expect(plan.createCarrierOptions.map((c) => c.name)).toEqual([
-      "USPS Ground Advantage",
+      "Standard Ground Shipping",
     ])
   })
 

@@ -2,7 +2,7 @@ import { isSampleProduct } from "./wholesale-samples"
 
 /**
  * Standard shipping for wholesale carts, in dollars per currency:
- * US USPS Ground Advantage ($13.65 flat) and Canada Post Standard Parcel
+ * US Standard Ground Shipping ($13.65 flat) and Canada Standard Ground Shipping
  * ($15.95 CAD flat), free above the wholesale order threshold.
  */
 export const WHOLESALE_SHIPPING = {
@@ -41,9 +41,9 @@ export const WHOLESALE_CARRIER_OPTIONS = {
   us: {
     country: "us",
     currency: "usd" as ShippingCurrency,
-    name: "USPS Ground Advantage",
+    name: "Standard Ground Shipping",
     type: {
-      label: "USPS Ground Advantage",
+      label: "Standard Ground Shipping",
       description: "Flat-rate US wholesale ground parcel.",
       code: "wholesale-us-standard",
     },
@@ -51,9 +51,9 @@ export const WHOLESALE_CARRIER_OPTIONS = {
   ca: {
     country: "ca",
     currency: "cad" as ShippingCurrency,
-    name: "Canada Post Standard Parcel",
+    name: "Standard Ground Shipping",
     type: {
-      label: "Canada Post Standard Parcel",
+      label: "Standard Ground Shipping",
       description: "Flat-rate Canada wholesale standard parcel.",
       code: "wholesale-ca-standard",
     },

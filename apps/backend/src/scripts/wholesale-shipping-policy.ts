@@ -263,8 +263,8 @@ const planKindRule = (
  * 2. Keeps or creates the wholesale `Free Shipping` option for first paid
  *    orders and standing orders.
  * 3. Creates or updates dedicated regional wholesale carrier options:
- *    - US: `USPS Ground Advantage` ($13.65 USD flat, free >= $250)
- *    - CA: `Canada Post Standard Parcel` ($15.95 CAD flat, free >= $350)
+ *    - US: `Standard Ground Shipping` ($13.65 USD flat, free >= $250)
+ *    - CA: `Standard Ground Shipping` ($15.95 CAD flat, free >= $350)
  *    A carrier option that was hidden or lost its prices is repaired.
  */
 export function planWholesaleShipping(
