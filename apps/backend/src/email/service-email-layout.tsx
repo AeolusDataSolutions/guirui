@@ -1,17 +1,6 @@
-import type { CSSProperties } from "react"
-
-export type OrderSummaryItem = {
-  name: string
-  variant?: string
-  quantity: string
-  price?: string
-}
-
-export type OrderSummaryRow = {
-  label: string
-  value: string
-  emphasis?: boolean
-}
+import { deepPaper, footer, ink, matcha, mist, paper, paragraph, sans, serif, smallLabel } from "./email-theme"
+import { OrderSummary, type OrderSummaryItem, type OrderSummaryRow } from "./order-summary"
+import { Shipment, type ShipmentBlock } from "./shipment-blocks"
 
 export type EmailBlock =
   | string
@@ -23,6 +12,7 @@ export type EmailBlock =
       items: OrderSummaryItem[]
       totals: OrderSummaryRow[]
     }
+  | ShipmentBlock
 
 type ServiceEmailLayoutProps = {
   subject: string
@@ -33,33 +23,6 @@ type ServiceEmailLayoutProps = {
 export const companyName = "Guirui Matcha"
 export const companyAddress = "1033 Marinaside Cres, Vancouver, B.C. V6Z 3A3, Canada"
 export const companyAddressUs = "2221 Remington Ave, Ontario, CA 91762"
-
-// Mirrors the storefront's paper, ink, mist, and matcha palette.
-const paper = "#F8F1EC"
-const deepPaper = "#EBE3DE"
-const ink = "#34352A"
-const mutedInk = "#5B5C53"
-const mist = "#CCC4BF"
-const matcha = "#3F5A17"
-const footer = "#2E2C29"
-const sans = "Montserrat, 'Montserrat Variable', Arial, sans-serif"
-const serif = "Baskervville, Georgia, Cambria, 'Times New Roman', serif"
-
-const paragraph: CSSProperties = {
-  margin: "0 0 18px",
-  color: ink,
-  fontSize: 15,
-  lineHeight: "24px",
-  overflowWrap: "anywhere",
-}
-
-const smallLabel: CSSProperties = {
-  color: mutedInk,
-  fontSize: 11,
-  letterSpacing: "0.12em",
-  textTransform: "uppercase",
-  lineHeight: "16px",
-}
 
 function Button({ label, url }: { label: string; url: string }) {
   return (
@@ -111,116 +74,11 @@ function Summary({ title, lines }: { title: string; lines: string[] }) {
   )
 }
 
-function OrderSummary({
-  title,
-  items,
-  totals,
-}: {
-  title: string
-  items: OrderSummaryItem[]
-  totals: OrderSummaryRow[]
-}) {
-  return (
-    <table role="presentation" cellPadding="0" cellSpacing="0" width="100%" style={{ margin: "0 0 20px" }}>
-      <tbody>
-        <tr>
-          <td style={{ backgroundColor: deepPaper, borderTop: `1px solid ${mist}`, padding: "18px 20px" }}>
-            <p style={{ ...smallLabel, margin: "0 0 12px" }}>{title}</p>
-            {items.length > 0 && (
-              <table role="presentation" cellPadding="0" cellSpacing="0" width="100%">
-                <tbody>
-                  {items.map((item, index) => (
-                    <tr key={index}>
-                      <td style={{ paddingBottom: index === items.length - 1 ? 12 : 10, verticalAlign: "top" }}>
-                        <p style={{ margin: 0, color: ink, fontSize: 14, lineHeight: "20px", fontWeight: 500 }}>
-                          {item.quantity} × {item.name}
-                        </p>
-                        {item.variant && (
-                          <p style={{ margin: "2px 0 0", color: mutedInk, fontSize: 12, lineHeight: "18px" }}>
-                            {item.variant}
-                          </p>
-                        )}
-                      </td>
-                      {item.price && (
-                        <td
-                          align="right"
-                          style={{
-                            paddingBottom: index === items.length - 1 ? 12 : 10,
-                            paddingLeft: 16,
-                            verticalAlign: "top",
-                            whiteSpace: "nowrap",
-                            color: ink,
-                            fontSize: 14,
-                            lineHeight: "20px",
-                            fontVariantNumeric: "tabular-nums",
-                          }}
-                        >
-                          {item.price}
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-            {totals.length > 0 && (
-              <table
-                role="presentation"
-                cellPadding="0"
-                cellSpacing="0"
-                width="100%"
-                style={items.length > 0 ? { borderTop: `1px solid ${mist}`, paddingTop: 12 } : undefined}
-              >
-                <tbody>
-                  {totals.map((row, index) => {
-                    const rowBorder = row.emphasis
-                      ? { borderTop: `1px solid ${mist}`, paddingTop: 10, paddingBottom: 0 }
-                      : { paddingBottom: index === totals.length - 1 ? 0 : 6 }
-
-                    return (
-                      <tr key={index}>
-                        <td
-                          style={{
-                            ...rowBorder,
-                            color: row.emphasis ? ink : mutedInk,
-                            fontSize: row.emphasis ? 15 : 14,
-                            lineHeight: "22px",
-                            fontWeight: row.emphasis ? 600 : 400,
-                          }}
-                        >
-                          {row.label}
-                        </td>
-                        <td
-                          align="right"
-                          style={{
-                            ...rowBorder,
-                            paddingLeft: 16,
-                            whiteSpace: "nowrap",
-                            color: ink,
-                            fontSize: row.emphasis ? 15 : 14,
-                            lineHeight: "22px",
-                            fontWeight: row.emphasis ? 600 : 400,
-                            fontVariantNumeric: "tabular-nums",
-                          }}
-                        >
-                          {row.value}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            )}
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  )
-}
-
 export function ServiceEmailLayout({ subject, blocks, footerAddress = companyAddress }: ServiceEmailLayoutProps) {
   const wordmarkUrl = "https://raw.githubusercontent.com/AeolusDataSolutions/guirui/638dd0b/apps/storefront/public/images/brand/guirui-wordmark-email.png"
-  const preview = blocks.find((block) => typeof block === "string")?.slice(0, 120) || subject
+  const shipment = blocks.find((block) => typeof block !== "string" && block.kind === "shipment")
+  const firstText = shipment ? shipment.intro.join(" ") : blocks.find((block) => typeof block === "string")
+  const preview = firstText?.slice(0, 120) || subject
   const firstAction = blocks.findIndex((block) => typeof block !== "string" && block.kind === "action" && block.primary)
 
   return (
@@ -263,7 +121,7 @@ export function ServiceEmailLayout({ subject, blocks, footerAddress = companyAdd
                     <tr>
                       <td className="email-gutter" style={{ padding: "34px 40px 28px" }}>
                         <h1 className="email-title"
-                          style={{ margin: "0 0 22px", color: ink, fontFamily: serif, fontSize: 42, fontWeight: 400, lineHeight: "46px", letterSpacing: "-0.02em" }}>
+                          style={{ margin: "0 0 22px", color: ink, fontFamily: serif, fontSize: shipment ? 34 : 42, fontWeight: 400, lineHeight: shipment ? "40px" : "46px", letterSpacing: "-0.02em" }}>
                           {subject}
                         </h1>
                         {blocks.map((block, index) => {
@@ -275,6 +133,9 @@ export function ServiceEmailLayout({ subject, blocks, footerAddress = companyAdd
                           }
                           if (block.kind === "order-summary") {
                             return <OrderSummary key={index} title={block.title} items={block.items} totals={block.totals} />
+                          }
+                          if (block.kind === "shipment") {
+                            return <Shipment key={index} block={block} />
                           }
                           if (index === firstAction) {
                             return <Button key={index} label={block.label} url={block.url} />

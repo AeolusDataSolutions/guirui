@@ -294,7 +294,7 @@ export function profileOf(order: OrderInput): EmailEventsProfile {
   }) as EmailEventsProfile
 }
 
-function addressProperties(address: Address | null | undefined): Record<string, unknown> | undefined {
+export function addressProperties(address: Address | null | undefined): Record<string, unknown> | undefined {
   if (!address) {
     return undefined
   }
@@ -541,6 +541,7 @@ export function buildDeliveredOrder(
       ...orderCommon(order),
       FulfillmentId: fulfillment.id,
       DeliveredAt: deliveredAt.toISOString(),
+      ShippingAddress: addressProperties(order.shipping_address),
       Items: storefrontItems(order, lines),
       BrewGuideURL: orderBrewGuideUrl(order, lines),
       ...productFlags(lines),

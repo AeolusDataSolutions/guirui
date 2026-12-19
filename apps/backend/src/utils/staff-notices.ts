@@ -1,4 +1,5 @@
 import type { EmailEventPayload } from "../email/payload"
+import { formatOrderNumber } from "../modules/order-code/utils/format"
 import { adminBaseUrl } from "./admin-url"
 
 /** Brand inbox used when no notify address is configured. */
@@ -123,5 +124,34 @@ export function buildAmbassadorApplicationNotice(
       AdminURL: `${adminBaseUrl()}/app/ambassadors`,
     }),
     uniqueId: `ambassador-application-${application.id}`,
+  }
+}
+
+export type ProblemShipment = {
+  id: string
+  labels?: ({ tracking_number?: string | null; tracking_url?: string | null } | null)[] | null
+  order?: {
+    id: string
+    display_id?: number | null
+    order_code?: { code?: string | null } | null
+    email?: string | null
+  } | null
+}
+
+/** Tells staff once that the carrier reported a problem with a parcel. */
+export function buildShipmentProblemNotice(shipment: ProblemShipment): EmailEventPayload {
+  const { order } = shipment
+  const label = shipment.labels?.[0]
+  return {
+    metricName: "Shipment Needs Attention",
+    profile: { email: DEFAULT_STAFF_NOTIFY_EMAIL },
+    properties: compact({
+      OrderNumber: order ? formatOrderNumber(order) : undefined,
+      CustomerEmail: order?.email,
+      TrackingNumber: label?.tracking_number,
+      TrackingURL: label?.tracking_url,
+      AdminURL: order ? `${adminBaseUrl()}/app/orders/${order.id}` : undefined,
+    }),
+    uniqueId: `shipment-problem-${shipment.id}`,
   }
 }

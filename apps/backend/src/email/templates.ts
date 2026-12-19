@@ -7,9 +7,9 @@ import {
   companyName,
   ServiceEmailLayout,
   type EmailBlock,
-  type OrderSummaryItem,
-  type OrderSummaryRow,
 } from "./service-email-layout"
+import { orderSummaryText, type OrderSummaryItem, type OrderSummaryRow } from "./order-summary"
+import { shipmentText, type ShipmentBlock } from "./shipment-blocks"
 
 const text = (value: unknown): string =>
   typeof value === "string" || typeof value === "number" ? String(value).trim() : ""
@@ -114,7 +114,92 @@ function message(subject: string, ...parts: OptionalBlock[]) {
   return { subject, blocks }
 }
 
+function safeUrl(value: unknown): string | undefined {
+  const link = action("", value)
+  return link && typeof link !== "string" && link.kind === "action" ? link.url : undefined
+}
+
+const countryNames = new Intl.DisplayNames(["en"], { type: "region" })
+
+function countryName(value: unknown): string {
+  const code = text(value).toUpperCase()
+  return /^[A-Z]{2}$/.test(code) ? countryNames.of(code) ?? code : code
+}
+
+/** Written the way a label reads. A country on its own is not an address. */
+function deliveryAddress(value: unknown): string[] {
+  const [address] = records([value])
+  if (!address) return []
+  const region = [text(address.Province), text(address.PostalCode)].filter(Boolean).join(" ")
+  const lines = [
+    [text(address.FirstName), text(address.LastName)].filter(Boolean).join(" "),
+    text(address.Company),
+    text(address.Address1),
+    text(address.Address2),
+    [text(address.City), region].filter(Boolean).join(", "),
+  ].filter(Boolean)
+  return lines.length ? [...lines, countryName(address.CountryCode)].filter(Boolean) : []
+}
+
+function wholesaleShipment(
+  p: EmailEventPayload["properties"],
+  ref: string,
+  company: string,
+  greeting: string | undefined,
+): ShipmentBlock {
+  const tracking = records(p.Tracking)
+    .map((item) => ({ number: text(item.Number) || undefined, url: safeUrl(item.URL) }))
+    .filter((item) => item.number || item.url)
+  const canTrack = tracking.some((item) => item.url)
+  const shipped = `Your order${company ? ` for ${company}` : ""} has shipped.`
+  return {
+    kind: "shipment",
+    intro: [greeting, canTrack ? `${shipped} You can track it below.` : shipped]
+      .filter((part): part is string => Boolean(part)),
+    parcels: tracking.map((item, index) => ({
+      label: tracking.length > 1 ? `Track parcel ${index + 1}` : "Track your parcel",
+      ...item,
+    })),
+    ...parcelContents(p, ref),
+    addressTitle: "Shipping to",
+  }
+}
+
+/** What was in the parcel, where it went and which order it belongs to. */
+function parcelContents(p: EmailEventPayload["properties"], ref: string) {
+  return {
+    items: orderSummaryItems(p.Items, undefined).map(({ name, variant, quantity }) => ({
+      name,
+      // Wholesale teas carry their size in the name ("01 Mist · 1 kg").
+      variant: variant && !name.includes(variant) ? variant : undefined,
+      quantity,
+    })),
+    address: deliveryAddress(p.ShippingAddress),
+    orderNumber: ref || undefined,
+    orderUrl: safeUrl(p.OrderURL),
+  }
+}
+
+function deliveredParcel(
+  p: EmailEventPayload["properties"],
+  ref: string,
+  company: string,
+  greeting: string | undefined,
+): ShipmentBlock {
+  return {
+    kind: "shipment",
+    intro: [
+      greeting,
+      `Your order${company ? ` for ${company}` : ""} has been delivered. We hope you enjoy it.`,
+    ].filter((part): part is string => Boolean(part)),
+    parcels: [],
+    ...parcelContents(p, ref),
+    addressTitle: "Delivered to",
+  }
+}
+
 const replyForHelp = "If you have a question, reply to this email and we’ll help."
+const missingParcel = "Can’t find it, or something isn’t right? Reply to this email and we’ll help."
 
 function buildServiceEmail(payload: EmailEventPayload) {
   const p = payload.properties
@@ -197,27 +282,24 @@ function buildServiceEmail(payload: EmailEventPayload) {
           totalRow("Total", money(p.TotalValue ?? p.Total, p.Currency), true),
         ]),
         signIn, customerHelp)
-    case "Wholesale Order Shipped": {
-      const tracking = records(p.Tracking)
-      return message(withRef("Your wholesale order is on its way"), greeting,
-        `${ref ? `Order ${ref}` : "Your order"}${company ? ` for ${company}` : ""} has shipped. Here’s what’s inside.`,
-        summary("Items", details(p.Items)),
-        summary("Delivery", tracking.map((item) => line("Tracking number", item.Number))),
-        ...tracking.map((item) => action(text(item.Number) ? `Track ${text(item.Number)}` : "Track shipment", item.URL)),
-        action("View your order", p.OrderURL, false),
-        customerHelp)
-    }
+    case "Wholesale Order Shipped":
+      return message("Your wholesale order is on its way", wholesaleShipment(p, ref, company, greeting), customerHelp)
+    case "Wholesale Order Delivered":
+      return message("Your wholesale order has arrived", deliveredParcel(p, ref, company, greeting), missingParcel)
     case "Canceled Order":
       return message(withRef("Your order was canceled"), `We’ve canceled${order}. If you weren’t expecting this, get in touch and we’ll look into it.`, customerHelp)
     case "Shipped Order": {
       const tracking = records(p.Tracking)
-      return message("Your tea is on its way", greeting,
+      return message("Your order is on its way", greeting,
         `${ref ? `Order ${ref}` : "Your order"} is on its way. Here’s what’s inside.`,
         summary("Items", details(p.Items)),
         summary("Delivery", tracking.map((item) => line("Tracking number", item.Number))),
         ...tracking.map((item) => action(text(item.Number) ? `Track ${text(item.Number)}` : "Track shipment", item.URL)),
         support, signIn, action("Brewing guide", p.BrewGuideURL, false))
     }
+    case "Delivered Order":
+      return message("Your order has arrived", deliveredParcel(p, ref, company, greeting),
+        missingParcel, action("Brewing guide", p.BrewGuideURL, false))
     case "Review Request": {
       const reviewItems = records(p.ReviewItems)
       const actions = reviewItems.map((item, index) => {
@@ -226,9 +308,8 @@ function buildServiceEmail(payload: EmailEventPayload) {
         return action(label, item.ReviewURL, index === 0)
       })
       if (!actions.some(Boolean)) return undefined
-      const subject = ref ? `How was your tea? (${ref})` : "How was your tea?"
-      return message(subject, greeting,
-        `We hope you’ve had a chance to enjoy${order}. If you have a moment, we’d love to hear how it tasted — your notes help other tea drinkers find the right cup.`,
+      return message("How was your order?", greeting,
+        "We hope you’ve had a chance to enjoy your order. If you have a moment, we’d love to hear what you think. Your review helps us provide a better experience for all of our customers.",
         ...actions,
         replyForHelp)
     }
@@ -447,6 +528,14 @@ function buildServiceEmail(payload: EmailEventPayload) {
           line("Reason", p.Reason), line("Tries", p.Attempts), line("Next try", p.NextRetry),
         ]),
         action("Review in Medusa Admin", p.AdminURL))
+    case "Shipment Needs Attention":
+      return message(withRef("A parcel needs attention"),
+        "Chit Chats reported a problem delivering this parcel. Check the tracking page, then contact the customer or Chit Chats. The customer has not been emailed about it.",
+        summary("Parcel details", [
+          line("Order", ref), line("Customer", p.CustomerEmail), line("Tracking number", p.TrackingNumber),
+        ]),
+        action("Track the parcel", p.TrackingURL),
+        action("Open the order in Medusa Admin", p.AdminURL, false))
     case "Ambassador Application":
       return message("New Guirui ambassador application", "Someone has applied to the Guirui ambassador program.",
         summary("Applicant details", [
@@ -488,15 +577,8 @@ export async function renderEmail(copy: { subject: string; blocks: EmailBlock[];
   const paragraphs = copy.blocks.map((block) => {
     if (typeof block === "string") return block
     if (block.kind === "action") return `${block.label}: ${block.url}`
-    if (block.kind === "order-summary") {
-      const itemLines = block.items.map((item) => {
-        const variant = item.variant ? ` (${item.variant})` : ""
-        const price = item.price ? ` — ${item.price}` : ""
-        return `• ${item.quantity} × ${item.name}${variant}${price}`
-      })
-      const totalLines = block.totals.map((row) => `${row.label}: ${row.value}`)
-      return [block.title, ...itemLines, ...totalLines].join("\n")
-    }
+    if (block.kind === "shipment") return shipmentText(block)
+    if (block.kind === "order-summary") return orderSummaryText(block.title, block.items, block.totals)
     return [block.title, ...block.lines].join("\n")
   })
 

@@ -69,21 +69,45 @@ it("renders the wholesale shipped email with tracking and the order link", async
   const shipped = await render("Wholesale Order Shipped", {
     OrderNumber: "GR-AB12CD",
     CompanyName: "Test Cafe",
-    Items: [{ ItemName: "Grove matcha 1 kg", Quantity: 2 }],
+    Items: [{ ItemName: "Free sample box", VariantName: "Six 20 g pouches", Quantity: 2 }],
     Tracking: [{ Number: "GFUS0001", URL: "https://chitchats.com/tracking/ABC" }],
+    ShippingAddress: { FirstName: "Ada", LastName: "Lee", Company: "Test Cafe", Address1: "1 Main St", City: "Seattle", Province: "WA", PostalCode: "98101", CountryCode: "us" },
     OrderURL: "https://wholesale.example.com/us/account/orders/details/order_01",
   })
-  expect(shipped).toContain("Order GR-AB12CD for Test Cafe has shipped.")
-  expect(shipped).toContain("2 × Grove matcha 1 kg")
-  expect(shipped).toContain("Tracking number: GFUS0001")
+  expect(shipped).toContain("Your order for Test Cafe has shipped. You can track it below.")
+  expect(shipped).toContain("Track your parcel: https://chitchats.com/tracking/ABC\nTracking number: GFUS0001")
+  expect(shipped).toContain("2 × Free sample box (Six 20 g pouches)")
+  expect(shipped).toContain("Shipping to\nAda Lee\nTest Cafe\n1 Main St\nSeattle, WA 98101\nUnited States")
+  expect(shipped).toContain("In this parcel\n• 2 × Free sample box (Six 20 g pouches)\nOrder number: GR-AB12CD")
   expect(shipped).toContain("https://chitchats.com/tracking/ABC")
   expect(shipped).toContain("/account/orders/details/order_01")
 })
 
 it("renders the wholesale shipped email without tracking", async () => {
   const shipped = await render("Wholesale Order Shipped", { OrderNumber: "GR-AB12CD", Tracking: [] })
-  expect(shipped).toContain("has shipped.")
-  expect(shipped).not.toMatch(/undefined|Tracking number|Track shipment/)
+  expect(shipped).toContain("Your order has shipped.")
+  expect(shipped).not.toMatch(/undefined|Tracking number|Track your parcel|track it below|Shipping to/)
+})
+
+it("does not repeat a size that is already in the product name", async () => {
+  const shipped = await render("Wholesale Order Shipped", {
+    Items: [{ ItemName: "01 Mist · 1 kg", VariantName: "1 kg", Quantity: 8 }],
+  })
+  expect(shipped).toContain("8 × 01 Mist · 1 kg")
+  expect(shipped).not.toContain("(1 kg)")
+})
+
+it("numbers the parcels and never links an unsafe tracking URL", async () => {
+  const shipped = await render("Wholesale Order Shipped", {
+    Tracking: [
+      { Number: "GFUS0001", URL: "https://chitchats.com/tracking/ABC" },
+      { Number: "GFUS0002", URL: "javascript:alert(1)" },
+    ],
+    ShippingAddress: { CountryCode: "us" },
+  })
+  expect(shipped).toContain("Track parcel 1: https://chitchats.com/tracking/ABC")
+  expect(shipped).toContain("Tracking number: GFUS0002")
+  expect(shipped).not.toMatch(/javascript:|Track parcel 2|Shipping to/)
 })
 
 it("omits estimated arrival and cardboard note from Shipped Order and uses clean order phrasing", async () => {
@@ -433,7 +457,9 @@ it("renders the post-delivery Review Request email with signed review buttons", 
       ],
     },
   })
-  expect(email?.subject).toBe("How was your tea? (GR-AB12CD)")
+  expect(email?.subject).toBe("How was your order?")
+  expect(email?.text).not.toContain("GR-AB12CD")
+  expect(email?.html).not.toContain("GR-AB12CD")
   expect(email?.text).toContain("Hi Maya,")
   expect(email?.text).toContain("Write a review for Ceremonial Matcha: https://guiruimatcha.com/us/review/tok-1")
   expect(email?.text).toContain("Write a review for Light-Roast Hojicha: https://guiruimatcha.com/us/review/tok-2")
@@ -443,8 +469,10 @@ it("renders the post-delivery Review Request email with signed review buttons", 
 it.each([
   ["Placed Order", "Thank you for your order (GR-AB12CD)"],
   ["Wholesale Order Placed", "Wholesale order confirmed (GR-AB12CD)"],
-  ["Shipped Order", "Your tea is on its way"],
-  ["Wholesale Order Shipped", "Your wholesale order is on its way (GR-AB12CD)"],
+  ["Shipped Order", "Your order is on its way"],
+  ["Wholesale Order Shipped", "Your wholesale order is on its way"],
+  ["Delivered Order", "Your order has arrived"],
+  ["Wholesale Order Delivered", "Your wholesale order has arrived"],
   ["Canceled Order", "Your order was canceled (GR-AB12CD)"],
   ["Refunded Order", "Your refund has been issued (GR-AB12CD)"],
   ["Exchange Created", "Your exchange is underway (GR-AB12CD)"],
@@ -456,6 +484,29 @@ it.each([
     profile: { email: "buyer@example.com" },
   })
   expect(email?.subject).toBe(expectedSubject)
+})
+
+it.each(["Delivered Order", "Wholesale Order Delivered"])("says what arrived and where for %s", async (metricName) => {
+  const delivered = await render(metricName, {
+    OrderNumber: "GR-AB12CD",
+    ShippingAddress: { FirstName: "Mei", Address1: "1 Main St", City: "Seattle", Province: "WA", PostalCode: "98101", CountryCode: "us" },
+    Items: [{ ItemName: "Grove", VariantName: "30 g tin", Quantity: 2 }],
+  })
+  expect(delivered).toContain("has been delivered")
+  expect(delivered).toContain("In this parcel\n• 2 × Grove (30 g tin)\nOrder number: GR-AB12CD")
+  expect(delivered).toContain("Delivered to\nMei\n1 Main St\nSeattle, WA 98101\nUnited States")
+  expect(delivered).toContain("Can’t find it")
+  expect(delivered).not.toMatch(/Shipping to|Track/)
+})
+
+it("gives staff what they need to chase a problem parcel", async () => {
+  const alert = await render("Shipment Needs Attention", {
+    OrderNumber: "GR-AB12CD", CustomerEmail: "buyer@example.com", TrackingNumber: "T1",
+    TrackingURL: "https://chitchats.com/tracking/T1", AdminURL: "https://api.example.com/app/orders/order_1",
+  })
+  expect(alert).toContain("Customer: buyer@example.com")
+  expect(alert).toContain("https://chitchats.com/tracking/T1")
+  expect(alert).toContain("https://api.example.com/app/orders/order_1")
 })
 
 it("tells staff whether a failed renewal will be tried again", async () => {

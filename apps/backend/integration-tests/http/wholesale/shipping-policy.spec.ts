@@ -111,7 +111,7 @@ medusaIntegrationTestRunner({
       ])
 
       const usCarrier = options.find(({ type }) => type.code === "wholesale-us-standard")
-      expect(usCarrier.name).toBe("USPS Ground Advantage")
+      expect(usCarrier.name).toBe("Standard Ground Shipping")
       const usTiers = usCarrier.prices
         .filter(({ price_rules }) => price_rules.some(({ attribute }) => attribute === "sales_channel_id"))
         .map(({ currency_code, amount, price_rules }) => [
@@ -127,7 +127,7 @@ medusaIntegrationTestRunner({
       ])
 
       const caCarrier = options.find(({ type }) => type.code === "wholesale-ca-standard")
-      expect(caCarrier.name).toBe("Canada Post Standard Parcel")
+      expect(caCarrier.name).toBe("Standard Ground Shipping")
       const caTiers = caCarrier.prices
         .filter(({ price_rules }) => price_rules.some(({ attribute }) => attribute === "sales_channel_id"))
         .map(({ currency_code, amount, price_rules }) => [
@@ -177,9 +177,9 @@ medusaIntegrationTestRunner({
     /** A paid order, which ends the business's free first order. */
     const firstPaidOrder = async (who: Who = buyer) => place(await cartOf(who, [[unit(), 1]]), who)
 
-    it("charges US$13.65 via USPS Ground Advantage for a cart with only the sample box, even for a first order", async () => {
+    it("charges US$13.65 via Standard Ground Shipping for a cart with only the sample box, even for a first order", async () => {
       const cartId = await cartOf(buyer, [[boxId, 1]])
-      expect(await names(cartId)).toEqual([["USPS Ground Advantage", 13.65]])
+      expect(await names(cartId)).toEqual([["Standard Ground Shipping", 13.65]])
       expect(await shippingOf(cartId)).toBe(13.65)
       expect(Number((await place(cartId)).shipping_total)).toBe(13.65)
     })
@@ -203,7 +203,7 @@ medusaIntegrationTestRunner({
       await firstPaidOrder()
       for (const quantity of [1, 3]) {
         const cartId = await cartOf(buyer, [[unit(), quantity]])
-        expect(await names(cartId)).toEqual([["USPS Ground Advantage", 13.65]])
+        expect(await names(cartId)).toEqual([["Standard Ground Shipping", 13.65]])
         expect(await shippingOf(cartId)).toBe(13.65)
       }
       expect(await shippingOf(await cartOf(buyer, [[boxId, 1]]))).toBe(13.65)
@@ -212,7 +212,7 @@ medusaIntegrationTestRunner({
     it("ships a second order free from US$250", async () => {
       await firstPaidOrder()
       const cartId = await cartOf(buyer, [[unit(), 4]])
-      expect(await names(cartId)).toEqual([["USPS Ground Advantage", 0]])
+      expect(await names(cartId)).toEqual([["Standard Ground Shipping", 0]])
       expect(await shippingOf(cartId)).toBe(0)
     })
 
