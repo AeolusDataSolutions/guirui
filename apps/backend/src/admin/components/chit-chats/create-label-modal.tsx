@@ -188,7 +188,8 @@ export const CreateLabelModal = ({ orderId, items, mode, onClose }: Props) => {
               {items.map((item) => (
                 <div key={item.id} className="flex items-center justify-between gap-x-4">
                   <Label htmlFor={`chit-chats-qty-${item.id}`} size="small">
-                    {item.title} (up to {item.quantity})
+                    {item.title}
+                    {item.sku ? `, ${item.sku}` : ""} (up to {item.quantity})
                   </Label>
                   <Input
                     id={`chit-chats-qty-${item.id}`}
