@@ -1,3 +1,4 @@
+import { validateAndTransformBody } from "@medusajs/framework/http"
 import type {
   MedusaNextFunction,
   MedusaRequest,
@@ -8,6 +9,7 @@ import {
   ContainerRegistrationKeys,
   MedusaError,
 } from "@medusajs/framework/utils"
+import { AdminChitChatsBuy, AdminChitChatsQuote } from "./[id]/chit-chats/validators"
 import {
   decideFulfillment,
   type FulfillmentOrder,
@@ -51,5 +53,17 @@ export const adminOrdersMiddlewares: MiddlewareRoute[] = [
     method: ["POST"],
     matcher: "/admin/orders/:id/fulfillments",
     middlewares: [guardWholesaleFulfillment],
+  },
+  // Buying a label starts a fulfillment too, so the unpaid-wholesale guard
+  // applies to quotes and labels as well.
+  {
+    method: ["POST"],
+    matcher: "/admin/orders/:id/chit-chats/quotes",
+    middlewares: [guardWholesaleFulfillment, validateAndTransformBody(AdminChitChatsQuote)],
+  },
+  {
+    method: ["POST"],
+    matcher: "/admin/orders/:id/chit-chats/labels",
+    middlewares: [guardWholesaleFulfillment, validateAndTransformBody(AdminChitChatsBuy)],
   },
 ]
