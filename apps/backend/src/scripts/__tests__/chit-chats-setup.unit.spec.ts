@@ -70,4 +70,13 @@ describe("teaCustomsUpdate", () => {
     ).toEqual({})
     expect(teaCustomsUpdate({ id: "p", handle: "whisk-and-bowl-set" })).toEqual({})
   })
+
+  it("covers the wholesale 1 kg bags", () => {
+    for (const handle of ["mist-matcha-1kg", "ember-hojicha-1kg"]) {
+      expect(teaCustomsUpdate({ id: "p", handle })).toEqual({
+        hs_code: "0902109050",
+        origin_country: "cn",
+      })
+    }
+  })
 })
