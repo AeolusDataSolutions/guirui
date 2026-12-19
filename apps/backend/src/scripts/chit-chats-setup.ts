@@ -32,7 +32,8 @@ export type ProductCandidate = {
   origin_country?: string | null
 }
 
-const TEA_HANDLE = /-(matcha|hojicha)$/
+/** Retail teas and the wholesale 1 kg bags (mist-matcha-1kg). */
+const TEA_HANDLE = /-(matcha|hojicha)(-1kg)?$/
 
 /** Profiles that have no Chit Chats option in the zone yet. */
 export function profilesMissingOption(
