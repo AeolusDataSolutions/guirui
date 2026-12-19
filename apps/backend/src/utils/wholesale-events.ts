@@ -1,6 +1,7 @@
 import type { EmailEventPayload } from "../email/payload"
 import { adminBaseUrl } from "./admin-url"
-import { normalizeCountry, wholesalePageUrl } from "./lifecycle-payloads"
+import { normalizeCountry, wholesalePageUrl, type Fulfillment } from "./lifecycle-payloads"
+import { trackingUrl } from "./tracking"
 import { formatInquiryTypes } from "./wholesale"
 import { formatOrderNumber } from "../modules/order-code/utils/format"
 
@@ -42,6 +43,7 @@ export type WholesaleOrderInput = {
   shipping_address?: { country_code?: string | null } | null
   items?:
     | ({
+        id?: string | null
         product_title?: string | null
         title?: string | null
         variant_sku?: string | null
@@ -187,6 +189,58 @@ export function buildWholesaleOrderPlaced(
     }),
     value: Number.isFinite(total) ? total : undefined,
     uniqueId: `wholesale-order-placed-${order.id}`,
+  }
+}
+
+/** What is in this parcel: a split order ships only some of each line. */
+function shippedItems(order: WholesaleOrderInput, fulfillment: Fulfillment) {
+  const packed = (fulfillment.items ?? []).filter((item) => item != null)
+  return (order.items ?? []).flatMap((item) => {
+    if (!item) return []
+    const match = packed.find((entry) => entry.line_item_id === item.id)
+    if (packed.length > 0 && !match) return []
+    const ordered = Number(item.quantity) || 0
+    // A kit's parcel counts its parts, so never show more than was ordered.
+    const quantity = match ? Math.min(Number(match.quantity) || ordered, ordered) : ordered
+    return [
+      compact({
+        ItemName: item.product_title || item.title || undefined,
+        SKU: item.variant_sku || undefined,
+        Quantity: quantity,
+      }),
+    ]
+  })
+}
+
+export function buildWholesaleOrderShipped(
+  order: WholesaleOrderInput,
+  fulfillment: Fulfillment,
+  companyName?: string | null,
+): EmailEventPayload {
+  const tracking = (fulfillment.labels ?? []).flatMap((label) => {
+    if (!label) return []
+    const number = label.tracking_number?.trim() || undefined
+    const url = trackingUrl(label)
+    return number || url ? [compact({ Number: number, URL: url })] : []
+  })
+  return {
+    metricName: "Wholesale Order Shipped",
+    profile: { email: order.email as string },
+    properties: compact({
+      OrderId: order.id,
+      OrderNumber: formatOrderNumber(order),
+      CompanyName: companyName || undefined,
+      Currency: order.currency_code ?? undefined,
+      FulfillmentId: fulfillment.id,
+      Tracking: tracking,
+      Items: shippedItems(order, fulfillment),
+      OrderURL: wholesalePageUrl(
+        `/account/orders/details/${order.id}`,
+        normalizeCountry(order.shipping_address?.country_code),
+        "OrderURL",
+      ),
+    }),
+    uniqueId: `wholesale-shipped-${fulfillment.id}`,
   }
 }
 

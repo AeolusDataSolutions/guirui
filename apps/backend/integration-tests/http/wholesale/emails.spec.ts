@@ -75,6 +75,73 @@ medusaIntegrationTestRunner({
       expect(sentEvent("Wholesale Order Placed")?.properties.CompanyName).toBe("Test Cafe")
     })
 
+    it("emails tracking when the order ships, and shows it on the buyer's order", async () => {
+      const buyer = await createApplicant({ api, world: w, email: "emails-shipped@example.com" })
+      await api.post(`/admin/companies/${buyer.companyId}/approve`, {}, adminHeaders)
+      const order = await placeWholesaleOrder({ api, w, buyer })
+      const { payment_collections } = (
+        await api.get(`/admin/orders/${order.id}?fields=*payment_collections.payments`, adminHeaders)
+      ).data.order
+      const payment = payment_collections[0].payments[0]
+      if (!payment.captured_at) {
+        await api.post(`/admin/payments/${payment.id}/capture`, {}, adminHeaders)
+      }
+
+      const items = order.items.map(({ id, quantity }) => ({ id, quantity }))
+      const fulfilled = await api.post(
+        `/admin/orders/${order.id}/fulfillments?fields=*fulfillments`,
+        { items },
+        adminHeaders,
+      )
+      const fulfillmentId = fulfilled.data.order.fulfillments[0].id
+      const label = {
+        tracking_number: "GFUS0001",
+        tracking_url: "https://chitchats.com/tracking/ABC",
+        label_url: "https://labels.example.com/private.pdf",
+      }
+      spy.mockClear()
+      await api.post(
+        `/admin/orders/${order.id}/fulfillments/${fulfillmentId}/shipments`,
+        { items, labels: [label] },
+        adminHeaders,
+      )
+
+      await eventually(() => {
+        expect(sentEvent("Wholesale Order Shipped")).toMatchObject({
+          profile: { email: buyer.email },
+          uniqueId: `wholesale-shipped-${fulfillmentId}`,
+          properties: {
+            CompanyName: "Test Cafe",
+            Tracking: [{ Number: label.tracking_number, URL: label.tracking_url }],
+            Items: [{ Quantity: items[0].quantity }],
+          },
+        })
+      })
+      expect(sentMetrics(spy)).not.toContain("Shipped Order")
+
+      // The same fields apps/wholesale/src/lib/data/orders.ts asks for.
+      const fields = [
+        "id",
+        "shipped_at",
+        "delivered_at",
+        "canceled_at",
+        "labels.tracking_number",
+        "labels.tracking_url",
+      ].map((field) => `+fulfillments.${field}`)
+      const seen = (
+        await api.get(`/store/orders/${order.id}?fields=${encodeURIComponent(fields.join(","))}`, buyer.headers)
+      ).data.order.fulfillments
+      expect(seen).toHaveLength(1)
+      expect(seen[0].shipped_at).toBeTruthy()
+      expect(seen[0].labels).toEqual([
+        expect.objectContaining({
+          tracking_number: label.tracking_number,
+          tracking_url: label.tracking_url,
+        }),
+      ])
+      expect(JSON.stringify(seen)).not.toContain(label.label_url)
+    })
+
     it("sends the rejected email with the reason", async () => {
       const buyer = await createApplicant({ api, world: w, email: "emails-rejected@example.com" })
       const reason = "Out of area"

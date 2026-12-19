@@ -197,6 +197,16 @@ function buildServiceEmail(payload: EmailEventPayload) {
           totalRow("Total", money(p.TotalValue ?? p.Total, p.Currency), true),
         ]),
         signIn, customerHelp)
+    case "Wholesale Order Shipped": {
+      const tracking = records(p.Tracking)
+      return message(withRef("Your wholesale order is on its way"), greeting,
+        `${ref ? `Order ${ref}` : "Your order"}${company ? ` for ${company}` : ""} has shipped. Here’s what’s inside.`,
+        summary("Items", details(p.Items)),
+        summary("Delivery", tracking.map((item) => line("Tracking number", item.Number))),
+        ...tracking.map((item) => action(text(item.Number) ? `Track ${text(item.Number)}` : "Track shipment", item.URL)),
+        action("View your order", p.OrderURL, false),
+        customerHelp)
+    }
     case "Canceled Order":
       return message(withRef("Your order was canceled"), `We’ve canceled${order}. If you weren’t expecting this, get in touch and we’ll look into it.`, customerHelp)
     case "Shipped Order": {
