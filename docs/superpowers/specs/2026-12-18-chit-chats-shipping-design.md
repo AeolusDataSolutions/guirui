@@ -13,7 +13,7 @@ Staff buy Chit Chats labels from the order page in Medusa Admin.
 ## Non-goals
 
 - Live rates at checkout. Flat and free shipping prices do not change.
-- Automatic purchase, batches, return labels, tracking sync, policy copy.
+- Automatic purchase, batches, return labels, policy copy.
 
 ## Approaches
 
@@ -87,6 +87,26 @@ voided. A refund error blocks the cancel.
 labels }`: unfulfilled quantities with variant weights, and for each uncanceled
 Chit Chats fulfillment the live status, tracking and label PDF URL. If Chit
 Chats is down, the stored tracking is still returned with `unavailable: true`.
+
+## Status check (LEON-551)
+
+Chit Chats documents no webhook, so `jobs/chit-chats-status.ts` asks about each
+open label once an hour. A paid tracking service would push updates, at the cost
+of another account and sharing tracking data; an hour's delay does not matter here.
+
+It reads Chit Chats fulfillments from the last 90 days that are neither canceled
+nor delivered, then uses Medusa's own workflows, so emails and the order page
+follow as if staff had clicked.
+
+| Chit Chats status | What happens |
+| --- | --- |
+| `received`, `released`, `in_transit`, `inducted` | Marked shipped if staff have not, which sends the shipping email. |
+| `delivered` | Marked delivered, which sends the delivered email. If it was never marked shipped, that is recorded too, without its email. |
+| `exception` | One alert to hello@guiruimatcha.com. The order does not change and is still checked. |
+| Anything else | Nothing. `resolved` does not say how it ended. |
+
+A parcel that fails is logged and tried again on the next run. Only labels bought
+through Medusa are covered. Nothing runs while Chit Chats is not configured.
 
 ## Shipment rules
 

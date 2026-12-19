@@ -1,4 +1,5 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+import checkChitChatsStatuses from "../../src/jobs/chit-chats-status"
 import { setupChitChats } from "../../src/scripts/chit-chats-setup"
 import { adminHeaders, createAdminUser } from "../utils/admin"
 import {
@@ -650,6 +651,61 @@ medusaIntegrationTestRunner({
 
         await cancel()
         expect((await fulfillmentsOf(order)).fulfillments[0].canceled_at).toBeTruthy()
+      })
+    })
+
+    describe("status check", () => {
+      const bought = async () => {
+        const order = await placeOrder([{ variantId: w.retail.variantId, quantity: 2 }])
+        const q = await quote(order)
+        await buy(order, buyBody(order, q.shipment_id, 2))
+        const check = async (status: string) => {
+          fake.shipments.get(q.shipment_id)!.status = status
+          await checkChitChatsStatuses(getContainer())
+          return (
+            await api.get(
+              `/admin/orders/${order.id}?fields=fulfillment_status,*fulfillments,*fulfillments.labels,*items.detail`,
+              adminHeaders,
+            )
+          ).data.order
+        }
+        return { check, shipmentId: q.shipment_id }
+      }
+
+      it("follows a parcel from label to delivery and keeps its tracking", async () => {
+        const { check, shipmentId } = await bought()
+        expect((await check("ready")).fulfillments[0].shipped_at).toBeFalsy()
+
+        const shipped = await check("received")
+        expect(shipped.fulfillment_status).toBe("shipped")
+        expect(shipped.fulfillments[0].labels).toEqual([
+          expect.objectContaining({ tracking_number: `TRACK${shipmentId}` }),
+        ])
+        const shippedAt = shipped.fulfillments[0].shipped_at
+        expect((await check("in_transit")).fulfillments[0].shipped_at).toBe(shippedAt)
+
+        const delivered = await check("delivered")
+        expect(delivered.fulfillment_status).toBe("delivered")
+        expect(delivered.fulfillments[0].delivered_at).toBeTruthy()
+        expect(Number(delivered.items[0].detail.delivered_quantity)).toBe(2)
+
+        // A finished parcel is not asked about again.
+        fake.requests.length = 0
+        await checkChitChatsStatuses(getContainer())
+        expect(fake.count(`GET /shipments/${shipmentId}`)).toBe(0)
+      })
+
+      it("records shipped and delivered together when it only sees the end", async () => {
+        const { check } = await bought()
+        const order = await check("delivered")
+        expect(order.fulfillment_status).toBe("delivered")
+        expect(order.fulfillments[0].shipped_at).toBeTruthy()
+      })
+
+      it("changes nothing on a delivery problem", async () => {
+        const { check } = await bought()
+        const order = await check("exception")
+        expect(order.fulfillment_status).toBe("fulfilled")
       })
     })
 

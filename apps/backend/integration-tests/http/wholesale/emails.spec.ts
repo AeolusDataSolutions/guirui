@@ -140,6 +140,21 @@ medusaIntegrationTestRunner({
         }),
       ])
       expect(JSON.stringify(seen)).not.toContain(label.label_url)
+
+      spy.mockClear()
+      await api.post(
+        `/admin/orders/${order.id}/fulfillments/${fulfillmentId}/mark-as-delivered`,
+        {},
+        adminHeaders,
+      )
+      await eventually(() => {
+        expect(sentEvent("Wholesale Order Delivered")).toMatchObject({
+          profile: { email: buyer.email },
+          uniqueId: `wholesale-delivered-${fulfillmentId}`,
+          properties: { CompanyName: "Test Cafe", Items: [{ Quantity: items[0].quantity }] },
+        })
+      })
+      expect(sentMetrics(spy)).not.toContain("Delivered Order")
     })
 
     it("sends the rejected email with the reason", async () => {
