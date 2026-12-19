@@ -294,7 +294,7 @@ export function profileOf(order: OrderInput): EmailEventsProfile {
   }) as EmailEventsProfile
 }
 
-function addressProperties(address: Address | null | undefined): Record<string, unknown> | undefined {
+export function addressProperties(address: Address | null | undefined): Record<string, unknown> | undefined {
   if (!address) {
     return undefined
   }

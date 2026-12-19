@@ -1,4 +1,6 @@
 import type { CSSProperties } from "react"
+import { deepPaper, footer, ink, matcha, mist, mutedInk, paper, paragraph, sans, serif } from "./email-theme"
+import { Shipment, type ShipmentBlock } from "./shipment-blocks"
 
 export type OrderSummaryItem = {
   name: string
@@ -23,6 +25,7 @@ export type EmailBlock =
       items: OrderSummaryItem[]
       totals: OrderSummaryRow[]
     }
+  | ShipmentBlock
 
 type ServiceEmailLayoutProps = {
   subject: string
@@ -33,25 +36,6 @@ type ServiceEmailLayoutProps = {
 export const companyName = "Guirui Matcha"
 export const companyAddress = "1033 Marinaside Cres, Vancouver, B.C. V6Z 3A3, Canada"
 export const companyAddressUs = "2221 Remington Ave, Ontario, CA 91762"
-
-// Mirrors the storefront's paper, ink, mist, and matcha palette.
-const paper = "#F8F1EC"
-const deepPaper = "#EBE3DE"
-const ink = "#34352A"
-const mutedInk = "#5B5C53"
-const mist = "#CCC4BF"
-const matcha = "#3F5A17"
-const footer = "#2E2C29"
-const sans = "Montserrat, 'Montserrat Variable', Arial, sans-serif"
-const serif = "Baskervville, Georgia, Cambria, 'Times New Roman', serif"
-
-const paragraph: CSSProperties = {
-  margin: "0 0 18px",
-  color: ink,
-  fontSize: 15,
-  lineHeight: "24px",
-  overflowWrap: "anywhere",
-}
 
 const smallLabel: CSSProperties = {
   color: mutedInk,
@@ -220,7 +204,9 @@ function OrderSummary({
 
 export function ServiceEmailLayout({ subject, blocks, footerAddress = companyAddress }: ServiceEmailLayoutProps) {
   const wordmarkUrl = "https://raw.githubusercontent.com/AeolusDataSolutions/guirui/638dd0b/apps/storefront/public/images/brand/guirui-wordmark-email.png"
-  const preview = blocks.find((block) => typeof block === "string")?.slice(0, 120) || subject
+  const shipment = blocks.find((block) => typeof block !== "string" && block.kind === "shipment")
+  const firstText = shipment ? shipment.intro.join(" ") : blocks.find((block) => typeof block === "string")
+  const preview = firstText?.slice(0, 120) || subject
   const firstAction = blocks.findIndex((block) => typeof block !== "string" && block.kind === "action" && block.primary)
 
   return (
@@ -263,7 +249,7 @@ export function ServiceEmailLayout({ subject, blocks, footerAddress = companyAdd
                     <tr>
                       <td className="email-gutter" style={{ padding: "34px 40px 28px" }}>
                         <h1 className="email-title"
-                          style={{ margin: "0 0 22px", color: ink, fontFamily: serif, fontSize: 42, fontWeight: 400, lineHeight: "46px", letterSpacing: "-0.02em" }}>
+                          style={{ margin: "0 0 22px", color: ink, fontFamily: serif, fontSize: shipment ? 34 : 42, fontWeight: 400, lineHeight: shipment ? "40px" : "46px", letterSpacing: "-0.02em" }}>
                           {subject}
                         </h1>
                         {blocks.map((block, index) => {
@@ -275,6 +261,9 @@ export function ServiceEmailLayout({ subject, blocks, footerAddress = companyAdd
                           }
                           if (block.kind === "order-summary") {
                             return <OrderSummary key={index} title={block.title} items={block.items} totals={block.totals} />
+                          }
+                          if (block.kind === "shipment") {
+                            return <Shipment key={index} block={block} />
                           }
                           if (index === firstAction) {
                             return <Button key={index} label={block.label} url={block.url} />

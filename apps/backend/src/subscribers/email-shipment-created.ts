@@ -10,7 +10,7 @@ import {
 } from "../utils/lifecycle-payloads"
 import { buildWholesaleOrderShipped, type WholesaleOrderInput } from "../utils/wholesale-events"
 
-const ORDER_FIELDS = [...orderQueryFields, "customer.employee.company.name"]
+const ORDER_FIELDS = [...orderQueryFields, "customer.first_name", "customer.employee.company.name"]
 
 /**
  * shipment.created carries only the fulfillment id, so the order is found
