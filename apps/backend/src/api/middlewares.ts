@@ -56,6 +56,11 @@ import { guardPaginationQuery } from './middlewares/guard-pagination-query'
 // The public order code is the only order number shoppers see. Medusa's store
 // order routes only return linked fields that are explicitly allowed.
 const STORE_ORDER_CODE_FIELDS = ['order_code', 'order_code.id', 'order_code.code']
+// Named one by one: a label's `label_url` is the printable label and stays private.
+const STORE_ORDER_TRACKING_FIELDS = [
+  'fulfillments.labels.tracking_number',
+  'fulfillments.labels.tracking_url',
+]
 
 const ADMIN_CSP =
   "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
@@ -514,7 +519,7 @@ export default defineMiddlewares({
     },
     {
       matcher: '/store/orders/:id',
-      middlewares: [allowFields(...STORE_ORDER_CODE_FIELDS)],
+      middlewares: [allowFields(...STORE_ORDER_CODE_FIELDS, ...STORE_ORDER_TRACKING_FIELDS)],
     },
     {
       method: ['GET'],

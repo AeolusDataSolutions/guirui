@@ -65,6 +65,27 @@ it("omits missing receipt fields and does not promise wholesale shipment email",
   expect(wholesale).not.toMatch(/email you when it ships/i)
 })
 
+it("renders the wholesale shipped email with tracking and the order link", async () => {
+  const shipped = await render("Wholesale Order Shipped", {
+    OrderNumber: "GR-AB12CD",
+    CompanyName: "Test Cafe",
+    Items: [{ ItemName: "Grove matcha 1 kg", Quantity: 2 }],
+    Tracking: [{ Number: "GFUS0001", URL: "https://chitchats.com/tracking/ABC" }],
+    OrderURL: "https://wholesale.example.com/us/account/orders/details/order_01",
+  })
+  expect(shipped).toContain("Order GR-AB12CD for Test Cafe has shipped.")
+  expect(shipped).toContain("2 × Grove matcha 1 kg")
+  expect(shipped).toContain("Tracking number: GFUS0001")
+  expect(shipped).toContain("https://chitchats.com/tracking/ABC")
+  expect(shipped).toContain("/account/orders/details/order_01")
+})
+
+it("renders the wholesale shipped email without tracking", async () => {
+  const shipped = await render("Wholesale Order Shipped", { OrderNumber: "GR-AB12CD", Tracking: [] })
+  expect(shipped).toContain("has shipped.")
+  expect(shipped).not.toMatch(/undefined|Tracking number|Track shipment/)
+})
+
 it("omits estimated arrival and cardboard note from Shipped Order and uses clean order phrasing", async () => {
   const shipped = await render("Shipped Order", {
     OrderNumber: "GR-YXVGDQ",
@@ -423,6 +444,7 @@ it.each([
   ["Placed Order", "Thank you for your order (GR-AB12CD)"],
   ["Wholesale Order Placed", "Wholesale order confirmed (GR-AB12CD)"],
   ["Shipped Order", "Your tea is on its way"],
+  ["Wholesale Order Shipped", "Your wholesale order is on its way (GR-AB12CD)"],
   ["Canceled Order", "Your order was canceled (GR-AB12CD)"],
   ["Refunded Order", "Your refund has been issued (GR-AB12CD)"],
   ["Exchange Created", "Your exchange is underway (GR-AB12CD)"],

@@ -4,6 +4,7 @@ import {
   buildApplicationReceived,
   buildApplicationRejected,
   buildWholesaleOrderPlaced,
+  buildWholesaleOrderShipped,
 } from "../wholesale-events"
 
 const company = {
@@ -198,5 +199,64 @@ describe("buildWholesaleOrderPlaced", () => {
     expect(buildWholesaleOrderPlaced(order, "Test Cafe").uniqueId).toBe(
       buildWholesaleOrderPlaced(order, "Test Cafe").uniqueId,
     )
+  })
+})
+
+describe("buildWholesaleOrderShipped", () => {
+  const order = {
+    id: "order_01",
+    display_id: 12,
+    order_code: { code: "GR-7K3M9Q" },
+    email: "ada@testcafe.example.com",
+    currency_code: "usd",
+    shipping_address: { country_code: "us" },
+    items: [
+      { id: "line_1", product_title: "Grove 1 kg", variant_sku: "grove", quantity: 3 },
+      { id: "line_2", product_title: "Mist 1 kg", variant_sku: "mist", quantity: 1 },
+    ],
+  }
+  const label = { tracking_number: "GFUS0001", tracking_url: "https://chitchats.com/tracking/ABC" }
+
+  it("lists only what this parcel holds, with tracking and the order link", () => {
+    const event = buildWholesaleOrderShipped(
+      order,
+      { id: "ful_1", items: [{ line_item_id: "line_1", quantity: 2 }], labels: [label] },
+      "Test Cafe",
+    )
+    expect(event).toMatchObject({
+      metricName: "Wholesale Order Shipped",
+      profile: { email: order.email },
+      uniqueId: "wholesale-shipped-ful_1",
+    })
+    expect(event.properties).toMatchObject({
+      OrderNumber: "GR-7K3M9Q",
+      CompanyName: "Test Cafe",
+      Currency: "usd",
+      Items: [{ ItemName: "Grove 1 kg", SKU: "grove", Quantity: 2 }],
+      Tracking: [{ Number: "GFUS0001", URL: "https://chitchats.com/tracking/ABC" }],
+      OrderURL: "https://wholesale.example.com/us/account/orders/details/order_01",
+    })
+  })
+
+  it("never shows more than was ordered when a kit's parts are counted", () => {
+    const event = buildWholesaleOrderShipped(order, {
+      id: "ful_2",
+      items: [{ line_item_id: "line_2", quantity: 4 }],
+    })
+    expect(event.properties.Items).toEqual([{ ItemName: "Mist 1 kg", SKU: "mist", Quantity: 1 }])
+  })
+
+  it("drops placeholder links and empty labels", () => {
+    const event = buildWholesaleOrderShipped(order, {
+      id: "ful_3",
+      labels: [
+        { tracking_number: "GFUS0002", tracking_url: "#" },
+        { tracking_number: " ", tracking_url: "" },
+        null,
+      ],
+    })
+    expect(event.properties.Tracking).toEqual([{ Number: "GFUS0002" }])
+    expect(event.properties.Items).toHaveLength(2)
+    expect(event.properties).not.toHaveProperty("CompanyName")
   })
 })
