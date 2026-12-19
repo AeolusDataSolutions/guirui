@@ -308,9 +308,8 @@ function buildServiceEmail(payload: EmailEventPayload) {
         return action(label, item.ReviewURL, index === 0)
       })
       if (!actions.some(Boolean)) return undefined
-      const subject = withRef("How was your order?")
-      return message(subject, greeting,
-        `We hope you’ve had a chance to enjoy${order}. If you have a moment, we’d love to hear what you think. Your review helps other customers choose.`,
+      return message("How was your order?", greeting,
+        "We hope you’ve had a chance to enjoy your order. If you have a moment, we’d love to hear what you think. Your review helps other customers choose.",
         ...actions,
         replyForHelp)
     }

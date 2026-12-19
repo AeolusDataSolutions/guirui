@@ -457,7 +457,9 @@ it("renders the post-delivery Review Request email with signed review buttons", 
       ],
     },
   })
-  expect(email?.subject).toBe("How was your order? (GR-AB12CD)")
+  expect(email?.subject).toBe("How was your order?")
+  expect(email?.text).not.toContain("GR-AB12CD")
+  expect(email?.html).not.toContain("GR-AB12CD")
   expect(email?.text).toContain("Hi Maya,")
   expect(email?.text).toContain("Write a review for Ceremonial Matcha: https://guiruimatcha.com/us/review/tok-1")
   expect(email?.text).toContain("Write a review for Light-Roast Hojicha: https://guiruimatcha.com/us/review/tok-2")
