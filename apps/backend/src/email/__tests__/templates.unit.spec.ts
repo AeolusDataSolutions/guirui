@@ -457,7 +457,7 @@ it("renders the post-delivery Review Request email with signed review buttons", 
       ],
     },
   })
-  expect(email?.subject).toBe("How was your tea? (GR-AB12CD)")
+  expect(email?.subject).toBe("How was your order? (GR-AB12CD)")
   expect(email?.text).toContain("Hi Maya,")
   expect(email?.text).toContain("Write a review for Ceremonial Matcha: https://guiruimatcha.com/us/review/tok-1")
   expect(email?.text).toContain("Write a review for Light-Roast Hojicha: https://guiruimatcha.com/us/review/tok-2")
@@ -467,9 +467,9 @@ it("renders the post-delivery Review Request email with signed review buttons", 
 it.each([
   ["Placed Order", "Thank you for your order (GR-AB12CD)"],
   ["Wholesale Order Placed", "Wholesale order confirmed (GR-AB12CD)"],
-  ["Shipped Order", "Your tea is on its way"],
+  ["Shipped Order", "Your order is on its way"],
   ["Wholesale Order Shipped", "Your wholesale order is on its way"],
-  ["Delivered Order", "Your tea has arrived"],
+  ["Delivered Order", "Your order has arrived"],
   ["Wholesale Order Delivered", "Your wholesale order has arrived"],
   ["Canceled Order", "Your order was canceled (GR-AB12CD)"],
   ["Refunded Order", "Your refund has been issued (GR-AB12CD)"],

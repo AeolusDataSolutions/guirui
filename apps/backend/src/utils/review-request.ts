@@ -107,7 +107,7 @@ export function buildReviewRequestPayload(
     }
     seen.add(productId)
 
-    const title = item?.product_title?.trim() || item?.title?.trim() || "your tea"
+    const title = item?.product_title?.trim() || item?.title?.trim() || "your order"
     let url: string
     try {
       const token = signReviewLink({ orderId: order.id, productId, email })

@@ -290,7 +290,7 @@ function buildServiceEmail(payload: EmailEventPayload) {
       return message(withRef("Your order was canceled"), `We’ve canceled${order}. If you weren’t expecting this, get in touch and we’ll look into it.`, customerHelp)
     case "Shipped Order": {
       const tracking = records(p.Tracking)
-      return message("Your tea is on its way", greeting,
+      return message("Your order is on its way", greeting,
         `${ref ? `Order ${ref}` : "Your order"} is on its way. Here’s what’s inside.`,
         summary("Items", details(p.Items)),
         summary("Delivery", tracking.map((item) => line("Tracking number", item.Number))),
@@ -298,7 +298,7 @@ function buildServiceEmail(payload: EmailEventPayload) {
         support, signIn, action("Brewing guide", p.BrewGuideURL, false))
     }
     case "Delivered Order":
-      return message("Your tea has arrived", deliveredParcel(p, ref, company, greeting),
+      return message("Your order has arrived", deliveredParcel(p, ref, company, greeting),
         missingParcel, action("Brewing guide", p.BrewGuideURL, false))
     case "Review Request": {
       const reviewItems = records(p.ReviewItems)
@@ -308,9 +308,9 @@ function buildServiceEmail(payload: EmailEventPayload) {
         return action(label, item.ReviewURL, index === 0)
       })
       if (!actions.some(Boolean)) return undefined
-      const subject = ref ? `How was your tea? (${ref})` : "How was your tea?"
+      const subject = withRef("How was your order?")
       return message(subject, greeting,
-        `We hope you’ve had a chance to enjoy${order}. If you have a moment, we’d love to hear how it tasted — your notes help other tea drinkers find the right cup.`,
+        `We hope you’ve had a chance to enjoy${order}. If you have a moment, we’d love to hear what you think. Your review helps other customers choose.`,
         ...actions,
         replyForHelp)
     }
