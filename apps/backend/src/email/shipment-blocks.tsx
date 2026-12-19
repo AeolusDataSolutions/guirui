@@ -66,21 +66,15 @@ function Items({ items }: { items: ShipmentItem[] }) {
   return (
     <div style={section}>
       <p style={{ ...heading, margin: "0 0 6px" }}>In this parcel</p>
-      <table role="presentation" cellPadding="0" cellSpacing="0" width="100%">
-        <tbody>
-          {items.map((item, index) => (
-            <tr key={index}>
-              <td style={{ padding: "4px 0", verticalAlign: "top" }}>
-                <p style={{ ...bodyText, fontWeight: 500 }}>{item.name}</p>
-                {item.variant && <p style={heading}>{item.variant}</p>}
-              </td>
-              <td align="right" style={{ padding: "4px 0 4px 16px", verticalAlign: "top", whiteSpace: "nowrap" }}>
-                <p style={bodyText}>Qty {item.quantity}</p>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {items.map((item, index) => (
+        <div key={index} style={{ padding: "4px 0" }}>
+          {/* Tea names start with a number, so the count is lighter to keep "12 × 01 Mist" clear. */}
+          <p style={{ ...bodyText, fontWeight: 600 }}>
+            <span style={{ color: mutedInk, fontWeight: 400 }}>{item.quantity} ×</span> {item.name}
+          </p>
+          {item.variant && <p style={heading}>{item.variant}</p>}
+        </div>
+      ))}
     </div>
   )
 }
