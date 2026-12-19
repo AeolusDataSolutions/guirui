@@ -18,7 +18,13 @@ export const BOUGHT_STATUSES = [
 export const FAILED_STATUS = "postage_purchase_failed"
 export const IN_FLIGHT_STATUS = "postage_requested"
 /** Nothing is left to refund or delete. */
-export const ENDED_STATUSES = ["canceled", "voided", "refund_requested", "refunded"] as const
+export const ENDED_STATUSES = [
+  "canceled",
+  "voided",
+  "refund_requested",
+  "refund_approved",
+  "refunded",
+] as const
 
 const isIn = (list: readonly string[], status: string): boolean => list.includes(status)
 

@@ -244,7 +244,7 @@ describe("cancelFulfillment", () => {
     expect(api.calls).toEqual(["get", "refund ship_1"])
   })
 
-  it.each(["canceled", "voided"])("accepts a shipment that is already %s", async (status) => {
+  it.each(["canceled", "voided", "refund_requested", "refund_approved"])("accepts a shipment that is already %s", async (status) => {
     const api = fakeApi([shipment({ status })])
     await make(api).cancelFulfillment(data)
     expect(api.calls).toEqual(["get"])
