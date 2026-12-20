@@ -96,9 +96,9 @@ describe("customsUpdate for the sample box and the ritual set", () => {
     ).toEqual({ kind: "sample", customs_value: { usd: 5, cad: 7 } })
   })
 
-  it("fills the ritual set with the porcelain code and no customs value", () => {
+  it("fills the ritual set with the porcelain cup code and no customs value", () => {
     expect(customsUpdate({ id: "p", handle: "ritual-preparation-set" })).toEqual({
-      hs_code: "6911108010",
+      hs_code: "6911105800",
       origin_country: "cn",
     })
   })

@@ -13,8 +13,8 @@ import { SAMPLE_BOX_HANDLE } from "./wholesale-sample-box"
 export const STOCK_LOCATION_NAME = "North America Warehouse"
 export const TEA_HS_CODE = "0902109050"
 export const TEA_ORIGIN_COUNTRY = "cn"
-/** Porcelain tableware suitable for food or drink contact. As a retail set, the bowl decides the code. */
-export const RITUAL_SET_HS_CODE = "6911108010"
+/** Porcelain cups valued over US$29 per dozen. As a retail set, the chawan (a tea cup) decides the code. */
+export const RITUAL_SET_HS_CODE = "6911105800"
 export const RITUAL_SET_HANDLE = "ritual-preparation-set"
 /** Declared value of the free sample box, which has no price. */
 export const SAMPLE_BOX_CUSTOMS_VALUE = { usd: 5, cad: 7 }

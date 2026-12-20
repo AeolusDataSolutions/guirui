@@ -137,8 +137,8 @@ Teaware codes are left empty for the owner to fill in on the product page.
 A second script, `release-2026-12-20-customs-details` (LEON-547), fills only
 customs data, where empty and without overwriting: `free-sample-box` gets HS
 code `0902109050`, origin `cn` and `customs_value` 5 USD / 7 CAD;
-`ritual-preparation-set` gets HS code `6911108010` (porcelain tableware suitable
-for food or drink contact; as a retail set the bowl decides the code) and
+`ritual-preparation-set` gets HS code `6911105800` (porcelain cups valued over
+US$29 per dozen; as a retail set the chawan, a tea cup, decides the code) and
 origin `cn`.
 
 ## Testing
