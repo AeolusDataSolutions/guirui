@@ -116,6 +116,8 @@ export async function startFakeChitChats(): Promise<FakeChitChats> {
         }
         entry.batch_id = batch.id
       }
+      // Like the real API: a batch with parcels reads as ready.
+      batch.status = "ready"
       return send(200, {})
     }
     if (req.method === "PATCH" && path === "/shipments/remove_from_batch") {

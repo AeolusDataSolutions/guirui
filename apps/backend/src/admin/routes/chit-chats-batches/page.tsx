@@ -149,7 +149,7 @@ const BatchSection = ({ batch }: { batch: Batch }) => {
         <div className="flex flex-col gap-y-1">
           <div className="flex items-center gap-x-2">
             <Heading level="h2">Batch {batch.id}</Heading>
-            <Badge size="2xsmall" color={batch.editable ? "orange" : "blue"}>
+            <Badge size="2xsmall" color={batch.editable ? "orange" : "grey"}>
               {batch.status}
             </Badge>
           </div>

@@ -12,8 +12,11 @@ import type { ChitChatsBatch, ChitChatsConfig, ChitChatsMode, ChitChatsShipment 
 export const BATCHABLE_STATUS = "ready"
 /** Batches still open to changes. Received batches are done. */
 export const OPEN_BATCH_STATUSES = ["pending", "ready"] as const
-/** Shipments can only be added to or removed from a batch that is still pending. */
-export const EDITABLE_BATCH_STATUS = "pending"
+/**
+ * Chit Chats marks a batch "ready" as soon as it holds parcels, so both
+ * pending and ready batches still take and give up parcels until received.
+ */
+export const EDITABLE_BATCH_STATUSES: readonly string[] = OPEN_BATCH_STATUSES
 export const MAX_SHIPMENTS_PER_REQUEST = 200
 
 export type BatchClient = Pick<
@@ -133,7 +136,7 @@ export async function buildBatchBoard(input: {
       description: batch.description,
       created_at: batch.created_at,
       label_pdf_url: batch.label_pdf_url,
-      editable: batch.status === EDITABLE_BATCH_STATUS,
+      editable: EDITABLE_BATCH_STATUSES.includes(batch.status),
       shipments: contents[index]
         .filter((shipment) => shipment.batch_id === batch.id)
         .map((shipment) => toBoardShipment(shipment, orders)),
@@ -170,7 +173,7 @@ async function assertBatchable(client: BatchClient, ids: string[]): Promise<void
 
 async function editableBatch(client: BatchClient, batchId: string): Promise<ChitChatsBatch> {
   const batch = await client.getBatch(batchId)
-  if (batch.status !== EDITABLE_BATCH_STATUS) {
+  if (!EDITABLE_BATCH_STATUSES.includes(batch.status)) {
     refuse(`Batch ${batchId} is ${batch.status}, so it can no longer be changed.`)
   }
   return batch
@@ -212,7 +215,7 @@ export async function addToOpenBatch(
   await client.addToBatch(batchId, ids)
 }
 
-/** Takes parcels out of a pending batch. Each one must be in that batch. */
+/** Takes parcels out of an open batch. Each one must be in that batch. */
 export async function removeFromOpenBatch(
   client: BatchClient,
   batchId: string,
@@ -233,7 +236,7 @@ export async function removeFromOpenBatch(
   await client.removeFromBatch(ids)
 }
 
-/** Deletes a pending batch that has no parcels left. */
+/** Deletes an open batch that has no parcels left. */
 export async function deleteEmptyBatch(client: BatchClient, batchId: string): Promise<void> {
   await editableBatch(client, batchId)
   const inside = (await client.listShipments({ batch_id: batchId })).filter(
