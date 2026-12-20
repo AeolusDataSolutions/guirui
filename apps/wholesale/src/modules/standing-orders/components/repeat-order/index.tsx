@@ -4,7 +4,6 @@ import { saveRepeatChoice } from "@/lib/data/standing-orders"
 import {
   REPEAT_DAYS,
   REPEAT_WEEKS,
-  hasSampleLine,
   metadataToChoice,
   nextDates,
   planSave,
@@ -121,14 +120,6 @@ export default function RepeatOrder({ cart }: { cart: B2BCart }) {
         />
         <span className="min-w-0 break-words">{t("repeat")}</span>
       </label>
-      {hasSampleLine(cart) && (
-        <p
-          className="text-storefront-small text-ink-muted"
-          data-testid="repeat-order-sample-note"
-        >
-          {t("sampleNote")}
-        </p>
-      )}
       {repeat && (
         <div className="flex flex-col gap-y-3 border-l-2 border-ink pl-3">
           <div className="flex flex-col gap-y-1">

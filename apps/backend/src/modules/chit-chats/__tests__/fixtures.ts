@@ -73,5 +73,7 @@ export const shipment = (overrides: Partial<ChitChatsShipment> = {}): ChitChatsS
   purchase_amount: null,
   postage_type: null,
   postage_label_pdf_url: null,
+  batch_id: null,
+  to_name: null,
   ...overrides,
 })

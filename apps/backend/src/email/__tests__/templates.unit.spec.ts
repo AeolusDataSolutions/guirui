@@ -53,16 +53,16 @@ it("includes the available receipt details, including zero tax", async () => {
   expect(email).toContain("Subtotal: USD 90.00")
   expect(email).toContain("Shipping: USD 8.00")
   expect(email).toContain("Tax: USD 0.00")
-  expect(email).toContain("Shipping address\nLee\n123 Main\nPortland\nus")
+  expect(email).toContain("Shipping to\nLee\n123 Main\nPortland\nUnited States")
   expect(email).toContain("Returns policy: https://example.com/returns")
   expect(email).toContain("Brewing guide: https://example.com/brew")
 })
 
-it("omits missing receipt fields and does not promise wholesale shipment email", async () => {
+it("omits missing receipt fields", async () => {
   const retail = await render("Placed Order", { ShippingAddress: {}, Currency: "USD" })
-  expect(retail).not.toMatch(/undefined|Shipping address|Subtotal:|Tax:|Brewing guide:/)
+  expect(retail).not.toMatch(/undefined|Shipping to|Subtotal:|Tax:|Brewing guide:/)
   const wholesale = await render("Wholesale Order Placed")
-  expect(wholesale).not.toMatch(/email you when it ships/i)
+  expect(wholesale).not.toMatch(/undefined|Shipping to|Total:/)
 })
 
 it("renders the wholesale shipped email with tracking and the order link", async () => {
@@ -358,6 +358,39 @@ it("formats the Placed Order summary as a two-column table with line prices and 
   expect(email?.html).toContain("font-weight:600")
 })
 
+it("lays out the wholesale confirmation like the shipping email", async () => {
+  const properties = {
+    OrderNumber: "GR-AB12CD", CompanyName: "Test Cafe", Currency: "usd", Total: 139,
+    Items: [{ ItemName: "07 Ember · 1 kg", VariantName: "1 kg", Quantity: 1 }],
+    ShippingAddress: { FirstName: "Ada", Company: "Test Cafe", Address1: "1 Main St", City: "Seattle", Province: "WA", PostalCode: "98101", CountryCode: "us" },
+    AccountURL: "https://wholesale.example.com/us/account/orders",
+  }
+  const placed = await render("Wholesale Order Placed", {
+    ...properties, OrderURL: "https://wholesale.example.com/us/account/orders/details/order_01",
+  })
+  expect(placed).toContain("We’ve received your order for Test Cafe and will email you when it ships.")
+  expect(placed).toContain("Order summary\n• 1 × 07 Ember · 1 kg\nOrder number: GR-AB12CD\nTotal: USD\u00a0139.00")
+  expect(placed).toContain("Shipping to\nAda\nTest Cafe\n1 Main St\nSeattle, WA 98101\nUnited States")
+  expect(placed).toContain("View your order: https://wholesale.example.com/us/account/orders/details/order_01")
+  expect(placed).not.toContain("Sign in to wholesale")
+  expect(await render("Wholesale Order Placed", properties)).toContain("Sign in to wholesale")
+})
+
+it("shows the same prices and totals on both order confirmations", async () => {
+  const properties = {
+    OrderNumber: "GR-AB12CD", Currency: "usd",
+    Items: [{ ItemName: "07 Ember · 1 kg", Quantity: 2, ItemPrice: 139 }],
+    Subtotal: 278, ShippingTotal: 13.65, TaxTotal: 0, DiscountTotal: 10, Total: 281.65,
+  }
+  const summary = [
+    "Order summary", "• 2 × 07 Ember · 1 kg — USD 278.00", "Order number: GR-AB12CD", "Subtotal: USD 278.00",
+    "Shipping: USD 13.65", "Tax: USD 0.00", "Discount: -USD 10.00", "Total: USD 281.65",
+  ].join("\n")
+  for (const metricName of ["Placed Order", "Wholesale Order Placed"]) {
+    expect((await render(metricName, properties)).replace(/\u00a0/g, " ")).toContain(summary)
+  }
+})
+
 it("includes Interested in only on wholesale application internal notice email", async () => {
   const received = await render("Wholesale Application Received", {
     CompanyName: "Corner Cafe",
@@ -467,8 +500,8 @@ it("renders the post-delivery Review Request email with signed review buttons", 
 })
 
 it.each([
-  ["Placed Order", "Thank you for your order (GR-AB12CD)"],
-  ["Wholesale Order Placed", "Wholesale order confirmed (GR-AB12CD)"],
+  ["Placed Order", "Thank you for your order"],
+  ["Wholesale Order Placed", "Your wholesale order is confirmed"],
   ["Shipped Order", "Your order is on its way"],
   ["Wholesale Order Shipped", "Your wholesale order is on its way"],
   ["Delivered Order", "Your order has arrived"],

@@ -19,11 +19,12 @@ describe("SAMPLE_BOX", () => {
     expect(SAMPLE_BOX.variants[0].metadata).toMatchObject({ net_grams: 120, servings: 60 })
   })
 
-  it("names and shows every wholesale tea", () => {
+  it("names every wholesale tea and shows only the combined photo", () => {
     for (const { title } of WHOLESALE_CATALOG) {
       expect(SAMPLE_BOX.description).toContain(title.replace(/ · 1 kg$/, ""))
     }
-    expect(SAMPLE_BOX.images).toHaveLength(WHOLESALE_CATALOG.length + 1)
+    expect(SAMPLE_BOX.images).toHaveLength(1)
+    expect(SAMPLE_BOX.thumbnail).toBe(SAMPLE_BOX.images[0])
   })
 
   it("uses images that both sites bundle", () => {
