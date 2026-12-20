@@ -1,7 +1,7 @@
 import type { EmailEventPayload } from "../email/payload"
 import { adminBaseUrl } from "./admin-url"
 import { addressProperties, normalizeCountry, toMoney, wholesalePageUrl, type Address, type Fulfillment } from "./lifecycle-payloads"
-import { trackingUrl } from "./tracking"
+import { parcelTracking } from "./tracking"
 import { formatInquiryTypes } from "./wholesale"
 import { formatOrderNumber } from "../modules/order-code/utils/format"
 
@@ -275,12 +275,7 @@ export function buildWholesaleOrderShipped(
   fulfillment: Fulfillment,
   companyName?: string | null,
 ): EmailEventPayload {
-  const tracking = (fulfillment.labels ?? []).flatMap((label) => {
-    if (!label) return []
-    const number = label.tracking_number?.trim() || undefined
-    const url = trackingUrl(label)
-    return number || url ? [compact({ Number: number, URL: url })] : []
-  })
+  const tracking = parcelTracking(fulfillment.labels)
   const event = parcelEvent("Wholesale Order Shipped", order, fulfillment, companyName)
   return {
     ...event,
