@@ -8,10 +8,14 @@ const IMAGE_FOLDERS = ["storefront", "wholesale"].map((app) =>
 )
 
 describe("SAMPLE_BOX", () => {
-  it("is a single free box", () => {
+  it("is a normal priced wholesale box", () => {
+    expect(SAMPLE_BOX.title).toBe("Sample box")
+    expect(SAMPLE_BOX.metadata).not.toHaveProperty("kind")
+    expect(SAMPLE_BOX.description).not.toMatch(/free/i)
     expect(SAMPLE_BOX.variants.map(({ sku, prices }) => [sku, prices])).toEqual([
-      ["GR-SAMPLE-BOX", { usd: 0, cad: 0 }],
+      ["GR-SAMPLE-BOX", { usd: 59, cad: 83 }],
     ])
+    expect(SAMPLE_BOX.wholesalePrices).toEqual({ usd: 59, cad: 83 })
     expect(SAMPLE_BOX.variants[0].metadata).toMatchObject({ net_grams: 120, servings: 60 })
   })
 

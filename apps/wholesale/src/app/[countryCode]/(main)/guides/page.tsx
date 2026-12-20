@@ -107,7 +107,7 @@ export default function WholesaleGuidesPage() {
             Ready to test all six teas on your bar?
           </h2>
           <p className="text-sm text-ink-soft">
-            Approved wholesale accounts can order one free 6 &times; 20 g sample
+            Approved wholesale accounts can order a 6 &times; 20 g sample
             box.
           </p>
         </div>
