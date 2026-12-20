@@ -23,7 +23,7 @@ function isUniqueViolation(error: unknown): boolean {
  * way. Safe to call from several places at once: the unique indexes on code and
  * order_id decide, a collision on the code retries with a new one, and a lost
  * race on the order returns the winner's code. The winner saves its code before
- * linking it, so a code found here is linked too (linking is an upsert): the
+ * linking it, so a code found here is linked too if it still has to be: the
  * caller can read `order.order_code` as soon as this returns.
  */
 export async function ensureOrderCode(
@@ -35,11 +35,23 @@ export async function ensureOrderCode(
   const attempts = options.attempts ?? DEFAULT_ATTEMPTS
   const service: OrderCodeModuleService = container.resolve(ORDER_CODE_MODULE)
 
-  const linkToOrder = (orderCodeId: string) =>
-    container.resolve(ContainerRegistrationKeys.LINK).create({
+  // Medusa rejects a second link for an order, even an identical one, so a code
+  // that is already linked, or gets linked meanwhile, must not count as a failure.
+  const linkToOrder = async (orderCodeId: string) => {
+    const link = container.resolve(ContainerRegistrationKeys.LINK)
+    const definition = {
       [Modules.ORDER]: { order_id: orderId },
       [ORDER_CODE_MODULE]: { order_code_id: orderCodeId },
-    })
+    }
+    const isLinked = async () => (await link.list(definition)).length > 0
+
+    if (await isLinked()) return
+    try {
+      await link.create(definition)
+    } catch (error) {
+      if (!(await isLinked())) throw error
+    }
+  }
 
   const existingFor = async () => {
     const [row] = await service.listOrderCodes({ order_id: orderId })

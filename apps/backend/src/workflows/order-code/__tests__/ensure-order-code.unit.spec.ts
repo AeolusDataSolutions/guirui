@@ -30,8 +30,13 @@ function makeContainer(opts: { failLink?: boolean } = {}) {
     }),
   }
   const link = {
+    list: jest.fn(async (l: unknown) => links.filter((x) => JSON.stringify(x) === JSON.stringify(l))),
     create: jest.fn(async (l: unknown) => {
       if (opts.failLink) throw new Error("link down")
+      // Like Medusa: one link per order, and repeating it is an error too.
+      if (links.some((x: any) => x.order.order_id === (l as any).order.order_id)) {
+        throw new Error("Cannot create multiple links between 'order' and 'orderCode'")
+      }
       links.push(l)
     }),
   }
@@ -95,6 +100,17 @@ describe("ensureOrderCode", () => {
     expect(links).toEqual([
       { order: { order_id: "order_1" }, orderCode: { order_code_id: "ordcode_x" } },
     ])
+  })
+
+  it("keeps the code when another process links it first", async () => {
+    const { container, rows, links, link } = makeContainer()
+    link.create.mockImplementationOnce(async (l: unknown) => {
+      links.push(l)
+      throw new Error("Cannot create multiple links between 'order' and 'orderCode'")
+    })
+    const result = await ensureOrderCode(container, "order_1", { generate: () => "GR-AAAAAA" })
+    expect(result.created).toBe(true)
+    expect(rows).toHaveLength(1)
   })
 
   it("links the winner's code after losing the race to save one", async () => {
