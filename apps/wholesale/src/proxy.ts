@@ -8,7 +8,7 @@ import {
   matchOutreachAlias,
   mergeAttribution,
 } from "@/lib/util/attribution"
-import { isCatalogPath, signInPath } from "@/lib/util/catalog-access"
+import { isCatalogPath, isProductPath, signInPath } from "@/lib/util/catalog-access"
 import {
   WHOLESALE_CACHE_ID_COOKIE,
   WHOLESALE_CART_COOKIE,
@@ -206,6 +206,7 @@ export async function proxy(request: NextRequest) {
     if (
       countryCode &&
       isCatalogPath(pathname) &&
+      !isProductPath(pathname) &&
       !request.cookies.has(WHOLESALE_JWT_COOKIE)
     ) {
       const signIn = NextResponse.redirect(

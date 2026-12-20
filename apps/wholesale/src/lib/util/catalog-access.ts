@@ -2,12 +2,16 @@ import type { CompanyAccess } from "./company-status.ts"
 
 const CATALOG_SECTIONS = "store|products|categories|collections"
 const CATALOG_PATHNAME = new RegExp(`^/[a-z]{2}/(?:${CATALOG_SECTIONS})(?:/|$)`, "i")
+const PRODUCT_PATHNAME = /^\/[a-z]{2}\/products\/[^/]+\/?$/i
 const RETURN_PATH = new RegExp(
   `^/[a-z]{2}/(?:${CATALOG_SECTIONS})(?:/[\\w%-]+)*/?(?:\\?[\\w%&=.+-]*)?$`
 )
 
 export const isCatalogPath = (pathname: string): boolean =>
   CATALOG_PATHNAME.test(pathname)
+
+export const isProductPath = (pathname: string): boolean =>
+  PRODUCT_PATHNAME.test(pathname)
 
 export const canSeeCatalog = (access: CompanyAccess): boolean =>
   access === "approved" || access === "pending"

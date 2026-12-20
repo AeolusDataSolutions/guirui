@@ -5,6 +5,7 @@ import {
   catalogRedirect,
   inCountry,
   isCatalogPath,
+  isProductPath,
   safeReturnPath,
   signInPath,
 } from "../catalog-access.ts"
@@ -21,6 +22,26 @@ test("recognises catalog pages only", () => {
 
   for (const path of ["/us", "/us/apply", "/us/account", "/us/storefront", "/store"])
     assert.ok(!isCatalogPath(path), path)
+})
+
+test("recognises single product pages only", () => {
+  for (const path of [
+    "/us/products/mist-matcha-1kg",
+    "/ca/products/ember-hojicha-1kg/",
+    "/US/products/dew-matcha-1kg",
+  ])
+    assert.ok(isProductPath(path), path)
+
+  for (const path of [
+    "/us/products",
+    "/us/products/",
+    "/us/products/a/b",
+    "/us/store",
+    "/us/categories/matcha",
+    "/us/collections/the-ladder",
+    "/products/mist-matcha-1kg",
+  ])
+    assert.ok(!isProductPath(path), path)
 })
 
 test("only pending and approved accounts see the catalog", () => {
