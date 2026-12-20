@@ -53,6 +53,11 @@ else
       body="{\"status\":\"${line#status:}\"}"
       code=200
       ;;
+    progress:*)
+      rest="${line#progress:}"
+      body="{\"status\":\"${rest%%:*}\",\"updated_at\":\"${rest#*:}\"}"
+      code=200
+      ;;
     *)
       echo "fake curl: no scripted response left" >&2
       body=""
@@ -129,6 +134,10 @@ run_case() {
   fi
 }
 
+# Stall cases use a short STALL_POLLS. The status-only cases above carry no updated_at,
+# so the stall check never applies to them.
+export STALL_POLLS=3
+
 run_case "one timeout then finished exits 0" 0 "finished." \
   "timeout" \
   "status:finished"
@@ -153,6 +162,35 @@ run_case "failure, success, failure, success, finished resets the counter and ex
 run_case "failed deployment status exits 1 and prints the failure" 1 "ended with status failed" \
   "status:in_progress" \
   "status:failed"
+
+run_case "in_progress with an unchanged updated_at exits 1 as stalled" 1 "treated as stalled" \
+  "progress:in_progress:T1" \
+  "progress:in_progress:T1" \
+  "progress:in_progress:T1" \
+  "progress:in_progress:T1" \
+  "status:finished"
+
+run_case "in_progress whose updated_at keeps moving does not count as stalled" 0 "finished." \
+  "progress:in_progress:T1" \
+  "progress:in_progress:T2" \
+  "progress:in_progress:T3" \
+  "progress:in_progress:T4" \
+  "status:finished"
+
+run_case "stall counter resets when updated_at moves again" 0 "finished." \
+  "progress:in_progress:T1" \
+  "progress:in_progress:T1" \
+  "progress:in_progress:T2" \
+  "progress:in_progress:T2" \
+  "progress:in_progress:T2" \
+  "status:finished"
+
+run_case "a queued deployment with an unchanged updated_at is not treated as stalled" 0 "finished." \
+  "progress:queued:T1" \
+  "progress:queued:T1" \
+  "progress:queued:T1" \
+  "progress:queued:T1" \
+  "status:finished"
 
 echo
 echo "Passed: ${PASSED}  Failed: ${FAILED}"
