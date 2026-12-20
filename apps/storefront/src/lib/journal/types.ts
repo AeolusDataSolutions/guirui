@@ -42,6 +42,8 @@ export type ArticleFaq = {
   a: string
 }
 
+export type JournalSummary = Pick<JournalArticle, "slug" | "title" | "dek" | "hero" | "category">
+
 export type JournalArticle = {
   slug: string
   title: string

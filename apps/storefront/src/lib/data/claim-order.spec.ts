@@ -48,6 +48,7 @@ describe("claimPendingOrder", () => {
   it("never throws and drops the cookie when the backend refuses the claim", async () => {
     fetchMock.mockRejectedValue({ status: 403, message: "different email" })
     await expect(claimPendingOrder("tok")).resolves.toBeUndefined()
+    expect(console.warn).toHaveBeenCalledWith("Claiming the guest order failed", { status: 403 })
     expect(clearClaimableOrder).toHaveBeenCalled()
   })
 

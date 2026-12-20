@@ -19,11 +19,10 @@ export default async function PageLayout(props: {
 }) {
   const resolvedParams = props.params ? await props.params : undefined
   const countryCode = resolvedParams?.countryCode
-  const customer = await retrieveCustomer()
-  const cart = await retrieveCart()
+  const [customer, cart] = await Promise.all([retrieveCustomer(), retrieveCart()])
   let shippingOptions: StoreCartShippingOption[] = []
 
-  if (cart) {
+  if (cart?.items?.length) {
     const { shipping_options } = await listCartOptions()
 
     shippingOptions = shipping_options

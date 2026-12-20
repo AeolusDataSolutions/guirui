@@ -21,6 +21,10 @@ export function refillVariant(
 
 export const retailHandles = [...teaHandles, ...teawareHandles]
 
+// Product cards need prices and refill metadata but no inventory, options or variant galleries.
+export const productCardFields =
+  "id,handle,title,subtitle,thumbnail,metadata,images.url,variants.id,variants.title,variants.metadata,*variants.calculated_price"
+
 export function productsInOrder<T extends Pick<HttpTypes.StoreProduct, "handle">>(
   products: T[],
   handles: string[] = retailHandles

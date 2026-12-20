@@ -1,5 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest"
 
+const getAuthHeaders = vi.fn()
+const fetchCustomer = vi.fn()
 const transfer = vi.fn()
 const update = vi.fn()
 const authRegister = vi.fn()
@@ -14,6 +16,7 @@ const claimPendingOrder = vi.fn()
 
 vi.mock("@lib/config", () => ({
   sdk: {
+    client: { fetch: (...a: unknown[]) => fetchCustomer(...a) },
     auth: {
       register: (...a: unknown[]) => authRegister(...a),
       login: (...a: unknown[]) => authLogin(...a),
@@ -32,7 +35,7 @@ vi.mock("@lib/config", () => ({
   },
 }))
 vi.mock("./cookies", () => ({
-  getAuthHeaders: async () => ({ authorization: "Bearer t" }),
+  getAuthHeaders: () => getAuthHeaders(),
   getCacheOptions: async () => ({}),
   getCacheTag: async (t: string) => t,
   getCartId: async () => "cart_1",
@@ -49,10 +52,11 @@ vi.mock("./claim-order", () => ({
 vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }))
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
 
-import { login, signup, transferCart } from "./customer"
+import { login, retrieveCustomer, signup, transferCart } from "./customer"
 
 beforeEach(() => {
   vi.clearAllMocks()
+  getAuthHeaders.mockResolvedValue({ authorization: "Bearer t" })
   claimPendingOrder.mockResolvedValue(undefined)
   update.mockResolvedValue({ cart: { id: "cart_1" } })
   transfer.mockResolvedValue({ cart: { id: "cart_1", email: null } })
@@ -219,4 +223,20 @@ it("a plain login from the confirmation page claims the order too", async () => 
 
   expect(result).toEqual({ state: "success" })
   expect(claimPendingOrder).toHaveBeenCalledWith("existing_token")
+})
+
+it("skips the customer endpoint for anonymous visits", async () => {
+  getAuthHeaders.mockResolvedValue({})
+  expect(await retrieveCustomer()).toBeNull()
+  expect(fetchCustomer).not.toHaveBeenCalled()
+})
+
+it("keeps signed-in profile reads private and omits order history", async () => {
+  fetchCustomer.mockResolvedValue({ customer: { id: "cus_1" } })
+  expect(await retrieveCustomer()).toEqual({ id: "cus_1" })
+  expect(fetchCustomer).toHaveBeenCalledWith("/store/customers/me", {
+    method: "GET",
+    headers: { authorization: "Bearer t" },
+    cache: "no-store",
+  })
 })

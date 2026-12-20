@@ -74,8 +74,9 @@ export const listProducts = async ({
           ...queryParams,
         },
         headers,
-        next,
-        cache: "force-cache",
+        ...("authorization" in headers
+          ? { cache: "no-store" as const }
+          : { next, cache: "force-cache" as const }),
       }
     )
     .then(({ products, count }) => {

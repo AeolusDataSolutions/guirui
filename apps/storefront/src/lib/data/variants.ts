@@ -29,8 +29,9 @@ export const retrieveVariant = async (
           fields: "*images",
         },
         headers,
-        next,
-        cache: "force-cache",
+        ...("authorization" in headers
+          ? { cache: "no-store" as const }
+          : { next, cache: "force-cache" as const }),
       }
     )
     .then(({ variant }) => variant)

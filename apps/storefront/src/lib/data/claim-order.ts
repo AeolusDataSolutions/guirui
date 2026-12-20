@@ -31,8 +31,10 @@ export async function claimPendingOrder(token: string): Promise<void> {
       body: claimable,
     })
   } catch (error) {
-    console.warn("Claiming the guest order failed", error)
     const status = (error as { status?: number })?.status
+    console.warn("Claiming the guest order failed", {
+      status: typeof status === "number" ? status : null,
+    })
     if (typeof status === "number" && status >= 400 && status < 500) {
       await forgetClaimableOrder()
     }

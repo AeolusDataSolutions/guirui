@@ -630,3 +630,11 @@ describe("placeOrder claimable-order cookie", () => {
     expect(redirect).toHaveBeenCalledWith("/us/order/order_9/confirmed")
   })
 })
+
+it("keeps carts out of the shared server cache, including guest carts", async () => {
+  await retrieveCart()
+  expect(retrieve).toHaveBeenCalledWith(
+    "/store/carts/cart_1",
+    expect.objectContaining({ cache: "no-store" })
+  )
+})

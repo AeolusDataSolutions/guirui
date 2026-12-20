@@ -1,7 +1,13 @@
 import Image from "next/image"
 import type { ReactNode } from "react"
 
+import { photos } from "@lib/brand"
 import { clx } from "@modules/common/components/ui"
+
+const storyCards: Record<string, string> = {
+  [photos.teaGardenFarm]: "/images/guirui/tea-garden-farm-card.avif",
+  [photos.teaTreesInMist]: "/images/guirui/tea-trees-in-mist-card.avif",
+}
 
 type ProductStoryProps = {
   title: string
@@ -48,14 +54,20 @@ export default function ProductStory({
           left ? "small:col-span-5 small:col-start-1" : "small:col-span-5 small:col-start-8"
         )}
       >
-        <Image
-          src={image}
-          alt={imageAlt}
-          fill
-          loading="lazy"
-          sizes="(min-width: 1024px) 40vw, 100vw"
-          className={clx("object-cover", imageClassName)}
-        />
+        <picture>
+          {storyCards[image] && (
+            <source type="image/avif" media="(max-width: 767px)" srcSet={storyCards[image]} />
+          )}
+          <Image
+            src={image}
+            alt={imageAlt}
+            fill
+            loading="lazy"
+            fetchPriority="low"
+            sizes="(min-width: 1024px) 40vw, 100vw"
+            className={clx("object-cover", imageClassName)}
+          />
+        </picture>
       </div>
       <div
         className={clx(

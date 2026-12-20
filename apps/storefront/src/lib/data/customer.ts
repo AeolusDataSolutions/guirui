@@ -56,9 +56,6 @@ export const retrieveCustomer =
     return await sdk.client
       .fetch<{ customer: HttpTypes.StoreCustomer }>(`/store/customers/me`, {
         method: "GET",
-        query: {
-          fields: "*orders",
-        },
         headers,
         cache: "no-store",
       })
@@ -282,8 +279,8 @@ async function completeLogin(
   // must never block signing in, so a failure is only logged.
   try {
     await claimPendingOrder(token)
-  } catch (error) {
-    console.warn("Could not link the guest order to the account", error)
+  } catch {
+    console.warn("Could not link the guest order to the account")
   }
 
   try {

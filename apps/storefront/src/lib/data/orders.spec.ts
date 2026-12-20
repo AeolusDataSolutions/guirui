@@ -10,7 +10,7 @@ vi.mock("./cookies", () => ({
   getCacheOptions: async () => ({}),
 }))
 
-import { createTransferRequest, type TransferRequestState } from "./orders"
+import { createTransferRequest, listOrders, type TransferRequestState } from "./orders"
 
 const initial: TransferRequestState = { success: false, error: null, email: null }
 
@@ -63,4 +63,13 @@ describe("createTransferRequest", () => {
       "We couldn't send the transfer request. Please try again in a moment."
     )
   })
+})
+
+it("reads the signed-in customer's order history without shared caching", async () => {
+  fetchMock.mockResolvedValue({ orders: [] })
+  await listOrders()
+  expect(fetchMock).toHaveBeenCalledWith(
+    "/store/orders",
+    expect.objectContaining({ cache: "no-store" })
+  )
 })

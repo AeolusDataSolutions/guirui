@@ -28,8 +28,6 @@ type ProductTemplateProps = {
   countryCode: string
   /** Variant from ?v_id=, so the first paint already shows its images. */
   selectedVariantId?: string
-  /** Other retail products in the region. */
-  catalog: HttpTypes.StoreProduct[]
 }
 
 const ProductTemplate = async ({
@@ -37,7 +35,6 @@ const ProductTemplate = async ({
   region,
   countryCode,
   selectedVariantId,
-  catalog,
 }: ProductTemplateProps) => {
   if (!product || !product.id) {
     return notFound()
@@ -162,7 +159,9 @@ const ProductTemplate = async ({
           showTin
         />
       )}
-      <CompleteTheRitual product={product} catalog={catalog} region={region} />
+      <Suspense fallback={null}>
+        <CompleteTheRitual product={product} countryCode={countryCode} region={region} />
+      </Suspense>
 
       <div className="border-t border-mist">
         <ProductReviews productId={product.id} initial={reviews} />
