@@ -103,7 +103,7 @@ export const WHOLESALE_GUIDES: readonly WholesaleGuide[] = [
       },
       {
         type: "p",
-        text: "Once your wholesale account is approved, you can order one free 6 × 20 g sample box to run an in-house tasting with your baristas and pastry team. Each box includes 20 g pouches of all five matcha grades—01 Mist through 05 Summit—plus our roasted hojicha, giving you enough tea to pull roughly six to eight test drinks per pouch before committing to 1 kg bags.",
+        text: "Once your wholesale account is approved, you can order a 6 × 20 g sample box to run an in-house tasting with your baristas and pastry team. Each box includes 20 g pouches of all five matcha grades—01 Mist through 05 Summit—plus our roasted hojicha, giving you enough tea to pull roughly six to eight test drinks per pouch before committing to 1 kg bags.",
       },
       { type: "cta", href: "/apply", label: "Apply for a wholesale account" },
     ],
@@ -118,7 +118,7 @@ export const WHOLESALE_GUIDES: readonly WholesaleGuide[] = [
       },
       {
         q: "What is included in the wholesale sample box?",
-        a: "Approved café, bakery, and tea bar accounts can order one free 6 × 20 g sample box containing 20 g each of 01 Mist, 02 Dew, 03 Grove, 04 Ridge, 05 Summit, and Roasted Hojicha.",
+        a: "Approved café, bakery, and tea bar accounts can order a 6 × 20 g sample box containing 20 g each of 01 Mist, 02 Dew, 03 Grove, 04 Ridge, 05 Summit, and Roasted Hojicha.",
       },
     ],
   },
@@ -351,7 +351,7 @@ export const WHOLESALE_GUIDES: readonly WholesaleGuide[] = [
       },
       {
         type: "p",
-        text: "If you run seasonal specials—such as a 16 oz iced strawberry matcha or a lightly sweetened matcha tonic—budget the 4 g dose (250 drinks per bag) into that recipe's costing sheet from day one rather than averaging it against hot 8 oz lattes. Once your wholesale account is approved, you can view tier pricing and test yields across grades with our free 6 × 20 g sample box.",
+        text: "If you run seasonal specials—such as a 16 oz iced strawberry matcha or a lightly sweetened matcha tonic—budget the 4 g dose (250 drinks per bag) into that recipe's costing sheet from day one rather than averaging it against hot 8 oz lattes. Once your wholesale account is approved, you can view tier pricing and test yields across grades with our 6 × 20 g sample box.",
       },
       { type: "cta", href: "/apply", label: "View wholesale 1 kg pricing" },
     ],
@@ -429,7 +429,7 @@ export const WHOLESALE_GUIDES: readonly WholesaleGuide[] = [
       },
       {
         q: "Can we taste Roasted Hojicha before ordering a 1 kg bag?",
-        a: "Yes. Approved wholesale accounts can order one free 6 × 20 g sample box, which includes a 20 g pouch of Roasted Hojicha alongside all five matcha grades.",
+        a: "Yes. Approved wholesale accounts can order a 6 × 20 g sample box, which includes a 20 g pouch of Roasted Hojicha alongside all five matcha grades.",
       },
       {
         q: "What milk pairs best with light-roast hojicha on a café menu?",

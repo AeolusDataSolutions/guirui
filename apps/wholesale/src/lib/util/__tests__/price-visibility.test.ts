@@ -66,3 +66,19 @@ it("calls a product that costs nothing free, to approved accounts only", () => {
     kind: "under_review",
   })
 })
+
+it("shows a wholesale price list entry even when it matches the base price", () => {
+  const fromList = {
+    calculated_price: {
+      calculated_amount: 59,
+      original_amount: 59,
+      calculated_price: { price_list_id: "plist_wholesale" },
+    },
+  }
+  assert.deepEqual(priceView("approved", fromList), {
+    kind: "wholesale",
+    price: 59,
+  })
+  assert.equal(isOrderable(fromList), true)
+  assert.deepEqual(priceView("pending", fromList), { kind: "under_review" })
+})
