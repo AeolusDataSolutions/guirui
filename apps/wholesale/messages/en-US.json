@@ -305,6 +305,9 @@
     "inviteExpired": "This invitation has expired. You can still apply below and we’ll review your application.",
     "inviteInvalid": "We couldn’t read this invitation link. You can still apply below and we’ll review your application.",
     "inviteOtherEmail": "This invitation is for a different email address. To use it, sign out and open the link again. You can still apply below and we’ll review your application.",
+    "offerTitle": "A complimentary sample box is set aside for {business}",
+    "offerNotice": "We’ve filled in the business details we have. Check them, change anything that’s out of date, and add the email and phone you’d like us to use. Once your account is approved, the sample box comes off at checkout by itself. You pay only shipping.",
+    "offerUnavailable": "This link has expired or has already been used. You can still apply below and we’ll review your application.",
     "signInFirstInvited": "You already have a Guirui account with this email. Sign in, then open your invitation link again.",
     "requiredMark": "(required)",
     "businessPhoneHelp": "Your contact phone counts if you leave this blank."

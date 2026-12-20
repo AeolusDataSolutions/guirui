@@ -26,6 +26,7 @@ const SENSITIVE_QUERY_KEYS = new Set([
   "password",
   "client_secret",
   "invite",
+  "offer",
 ])
 
 const REF_CODE_PATTERN = /^[A-Z0-9][A-Z0-9_-]{2,31}$/
@@ -43,7 +44,12 @@ export type OutreachAlias = {
   targetPath: string
   utm_source: typeof OUTREACH_UTM_SOURCE
   utm_medium: OutreachChannel
+  /** A café's own offer link (/us|ca/apply/<token>), see LEON-557. */
+  offerToken?: string
 }
+
+/** A café's own sample-box offer link: 16 base64url characters. */
+const OFFER_PATH_PATTERN = /^\/(us|ca)\/apply\/([A-Za-z0-9_-]{16})$/
 
 function outreachAlias(
   market: OutreachMarket,
@@ -67,14 +73,28 @@ const OUTREACH_APPLY_ALIASES: Readonly<Record<string, OutreachAlias>> =
     "/ca/apply/f": outreachAlias("ca", "contact_form"),
   })
 
-/** Exact match on the four whitelisted paths; anything else is null. */
+/**
+ * Exact match on the four whitelisted paths, or a café's own offer link,
+ * which opens the same form with the café's details filled in. Offer links go
+ * only in emails, so they count as the email channel. Anything else is null.
+ */
 export function matchOutreachAlias(
   pathname: string | null | undefined
 ): OutreachAlias | null {
   if (!pathname) return null
-  return Object.prototype.hasOwnProperty.call(OUTREACH_APPLY_ALIASES, pathname)
-    ? OUTREACH_APPLY_ALIASES[pathname]
-    : null
+  if (Object.prototype.hasOwnProperty.call(OUTREACH_APPLY_ALIASES, pathname)) {
+    return OUTREACH_APPLY_ALIASES[pathname]
+  }
+  const offer = OFFER_PATH_PATTERN.exec(pathname)
+  if (!offer) return null
+  const market = offer[1] as OutreachMarket
+  const token = offer[2]
+  return {
+    ...outreachAlias(market, "email"),
+    aliasPath: pathname,
+    targetPath: `/${market}/apply?offer=${token}`,
+    offerToken: token,
+  }
 }
 
 const ALLOWED_ANALYTICS_QUERY_KEYS = new Set<string>([
@@ -124,6 +144,7 @@ export function redactSensitivePath(pathname: string): string {
       "$1/order/help/[redacted]"
     )
     .replace(/^(\/[a-z]{2})?\/review\/[^/?#]+/i, "$1/review/[redacted]")
+    .replace(/^\/(us|ca)\/apply\/[A-Za-z0-9_-]{16}$/, "/$1/apply/[offer]")
     .replace(
       /^(\/[a-z]{2})?\/order\/([^/]+)\/transfer\/[^/?#]+(\/(?:accept|decline))?/i,
       "$1/order/$2/transfer/[redacted]$3"
@@ -229,6 +250,7 @@ export function extractTouchFromRequest(input: {
   if (alias) {
     touch.utm_source = alias.utm_source
     touch.utm_medium = alias.utm_medium
+    if (alias.offerToken) touch.utm_content = "offer_link"
     return { touch, hasSignal: true }
   }
 

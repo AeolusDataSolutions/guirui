@@ -253,6 +253,14 @@ function buildServiceEmail(payload: EmailEventPayload) {
         company ? `We’ve approved the wholesale account for ${company}.` : "We’ve approved your Guirui wholesale account.",
         "Sign in to see wholesale pricing and order a sample box.", signIn,
         "Reply to this email with any questions regarding matcha selection, pricing, shipping or just say hi.\nWe'd love to hear from you!")
+    case "Cafe Offer Sample Box Code":
+      return message("Your complimentary sample box", greeting,
+        company ? `We’ve set aside a complimentary sample box for ${company}.` : "We’ve set aside a complimentary sample box for you.",
+        `Add the sample box to your cart and it comes off at checkout by itself. You pay only shipping (${money(p.ShippingAmount, p.Currency)}).`,
+        action("See the sample box", p.SampleBoxURL),
+        line("Your code", p.Code),
+        "If the box doesn’t show as complimentary, enter this code at checkout. It works once, for your business only.",
+        "Reply to this email with any questions. We’d love to hear from you!")
     case "Wholesale Application Rejected":
       return message("An update on your wholesale application", greeting,
         "Thank you for telling us about your business. We can’t approve your wholesale application at this time.",

@@ -1,6 +1,6 @@
 "use client"
 
-import { submitApplication } from "@/lib/data/wholesale"
+import { submitApplication, type CafeOfferPrefill } from "@/lib/data/wholesale"
 import {
   applicationCountries,
   applicationFieldMaxLengths,
@@ -56,6 +56,7 @@ export default function ApplicationForm({
   contact,
   invite,
   invitedEmail,
+  offer = null,
 }: {
   countryCode: string
   contact: Contact | null
@@ -63,21 +64,30 @@ export default function ApplicationForm({
   invite: string | null
   /** Set only when the invitation applies to this visitor. */
   invitedEmail: string | null
+  /**
+   * A café's own outreach link: its business details, all editable. Email and
+   * phone are left for the café to fill in. The backend pre-approves when the
+   * email is the one we wrote to, so the same business fields are required.
+   */
+  offer?: { token: string; prefill: CafeOfferPrefill } | null
 }) {
   const invited = invitedEmail !== null
+  const requiresBusinessFields = invited || offer !== null
+  const prefill = offer?.prefill
   const t = useTranslations("Application")
   const [state, action, pending] = useActionState(
     submitApplication.bind(null, countryCode),
     null
   )
-  const [country, setCountry] = useState(countryCode === "ca" ? "ca" : "us")
+  const initialCountry = prefill?.country ?? (countryCode === "ca" ? "ca" : "us")
+  const [country, setCountry] = useState<string>(initialCountry)
   const [address, setAddress] = useState<ApplicationAddressFields>({
-    name: "",
-    address: "",
-    city: "",
-    state: "",
-    zip: "",
-    country: countryCode === "ca" ? "ca" : "us",
+    name: prefill?.business_name ?? "",
+    address: prefill?.address ?? "",
+    city: prefill?.city ?? "",
+    state: prefill?.state ?? "",
+    zip: prefill?.zip ?? "",
+    country: initialCountry,
   })
   const handleAddressChange = (next: ApplicationAddressFields) => {
     setAddress(next)
@@ -171,7 +181,8 @@ export default function ApplicationForm({
         name as keyof typeof applicationFieldMaxLengths
       ]
     const invitedRequired =
-      invited && invitedRequiredFields.some((field) => field === name)
+      requiresBusinessFields &&
+      invitedRequiredFields.some((field) => field === name)
     const required = invitedRequired || name in requiredApplicationFields
     return renderField(
       name,
@@ -197,6 +208,7 @@ export default function ApplicationForm({
       className="space-y-8"
     >
       {invite && <input type="hidden" name="invite" value={invite} />}
+      {offer && <input type="hidden" name="offer" value={offer.token} />}
       <fieldset
         disabled={pending}
         className="min-w-0 border-t border-mist pt-4"
@@ -308,7 +320,10 @@ export default function ApplicationForm({
             )}
             fallback={
               <>
-                {input("name", { autoComplete: "organization" })}
+                {input("name", {
+                  autoComplete: "organization",
+                  defaultValue: prefill?.business_name,
+                })}
                 {/* plain inputs: no Stripe key or the script failed to load */}
                 {renderField("country", (props) => (
                   <select
@@ -325,10 +340,22 @@ export default function ApplicationForm({
                     ))}
                   </select>
                 ))}
-                {input("address", { autoComplete: "street-address" })}
-                {input("city", { autoComplete: "address-level2" })}
-                {input("state", { autoComplete: "address-level1" })}
-                {input("zip", { autoComplete: "postal-code" })}
+                {input("address", {
+                  autoComplete: "street-address",
+                  defaultValue: prefill?.address ?? undefined,
+                })}
+                {input("city", {
+                  autoComplete: "address-level2",
+                  defaultValue: prefill?.city ?? undefined,
+                })}
+                {input("state", {
+                  autoComplete: "address-level1",
+                  defaultValue: prefill?.state ?? undefined,
+                })}
+                {input("zip", {
+                  autoComplete: "postal-code",
+                  defaultValue: prefill?.zip ?? undefined,
+                })}
               </>
             }
           />
@@ -347,7 +374,7 @@ export default function ApplicationForm({
               ))}
             </select>
           ))}
-          {invited
+          {requiresBusinessFields
             ? renderField(
                 "company_phone",
                 // Not `required`: the contact phone counts as well.
@@ -369,7 +396,11 @@ export default function ApplicationForm({
                 maxLength: 40,
                 autoComplete: "work tel",
               })}
-          {input("website_or_social", {}, t("websiteHelp"))}
+          {input(
+            "website_or_social",
+            { defaultValue: prefill?.website_or_social ?? undefined },
+            t("websiteHelp")
+          )}
           {input("expected_monthly_volume", {}, t("volumeHelp"))}
           {country === "us" && input("us_ein", { maxLength: 20 }, t("einHelp"))}
           {country === "ca" &&

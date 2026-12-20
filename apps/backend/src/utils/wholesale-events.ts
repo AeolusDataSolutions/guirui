@@ -3,6 +3,7 @@ import { adminBaseUrl } from "./admin-url"
 import { addressProperties, normalizeCountry, toMoney, wholesalePageUrl, type Address, type Fulfillment } from "./lifecycle-payloads"
 import { parcelTracking } from "./tracking"
 import { formatInquiryTypes } from "./wholesale"
+import { WHOLESALE_SHIPPING } from "./wholesale-shipping"
 import { formatOrderNumber } from "../modules/order-code/utils/format"
 
 /**
@@ -139,6 +140,34 @@ export function buildApplicationApproved(
       LoginURL: wholesalePageUrl("/account", countryOf(company), "LoginURL"),
     }),
     uniqueId: `wholesale-application-approved-${company.id}`,
+  }
+}
+
+/**
+ * The separate "complimentary sample box" email for a café that came through
+ * its own outreach link (LEON-557). The code is applied to the café's cart by
+ * itself; the email gives it as a fallback. Wording waits on owner approval.
+ */
+export function buildCafeOfferSampleBoxCode(
+  company: CompanyInput,
+  customer: ApplicantInput,
+  offer: { promotion_code: string },
+): EmailEventPayload {
+  const country = countryOf(company)
+  const shipping = WHOLESALE_SHIPPING.sampleOnly[country === "ca" ? "cad" : "usd"]
+  return {
+    metricName: "Cafe Offer Sample Box Code",
+    profile: profileOf(customer),
+    properties: compact({
+      CompanyId: company.id,
+      CompanyName: company.name ?? undefined,
+      Country: country,
+      Code: offer.promotion_code,
+      ShippingAmount: shipping,
+      Currency: country === "ca" ? "cad" : "usd",
+      SampleBoxURL: wholesalePageUrl("/products/free-sample-box", country, "SampleBoxURL"),
+    }),
+    uniqueId: `cafe-offer-sample-box-code-${company.id}`,
   }
 }
 

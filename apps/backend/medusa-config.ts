@@ -29,6 +29,7 @@ const modules: any[] = [
   { resolve: "./src/modules/approval" },
   { resolve: "./src/modules/standing-order" },
   { resolve: "./src/modules/order-code" },
+  { resolve: "./src/modules/cafe-offer" },
 ]
 
 if (process.env.REDIS_URL) {
