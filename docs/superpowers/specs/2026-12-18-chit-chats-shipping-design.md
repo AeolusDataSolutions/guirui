@@ -119,8 +119,12 @@ through Medusa are covered. Nothing runs while Chit Chats is not configured.
   weight, and the HS code and origin country (variant first, then product).
 - US orders: a missing HS code or origin country is an error that names the
   product. The code must have 10 digits once dots are removed.
-- A line worth 0 after discounts declares its list price; a 0 list price is an
-  error, because customs needs a real value.
+- A line worth 0 after discounts declares its list price. If that is 0 too, it
+  declares the product's `customs_value` metadata (`{ "usd": 5, "cad": 7 }`) for
+  the order's currency; with none, it is an error. The customs value never
+  replaces a price paid or listed, because customs needs the true price of
+  sold goods. Only the free sample box has one.
+- The buyer's phone is never sent to Chit Chats.
 
 ## Release script
 
@@ -129,6 +133,13 @@ Idempotent: links the provider to the warehouse; creates one flat, 0-priced
 type code `chit-chats`, `enabled_in_store` false, so shoppers never see it; sets
 HS code `0902109050` and origin `cn` on matcha and hojicha products where empty.
 Teaware codes are left empty for the owner to fill in on the product page.
+
+A second script, `release-2026-12-20-customs-details` (LEON-547), fills only
+customs data, where empty and without overwriting: `free-sample-box` gets HS
+code `0902109050`, origin `cn` and `customs_value` 5 USD / 7 CAD;
+`ritual-preparation-set` gets HS code `6911108010` (porcelain tableware suitable
+for food or drink contact; as a retail set the bowl decides the code) and
+origin `cn`.
 
 ## Testing
 

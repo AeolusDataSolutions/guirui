@@ -14,7 +14,6 @@ export type OrderAddressFacts = {
   province: string
   postal_code: string
   country_code: string
-  phone: string
 }
 
 export type LineFacts = {
@@ -26,6 +25,8 @@ export type LineFacts = {
   /** Unit value after discounts, before tax. */
   paid_unit: number
   list_unit: number
+  /** Declared value for a free item, from product metadata. Null when not set. */
+  customs_unit: number | null
   weight_g: number | null
   hs_code: string
   origin_country: string
@@ -68,6 +69,7 @@ export const ORDER_FACT_FIELDS = [
   "items.variant.product.hs_code",
   "items.variant.product.origin_country",
   "items.variant.product.shipping_profile.id",
+  "items.variant.product.metadata",
 ]
 
 type Raw = Record<string, any>
@@ -112,10 +114,19 @@ const toAddress = (raw: Raw | null | undefined): OrderAddressFacts => ({
   province: text(raw?.province),
   postal_code: text(raw?.postal_code),
   country_code: text(raw?.country_code).toLowerCase(),
-  phone: text(raw?.phone),
 })
 
-function toLine(raw: Raw): LineFacts {
+/** product.metadata.customs_value is { usd, cad }; this is the one for the currency. */
+function customsUnit(metadata: unknown, currency: string): number | null {
+  const table = (metadata as Raw | null | undefined)?.customs_value
+  if (!table || typeof table !== "object") {
+    return null
+  }
+  const value = toNumber((table as Raw)[currency])
+  return Number.isFinite(value) && value > 0 ? value : null
+}
+
+function toLine(raw: Raw, currency: string): LineFacts {
   const quantity = finiteOrZero(raw.quantity)
   const fulfilled = finiteOrZero(raw.detail?.fulfilled_quantity)
   const subtotal = finiteOrZero(raw.subtotal)
@@ -131,6 +142,7 @@ function toLine(raw: Raw): LineFacts {
     unfulfilled: Math.max(quantity - fulfilled, 0),
     paid_unit: quantity > 0 ? (subtotal - discount) / quantity : 0,
     list_unit: finiteOrZero(raw.unit_price),
+    customs_unit: customsUnit(product.metadata, currency),
     weight_g: Number.isFinite(weight) && weight > 0 ? weight : null,
     hs_code: text(variant.hs_code) || text(product.hs_code),
     origin_country: text(variant.origin_country) || text(product.origin_country),
@@ -140,12 +152,13 @@ function toLine(raw: Raw): LineFacts {
 }
 
 export function toOrderFacts(raw: Raw): OrderFacts {
+  const currency = text(raw.currency_code).toLowerCase()
   return {
     id: String(raw.id),
     status: text(raw.status),
-    currency_code: text(raw.currency_code).toLowerCase(),
+    currency_code: currency,
     email: text(raw.email),
     address: toAddress(raw.shipping_address),
-    items: (raw.items ?? []).filter(Boolean).map(toLine),
+    items: (raw.items ?? []).filter(Boolean).map((item: Raw) => toLine(item, currency)),
   }
 }

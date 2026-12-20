@@ -77,7 +77,6 @@ export type ShipmentPayload = {
   province_code: string
   postal_code: string
   country_code: string
-  phone?: string
   email?: string
   package_contents: "merchandise"
   value: string
