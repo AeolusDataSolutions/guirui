@@ -86,6 +86,27 @@ describe("ensureOrderCode", () => {
     expect(result).toEqual({ code: "GR-WINNER", created: false, id: "ordcode_x" })
   })
 
+  it("links a code another writer has saved but not linked yet", async () => {
+    const { container, rows, links, service } = makeContainer()
+    rows.push({ id: "ordcode_x", code: "GR-WINNER", order_id: "order_1" })
+    const result = await ensureOrderCode(container, "order_1")
+    expect(result).toEqual({ code: "GR-WINNER", created: false, id: "ordcode_x" })
+    expect(service.createOrderCodes).not.toHaveBeenCalled()
+    expect(links).toEqual([
+      { order: { order_id: "order_1" }, orderCode: { order_code_id: "ordcode_x" } },
+    ])
+  })
+
+  it("links the winner's code after losing the race to save one", async () => {
+    const { container, rows, links, service } = makeContainer()
+    service.listOrderCodes.mockResolvedValueOnce([])
+    rows.push({ id: "ordcode_x", code: "GR-WINNER", order_id: "order_1" })
+    await ensureOrderCode(container, "order_1", { generate: () => "GR-LOSER0" })
+    expect(links).toEqual([
+      { order: { order_id: "order_1" }, orderCode: { order_code_id: "ordcode_x" } },
+    ])
+  })
+
   it("does not swallow other errors", async () => {
     const { container, service } = makeContainer()
     service.createOrderCodes.mockRejectedValueOnce(new Error("db down"))

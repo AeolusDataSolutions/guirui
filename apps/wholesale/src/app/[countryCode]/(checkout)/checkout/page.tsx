@@ -2,7 +2,9 @@ import { isStripeLike } from "@/lib/constants"
 import { listCartPaymentMethods } from "@/lib/data/payment"
 import { retrieveCart } from "@/lib/data/cart"
 import { retrieveCustomer } from "@/lib/data/customer"
+import { checkoutStepQuery } from "@/lib/util/checkout-step-query"
 import { companyAccess } from "@/lib/util/company-status"
+import { getCheckoutStep } from "@/lib/util/get-checkout-step"
 import Wrapper from "@/modules/checkout/components/payment-wrapper"
 import CheckoutForm from "@/modules/checkout/templates/checkout-form"
 import CheckoutSummary from "@/modules/checkout/templates/checkout-summary"
@@ -33,6 +35,9 @@ export default async function Checkout(props: {
   if (!cart) {
     return notFound()
   }
+
+  const stepQuery = checkoutStepQuery(searchParams, getCheckoutStep(cart))
+  if (stepQuery) redirect(`/${countryCode}/checkout?${stepQuery}`)
 
   const providers = await listCartPaymentMethods(cart.region_id ?? "")
   const paymentMethods = providers?.filter(({ id }) => isStripeLike(id)) ?? []

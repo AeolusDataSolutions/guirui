@@ -92,11 +92,13 @@ const ShippingAddress = ({
             className="flex flex-row text-storefront-card-lg gap-x-2 items-center"
           >
             Shipping address
-            {!isOpen && <CheckCircleSolid />}
+            {!isOpen && cart?.shipping_address?.address_1 && (
+              <CheckCircleSolid />
+            )}
           </Heading>
 
           {!isOpen &&
-            cart?.shipping_address &&
+            cart &&
             cartApprovalStatus !== ApprovalStatusType.PENDING && (
               <Text>
                 <button
@@ -131,7 +133,11 @@ const ShippingAddress = ({
         ) : (
           <div>
             <div className="text-small-regular">
-              {cart && cart.shipping_address ? (
+              {cart && !cart.shipping_address?.address_1 ? (
+                <Text className="txt-medium text-ui-fg-subtle">
+                  No shipping address yet
+                </Text>
+              ) : cart?.shipping_address ? (
                 <div className="flex items-start gap-x-8">
                   <div className="flex" data-testid="shipping-address-summary">
                     <Text className="txt-medium text-ui-fg-subtle">
