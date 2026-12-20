@@ -112,7 +112,7 @@ medusaIntegrationTestRunner({
       expect(now.batches).toHaveLength(1)
       expect(now.batches[0]).toMatchObject({
         id: batchId,
-        status: "pending",
+        status: "ready",
         editable: true,
         label_pdf_url: `https://label.example.test/batch-${batchId}.pdf`,
       })
@@ -170,21 +170,22 @@ medusaIntegrationTestRunner({
       expect(fake.batches.size).toBe(1)
     })
 
-    it("will not change a batch that Chit Chats has moved past pending", async () => {
+    it("will not change a batch that Chit Chats has received", async () => {
       parcel("P1")
       parcel("P2")
       const created = await api.post("/admin/chit-chats/batches", { shipment_ids: ["P1"] }, adminHeaders)
       const batchId = created.data.batch.id
       const stored = fake.batches.get(Number(batchId))
       if (stored) {
-        stored.status = "ready"
+        stored.status = "received"
       }
       const response = await rejection(
         api.post(`/admin/chit-chats/batches/${batchId}/shipments`, { shipment_ids: ["P2"] }, adminHeaders),
       )
       expect(response.status).toBe(400)
       expect(response.data.message).toContain("can no longer be changed")
-      expect((await board()).batches[0]).toMatchObject({ id: batchId, editable: false })
+      // Received batches are done, so the page no longer lists them.
+      expect((await board()).batches).toEqual([])
     })
 
     it("keeps other product metadata when the customs value is saved and cleared", async () => {

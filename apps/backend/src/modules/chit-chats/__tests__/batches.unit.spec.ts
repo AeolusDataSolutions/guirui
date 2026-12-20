@@ -105,7 +105,7 @@ describe("buildBatchBoard", () => {
     expect(board.unbatched[2]).toMatchObject({ order_id: null, order_code: null })
     expect(board.batches.map((entry) => [entry.id, entry.editable])).toEqual([
       ["77", true],
-      ["70", false],
+      ["70", true],
     ])
     expect(board.batches[0].shipments.map((entry) => entry.shipment_id)).toEqual(["A2"])
     expect(board.batches[1].shipments).toEqual([])
@@ -162,14 +162,15 @@ describe("createBatchWith", () => {
 })
 
 describe("changing a batch", () => {
-  it("adds to a pending batch only", async () => {
+  it("adds to pending and ready batches, not received ones", async () => {
     const { client, calls } = fakeClient({
-      shipments: [ready("A1")],
-      batches: [batch(), batch({ id: "70", status: "ready" })],
+      shipments: [ready("A1"), ready("A2")],
+      batches: [batch(), batch({ id: "70", status: "ready" }), batch({ id: "60", status: "received" })],
     })
     await addToOpenBatch(client, "77", ["A1"])
-    expect(calls).toContain("add 77 A1")
-    await expect(addToOpenBatch(client, "70", ["A1"])).rejects.toThrow("can no longer be changed")
+    await addToOpenBatch(client, "70", ["A2"])
+    expect(calls).toEqual(expect.arrayContaining(["add 77 A1", "add 70 A2"]))
+    await expect(addToOpenBatch(client, "60", ["A1"])).rejects.toThrow("can no longer be changed")
   })
 
   it("removes only parcels that are in that batch", async () => {
