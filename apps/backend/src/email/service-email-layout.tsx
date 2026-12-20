@@ -1,17 +1,10 @@
 import { deepPaper, footer, ink, matcha, mist, paper, paragraph, sans, serif, smallLabel } from "./email-theme"
-import { OrderSummary, type OrderSummaryItem, type OrderSummaryRow } from "./order-summary"
 import { Shipment, type ShipmentBlock } from "./shipment-blocks"
 
 export type EmailBlock =
   | string
   | { kind: "action"; label: string; url: string; primary: boolean }
   | { kind: "summary"; title: string; lines: string[] }
-  | {
-      kind: "order-summary"
-      title: string
-      items: OrderSummaryItem[]
-      totals: OrderSummaryRow[]
-    }
   | ShipmentBlock
 
 type ServiceEmailLayoutProps = {
@@ -130,9 +123,6 @@ export function ServiceEmailLayout({ subject, blocks, footerAddress = companyAdd
                           }
                           if (block.kind === "summary") {
                             return <Summary key={index} title={block.title} lines={block.lines} />
-                          }
-                          if (block.kind === "order-summary") {
-                            return <OrderSummary key={index} title={block.title} items={block.items} totals={block.totals} />
                           }
                           if (block.kind === "shipment") {
                             return <Shipment key={index} block={block} />

@@ -4,26 +4,31 @@ import { OrderSummary, orderSummaryText, type OrderSummaryItem, type OrderSummar
 
 export type ShipmentParcel = { label: string; number?: string; url?: string }
 
-/** Tracking first, then the same item list as the order confirmation, the address and the order. */
+/** The order emails' shared layout: any tracking, then the items, the address and the order link. */
 export type ShipmentBlock = {
   kind: "shipment"
   intro: string[]
   parcels: ShipmentParcel[]
+  /** Defaults to "In this parcel", as a parcel may hold only part of the order. */
+  itemsTitle?: string
   items: OrderSummaryItem[]
+  /** Rows under the order number, such as the totals of an order confirmation. */
+  totals?: OrderSummaryRow[]
   addressTitle: string
   address: string[]
   orderNumber?: string
   orderUrl?: string
 }
 
-// Not "Order summary": a parcel may hold only part of the order.
 const ITEMS_TITLE = "In this parcel"
 
 const bodyText: CSSProperties = { ...paragraph, margin: 0, fontSize: 16, lineHeight: "26px" }
 const heading: CSSProperties = { ...bodyText, color: mutedInk, fontSize: 14, lineHeight: "22px" }
 
-const orderRows = (block: ShipmentBlock): OrderSummaryRow[] =>
-  block.orderNumber ? [{ label: "Order number", value: block.orderNumber }] : []
+const orderRows = (block: ShipmentBlock): OrderSummaryRow[] => [
+  ...(block.orderNumber ? [{ label: "Order number", value: block.orderNumber }] : []),
+  ...(block.totals ?? []),
+]
 
 function TrackButton({ label, url }: { label: string; url: string }) {
   return (
@@ -77,8 +82,8 @@ export function Shipment({ block }: { block: ShipmentBlock }) {
         ))}
       </div>
       {block.parcels.map((parcel, index) => <Parcel key={index} parcel={parcel} />)}
-      {(block.items.length > 0 || block.orderNumber) && (
-        <OrderSummary title={ITEMS_TITLE} items={block.items} totals={orderRows(block)} />
+      {(block.items.length > 0 || orderRows(block).length > 0) && (
+        <OrderSummary title={block.itemsTitle ?? ITEMS_TITLE} items={block.items} totals={orderRows(block)} />
       )}
       {block.address.length > 0 && (
         <div style={{ padding: "8px 0 20px" }}>
@@ -103,8 +108,8 @@ export function shipmentText(block: ShipmentBlock): string {
         .filter(Boolean)
         .join("\n"),
     ),
-    block.items.length > 0 || block.orderNumber
-      ? orderSummaryText(ITEMS_TITLE, block.items, orderRows(block))
+    block.items.length > 0 || orderRows(block).length > 0
+      ? orderSummaryText(block.itemsTitle ?? ITEMS_TITLE, block.items, orderRows(block))
       : "",
     block.address.length > 0 ? [block.addressTitle, ...block.address].join("\n") : "",
     block.orderUrl ? `View your order: ${block.orderUrl}` : "",
