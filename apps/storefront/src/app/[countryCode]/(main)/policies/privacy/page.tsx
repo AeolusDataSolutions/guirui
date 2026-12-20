@@ -112,10 +112,11 @@ export default function PrivacyPolicyPage() {
         </p>
         <p>
           We also use PostHog (US Cloud, routed through our own domain) in
-          cookieless mode without session recording to understand how visitors
-          find and use our sites. Private link tokens are stripped before
-          anything is recorded, and PostHog does not follow you across other
-          sites.
+          cookieless mode to count visits to public sections and actions such
+          as adding a product to a cart or starting a wholesale application.
+          We use a random identifier that resets when you reload the page.
+          We don&apos;t record sessions or send form entries or private links
+          through this browser analytics service.
         </p>
       </ContentRow>
 
@@ -141,9 +142,10 @@ export default function PrivacyPolicyPage() {
       <ContentRow title="How we respond to Do Not Track signals">
         <p>
           We don&apos;t track you across other websites over time, and we
-          don&apos;t let other companies do that through our sites. Because there
-          is no such tracking to turn off, our sites work the same way whether or
-          not your browser sends a Do Not Track or Global Privacy Control signal.
+          don&apos;t let other companies do that through our sites. When your
+          browser signals Do Not Track or Global Privacy Control, we turn off
+          PostHog browser analytics. You can still shop and apply for a
+          wholesale account.
         </p>
         <p>
           We don&apos;t sell your personal information, or share it for
