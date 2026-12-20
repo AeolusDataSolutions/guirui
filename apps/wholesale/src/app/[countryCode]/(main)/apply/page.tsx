@@ -1,6 +1,6 @@
 import { retrieveCustomer } from "@/lib/data/customer"
 import { listRegions } from "@/lib/data/regions"
-import { lookupWholesaleInvite } from "@/lib/data/wholesale"
+import { lookupCafeOffer, lookupWholesaleInvite } from "@/lib/data/wholesale"
 import {
   buildApplyAlternates,
   resolveApplyRobots,
@@ -72,9 +72,9 @@ export default async function ApplyPage({
   searchParams,
 }: {
   params: Promise<{ countryCode: string }>
-  searchParams: Promise<{ invite?: string | string[] }>
+  searchParams: Promise<{ invite?: string | string[]; offer?: string | string[] }>
 }) {
-  const [{ countryCode }, { invite }, customer, t] = await Promise.all([
+  const [{ countryCode }, { invite, offer }, customer, t] = await Promise.all([
     params,
     searchParams,
     retrieveCustomer(),
@@ -90,6 +90,11 @@ export default async function ApplyPage({
     inviteToken ? await lookupWholesaleInvite(inviteToken) : null,
     customer?.email
   )
+
+  // A café's own outreach link (/us|ca/apply/<token>) fills in its details.
+  const offerToken =
+    !inviteToken && typeof offer === "string" && offer ? offer : null
+  const offerPrefill = offerToken ? await lookupCafeOffer(offerToken) : null
 
   return (
     <div className="content-container py-12 small:py-20">
@@ -117,6 +122,22 @@ export default async function ApplyPage({
             <p className="text-sm text-ink">{t("inviteRequired")}</p>
           </div>
         )}
+        {offerPrefill && (
+          <div
+            role="status"
+            className="space-y-2 border border-mist bg-paper-deep p-6"
+          >
+            <h2 className="display text-2xl text-ink">
+              {t("offerTitle", { business: offerPrefill.business_name })}
+            </h2>
+            <p className="text-sm text-ink">{t("offerNotice")}</p>
+          </div>
+        )}
+        {offerToken && !offerPrefill && (
+          <p role="status" className="text-sm text-ember">
+            {t("offerUnavailable")}
+          </p>
+        )}
         {inviteState.status === "expired" && (
           <p role="status" className="text-sm text-ember">
             {t("inviteExpired")}
@@ -137,6 +158,11 @@ export default async function ApplyPage({
           invite={inviteToken}
           invitedEmail={
             inviteState.status === "invited" ? inviteState.email : null
+          }
+          offer={
+            offerToken && offerPrefill
+              ? { token: offerToken, prefill: offerPrefill }
+              : null
           }
           contact={
             customer
