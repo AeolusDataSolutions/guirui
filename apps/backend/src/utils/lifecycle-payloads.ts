@@ -199,7 +199,7 @@ function compact<T extends Record<string, unknown>>(record: T): T {
   ) as T
 }
 
-function toMoney(value: number | string | null | undefined): number | undefined {
+export function toMoney(value: number | string | null | undefined): number | undefined {
   if (value === null || value === undefined || value === "") {
     return undefined
   }

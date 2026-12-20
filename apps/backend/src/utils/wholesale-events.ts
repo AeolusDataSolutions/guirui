@@ -1,6 +1,6 @@
 import type { EmailEventPayload } from "../email/payload"
 import { adminBaseUrl } from "./admin-url"
-import { addressProperties, normalizeCountry, wholesalePageUrl, type Address, type Fulfillment } from "./lifecycle-payloads"
+import { addressProperties, normalizeCountry, toMoney, wholesalePageUrl, type Address, type Fulfillment } from "./lifecycle-payloads"
 import { trackingUrl } from "./tracking"
 import { formatInquiryTypes } from "./wholesale"
 import { formatOrderNumber } from "../modules/order-code/utils/format"
@@ -40,6 +40,11 @@ export type WholesaleOrderInput = {
   email?: string | null
   currency_code?: string | null
   total?: number | string | null
+  subtotal?: number | string | null
+  item_subtotal?: number | string | null
+  shipping_total?: number | string | null
+  tax_total?: number | string | null
+  discount_total?: number | string | null
   shipping_address?: (Address & { company?: string | null }) | null
   customer?: { first_name?: string | null } | null
   items?:
@@ -50,6 +55,7 @@ export type WholesaleOrderInput = {
         variant_title?: string | null
         variant_sku?: string | null
         quantity: number | string
+        unit_price?: number | string | null
       } | null | undefined)[]
     | null
 }
@@ -181,14 +187,12 @@ export function buildWholesaleOrderPlaced(
             VariantName: item.variant_title || undefined,
             SKU: item.variant_sku || undefined,
             Quantity: Number(item.quantity) || 0,
+            ItemPrice: toMoney(item.unit_price),
           }),
         ]
       : [],
   )
-  const total =
-    order.total === null || order.total === undefined || order.total === ""
-      ? undefined
-      : Number(order.total)
+  const total = toMoney(order.total)
   return {
     metricName: "Wholesale Order Placed",
     profile: compact({
@@ -201,7 +205,11 @@ export function buildWholesaleOrderPlaced(
       CompanyName: companyName,
       ShippingAddress: shippingAddressOf(order),
       Currency: order.currency_code ?? undefined,
-      Total: Number.isFinite(total) ? total : undefined,
+      Subtotal: toMoney(order.item_subtotal ?? order.subtotal),
+      ShippingTotal: toMoney(order.shipping_total),
+      TaxTotal: toMoney(order.tax_total),
+      DiscountTotal: toMoney(order.discount_total),
+      Total: total,
       Items: items,
       AccountURL: wholesalePageUrl(
         "/account/orders",
@@ -210,7 +218,7 @@ export function buildWholesaleOrderPlaced(
       ),
       OrderURL: orderUrlOf(order),
     }),
-    value: Number.isFinite(total) ? total : undefined,
+    value: total,
     uniqueId: `wholesale-order-placed-${order.id}`,
   }
 }

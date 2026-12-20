@@ -45,6 +45,7 @@ export default async function emailWholesaleOrderPlacedHandler({
       "email",
       "currency_code",
       "subtotal",
+      "item_subtotal",
       "shipping_total",
       "tax_total",
       "discount_total",

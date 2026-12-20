@@ -65,6 +65,16 @@ function totalRow(label: string, value: string, emphasis = false): OrderSummaryR
   return value ? { label, value, ...(emphasis ? { emphasis: true } : {}) } : undefined
 }
 
+function orderTotals(p: EmailEventPayload["properties"]) {
+  return [
+    totalRow("Subtotal", money(p.Subtotal, p.Currency)),
+    totalRow("Shipping", money(p.ShippingTotal, p.Currency)),
+    totalRow("Tax", money(p.TaxTotal, p.Currency)),
+    totalRow("Discount", typeof p.DiscountTotal === "number" && p.DiscountTotal > 0 ? money(-p.DiscountTotal, p.Currency) : ""),
+    totalRow("Total", money(p.TotalValue ?? p.Total, p.Currency), true),
+  ]
+}
+
 function orderSummaryItems(items: unknown, currency: unknown): OrderSummaryItem[] {
   return records(items).flatMap((item) => {
     const name = text(item.ItemName || item.ProductTitle)
@@ -258,13 +268,7 @@ function buildServiceEmail(payload: EmailEventPayload) {
         "Reply directly to this email to respond to the buyer.")
     case "Placed Order":
       return message("Thank you for your order",
-        orderConfirmation(p, ref, [greeting, "We’re preparing your order now and will email you when it ships."], [
-          totalRow("Subtotal", money(p.Subtotal, p.Currency)),
-          totalRow("Shipping", money(p.ShippingTotal, p.Currency)),
-          totalRow("Tax", money(p.TaxTotal, p.Currency)),
-          totalRow("Discount", typeof p.DiscountTotal === "number" && p.DiscountTotal > 0 ? money(-p.DiscountTotal, p.Currency) : ""),
-          totalRow("Total", money(p.TotalValue ?? p.Total, p.Currency), true),
-        ]),
+        orderConfirmation(p, ref, [greeting, "We’re preparing your order now and will email you when it ships."], orderTotals(p)),
         action("Manage your subscription", p.SubscriptionManagementURL),
         line("Flight credit", p.FlightCreditCode),
         customerHelp,
@@ -275,9 +279,7 @@ function buildServiceEmail(payload: EmailEventPayload) {
         orderConfirmation(p, ref, [
           greeting,
           `We’ve received your order${company ? ` for ${company}` : ""} and will email you when it ships.`,
-        ], [
-          totalRow("Total", money(p.TotalValue ?? p.Total, p.Currency), true),
-        ]),
+        ], orderTotals(p)),
         safeUrl(p.OrderURL) ? undefined : signIn, customerHelp)
     case "Wholesale Order Shipped":
       return message("Your wholesale order is on its way", wholesaleShipment(p, ref, company, greeting), customerHelp)

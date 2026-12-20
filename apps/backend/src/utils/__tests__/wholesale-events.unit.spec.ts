@@ -181,6 +181,18 @@ describe("buildWholesaleOrderPlaced", () => {
     expect(event.properties.AccountURL).toBe("https://wholesale.example.com/us/account/orders")
   })
 
+  it("carries item prices and totals, without shipping in the subtotal", () => {
+    const event = buildWholesaleOrderPlaced(
+      { ...order, subtotal: 159.99, item_subtotal: 146.34, shipping_total: 13.65, tax_total: 0, discount_total: "10", total: 149.99 },
+      "Test Cafe",
+    )
+    expect(event.properties).toMatchObject({
+      Subtotal: 146.34, ShippingTotal: 13.65, TaxTotal: 0, DiscountTotal: 10, Total: 149.99,
+      Items: [{ Quantity: 2, ItemPrice: 73.17 }],
+    })
+    expect(event.value).toBe(149.99)
+  })
+
   it("omits AccountURL when WHOLESALE_URL is unset", () => {
     delete process.env.WHOLESALE_URL
     expect(buildWholesaleOrderPlaced(order, "Test Cafe").properties).not.toHaveProperty(
