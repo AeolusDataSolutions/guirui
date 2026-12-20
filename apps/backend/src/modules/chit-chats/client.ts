@@ -1,9 +1,11 @@
 import { MedusaError } from "@medusajs/framework/utils"
 import { requireEnabled } from "./config"
 import type {
+  ChitChatsBatch,
   ChitChatsConfig,
   ChitChatsRate,
   ChitChatsShipment,
+  ShipmentListFilter,
   ShipmentPayload,
 } from "./types"
 
@@ -85,8 +87,48 @@ export function parseShipment(raw: unknown): ChitChatsShipment {
     purchase_amount: asString(shipment.purchase_amount),
     postage_type: asText(shipment.postage_type),
     postage_label_pdf_url: asText(shipment.postage_label_pdf_url),
+    batch_id: asString(shipment.batch_id),
+    to_name: asText(shipment.to_name),
   }
 }
+
+/** Narrows a batch from the API to the fields this app uses. */
+export function parseBatch(raw: unknown): ChitChatsBatch {
+  const batch = (raw ?? {}) as Record<string, unknown>
+  const id = asString(batch.id)
+  const status = asText(batch.status)
+  if (!id || !status) {
+    throw new MedusaError(
+      MedusaError.Types.UNEXPECTED_STATE,
+      "Chit Chats returned a batch without an id or status.",
+    )
+  }
+  return {
+    id,
+    status,
+    description: asText(batch.description),
+    created_at: asText(batch.created_at),
+    label_pdf_url: asText(batch.label_pdf_url),
+  }
+}
+
+/** A list endpoint may answer with a bare array or one wrapped under a key. */
+function listOf(body: unknown, key: string): unknown[] {
+  if (Array.isArray(body)) {
+    return body
+  }
+  const wrapped = (body as Record<string, unknown> | undefined)?.[key]
+  return Array.isArray(wrapped) ? wrapped : []
+}
+
+/** The last path segment of a Location header, for example .../batches/123. */
+function idFromLocation(location: string | null): string | null {
+  const match = location?.match(/\/batches\/([^/?#]+)\/?(?:[?#].*)?$/)
+  return match ? decodeURIComponent(match[1]) : null
+}
+
+/** Largest page the API allows. */
+export const MAX_PAGE_SIZE = 1000
 
 /**
  * Typed client for the Chit Chats API. The token goes only in the
@@ -130,6 +172,78 @@ export class ChitChatsClient {
     await this.send("PATCH", `${this.shipmentPath(id)}/refund`)
   }
 
+  /** One page of up to 1,000 shipments, newest first. */
+  async listShipments(filter: ShipmentListFilter = {}): Promise<ChitChatsShipment[]> {
+    const params = new URLSearchParams({ limit: String(MAX_PAGE_SIZE) })
+    if (filter.status) {
+      params.set("status", filter.status)
+    }
+    if (filter.batch_id) {
+      params.set("batch_id", filter.batch_id)
+    }
+    const body = await this.send("GET", `/shipments?${params.toString()}`)
+    return listOf(body, "shipments").map(parseShipment)
+  }
+
+  async listBatches(status?: string): Promise<ChitChatsBatch[]> {
+    const params = new URLSearchParams({ limit: String(MAX_PAGE_SIZE) })
+    if (status) {
+      params.set("status", status)
+    }
+    const body = await this.send("GET", `/batches?${params.toString()}`)
+    return listOf(body, "batches").map(parseBatch)
+  }
+
+  async getBatch(id: string): Promise<ChitChatsBatch> {
+    const body = await this.send("GET", this.batchPath(id))
+    const wrapped = (body as { batch?: unknown } | undefined)?.batch
+    return parseBatch(wrapped ?? body)
+  }
+
+  /**
+   * Chit Chats answers 201 with the batch URL in the Location header, and
+   * sometimes the batch in the body. Either gives the new id.
+   */
+  async createBatch(description: string): Promise<ChitChatsBatch> {
+    const { data, location } = await this.sendOnceWithLocation("POST", "/batches", {
+      description,
+    })
+    const wrapped = (data as { batch?: unknown } | undefined)?.batch
+    if (wrapped) {
+      return parseBatch(wrapped)
+    }
+    const id = idFromLocation(location)
+    if (!id) {
+      throw new MedusaError(
+        MedusaError.Types.UNEXPECTED_STATE,
+        "Chit Chats created a batch but did not say which one.",
+      )
+    }
+    return this.getBatch(id)
+  }
+
+  async deleteBatch(id: string): Promise<void> {
+    await this.send("DELETE", this.batchPath(id))
+  }
+
+  async addToBatch(batchId: string, shipmentIds: readonly string[]): Promise<void> {
+    const numeric = Number(batchId)
+    await this.send("PATCH", "/shipments/add_to_batch", {
+      batch_id: Number.isSafeInteger(numeric) ? numeric : batchId,
+      shipment_ids: [...shipmentIds],
+    })
+  }
+
+  async removeFromBatch(shipmentIds: readonly string[]): Promise<void> {
+    await this.send("PATCH", "/shipments/remove_from_batch", {
+      shipment_ids: [...shipmentIds],
+    })
+  }
+
+  private batchPath(id: string): string {
+    return `/batches/${encodeURIComponent(id)}`
+  }
+
   private shipmentPath(id: string): string {
     return `/shipments/${encodeURIComponent(id)}`
   }
@@ -153,7 +267,21 @@ export class ChitChatsClient {
   }
 
   private async sendOnce(method: string, path: string, body?: unknown): Promise<unknown> {
+    return (await this.sendOnceWithLocation(method, path, body)).data
+  }
+
+  private async sendOnceWithLocation(
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<{ data: unknown; location: string | null }> {
     const response = await this.request(method, path, body)
+    const location = response.headers.get("location")
+    const data = await this.readBody(response)
+    return { data, location }
+  }
+
+  private async readBody(response: Response): Promise<unknown> {
     const text = await response.text()
     if (!response.ok) {
       throw this.apiError(response, text)

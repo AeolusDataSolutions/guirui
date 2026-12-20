@@ -117,3 +117,64 @@ describe("ChitChatsClient", () => {
     expect(() => new ChitChatsClient(config({ enabled: false }))).toThrow(/not configured/)
   })
 })
+
+describe("ChitChatsClient batches", () => {
+  const batchBody = { id: 77, status: "pending", description: "d", created_at: "2026-12-20", label_pdf_url: "https://l.test/b.pdf" }
+
+  it("lists shipments with filters and reads batch ids", async () => {
+    const { client, calls } = setup([
+      reply(200, [{ id: "s1", status: "ready", batch_id: 77, to_name: "Pat" }]),
+    ])
+    const shipments = await client.listShipments({ status: "ready", batch_id: "77" })
+    expect(calls[0].url).toBe(
+      "https://fake.test/api/v1/clients/42/shipments?limit=1000&status=ready&batch_id=77",
+    )
+    expect(shipments[0]).toMatchObject({ id: "s1", batch_id: "77", to_name: "Pat" })
+  })
+
+  it("accepts a wrapped list and lists batches", async () => {
+    const { client, calls } = setup([reply(200, { batches: [batchBody] })])
+    const batches = await client.listBatches("pending")
+    expect(calls[0].url).toContain("/batches?limit=1000&status=pending")
+    expect(batches).toEqual([
+      { id: "77", status: "pending", description: "d", created_at: "2026-12-20", label_pdf_url: "https://l.test/b.pdf" },
+    ])
+  })
+
+  it("creates a batch from the body when Chit Chats returns one", async () => {
+    const { client, calls } = setup([reply(201, { batch: batchBody })])
+    const created = await client.createBatch("Monday")
+    expect(created.id).toBe("77")
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ description: "Monday" })
+    expect(calls).toHaveLength(1)
+  })
+
+  it("creates a batch from the Location header when the body is empty", async () => {
+    const { client, calls } = setup([
+      reply(201, undefined, { Location: "https://fake.test/api/v1/clients/42/batches/91" }),
+      reply(200, { batch: { ...batchBody, id: 91 } }),
+    ])
+    const created = await client.createBatch("Monday")
+    expect(created.id).toBe("91")
+    expect(calls[1].url).toBe("https://fake.test/api/v1/clients/42/batches/91")
+  })
+
+  it("refuses a create that names no batch", async () => {
+    const { client } = setup([reply(201)])
+    await expect(client.createBatch("x")).rejects.toThrow("did not say which one")
+  })
+
+  it("adds, removes and deletes", async () => {
+    const { client, calls } = setup([reply(200, {}), reply(200, {}), reply(204)])
+    await client.addToBatch("77", ["s1", "s2"])
+    await client.removeFromBatch(["s1"])
+    await client.deleteBatch("77")
+    expect(calls.map((c) => `${c.init.method} ${c.url.replace(/.*clients\/42/, "")}`)).toEqual([
+      "PATCH /shipments/add_to_batch",
+      "PATCH /shipments/remove_from_batch",
+      "DELETE /batches/77",
+    ])
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ batch_id: 77, shipment_ids: ["s1", "s2"] })
+    expect(JSON.parse(String(calls[1].init.body))).toEqual({ shipment_ids: ["s1"] })
+  })
+})

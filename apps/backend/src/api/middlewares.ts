@@ -35,6 +35,7 @@ import { adminApprovalsMiddlewares } from './admin/approvals/middlewares'
 import { adminCompaniesMiddlewares } from './admin/companies/middlewares'
 import { adminPartnershipInquiriesMiddlewares } from './admin/partnership-inquiries/middlewares'
 import { adminOrdersMiddlewares } from './admin/orders/middlewares'
+import { adminChitChatsMiddlewares } from './admin/chit-chats/middlewares'
 import { adminStandingOrdersMiddlewares } from './admin/standing-orders/middlewares'
 import { adminQuotesMiddlewares } from './admin/quotes/middlewares'
 import { storeApprovalsMiddlewares } from './store/approvals/middlewares'
@@ -483,6 +484,7 @@ export default defineMiddlewares({
     ...adminAmbassadorsMiddlewares,
     ...adminCompaniesMiddlewares,
     ...adminOrdersMiddlewares,
+    ...adminChitChatsMiddlewares,
     ...adminPartnershipInquiriesMiddlewares,
     ...adminQuotesMiddlewares,
     ...adminStandingOrdersMiddlewares,
