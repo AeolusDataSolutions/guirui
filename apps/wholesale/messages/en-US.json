@@ -170,7 +170,7 @@
         },
         "sampleShipping": {
           "q": "How does the sample box work?",
-          "a": "Approved accounts can order our 6 × 20 g sample box: six 20 g foil pouches covering all five matchas and light-roast hojicha (120 g total, about 60 tastings at 2 g). Selected stores may receive a one-time coupon for a complimentary box."
+          "a": "Approved accounts can order our 6 × 20 g sample box: six 20 g foil pouches covering all five matchas and light-roast hojicha (120 g total, about 60 tastings at 2 g). Ask us for free sample box when you apply."
         },
         "shippingTerms": {
           "q": "Where do you ship, and what are the ordering terms?"
@@ -226,7 +226,7 @@
   },
   "Application": {
     "title": "Apply for a wholesale account",
-    "description": "Tell us a little about your café, shop or kitchen and how to reach you. A real person on our team reads every note personally.",
+    "description": "Tell us a little about your café, shop or kitchen and how to reach you. A real person on our team reads every note personally. Eligible business receives free sample box.",
     "metaDescription": "Apply for a Guirui Matcha wholesale account. Tell us about your café, bakery or kitchen to unlock 1 kg single-origin matcha and hojicha trade pricing.",
     "existingAccount": "Already have a Guirui account?",
     "signIn": "Sign in",
@@ -449,7 +449,6 @@
     "consent": "I agree to automatic charges as described.",
     "consentNeeded": "Agree to the automatic charges above to repeat this order. Until you do, it ships once.",
     "shipDates": "Next repeat ship dates:",
-    "sampleNote": "The sample box is not repeated.",
     "productNote": "Available as a repeating standing order every 2–8 weeks with free shipping — select Repeat this order in your cart or at checkout.",
     "saveFailed": "We could not save your choice. Please try again.",
     "confirmation": {
