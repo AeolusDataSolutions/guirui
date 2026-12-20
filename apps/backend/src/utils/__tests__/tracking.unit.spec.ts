@@ -1,4 +1,4 @@
-import { trackingUrl } from "../tracking"
+import { parcelTracking, trackingUrl } from "../tracking"
 
 describe("trackingUrl", () => {
   const savedCarrier = process.env.SHIPPING_CARRIER
@@ -142,5 +142,23 @@ describe("trackingUrl", () => {
         "https://www.ups.com/track?tracknum=1Z"
       )
     })
+  })
+})
+
+describe("parcelTracking", () => {
+  it("merges labels that share a tracking number", () => {
+    expect(parcelTracking([
+      { tracking_number: "923001797797548753", tracking_url: "https://chitchats.com/tracking/q5d" },
+      { tracking_number: " 923001797797548753 ", tracking_url: null },
+      null,
+    ])).toEqual([{ Number: "923001797797548753", URL: "https://chitchats.com/tracking/q5d" }])
+  })
+
+  it("keeps separate parcels and drops labels with nothing to track", () => {
+    expect(parcelTracking([
+      { tracking_number: "A1", tracking_url: "https://chitchats.com/tracking/a" },
+      { tracking_number: "B2", tracking_url: "https://chitchats.com/tracking/b" },
+      { tracking_number: "", tracking_url: "" },
+    ])).toHaveLength(2)
   })
 })
