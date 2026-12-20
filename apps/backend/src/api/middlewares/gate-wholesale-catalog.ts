@@ -32,10 +32,31 @@ const findCustomer = async (
 }
 
 /**
+ * True for a single-product lookup by handle (`GET /store/products?handle=x`).
+ * Direct product pages (e.g. printed sample QR codes) may render without a
+ * wholesale login, but prices are always stripped unless the caller is an
+ * approved company.
+ */
+const isSingleProductHandleLookup = (req: MedusaRequest): boolean => {
+  if (req.method !== "GET") {
+    return false
+  }
+  const path = (req.originalUrl ?? req.url ?? "").split("?")[0]
+  if (path !== "/store/products") {
+    return false
+  }
+  const handle = req.query?.handle
+  return typeof handle === "string" && handle.trim().length > 0
+}
+
+/**
  * Keeps the wholesale catalog behind login: only a pending or approved company
- * may read it, and a pending one gets no prices. Requests with any other
- * publishable key, such as the retail site's, pass through untouched.
- * Run it after `authenticate("customer", ..., { allowUnauthenticated: true })`.
+ * may read it, and a pending one gets no prices. Single-product handle lookups
+ * (`GET /store/products?handle=<handle>`) are also readable without login so
+ * printed QR product pages work, with prices stripped for anyone not approved.
+ * Requests with any other publishable key, such as the retail site's, pass
+ * through untouched. Run it after
+ * `authenticate("customer", ..., { allowUnauthenticated: true })`.
  */
 export const gateWholesaleCatalog = async (
   req: MedusaRequest,
@@ -49,7 +70,9 @@ export const gateWholesaleCatalog = async (
   res.setHeader("Cache-Control", "private, no-store")
 
   const decision = decideCatalogAccess(await findCustomer(req))
-  if (!decision.allowed) {
+  const allowUnpricedProduct =
+    !decision.allowed && isSingleProductHandleLookup(req)
+  if (!decision.allowed && !allowUnpricedProduct) {
     res.status(decision.status).json({
       type: decision.status === 401 ? "unauthorized" : "forbidden",
       message: decision.message,
@@ -57,7 +80,7 @@ export const gateWholesaleCatalog = async (
     return
   }
 
-  if (!decision.showPrices) {
+  if (!decision.allowed || !decision.showPrices) {
     const sendJson = res.json.bind(res)
     res.json = (body) => sendJson(withoutPrices(body))
   }

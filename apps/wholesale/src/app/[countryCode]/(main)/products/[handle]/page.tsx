@@ -1,6 +1,7 @@
-import { requireCatalogAccess } from "@/lib/data/catalog-access"
+import { retrieveCustomer } from "@/lib/data/customer"
 import { getProductByHandle } from "@/lib/data/products"
 import { getRegion } from "@/lib/data/regions"
+import { companyAccess } from "@/lib/util/company-status"
 import {
   STORE_NAME,
   buildWholesaleOpenGraph,
@@ -18,7 +19,7 @@ type Props = {
 
 async function loadProduct({ params }: Props) {
   const { countryCode, handle } = await params
-  const access = await requireCatalogAccess(countryCode, `/products/${handle}`)
+  const access = companyAccess(await retrieveCustomer())
 
   const region = await getRegion(countryCode)
   if (!region) {
