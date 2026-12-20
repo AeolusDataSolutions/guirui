@@ -22,7 +22,9 @@ function isUniqueViolation(error: unknown): boolean {
  * Gives an order its public code if it has none, and returns the code either
  * way. Safe to call from several places at once: the unique indexes on code and
  * order_id decide, a collision on the code retries with a new one, and a lost
- * race on the order returns the winner's code. Emits no events.
+ * race on the order returns the winner's code. The winner saves its code before
+ * linking it, so a code found here is linked too if it still has to be: the
+ * caller can read `order.order_code` as soon as this returns.
  */
 export async function ensureOrderCode(
   container: Pick<MedusaContainer, "resolve">,
@@ -33,9 +35,29 @@ export async function ensureOrderCode(
   const attempts = options.attempts ?? DEFAULT_ATTEMPTS
   const service: OrderCodeModuleService = container.resolve(ORDER_CODE_MODULE)
 
+  // Medusa rejects a second link for an order, even an identical one, so a code
+  // that is already linked, or gets linked meanwhile, must not count as a failure.
+  const linkToOrder = async (orderCodeId: string) => {
+    const link = container.resolve(ContainerRegistrationKeys.LINK)
+    const definition = {
+      [Modules.ORDER]: { order_id: orderId },
+      [ORDER_CODE_MODULE]: { order_code_id: orderCodeId },
+    }
+    const isLinked = async () => (await link.list(definition)).length > 0
+
+    if (await isLinked()) return
+    try {
+      await link.create(definition)
+    } catch (error) {
+      if (!(await isLinked())) throw error
+    }
+  }
+
   const existingFor = async () => {
     const [row] = await service.listOrderCodes({ order_id: orderId })
-    return row ? { id: row.id, code: row.code, created: false } : null
+    if (!row) return null
+    await linkToOrder(row.id)
+    return { id: row.id, code: row.code, created: false }
   }
 
   const existing = await existingFor()
@@ -54,10 +76,7 @@ export async function ensureOrderCode(
     }
 
     try {
-      await container.resolve(ContainerRegistrationKeys.LINK).create({
-        [Modules.ORDER]: { order_id: orderId },
-        [ORDER_CODE_MODULE]: { order_code_id: row.id },
-      })
+      await linkToOrder(row.id)
     } catch (error) {
       await service.deleteOrderCodes(row.id)
       throw error

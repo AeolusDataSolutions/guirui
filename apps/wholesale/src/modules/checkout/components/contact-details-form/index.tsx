@@ -83,8 +83,8 @@ const ContactDetailsForm = ({ cart }: { cart: B2BCart | null }) => {
           className="small:col-span-2"
         />
         <label className="text-xs italic text-ink-muted">
-          The note will only appear on the invoice and order confirmation and
-          will not be read by the merchant.
+          This note is printed on your invoice and saved with your order, so our
+          team will see it.
         </label>
       </div>
     </div>

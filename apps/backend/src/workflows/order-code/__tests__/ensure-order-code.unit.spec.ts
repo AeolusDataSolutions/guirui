@@ -30,8 +30,13 @@ function makeContainer(opts: { failLink?: boolean } = {}) {
     }),
   }
   const link = {
+    list: jest.fn(async (l: unknown) => links.filter((x) => JSON.stringify(x) === JSON.stringify(l))),
     create: jest.fn(async (l: unknown) => {
       if (opts.failLink) throw new Error("link down")
+      // Like Medusa: one link per order, and repeating it is an error too.
+      if (links.some((x: any) => x.order.order_id === (l as any).order.order_id)) {
+        throw new Error("Cannot create multiple links between 'order' and 'orderCode'")
+      }
       links.push(l)
     }),
   }
@@ -84,6 +89,38 @@ describe("ensureOrderCode", () => {
     rows.push({ id: "ordcode_x", code: "GR-WINNER", order_id: "order_1" })
     const result = await ensureOrderCode(container, "order_1", { generate: () => "GR-LOSER0" })
     expect(result).toEqual({ code: "GR-WINNER", created: false, id: "ordcode_x" })
+  })
+
+  it("links a code another writer has saved but not linked yet", async () => {
+    const { container, rows, links, service } = makeContainer()
+    rows.push({ id: "ordcode_x", code: "GR-WINNER", order_id: "order_1" })
+    const result = await ensureOrderCode(container, "order_1")
+    expect(result).toEqual({ code: "GR-WINNER", created: false, id: "ordcode_x" })
+    expect(service.createOrderCodes).not.toHaveBeenCalled()
+    expect(links).toEqual([
+      { order: { order_id: "order_1" }, orderCode: { order_code_id: "ordcode_x" } },
+    ])
+  })
+
+  it("keeps the code when another process links it first", async () => {
+    const { container, rows, links, link } = makeContainer()
+    link.create.mockImplementationOnce(async (l: unknown) => {
+      links.push(l)
+      throw new Error("Cannot create multiple links between 'order' and 'orderCode'")
+    })
+    const result = await ensureOrderCode(container, "order_1", { generate: () => "GR-AAAAAA" })
+    expect(result.created).toBe(true)
+    expect(rows).toHaveLength(1)
+  })
+
+  it("links the winner's code after losing the race to save one", async () => {
+    const { container, rows, links, service } = makeContainer()
+    service.listOrderCodes.mockResolvedValueOnce([])
+    rows.push({ id: "ordcode_x", code: "GR-WINNER", order_id: "order_1" })
+    await ensureOrderCode(container, "order_1", { generate: () => "GR-LOSER0" })
+    expect(links).toEqual([
+      { order: { order_id: "order_1" }, orderCode: { order_code_id: "ordcode_x" } },
+    ])
   })
 
   it("does not swallow other errors", async () => {

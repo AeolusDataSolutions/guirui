@@ -1,6 +1,7 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { ORDER_CODE_MODULE } from "../../src/modules/order-code"
 import { backfillOrderCodes } from "../../src/scripts/order-codes"
+import { ensureOrderCode } from "../../src/workflows/order-code/ensure-order-code"
 import { adminHeaders, createAdminUser } from "../utils/admin"
 import { buildWholesaleWorld, placeOrderThrough } from "../utils/wholesale-world"
 
@@ -64,6 +65,28 @@ medusaIntegrationTestRunner({
       expect(missing.status).toBe(404)
       const junk = await api.get("/admin/order-codes/9", { ...adminHeaders, validateStatus: () => true })
       expect(junk.status).toBe(400)
+    })
+
+    it("returns the same linked code however often and however concurrently it is asked", async () => {
+      const order = await place()
+      const code = await storeCode(order.id)
+      const again = await Promise.all([1, 2, 3, 4].map(() => ensureOrderCode(getContainer(), order.id)))
+      expect(again.map((result) => result.code)).toEqual([code, code, code, code])
+
+      const fresh = await Promise.all([1, 2, 3, 4].map(() => ensureOrderCode(getContainer(), "order_race")))
+      expect(new Set(fresh.map((result) => result.id)).size).toBe(1)
+      expect(await codeRows().listOrderCodes({ order_id: "order_race" })).toHaveLength(1)
+    })
+
+    it("shows a code that was saved but not linked yet", async () => {
+      const order = await place()
+      const code = await storeCode(order.id)
+      const [row] = await codeRows().listOrderCodes({ order_id: order.id })
+      await getContainer().resolve<any>("link").dismiss({
+        order: { order_id: order.id },
+        [ORDER_CODE_MODULE]: { order_code_id: row.id },
+      })
+      expect(await storeCode(order.id)).toBe(code)
     })
 
     it("backfills orders without a code, keeps existing codes and is safe to rerun", async () => {
