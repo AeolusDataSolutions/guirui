@@ -119,11 +119,21 @@ function destination(order: OrderFacts) {
   return { name, province: province as string }
 }
 
+/**
+ * What customs sees. The customs value is only for items with no price at all
+ * (the free sample box). It must never replace a real price paid or listed,
+ * because customs needs the true price of sold goods.
+ */
 function declaredUnit(line: LineFacts): number {
-  const value = line.paid_unit > 0 ? line.paid_unit : line.list_unit
+  const value =
+    line.paid_unit > 0
+      ? line.paid_unit
+      : line.list_unit > 0
+        ? line.list_unit
+        : (line.customs_unit ?? 0)
   if (!(value > 0)) {
     refuse(
-      `${line.title} has no price to declare for customs. Fix its price before buying a label.`,
+      `${line.title} has no price to declare for customs. Fix its price or set a customs value on the product before buying a label.`,
     )
   }
   return value
@@ -219,7 +229,6 @@ export function buildShipmentPayload(input: {
     province_code: province,
     postal_code: address.postal_code,
     country_code: address.country_code.toUpperCase(),
-    ...(address.phone ? { phone: address.phone } : {}),
     ...(order.email ? { email: order.email } : {}),
     package_contents: "merchandise",
     value: money(total),
