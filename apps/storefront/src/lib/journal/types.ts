@@ -50,6 +50,7 @@ export type JournalArticle = {
   category: JournalCategory
   eyebrow: string
   dek: string
+  metaTitle: string
   metaDescription: string
   /** YYYY-MM-DD */
   publishedAt: string

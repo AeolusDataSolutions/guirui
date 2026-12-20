@@ -3,6 +3,7 @@ import type { JournalArticle } from "../types.ts"
 export const CHASEN_ARTICLES: JournalArticle[] = [
   {
     slug: "how-to-choose-a-matcha-whisk-chasen",
+    metaTitle: "Choosing a chasen by prongs and bamboo",
     title: "How to choose a matcha whisk (chasen): prong counts and bamboo styles",
     category: "chasen",
     eyebrow: "Whisks",
@@ -10,6 +11,7 @@ export const CHASEN_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Choose the right bamboo matcha whisk (chasen): compare 48–64 koicha, 80 kazuho, and 100–120 fine tines, shiratake vs. susudake bamboo, and milk frothers.",
     publishedAt: "2026-09-06",
+    updatedAt: "2026-12-12",
     readMinutes: 5,
     hero: {
       src: "/images/journal/how-to-choose-a-matcha-whisk-chasen.webp",
@@ -95,6 +97,7 @@ export const CHASEN_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "how-to-clean-and-maintain-a-matcha-whisk",
+    metaTitle: "How to clean and care for a chasen",
     title: "How to prepare, clean and maintain a bamboo matcha whisk",
     category: "chasen",
     eyebrow: "Care",
@@ -102,6 +105,7 @@ export const CHASEN_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Keep your bamboo matcha whisk (chasen) supple and clean: 70–75°C pre-soak, hovering clear of ceramic, warm-water spin-rinse without soap, and kusenaoshi drying.",
     publishedAt: "2026-08-29",
+    updatedAt: "2026-12-07",
     readMinutes: 5,
     hero: {
       src: "/images/journal/how-to-clean-and-maintain-a-matcha-whisk.webp",
@@ -178,6 +182,7 @@ export const CHASEN_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "when-to-replace-a-matcha-whisk",
+    metaTitle: "When to replace a bamboo matcha whisk",
     title: "When to replace your matcha whisk: bent, splayed and broken tines",
     category: "chasen",
     eyebrow: "Tools",
@@ -185,6 +190,7 @@ export const CHASEN_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Know when to replace your bamboo matcha whisk (chasen): normal nakaho seasoning vs. splayed tines, snapped hosaki tips, cracked handles, and lifespan.",
     publishedAt: "2026-04-23",
+    updatedAt: "2026-12-12",
     readMinutes: 4,
     hero: {
       src: "/images/journal/when-to-replace-a-matcha-whisk.webp",
@@ -260,6 +266,7 @@ export const CHASEN_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "essential-matcha-tools-guide",
+    metaTitle: "Which matcha tools do you need?",
     title: "Matcha sieve, scoop and whisk stand: which tools actually matter?",
     category: "chasen",
     eyebrow: "Tools",
@@ -267,6 +274,7 @@ export const CHASEN_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Explore the five classic matcha tools—chawan, chasen, fine sieve, chashaku scoop (1 g per scoop), and kusenaoshi stand—plus honest kitchen substitutes.",
     publishedAt: "2026-04-15",
+    updatedAt: "2026-12-12",
     readMinutes: 5,
     hero: {
       src: "/images/journal/essential-matcha-tools-guide.webp",
