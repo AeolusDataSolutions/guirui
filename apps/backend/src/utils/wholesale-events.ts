@@ -3,7 +3,6 @@ import { adminBaseUrl } from "./admin-url"
 import { addressProperties, normalizeCountry, toMoney, wholesalePageUrl, type Address, type Fulfillment } from "./lifecycle-payloads"
 import { parcelTracking } from "./tracking"
 import { formatInquiryTypes } from "./wholesale"
-import { WHOLESALE_SHIPPING } from "./wholesale-shipping"
 import { formatOrderNumber } from "../modules/order-code/utils/format"
 
 /**
@@ -154,7 +153,6 @@ export function buildCafeOfferSampleBoxCode(
   offer: { promotion_code: string },
 ): EmailEventPayload {
   const country = countryOf(company)
-  const shipping = WHOLESALE_SHIPPING.sampleOnly[country === "ca" ? "cad" : "usd"]
   return {
     metricName: "Cafe Offer Sample Box Code",
     profile: profileOf(customer),
@@ -163,7 +161,6 @@ export function buildCafeOfferSampleBoxCode(
       CompanyName: company.name ?? undefined,
       Country: country,
       Code: offer.promotion_code,
-      ShippingAmount: shipping,
       Currency: country === "ca" ? "cad" : "usd",
       SampleBoxURL: wholesalePageUrl("/products/free-sample-box", country, "SampleBoxURL"),
     }),
