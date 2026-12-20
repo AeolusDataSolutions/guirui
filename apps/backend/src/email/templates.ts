@@ -8,7 +8,7 @@ import {
   ServiceEmailLayout,
   type EmailBlock,
 } from "./service-email-layout"
-import { orderSummaryText, type OrderSummaryItem, type OrderSummaryRow } from "./order-summary"
+import { type OrderSummaryItem, type OrderSummaryRow } from "./order-summary"
 import { shipmentText, type ShipmentBlock } from "./shipment-blocks"
 
 const text = (value: unknown): string =>
@@ -33,15 +33,6 @@ function details(items: unknown): string[] {
     const name = text(item.ItemName || item.ProductTitle)
     return name ? `• ${text(item.Quantity) || "1"} × ${name}` : ""
   }).filter(Boolean)
-}
-
-function shippingAddress(value: unknown): string[] {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return []
-  const address = value as Record<string, unknown>
-  const name = [text(address.FirstName), text(address.LastName)].filter(Boolean).join(" ")
-  const city = [text(address.City), text(address.Province), text(address.PostalCode)].filter(Boolean).join(", ")
-  const lines = [name, text(address.Address1), text(address.Address2), city, text(address.CountryCode)].filter(Boolean)
-  return lines
 }
 
 function card(brand: unknown, last4: unknown): string {
@@ -96,17 +87,6 @@ function orderSummaryItems(items: unknown, currency: unknown): OrderSummaryItem[
     const description = [variant, cadence && `Subscription · ${cadence}`, futureDeliveries && `Future deliveries: ${futureDeliveries}`].filter(Boolean).join(" · ")
     return [{ name, quantity, ...(description ? { variant: description } : {}), ...(price ? { price } : {}) }]
   })
-}
-
-function orderSummary(
-  title: string,
-  items: OrderSummaryItem[],
-  totals: (OrderSummaryRow | undefined)[]
-): OptionalBlock {
-  const availableTotals = totals.filter((row): row is OrderSummaryRow => Boolean(row))
-  return items.length > 0 || availableTotals.length > 0
-    ? { kind: "order-summary", title, items, totals: availableTotals }
-    : undefined
 }
 
 function message(subject: string, ...parts: OptionalBlock[]) {
@@ -165,14 +145,31 @@ function wholesaleShipment(
   }
 }
 
-/** What was in the parcel, where it went and which order it belongs to. */
-function parcelContents(p: EmailEventPayload["properties"], ref: string) {
+/** The order confirmation, in the same layout as the shipping and delivery emails. */
+function orderConfirmation(
+  p: EmailEventPayload["properties"],
+  ref: string,
+  intro: (string | undefined)[],
+  totals: (OrderSummaryRow | undefined)[],
+): ShipmentBlock {
   return {
-    items: orderSummaryItems(p.Items, undefined).map(({ name, variant, quantity }) => ({
-      name,
+    kind: "shipment",
+    intro: intro.filter((part): part is string => Boolean(part)),
+    parcels: [],
+    ...parcelContents(p, ref, p.Currency),
+    itemsTitle: "Order summary",
+    totals: totals.filter((row): row is OrderSummaryRow => Boolean(row)),
+    addressTitle: "Shipping to",
+  }
+}
+
+/** The items, where they go and which order they belong to. Prices need a currency. */
+function parcelContents(p: EmailEventPayload["properties"], ref: string, currency?: unknown) {
+  return {
+    items: orderSummaryItems(p.Items, currency).map(({ variant, ...item }) => ({
+      ...item,
       // Wholesale teas carry their size in the name ("01 Mist · 1 kg").
-      variant: variant && !name.includes(variant) ? variant : undefined,
-      quantity,
+      variant: variant && !item.name.includes(variant) ? variant : undefined,
     })),
     address: deliveryAddress(p.ShippingAddress),
     orderNumber: ref || undefined,
@@ -260,9 +257,8 @@ function buildServiceEmail(payload: EmailEventPayload) {
         action("View company in Medusa Admin", p.AdminURL),
         "Reply directly to this email to respond to the buyer.")
     case "Placed Order":
-      return message(withRef("Thank you for your order"), greeting,
-        `Thanks for placing${order}. We’re preparing it now and will email you when it ships.`,
-        orderSummary("Order summary", orderSummaryItems(p.Items, p.Currency), [
+      return message("Thank you for your order",
+        orderConfirmation(p, ref, [greeting, "We’re preparing your order now and will email you when it ships."], [
           totalRow("Subtotal", money(p.Subtotal, p.Currency)),
           totalRow("Shipping", money(p.ShippingTotal, p.Currency)),
           totalRow("Tax", money(p.TaxTotal, p.Currency)),
@@ -270,18 +266,19 @@ function buildServiceEmail(payload: EmailEventPayload) {
           totalRow("Total", money(p.TotalValue ?? p.Total, p.Currency), true),
         ]),
         action("Manage your subscription", p.SubscriptionManagementURL),
-        summary("Shipping address", shippingAddress(p.ShippingAddress)),
         line("Flight credit", p.FlightCreditCode),
         customerHelp,
         action("Returns policy", p.ReturnsPolicyURL, false),
         action("Brewing guide", p.BrewGuideURL, false))
     case "Wholesale Order Placed":
-      return message(withRef("Wholesale order confirmed"), greeting,
-        `We’ve received${order}${company ? ` for ${company}` : ""}. You can find the details in your wholesale account.`,
-        orderSummary("Order summary", orderSummaryItems(p.Items, p.Currency), [
+      return message("Your wholesale order is confirmed",
+        orderConfirmation(p, ref, [
+          greeting,
+          `We’ve received your order${company ? ` for ${company}` : ""} and will email you when it ships.`,
+        ], [
           totalRow("Total", money(p.TotalValue ?? p.Total, p.Currency), true),
         ]),
-        signIn, customerHelp)
+        safeUrl(p.OrderURL) ? undefined : signIn, customerHelp)
     case "Wholesale Order Shipped":
       return message("Your wholesale order is on its way", wholesaleShipment(p, ref, company, greeting), customerHelp)
     case "Wholesale Order Delivered":
@@ -578,7 +575,6 @@ export async function renderEmail(copy: { subject: string; blocks: EmailBlock[];
     if (typeof block === "string") return block
     if (block.kind === "action") return `${block.label}: ${block.url}`
     if (block.kind === "shipment") return shipmentText(block)
-    if (block.kind === "order-summary") return orderSummaryText(block.title, block.items, block.totals)
     return [block.title, ...block.lines].join("\n")
   })
 

@@ -55,6 +55,7 @@ export default async function emailWholesaleOrderPlacedHandler({
       "billing_address.*",
       "shipping_address.*",
       "items.*",
+      "customer.first_name",
       "customer.employee.company.id",
       "customer.employee.company.name",
       "customer.employee.company.email",

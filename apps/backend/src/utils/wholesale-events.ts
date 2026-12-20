@@ -154,6 +154,21 @@ export function buildApplicationRejected(
   }
 }
 
+const shippingAddressOf = (order: WholesaleOrderInput) =>
+  order.shipping_address
+    ? compact({
+        ...addressProperties(order.shipping_address),
+        Company: order.shipping_address.company || undefined,
+      })
+    : undefined
+
+const orderUrlOf = (order: WholesaleOrderInput) =>
+  wholesalePageUrl(
+    `/account/orders/details/${order.id}`,
+    normalizeCountry(order.shipping_address?.country_code),
+    "OrderURL",
+  )
+
 export function buildWholesaleOrderPlaced(
   order: WholesaleOrderInput,
   companyName: string,
@@ -163,6 +178,7 @@ export function buildWholesaleOrderPlaced(
       ? [
           compact({
             ItemName: item.product_title || item.title || undefined,
+            VariantName: item.variant_title || undefined,
             SKU: item.variant_sku || undefined,
             Quantity: Number(item.quantity) || 0,
           }),
@@ -175,11 +191,15 @@ export function buildWholesaleOrderPlaced(
       : Number(order.total)
   return {
     metricName: "Wholesale Order Placed",
-    profile: { email: order.email as string },
+    profile: compact({
+      email: order.email as string,
+      first_name: order.customer?.first_name || undefined,
+    }),
     properties: compact({
       OrderId: order.id,
       OrderNumber: formatOrderNumber(order),
       CompanyName: companyName,
+      ShippingAddress: shippingAddressOf(order),
       Currency: order.currency_code ?? undefined,
       Total: Number.isFinite(total) ? total : undefined,
       Items: items,
@@ -188,6 +208,7 @@ export function buildWholesaleOrderPlaced(
         normalizeCountry(order.shipping_address?.country_code),
         "AccountURL",
       ),
+      OrderURL: orderUrlOf(order),
     }),
     value: Number.isFinite(total) ? total : undefined,
     uniqueId: `wholesale-order-placed-${order.id}`,
@@ -234,18 +255,9 @@ function parcelEvent(
       CompanyName: companyName || undefined,
       Currency: order.currency_code ?? undefined,
       FulfillmentId: fulfillment.id,
-      ShippingAddress: order.shipping_address
-        ? compact({
-            ...addressProperties(order.shipping_address),
-            Company: order.shipping_address.company || undefined,
-          })
-        : undefined,
+      ShippingAddress: shippingAddressOf(order),
       Items: shippedItems(order, fulfillment),
-      OrderURL: wholesalePageUrl(
-        `/account/orders/details/${order.id}`,
-        normalizeCountry(order.shipping_address?.country_code),
-        "OrderURL",
-      ),
+      OrderURL: orderUrlOf(order),
     }),
   }
 }
