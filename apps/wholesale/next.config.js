@@ -18,27 +18,7 @@ function getAllowedDevOrigins() {
   }
 }
 
-function getContentSecurityPolicy() {
-  const backendOrigin = new URL(process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL)
-    .origin
-
-  return [
-    "default-src 'self'",
-    "base-uri 'self'",
-    "form-action 'self' https://checkout.stripe.com",
-    "frame-ancestors 'none'",
-    "object-src 'none'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://*.stripe.com https://*.stripe.network https://static.cloudflareinsights.com",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https:",
-    "font-src 'self' data:",
-    `connect-src 'self' ${backendOrigin} https://api.stripe.com https://*.stripe.com https://*.stripe.network https://cloudflareinsights.com`,
-    "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://*.stripe.com https://*.stripe.network https://www.google.com https://maps.google.com",
-    "worker-src 'self' blob:",
-    "manifest-src 'self'",
-    "upgrade-insecure-requests",
-  ].join("; ")
-}
+const { getContentSecurityPolicy } = require("./page-policy")
 
 // This repo's root. Without it, a git worktree inside another checkout makes Next
 // pick the outer folder and track every checkout in it.

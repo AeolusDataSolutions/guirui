@@ -28,6 +28,9 @@ export function buildRobotsTxt({
     "User-agent: *",
     `Content-Signal: ${PRODUCTION_CONTENT_SIGNAL}`,
     "Allow: /",
+    // Let crawlers read noindex on the public sign-in page only.
+    "Allow: /*/account$",
+    "Allow: /*/account?",
     ...DISALLOW_PATHS.map((path) => `Disallow: ${path}`),
     "",
     `Sitemap: ${origin}/sitemap.xml`,

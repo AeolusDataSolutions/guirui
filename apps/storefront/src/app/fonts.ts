@@ -15,6 +15,7 @@ export const montserrat = localFont({
   ],
   variable: "--font-montserrat",
   display: "swap",
+  preload: false,
   adjustFontFallback: "Arial",
   fallback: ["system-ui", "sans-serif"],
 })
@@ -39,6 +40,7 @@ export const baskervville = localFont({
   ],
   variable: "--font-baskervville",
   display: "swap",
+  preload: false,
   adjustFontFallback: "Times New Roman",
   fallback: ["Georgia", "Cambria", "Times New Roman", "Times", "serif"],
 })

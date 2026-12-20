@@ -108,37 +108,7 @@ const getCafeRedirects = () => [
   },
 ]
 
-/**
- * Origin of the Medusa backend, used by the CSP connect-src directive.
- * Staging builds point NEXT_PUBLIC_MEDUSA_BACKEND_URL at the staging API, so the
- * origin is derived from the environment instead of being hard-coded.
- */
-function getBackendOrigin() {
-  try {
-    return new URL(process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "").origin
-  } catch {
-    return "https://backend.guiruimatcha.com"
-  }
-}
-
-function getContentSecurityPolicy() {
-  return [
-    "default-src 'self'",
-    "base-uri 'self'",
-    "form-action 'self' https://checkout.stripe.com",
-    "frame-ancestors 'none'",
-    "object-src 'none'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://*.stripe.com https://*.stripe.network https://static.cloudflareinsights.com",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https:",
-    "font-src 'self' data:",
-    `connect-src 'self' ${getBackendOrigin()} https://api.stripe.com https://*.stripe.com https://*.stripe.network https://cloudflareinsights.com`,
-    "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://*.stripe.com https://*.stripe.network https://www.google.com https://maps.google.com",
-    "worker-src 'self' blob:",
-    "manifest-src 'self'",
-    "upgrade-insecure-requests",
-  ].join("; ")
-}
+const { getContentSecurityPolicy } = require("./page-policy")
 
 // This repo's root. Without it, a git worktree inside another checkout makes Next
 // pick the outer folder and track every checkout in it.
