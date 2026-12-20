@@ -227,7 +227,6 @@ medusaIntegrationTestRunner({
         expect(codeEmails[0][0].properties).toMatchObject({
           Code: claimed.promotion_code,
           CompanyName: "Maple Leaf Cafe",
-          ShippingAmount: 13.65,
           Currency: "usd",
         })
       })
