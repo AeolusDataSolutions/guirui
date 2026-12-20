@@ -8,9 +8,12 @@ type Json = Record<string, any>
 
 export type FakeShipment = Json & { id: string; status: string; order_id: string }
 
+export type FakeBatch = Json & { id: number; status: string; description: string }
+
 export type FakeChitChats = {
   url: string
   shipments: Map<string, FakeShipment>
+  batches: Map<number, FakeBatch>
   /** Every request as "METHOD /path", in order. */
   requests: string[]
   /** How many times a given request line was seen. */
@@ -47,8 +50,10 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 /** A local stand-in for the Chit Chats API. Never talks to the internet. */
 export async function startFakeChitChats(): Promise<FakeChitChats> {
   const shipments = new Map<string, FakeShipment>()
+  const batches = new Map<number, FakeBatch>()
   const requests: string[] = []
   let sequence = 0
+  let batchSequence = 100
   let nextBuyFailure: { status: number; message: string } | null = null
   let nextRefundFailure: { status: number; message: string } | null = null
   let nextPurchaseFails = false
@@ -81,10 +86,83 @@ export async function startFakeChitChats(): Promise<FakeChitChats> {
         tracking_url: null,
         purchase_amount: null,
         postage_label_pdf_url: null,
+        batch_id: null,
+        to_name: body.name,
         payload: body,
       }
       shipments.set(shipment.id, shipment)
       return send(201, { shipment })
+    }
+
+    if (req.method === "GET" && path === "/shipments") {
+      const status = url.searchParams.get("status")
+      const batchId = url.searchParams.get("batch_id")
+      const list = [...shipments.values()].filter(
+        (entry) =>
+          (!status || entry.status === status) &&
+          (!batchId || String(entry.batch_id ?? "") === batchId),
+      )
+      return send(200, list as never)
+    }
+    if (req.method === "PATCH" && path === "/shipments/add_to_batch") {
+      const batch = batches.get(Number(body.batch_id))
+      if (!batch) {
+        return send(404, { error: { message: "Batch not found" } })
+      }
+      for (const shipmentId of body.shipment_ids ?? []) {
+        const entry = shipments.get(shipmentId)
+        if (!entry) {
+          return send(404, { error: { message: "Shipment not found" } })
+        }
+        entry.batch_id = batch.id
+      }
+      return send(200, {})
+    }
+    if (req.method === "PATCH" && path === "/shipments/remove_from_batch") {
+      for (const shipmentId of body.shipment_ids ?? []) {
+        const entry = shipments.get(shipmentId)
+        if (entry) {
+          entry.batch_id = null
+        }
+      }
+      return send(200, {})
+    }
+    if (path === "/batches" && req.method === "GET") {
+      const status = url.searchParams.get("status")
+      return send(200, [...batches.values()].filter((entry) => !status || entry.status === status) as never)
+    }
+    if (path === "/batches" && req.method === "POST") {
+      batchSequence += 1
+      const batch: FakeBatch = {
+        id: batchSequence,
+        description: body.description,
+        status: "pending",
+        created_at: new Date(Date.now() + batchSequence).toISOString(),
+        label_png_url: `https://label.example.test/batch-${batchSequence}.png`,
+        label_zpl_url: `https://label.example.test/batch-${batchSequence}.zpl`,
+        label_pdf_url: `https://label.example.test/batch-${batchSequence}.pdf`,
+      }
+      batches.set(batch.id, batch)
+      // Like the real API: the new batch is named only in the Location header.
+      res.writeHead(201, { Location: `${url.origin}/api/v1/clients/${FAKE_CLIENT_ID}/batches/${batch.id}` })
+      return res.end()
+    }
+    const [, batchKey] = path.match(/^\/batches\/(\d+)$/) ?? []
+    if (batchKey) {
+      const batch = batches.get(Number(batchKey))
+      if (!batch) {
+        return send(404, { error: { message: "Batch not found" } })
+      }
+      if (req.method === "GET") {
+        return send(200, { batch })
+      }
+      if (req.method === "DELETE") {
+        if ([...shipments.values()].some((entry) => entry.batch_id === batch.id)) {
+          return send(422, { error: { message: "Batch is not empty" } })
+        }
+        batches.delete(batch.id)
+        return send(204)
+      }
     }
 
     const [, id, action] = path.match(/^\/shipments\/([^/]+)(\/[a-z]+)?$/) ?? []
@@ -145,6 +223,7 @@ export async function startFakeChitChats(): Promise<FakeChitChats> {
   return {
     url: `http://127.0.0.1:${port}`,
     shipments,
+    batches,
     requests,
     count: (line) => requests.filter((entry) => entry === line).length,
     failNextBuy: (status, message) => {

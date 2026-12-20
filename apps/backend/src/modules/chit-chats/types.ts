@@ -49,6 +49,23 @@ export type ChitChatsShipment = {
   purchase_amount: string | null
   postage_type: string | null
   postage_label_pdf_url: string | null
+  /** The Chit Chats batch the shipment belongs to. Null when in none. */
+  batch_id: string | null
+  to_name: string | null
+}
+
+export type ChitChatsBatch = {
+  id: string
+  status: string
+  description: string | null
+  created_at: string | null
+  /** Carries an access token: show it to staff, never store it. Empty once received. */
+  label_pdf_url: string | null
+}
+
+export type ShipmentListFilter = {
+  status?: string
+  batch_id?: string
 }
 
 export type ShipmentLinePayload = {
