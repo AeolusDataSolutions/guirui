@@ -9,7 +9,8 @@ import {
 import { stripeAppearance } from "@/modules/checkout/components/payment-wrapper/stripe-wrapper"
 import { AddressElement, Elements, PaymentElement } from "@stripe/react-stripe-js"
 import type { StripeElementsOptions } from "@stripe/stripe-js"
-import { type ReactNode, useMemo, useState } from "react"
+import { useTranslations } from "next-intl"
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 
 type Props = {
   fields: ApplicationAddressFields
@@ -46,46 +47,78 @@ const HIDDEN_KEYS = [
   "country",
 ] as const
 
-/**
- * Stripe AddressElement (Google-powered autocomplete, same as retail checkout).
- * Falls back to the plain inputs when there is no publishable key or Stripe
- * fails to load. The element's organization field is the business name.
- */
-export default function ApplicationAddressField({
+// Native fields are usable before hydration and remain available if the
+// optional address lookup cannot load. Keep one copy of each named field.
+export default function ApplicationAddressField(props: Props) {
+  const t = useTranslations("Application")
+  const [search, setSearch] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const available = Boolean(
+    process.env.NEXT_PUBLIC_STRIPE_KEY || process.env.NEXT_PUBLIC_STRIPE_CA_KEY
+  )
+  const manual = useCallback((error: boolean) => {
+    setSearch(false)
+    setFailed(error)
+    requestAnimationFrame(() => document.getElementById("application-name")?.focus())
+  }, [])
+  const handleFailure = useCallback(() => manual(true), [manual])
+
+  return (
+    <>
+      {available && (
+        <button
+          type="button"
+          className="min-h-11 justify-self-start text-sm underline underline-offset-4 hover:text-matcha sm:col-span-2"
+          onClick={() => search ? manual(false) : setSearch(true)}
+        >
+          {search ? t("manualAddress") : t("searchAddress")}
+        </button>
+      )}
+      {search ? (
+        <ApplicationAddressSearch {...props} onFailure={handleFailure} />
+      ) : (
+        <>
+          {failed && <p role="status" className="text-sm sm:col-span-2">{t("searchUnavailable")}</p>}
+          {props.fallback}
+        </>
+      )}
+    </>
+  )
+}
+
+function ApplicationAddressSearch({
   fields,
   onChange,
-  fallback,
   footer,
-}: Props) {
-  const [loadFailed, setLoadFailed] = useState(false)
-  // Stripe's Elements cannot switch accounts after mount, so the account and
-  // Elements options are fixed at first render. The element's own country
-  // dropdown still switches US/CA suggestions.
-  const stripePromise = useMemo(
-    () => stripeForRegion(null, fields.country),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+  onFailure,
+}: Props & { onFailure: () => void }) {
+  const interacted = useRef(false)
+  const [ready, setReady] = useState(false)
+  const [stripePromise] = useState(() =>
+    stripeForRegion(null, fields.country)?.catch(() => null) ?? Promise.resolve(null)
   )
-  const elementOptions = useMemo(
-    () => elementsOptions(fields.country),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
-  )
-  // Defaults are captured once per mount; later edits come from the element itself.
-  const options = useMemo(
-    () => ({
-      mode: "shipping" as const,
-      allowedCountries: ["US", "CA"],
-      autocomplete: { mode: "automatic" as const },
-      display: { name: "organization" as const },
-      fields: { phone: "never" as const },
-      defaultValues: applicationAddressDefaults(fields),
-    }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
-  )
+  const [elementOptions] = useState(() => elementsOptions(fields.country))
+  const [options] = useState(() => ({
+    mode: "shipping" as const,
+    allowedCountries: ["US", "CA"],
+    autocomplete: { mode: "automatic" as const },
+    display: { name: "organization" as const },
+    fields: { phone: "never" as const },
+    defaultValues: applicationAddressDefaults(fields),
+  }))
 
-  if (!stripePromise || loadFailed) return <>{fallback}</>
+  useEffect(() => {
+    if (ready) return
+    let active = true
+    const timer = window.setTimeout(onFailure, 10000)
+    stripePromise.then((instance) => {
+      if (active && !instance) onFailure()
+    })
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [ready, stripePromise, onFailure])
 
   return (
     <div
@@ -95,11 +128,17 @@ export default function ApplicationAddressField({
       <Elements stripe={stripePromise} options={elementOptions}>
         <AddressElement
           options={options}
+          onReady={(element) => {
+            setReady(true)
+            element.focus()
+          }}
+          onFocus={() => { interacted.current = true }}
           onChange={(event) => {
+            if (!interacted.current) return
             const next = mapStripeAddressToApplication(event.value)
             onChange({ ...next, country: next.country || fields.country })
           }}
-          onLoadError={() => setLoadFailed(true)}
+          onLoadError={onFailure}
         />
         <div
           aria-hidden="true"

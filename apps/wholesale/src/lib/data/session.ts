@@ -1,7 +1,7 @@
 "use server"
 
 import { retrieveCart } from "@/lib/data/cart"
-import { retrieveCustomer } from "@/lib/data/customer"
+import { retrieveCartCustomer } from "@/lib/data/customer"
 import { B2BCart, B2BCustomer } from "@/types/global"
 
 export type StorefrontSession = {
@@ -11,7 +11,7 @@ export type StorefrontSession = {
 
 export const retrieveSession = async (): Promise<StorefrontSession> => {
   const [customer, cart] = await Promise.all([
-    retrieveCustomer().catch(() => null),
+    retrieveCartCustomer().catch(() => null),
     retrieveCart(),
   ])
 

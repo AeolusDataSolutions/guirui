@@ -173,6 +173,9 @@
     "standingOrders": "Commandes récurrentes"
   },
   "Application": {
+    "manualAddress": "Saisir l’adresse manuellement",
+    "searchAddress": "Rechercher mon adresse",
+    "searchUnavailable": "La recherche est indisponible. Saisissez votre adresse ci-dessous.",
     "inviteTitle": "Votre compte est préapprouvé",
     "inviteNotice": "Votre compte de gros s’ouvre dès l’envoi de ce formulaire. Votre courriel est déjà inscrit.",
     "inviteRequired": "Le nom de l’entreprise, l’adresse, la ville, la province ou l’État, le code postal et un téléphone d’entreprise sont obligatoires. Les numéros de taxe sont facultatifs.",

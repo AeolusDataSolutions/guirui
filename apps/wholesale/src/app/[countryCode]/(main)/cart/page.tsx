@@ -1,6 +1,6 @@
 import { CartProvider } from "@/lib/context/cart-context"
 import { retrieveCart } from "@/lib/data/cart"
-import { retrieveCustomer } from "@/lib/data/customer"
+import { retrieveCartCustomer } from "@/lib/data/customer"
 import { companyAccess } from "@/lib/util/company-status"
 import CartTemplate from "@/modules/cart/templates"
 import FaireDirectLink from "@/modules/common/components/faire-direct-link"
@@ -19,7 +19,7 @@ export default async function Cart({
 }) {
   const [{ countryCode }, customer, cart] = await Promise.all([
     params,
-    retrieveCustomer(),
+    retrieveCartCustomer(),
     retrieveCart(),
   ])
 

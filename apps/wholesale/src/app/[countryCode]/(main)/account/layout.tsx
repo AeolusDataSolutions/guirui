@@ -2,6 +2,8 @@ import { retrieveCustomer } from "@/lib/data/customer"
 import { companyAccess } from "@/lib/util/company-status"
 import { redirect } from "next/navigation"
 
+export const metadata = { robots: { index: false, follow: false } }
+
 export default async function AccountPageLayout({
   dashboard,
   login,

@@ -29,8 +29,8 @@ export const listPriceBreaks = async (
       }
     )
     .then(({ price_breaks }) => price_breaks)
-    .catch((error: unknown) => {
-      console.error("Could not load the quantity prices", error)
+    .catch(() => {
+      console.error("Could not load the quantity prices")
       return {}
     })
 }

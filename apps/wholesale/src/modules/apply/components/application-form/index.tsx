@@ -1,5 +1,6 @@
 "use client"
 
+import { captureEvent } from "@/lib/analytics/posthog"
 import { submitApplication, type CafeOfferPrefill } from "@/lib/data/wholesale"
 import {
   applicationCountries,
@@ -20,6 +21,8 @@ import {
   type ComponentProps,
   type ReactNode,
   useActionState,
+  useEffect,
+  useRef,
   useState,
 } from "react"
 
@@ -80,7 +83,6 @@ export default function ApplicationForm({
     null
   )
   const initialCountry = prefill?.country ?? (countryCode === "ca" ? "ca" : "us")
-  const [country, setCountry] = useState<string>(initialCountry)
   const [address, setAddress] = useState<ApplicationAddressFields>({
     name: prefill?.business_name ?? "",
     address: prefill?.address ?? "",
@@ -89,10 +91,7 @@ export default function ApplicationForm({
     zip: prefill?.zip ?? "",
     country: initialCountry,
   })
-  const handleAddressChange = (next: ApplicationAddressFields) => {
-    setAddress(next)
-    if (next.country && next.country !== country) setCountry(next.country)
-  }
+  const { country } = address
   const [businessType, setBusinessType] = useState("")
   const [selectedInquiryTypes, setSelectedInquiryTypes] = useState<
     InquiryType[]
@@ -104,6 +103,19 @@ export default function ApplicationForm({
   }
   const errors = state && "errors" in state ? state.errors : {}
   const message = state && "message" in state ? state.message : null
+
+  const started = useRef(false)
+  const addressReady = useRef(false)
+  const received = useRef(false)
+  useEffect(() => {
+    if (message === "received" && !received.current) {
+      received.current = true
+      captureEvent("application_received")
+    } else if (!addressReady.current) {
+      addressReady.current = true
+      captureEvent("application_address_ready")
+    }
+  }, [message])
 
   if (message === "received") {
     return (
@@ -204,6 +216,11 @@ export default function ApplicationForm({
   return (
     <form
       action={action}
+      onChange={() => {
+        if (started.current) return
+        started.current = true
+        captureEvent("application_started")
+      }}
       onReset={(event) => event.preventDefault()}
       className="space-y-8"
     >
@@ -308,7 +325,7 @@ export default function ApplicationForm({
           </div>
           <ApplicationAddressField
             fields={address}
-            onChange={handleAddressChange}
+            onChange={setAddress}
             footer={invitedRequiredFields.map(
               (field) =>
                 errors[field] && (
@@ -322,16 +339,16 @@ export default function ApplicationForm({
               <>
                 {input("name", {
                   autoComplete: "organization",
-                  defaultValue: prefill?.business_name,
+                  value: address.name,
+                  onChange: (event) => setAddress({ ...address, name: event.target.value }),
                 })}
-                {/* plain inputs: no Stripe key or the script failed to load */}
                 {renderField("country", (props) => (
                   <select
                     {...props}
                     className={fieldClass}
                     autoComplete="country"
                     value={country}
-                    onChange={(event) => setCountry(event.target.value)}
+                    onChange={(event) => setAddress({ ...address, country: event.target.value })}
                   >
                     {applicationCountries.map((code) => (
                       <option key={code} value={code}>
@@ -342,19 +359,23 @@ export default function ApplicationForm({
                 ))}
                 {input("address", {
                   autoComplete: "street-address",
-                  defaultValue: prefill?.address ?? undefined,
+                  value: address.address,
+                  onChange: (event) => setAddress({ ...address, address: event.target.value }),
                 })}
                 {input("city", {
                   autoComplete: "address-level2",
-                  defaultValue: prefill?.city ?? undefined,
+                  value: address.city,
+                  onChange: (event) => setAddress({ ...address, city: event.target.value }),
                 })}
                 {input("state", {
                   autoComplete: "address-level1",
-                  defaultValue: prefill?.state ?? undefined,
+                  value: address.state,
+                  onChange: (event) => setAddress({ ...address, state: event.target.value }),
                 })}
                 {input("zip", {
                   autoComplete: "postal-code",
-                  defaultValue: prefill?.zip ?? undefined,
+                  value: address.zip,
+                  onChange: (event) => setAddress({ ...address, zip: event.target.value }),
                 })}
               </>
             }

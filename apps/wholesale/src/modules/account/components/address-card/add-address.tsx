@@ -25,15 +25,29 @@ const emptyAddress = (region: HttpTypes.StoreRegion): MedusaAddressFields => ({
   country_code: region.countries?.[0]?.iso_2 ?? "us",
 })
 
-const AddAddress = ({ region }: { region: HttpTypes.StoreRegion }) => {
+const AddAddress = ({ region, suggestion }: {
+  region: HttpTypes.StoreRegion
+  suggestion: HttpTypes.StoreCreateCustomerAddress | null
+}) => {
+  const initial = region.countries?.some((country) => country.iso_2 === suggestion?.country_code)
+    ? suggestion
+    : null
+  const initialFields = (): MedusaAddressFields => initial ? {
+    first_name: initial.first_name ?? "",
+    last_name: initial.last_name ?? "",
+    address_1: initial.address_1 ?? "",
+    address_2: initial.address_2 ?? "",
+    city: initial.city ?? "",
+    province: initial.province ?? "",
+    postal_code: initial.postal_code ?? "",
+    country_code: initial.country_code ?? emptyAddress(region).country_code,
+  } : emptyAddress(region)
   const { state, open, close } = useToggleState(false)
-  const [addressFields, setAddressFields] = useState<MedusaAddressFields>(() =>
-    emptyAddress(region)
-  )
+  const [addressFields, setAddressFields] = useState<MedusaAddressFields>(initialFields)
   const [resetKey, setResetKey] = useState(0)
 
   const handleClose = () => {
-    setAddressFields(emptyAddress(region))
+    setAddressFields(initialFields())
     setResetKey((k) => k + 1)
     close()
   }
@@ -62,7 +76,7 @@ const AddAddress = ({ region }: { region: HttpTypes.StoreRegion }) => {
         data-testid="add-address-button"
       >
         <span className="editorial-heading mt-1 block text-storefront-mobile-heading">
-          New address
+          {initial ? "Review company address" : "New address"}
         </span>
         <Plus className="text-ink-soft" />
       </button>
@@ -86,6 +100,7 @@ const AddAddress = ({ region }: { region: HttpTypes.StoreRegion }) => {
                       <Input
                         label="First name"
                         name="first_name"
+                        defaultValue={initial?.first_name ?? ""}
                         required
                         autoComplete="given-name"
                         data-testid="first-name-input"
@@ -93,6 +108,7 @@ const AddAddress = ({ region }: { region: HttpTypes.StoreRegion }) => {
                       <Input
                         label="Last name"
                         name="last_name"
+                        defaultValue={initial?.last_name ?? ""}
                         required
                         autoComplete="family-name"
                         data-testid="last-name-input"
@@ -101,6 +117,7 @@ const AddAddress = ({ region }: { region: HttpTypes.StoreRegion }) => {
                     <Input
                       label="Address"
                       name="address_1"
+                      defaultValue={initial?.address_1 ?? ""}
                       required
                       autoComplete="address-line1"
                       data-testid="address-1-input"
@@ -108,6 +125,7 @@ const AddAddress = ({ region }: { region: HttpTypes.StoreRegion }) => {
                     <Input
                       label="Apartment, suite, etc."
                       name="address_2"
+                      defaultValue={initial?.address_2 ?? ""}
                       autoComplete="address-line2"
                       data-testid="address-2-input"
                     />
@@ -115,6 +133,7 @@ const AddAddress = ({ region }: { region: HttpTypes.StoreRegion }) => {
                       <Input
                         label="Postal code"
                         name="postal_code"
+                        defaultValue={initial?.postal_code ?? ""}
                         required
                         autoComplete="postal-code"
                         data-testid="postal-code-input"
@@ -122,6 +141,7 @@ const AddAddress = ({ region }: { region: HttpTypes.StoreRegion }) => {
                       <Input
                         label="City"
                         name="city"
+                        defaultValue={initial?.city ?? ""}
                         required
                         autoComplete="address-level2"
                         data-testid="city-input"
@@ -130,6 +150,7 @@ const AddAddress = ({ region }: { region: HttpTypes.StoreRegion }) => {
                     <Input
                       label="Province / State"
                       name="province"
+                      defaultValue={initial?.province ?? ""}
                       autoComplete="address-level1"
                       data-testid="state-input"
                     />
@@ -146,12 +167,14 @@ const AddAddress = ({ region }: { region: HttpTypes.StoreRegion }) => {
               <Input
                 label="Company"
                 name="company"
+                defaultValue={initial?.company ?? ""}
                 autoComplete="organization"
                 data-testid="company-input"
               />
               <Input
                 label="Phone"
                 name="phone"
+                defaultValue={initial?.phone ?? ""}
                 autoComplete="tel"
                 data-testid="phone-input"
               />

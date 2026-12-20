@@ -22,7 +22,7 @@ export const listRange = (): Promise<Range> =>
     .fetch<Range>("/store/wholesale/range", {
       next: { revalidate: RANGE_REVALIDATE_SECONDS },
     })
-    .catch((error: unknown) => {
-      console.error("Could not load the wholesale range", error)
+    .catch(() => {
+      console.error("Could not load the wholesale range")
       return EMPTY_RANGE
     })

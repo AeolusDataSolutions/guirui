@@ -94,3 +94,19 @@ test("a plain (no-autocomplete) submission still validates", () => {
   })
   assert.equal(result.ok, true)
 })
+
+test("manual US and CA drafts survive an autocomplete round trip", () => {
+  for (const country of ["us", "ca"]) {
+    const draft = {
+      country,
+      name: "Tea Room",
+      address: "1 Main Street, Suite 8",
+      city: country === "us" ? "Seattle" : "Vancouver",
+      state: country === "us" ? "WA" : "BC",
+      zip: country === "us" ? "98101" : "V6B 1A1",
+    }
+    const defaults = applicationAddressDefaults(draft)
+    assert.ok(defaults)
+    assert.deepEqual(mapStripeAddressToApplication(event(defaults)), draft)
+  }
+})

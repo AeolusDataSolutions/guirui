@@ -225,6 +225,9 @@
     "catalogNote": "Sign in to see the wholesale catalog."
   },
   "Application": {
+    "manualAddress": "Enter address manually",
+    "searchAddress": "Find my address with autocomplete",
+    "searchUnavailable": "Address lookup is unavailable. Enter your address below.",
     "title": "Apply for a wholesale account",
     "description": "Tell us a little about your café, shop or kitchen and how to reach you. A real person on our team reads every note personally. Eligible business receives free sample box.",
     "metaDescription": "Apply for a Guirui Matcha wholesale account. Tell us about your café, bakery or kitchen to unlock 1 kg single-origin matcha and hojicha trade pricing.",
