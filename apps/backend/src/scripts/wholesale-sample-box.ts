@@ -35,7 +35,8 @@ export const SAMPLE_BOX = {
   subtitle: "All six teas, 20 g of each",
   description:
     "Taste every tea before you order a 1 kg bag: 01 Mist, 02 Dew, 03 Grove, 04 Ridge, 05 Summit and 07 Ember.\n\nFor staff to taste. Not for resale.",
-  images: [boxImage, ...WHOLESALE_CATALOG.map(({ handle }) => image(handle.replace(/-1kg$/, "")))],
+  thumbnail: boxImage,
+  images: [boxImage],
   metadata: {
     label: "For cafés",
     best_for: "Staff tastings",
