@@ -8,10 +8,16 @@ import {
   CHIT_CHATS_TYPE_CODE,
 } from "../modules/chit-chats/types"
 import { findNorthAmericaZoneId, type ZoneCandidate } from "./returns-setup"
+import { SAMPLE_BOX_HANDLE } from "./wholesale-sample-box"
 
 export const STOCK_LOCATION_NAME = "North America Warehouse"
 export const TEA_HS_CODE = "0902109050"
 export const TEA_ORIGIN_COUNTRY = "cn"
+/** Porcelain tableware suitable for food or drink contact. As a retail set, the bowl decides the code. */
+export const RITUAL_SET_HS_CODE = "6911108010"
+export const RITUAL_SET_HANDLE = "ritual-preparation-set"
+/** Declared value of the free sample box, which has no price. */
+export const SAMPLE_BOX_CUSTOMS_VALUE = { usd: 5, cad: 7 }
 
 export type ChitChatsSetupResult = {
   linkedProvider: boolean
@@ -30,6 +36,7 @@ export type ProductCandidate = {
   handle?: string | null
   hs_code?: string | null
   origin_country?: string | null
+  metadata?: Record<string, unknown> | null
 }
 
 /** Retail teas and the wholesale 1 kg bags (mist-matcha-1kg). */
@@ -53,16 +60,46 @@ export function profilesMissingOption(
   return profileIds.filter((id) => !covered.has(id))
 }
 
-/** What to fill in for a matcha or hojicha product. Empty when nothing is missing. */
-export function teaCustomsUpdate(
-  product: ProductCandidate,
-): { hs_code?: string; origin_country?: string } {
-  if (!TEA_HANDLE.test(product.handle ?? "")) {
+export type CustomsUpdate = {
+  hs_code?: string
+  origin_country?: string
+  metadata?: Record<string, unknown>
+}
+
+/** The customs data a handle should have. Only a missing value is ever filled. */
+function customsDefaults(handle: string): {
+  hs_code: string
+  customs_value?: typeof SAMPLE_BOX_CUSTOMS_VALUE
+} | null {
+  if (TEA_HANDLE.test(handle)) {
+    return { hs_code: TEA_HS_CODE }
+  }
+  if (handle === SAMPLE_BOX_HANDLE) {
+    return { hs_code: TEA_HS_CODE, customs_value: SAMPLE_BOX_CUSTOMS_VALUE }
+  }
+  if (handle === RITUAL_SET_HANDLE) {
+    return { hs_code: RITUAL_SET_HS_CODE }
+  }
+  return null
+}
+
+/**
+ * What to fill in for a tea, the sample box or the ritual set. Empty when
+ * nothing is missing; a code, origin or customs value already set is kept.
+ */
+export function customsUpdate(product: ProductCandidate): CustomsUpdate {
+  const defaults = customsDefaults(product.handle ?? "")
+  if (!defaults) {
     return {}
   }
+  const needsValue =
+    defaults.customs_value !== undefined && product.metadata?.customs_value == null
   return {
-    ...(product.hs_code?.trim() ? {} : { hs_code: TEA_HS_CODE }),
+    ...(product.hs_code?.trim() ? {} : { hs_code: defaults.hs_code }),
     ...(product.origin_country?.trim() ? {} : { origin_country: TEA_ORIGIN_COUNTRY }),
+    ...(needsValue
+      ? { metadata: { ...product.metadata, customs_value: defaults.customs_value } }
+      : {}),
   }
 }
 
@@ -146,16 +183,17 @@ async function createMissingOptions(
   return missing
 }
 
-async function fillTeaCustoms(container: MedusaContainer): Promise<string[]> {
+/** Fills customs defaults on teas, the sample box and the ritual set. Returns the handles changed. */
+export async function fillCustomsDefaults(container: MedusaContainer): Promise<string[]> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const productModule = container.resolve(Modules.PRODUCT)
   const { data: products } = await query.graph({
     entity: "product",
-    fields: ["id", "handle", "hs_code", "origin_country"],
+    fields: ["id", "handle", "hs_code", "origin_country", "metadata"],
   })
   const updated: string[] = []
   for (const product of products as ProductCandidate[]) {
-    const update = teaCustomsUpdate(product)
+    const update = customsUpdate(product)
     if (Object.keys(update).length > 0) {
       await productModule.updateProducts(product.id, update)
       updated.push(product.handle ?? product.id)
@@ -166,13 +204,13 @@ async function fillTeaCustoms(container: MedusaContainer): Promise<string[]> {
 
 /**
  * Prepares Chit Chats shipping: links the provider to the warehouse, creates
- * the hidden staff option for each shipping profile, and fills the customs
- * code and origin on matcha and hojicha products where they are empty.
+ * the hidden staff option for each shipping profile, and fills empty customs
+ * details on the teas, the sample box and the ritual set.
  * Safe to run again: a second run changes nothing.
  */
 export async function setupChitChats(container: MedusaContainer): Promise<ChitChatsSetupResult> {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
-  const updatedProducts = await fillTeaCustoms(container)
+  const updatedProducts = await fillCustomsDefaults(container)
   const warehouse = await findWarehouse(container)
   const zoneId = findNorthAmericaZoneId(
     ((warehouse?.fulfillment_sets ?? []).flatMap((set) => set?.service_zones ?? [])) as ZoneCandidate[],

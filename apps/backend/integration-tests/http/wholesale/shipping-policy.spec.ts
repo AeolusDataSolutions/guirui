@@ -149,24 +149,15 @@ medusaIntegrationTestRunner({
       ])
     })
 
-    it("drops the free shipping promise from the sample box that already exists", async () => {
+    it("leaves the paid sample box description alone", async () => {
       const container = getContainer()
       const query = container.resolve(ContainerRegistrationKeys.QUERY)
       const read = async () =>
         (await query.graph({ entity: "product", fields: ["id", "description"], filters: { handle: "free-sample-box" } }))
           .data[0]
       const box = await read()
-      expect(box.description).toContain("One free box per business.")
+      expect(box.description).not.toContain("One free box per business.")
       expect(box.description).not.toContain("you pay shipping")
-      for (const replacement of [", with free shipping.", "; you pay shipping."]) {
-        const legacy = box.description!.replace(
-          "One free box per business.",
-          `One free box per business${replacement}`,
-        )
-        await api.post(`/admin/products/${box.id}`, { description: legacy }, adminHeaders)
-        await applyShippingPolicy(container)
-        expect((await read()).description).toBe(box.description)
-      }
       await api.post(`/admin/products/${box.id}`, { description: "Edited by hand." }, adminHeaders)
       await applyShippingPolicy(container)
       expect((await read()).description).toBe("Edited by hand.")
@@ -177,19 +168,15 @@ medusaIntegrationTestRunner({
     /** A paid order, which ends the business's free first order. */
     const firstPaidOrder = async (who: Who = buyer) => place(await cartOf(who, [[unit(), 1]]), who)
 
-    it("charges US$13.65 via Standard Ground Shipping for a cart with only the sample box, even for a first order", async () => {
-      const cartId = await cartOf(buyer, [[boxId, 1]])
-      expect(await names(cartId)).toEqual([["Standard Ground Shipping", 13.65]])
-      expect(await shippingOf(cartId)).toBe(13.65)
-      expect(Number((await place(cartId)).shipping_total)).toBe(13.65)
-    })
+    it("ships a first order with the paid sample box free, and charges US$13.65 after a first paid order", async () => {
+      const firstCart = await cartOf(buyer, [[boxId, 1]])
+      expect(await names(firstCart)).toEqual([["Free Shipping", 0]])
+      expect(await shippingOf(firstCart)).toBe(0)
+      expect(Number((await place(firstCart)).shipping_total)).toBe(0)
 
-    it("ships a first paid order free, though a sample order came before it", async () => {
-      await place(await cartOf(buyer, [[boxId, 1]]))
-      const cartId = await cartOf(buyer, [[unit(), 1]])
-      expect(await names(cartId)).toEqual([["Free Shipping", 0]])
-      expect(await shippingOf(cartId)).toBe(0)
-      expect(Number((await place(cartId)).shipping_total)).toBe(0)
+      const secondCart = await cartOf(buyer, [[boxId, 1]])
+      expect(await names(secondCart)).toEqual([["Standard Ground Shipping", 13.65]])
+      expect(await shippingOf(secondCart)).toBe(13.65)
     })
 
     it("ships a first order free whatever its total", async () => {

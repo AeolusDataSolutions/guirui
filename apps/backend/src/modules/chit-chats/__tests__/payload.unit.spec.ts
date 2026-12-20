@@ -84,7 +84,6 @@ describe("buildShipmentPayload", () => {
       province_code: "WA",
       postal_code: "98101",
       country_code: "US",
-      phone: "+12065550101",
       email: "ada@example.com",
       package_contents: "merchandise",
       value: "60.00",
@@ -116,6 +115,11 @@ describe("buildShipmentPayload", () => {
     ])
   })
 
+  it("never sends the buyer's phone", () => {
+    const o = order({ address: { ...order().address, phone: "+12065550101" } as never })
+    expect(build(o)).not.toHaveProperty("phone")
+  })
+
   it("adds manufacturer fields to tea lines only", () => {
     const manufacturer = {
       contact: "Guirui",
@@ -140,8 +144,80 @@ describe("buildShipmentPayload", () => {
     expect(body.value).toBe("70.00")
   })
 
-  it("refuses a line worth 0 with a 0 list price", () => {
+  it("refuses a line worth 0 with a 0 list price and no customs value", () => {
     expect(() => build(order({ items: [line({ paid_unit: 0, list_unit: 0 })] }))).toThrow(/03 Grove.*price/)
+    expect(() => build(order({ items: [line({ paid_unit: 0, list_unit: 0 })] }))).toThrow(/customs value/)
+  })
+
+  it("declares the customs value for a free item, not a real price", () => {
+    const free = line({ paid_unit: 0, list_unit: 0, customs_unit: 5, quantity: 1, unfulfilled: 1 })
+    const body = build(order({ items: [free] }), [{ id: "item_1", quantity: 1 }])
+    expect(body.line_items[0].value_amount).toBe("5.00")
+    expect(body.value).toBe("5.00")
+  })
+
+  it("declares the sample box to the US at 5.00", () => {
+    const box = line({
+      title: "Free sample box",
+      sku: "SAMPLE-BOX",
+      hs_code: "0902109050",
+      origin_country: "cn",
+      paid_unit: 0,
+      list_unit: 0,
+      customs_unit: 5,
+      quantity: 1,
+      unfulfilled: 1,
+    })
+    const body = build(order({ items: [box] }), [{ id: "item_1", quantity: 1 }])
+    expect(body.line_items[0]).toMatchObject({
+      hs_tariff_code: "0902109050",
+      origin_country: "CN",
+      value_amount: "5.00",
+    })
+    expect(body.value).toBe("5.00")
+  })
+
+  it("never lets the customs value replace a price paid or listed", () => {
+    const paid = build(order({ items: [line({ paid_unit: 30, list_unit: 35, customs_unit: 5 })] }))
+    expect(paid.line_items[0].value_amount).toBe("30.00")
+    const listed = build(order({ items: [line({ paid_unit: 0, list_unit: 35, customs_unit: 5 })] }))
+    expect(listed.line_items[0].value_amount).toBe("35.00")
+  })
+
+  it("uses the CAD customs value for a Canadian order", () => {
+    const raw = {
+      id: "order_1",
+      currency_code: "CAD",
+      shipping_address: { country_code: "ca" },
+      items: [
+        {
+          id: "item_1",
+          quantity: 1,
+          unit_price: 0,
+          subtotal: 0,
+          variant: { product: { metadata: { customs_value: { usd: 5, cad: "7" } } } },
+        },
+      ],
+    }
+    expect(toOrderFacts(raw).items[0].customs_unit).toBe(7)
+    expect(toOrderFacts({ ...raw, currency_code: "USD" }).items[0].customs_unit).toBe(5)
+  })
+
+  it.each([
+    ["no metadata", undefined],
+    ["null metadata", null],
+    ["non-object value", { customs_value: "5" }],
+    ["missing currency", { customs_value: { usd: 5 } }],
+    ["zero", { customs_value: { cad: 0 } }],
+    ["negative", { customs_value: { cad: -1 } }],
+    ["not a number", { customs_value: { cad: "abc" } }],
+  ])("has no customs value for %s", (_label, metadata) => {
+    const facts = toOrderFacts({
+      id: "o",
+      currency_code: "cad",
+      items: [{ id: "i", quantity: 1, variant: { product: { metadata } } }],
+    })
+    expect(facts.items[0].customs_unit).toBeNull()
   })
 
   it("names the product when a US line lacks HS code or origin", () => {

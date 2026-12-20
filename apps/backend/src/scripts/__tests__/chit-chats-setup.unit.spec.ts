@@ -1,7 +1,7 @@
 import {
   profilesMissingOption,
   staffOptionInput,
-  teaCustomsUpdate,
+  customsUpdate,
 } from "../chit-chats-setup"
 
 const OURS = "chit-chats_chit-chats"
@@ -52,13 +52,13 @@ describe("staffOptionInput", () => {
   })
 })
 
-describe("teaCustomsUpdate", () => {
+describe("customsUpdate", () => {
   it("fills empty HS code and origin on matcha and hojicha", () => {
-    expect(teaCustomsUpdate({ id: "p", handle: "03-grove-matcha" })).toEqual({
+    expect(customsUpdate({ id: "p", handle: "03-grove-matcha" })).toEqual({
       hs_code: "0902109050",
       origin_country: "cn",
     })
-    expect(teaCustomsUpdate({ id: "p", handle: "06-ember-hojicha", hs_code: " " })).toEqual({
+    expect(customsUpdate({ id: "p", handle: "06-ember-hojicha", hs_code: " " })).toEqual({
       hs_code: "0902109050",
       origin_country: "cn",
     })
@@ -66,17 +66,60 @@ describe("teaCustomsUpdate", () => {
 
   it("keeps values already set and skips other products", () => {
     expect(
-      teaCustomsUpdate({ id: "p", handle: "03-grove-matcha", hs_code: "1", origin_country: "jp" }),
+      customsUpdate({ id: "p", handle: "03-grove-matcha", hs_code: "1", origin_country: "jp" }),
     ).toEqual({})
-    expect(teaCustomsUpdate({ id: "p", handle: "whisk-and-bowl-set" })).toEqual({})
+    expect(customsUpdate({ id: "p", handle: "whisk-and-bowl-set" })).toEqual({})
   })
 
   it("covers the wholesale 1 kg bags", () => {
     for (const handle of ["mist-matcha-1kg", "ember-hojicha-1kg"]) {
-      expect(teaCustomsUpdate({ id: "p", handle })).toEqual({
+      expect(customsUpdate({ id: "p", handle })).toEqual({
         hs_code: "0902109050",
         origin_country: "cn",
       })
     }
+  })
+})
+
+describe("customsUpdate for the sample box and the ritual set", () => {
+  it("fills the sample box with tea codes and a 5 USD / 7 CAD customs value", () => {
+    expect(customsUpdate({ id: "p", handle: "free-sample-box" })).toEqual({
+      hs_code: "0902109050",
+      origin_country: "cn",
+      metadata: { customs_value: { usd: 5, cad: 7 } },
+    })
+  })
+
+  it("keeps other metadata keys when adding the customs value", () => {
+    expect(
+      customsUpdate({ id: "p", handle: "free-sample-box", metadata: { kind: "sample" } }).metadata,
+    ).toEqual({ kind: "sample", customs_value: { usd: 5, cad: 7 } })
+  })
+
+  it("fills the ritual set with the porcelain code and no customs value", () => {
+    expect(customsUpdate({ id: "p", handle: "ritual-preparation-set" })).toEqual({
+      hs_code: "6911108010",
+      origin_country: "cn",
+    })
+  })
+
+  it("never overwrites codes, origin or a customs value already set", () => {
+    expect(
+      customsUpdate({
+        id: "p",
+        handle: "free-sample-box",
+        hs_code: "1",
+        origin_country: "jp",
+        metadata: { customs_value: { usd: 9, cad: 12 } },
+      }),
+    ).toEqual({})
+    expect(
+      customsUpdate({ id: "p", handle: "ritual-preparation-set", hs_code: "1", origin_country: "jp" }),
+    ).toEqual({})
+  })
+
+  it("changes nothing on a second run", () => {
+    const first = customsUpdate({ id: "p", handle: "free-sample-box" })
+    expect(customsUpdate({ id: "p", handle: "free-sample-box", ...first })).toEqual({})
   })
 })

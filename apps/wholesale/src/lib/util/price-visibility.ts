@@ -13,6 +13,9 @@ type PricedVariant = {
   calculated_price?: {
     calculated_amount?: number | null
     original_amount?: number | null
+    calculated_price?: {
+      price_list_id?: string | null
+    } | null
   } | null
 }
 
@@ -25,9 +28,9 @@ const HIDDEN: Record<Exclude<CompanyAccess, "approved">, PriceView> = {
 }
 
 /**
- * Only an approved account sees a price. The base price is the suggested retail
- * price, so a variant without its own wholesale price is on request, unless it
- * costs nothing, like a sample.
+ * Only an approved account sees a price. The base price is the retail price, so
+ * a variant without its own wholesale price list entry (or a price differing
+ * from original_amount) is on request, unless it costs nothing, like a sample.
  */
 export function priceView(
   access: CompanyAccess,
@@ -37,10 +40,14 @@ export function priceView(
 
   const original = variant.calculated_price?.original_amount
   const price = variant.calculated_price?.calculated_amount
+  const fromPriceList = Boolean(
+    variant.calculated_price?.calculated_price?.price_list_id
+  )
 
   if (price === 0) return { kind: "free" }
 
-  return price != null && original != null && price !== original
+  return price != null &&
+    (fromPriceList || (original != null && price !== original))
     ? { kind: "wholesale", price }
     : { kind: "on_request" }
 }

@@ -1,3 +1,4 @@
+import { canSeeCatalog } from "@/lib/util/catalog-access"
 import type { CompanyAccess } from "@/lib/util/company-status"
 import { HttpTypes } from "@medusajs/types"
 import ImageGallery from "@/modules/products/components/image-gallery"
@@ -47,14 +48,16 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
           <ProductTabs product={product} />
         </div>
       </div>
-      <div
-        className="content-container"
-        data-testid="related-products-container"
-      >
-        <Suspense fallback={<SkeletonRelatedProducts />}>
-          <RelatedProducts product={product} countryCode={countryCode} />
-        </Suspense>
-      </div>
+      {canSeeCatalog(access) && (
+        <div
+          className="content-container"
+          data-testid="related-products-container"
+        >
+          <Suspense fallback={<SkeletonRelatedProducts />}>
+            <RelatedProducts product={product} countryCode={countryCode} />
+          </Suspense>
+        </div>
+      )}
     </div>
   )
 }
