@@ -27,3 +27,6 @@ build
 # Local file storage (no S3). Written by the file module; never commit.
 /static
 /private-uploads
+
+# Redis snapshot written by a local redis-server; never commit.
+dump.rdb
