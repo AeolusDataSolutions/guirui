@@ -142,8 +142,7 @@ medusaIntegrationTestRunner({
       const second = await newCart()
       await add(second.id, boxId, 1)
       const reused = await failure(applyPromo(second.id, "TEST-SAMPLE-FREE"))
-      // Either rejected on apply, or ignored with no discount applied.
-      if (reused?.status) {
+      if (reused?.status >= 400) {
         expect(reused.status).toBe(400)
       } else {
         const refreshed = (
