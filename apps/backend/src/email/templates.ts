@@ -550,6 +550,13 @@ function buildServiceEmail(payload: EmailEventPayload) {
         ]),
         action("Track the parcel", p.TrackingURL),
         action("Open the order in Medusa Admin", p.AdminURL, false))
+    case "Chit Chats Label Needs Attention":
+      return message(withRef("A shipping label needs attention"),
+        "The shipping label for this order could not be bought automatically. Nothing was bought or charged. Open the order and use the Chit Chats panel to buy the label by hand.",
+        summary("Order details", [
+          line("Order", ref), line("Customer", p.CustomerEmail), line("Reason", p.Reason),
+        ]),
+        action("Open the order in Medusa Admin", p.AdminURL))
     case "Ambassador Application":
       return message("New Guirui ambassador application", "Someone has applied to the Guirui ambassador program.",
         summary("Applicant details", [

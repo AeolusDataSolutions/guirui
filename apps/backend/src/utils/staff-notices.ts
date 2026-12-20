@@ -155,3 +155,21 @@ export function buildShipmentProblemNotice(shipment: ProblemShipment): EmailEven
     uniqueId: `shipment-problem-${shipment.id}`,
   }
 }
+
+/** Tells staff once that an order's Chit Chats label was not bought automatically. */
+export function buildAutoLabelFailedNotice(
+  order: NonNullable<ProblemShipment["order"]>,
+  reason: string,
+): EmailEventPayload {
+  return {
+    metricName: "Chit Chats Label Needs Attention",
+    profile: { email: DEFAULT_STAFF_NOTIFY_EMAIL },
+    properties: compact({
+      OrderNumber: formatOrderNumber(order),
+      CustomerEmail: order.email,
+      Reason: reason,
+      AdminURL: `${adminBaseUrl()}/app/orders/${order.id}`,
+    }),
+    uniqueId: `auto-label-failed-${order.id}`,
+  }
+}

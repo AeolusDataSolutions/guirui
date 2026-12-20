@@ -10,6 +10,7 @@ export const config = (overrides: Partial<ChitChatsConfig> = {}): ChitChatsConfi
   apiToken: TOKEN,
   baseUrl: "https://fake.test/api/v1/clients/42",
   manufacturer: null,
+  autoLabel: false,
   ...overrides,
 })
 

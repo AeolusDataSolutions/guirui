@@ -34,6 +34,17 @@ function readMode(env: Env): ChitChatsMode {
   return invalid(`CHIT_CHATS_MODE must be "sandbox" or "live", got "${raw}".`)
 }
 
+function readAutoLabel(env: Env): boolean {
+  const raw = clean(env.CHIT_CHATS_AUTO_LABEL).toLowerCase()
+  if (raw === "" || raw === "false") {
+    return false
+  }
+  if (raw === "true") {
+    return true
+  }
+  return invalid(`CHIT_CHATS_AUTO_LABEL must be "true" or "false", got "${raw}".`)
+}
+
 function readManufacturer(env: Env): Manufacturer | null {
   const values = MANUFACTURER_KEYS.map((key) =>
     clean(env[`CHIT_CHATS_MANUFACTURER_${key}`]),
@@ -89,8 +100,13 @@ export function readChitChatsConfig(env: Env = process.env): ChitChatsConfig {
     apiToken,
     baseUrl: enabled ? `${hostFor(mode, env)}/api/v1/clients/${clientId}` : "",
     manufacturer,
+    autoLabel: readAutoLabel(env),
   }
 }
+
+/** Labels are bought automatically only when the account works and the flag is on. */
+export const autoLabelEnabled = (config: ChitChatsConfig): boolean =>
+  config.enabled && config.autoLabel
 
 export const NOT_CONFIGURED_MESSAGE =
   "Chit Chats is not configured on this server. Set CHIT_CHATS_CLIENT_ID and CHIT_CHATS_API_TOKEN."

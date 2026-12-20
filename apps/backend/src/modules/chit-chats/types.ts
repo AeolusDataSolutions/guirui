@@ -20,6 +20,8 @@ export type ChitChatsConfig = {
   /** Includes the client path, for example https://host/api/v1/clients/123. Empty when off. */
   baseUrl: string
   manufacturer: Manufacturer | null
+  /** CHIT_CHATS_AUTO_LABEL: buy a label when an order is placed. Off by default. */
+  autoLabel: boolean
 }
 
 export type ChitChatsRate = {
