@@ -312,6 +312,9 @@ jobs:
         env:
           NODE_ENV: production
         run: |
+          # Saved API responses from an earlier run point at that run's database
+          # (old region ids). Keep the build cache, drop the fetch cache.
+          rm -rf .next/cache/fetch-cache
           pnpm build
           nohup pnpm exec next start -p 8000 > "$RUNNER_TEMP/storefront.log" 2>&1 &
           for i in $(seq 1 30); do
@@ -328,6 +331,9 @@ jobs:
           NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: pk_ci_0000000000000000000000000000000000000000000000000000000000000002
           NEXT_PUBLIC_BASE_URL: http://localhost:8001
         run: |
+          # Saved API responses from an earlier run point at that run's database
+          # (old region ids). Keep the build cache, drop the fetch cache.
+          rm -rf .next/cache/fetch-cache
           pnpm build
           nohup pnpm exec next start -p 8001 > "$RUNNER_TEMP/wholesale.log" 2>&1 &
           for i in $(seq 1 30); do
