@@ -229,7 +229,7 @@ async function storefrontChecks() {
           `/${country}/products/ritual-preparation-set`,
           "Ritual Preparation Set",
           ...RITUAL_PHOTOS,
-          "Four tools for preparing matcha",
+          "handmade by local craftsmen",
         ],
         [`/${country}/products/bamboo-whisk`, "Ritual Preparation Set", RITUAL_PHOTOS[0]],
         [`/${country}/brew`, "whisking-matcha.mp4"],
