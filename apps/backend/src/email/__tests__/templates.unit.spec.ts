@@ -376,6 +376,21 @@ it("lays out the wholesale confirmation like the shipping email", async () => {
   expect(await render("Wholesale Order Placed", properties)).toContain("Sign in to wholesale")
 })
 
+it("shows the same prices and totals on both order confirmations", async () => {
+  const properties = {
+    OrderNumber: "GR-AB12CD", Currency: "usd",
+    Items: [{ ItemName: "07 Ember · 1 kg", Quantity: 2, ItemPrice: 139 }],
+    Subtotal: 278, ShippingTotal: 13.65, TaxTotal: 0, DiscountTotal: 10, Total: 281.65,
+  }
+  const summary = [
+    "Order summary", "• 2 × 07 Ember · 1 kg — USD 278.00", "Order number: GR-AB12CD", "Subtotal: USD 278.00",
+    "Shipping: USD 13.65", "Tax: USD 0.00", "Discount: -USD 10.00", "Total: USD 281.65",
+  ].join("\n")
+  for (const metricName of ["Placed Order", "Wholesale Order Placed"]) {
+    expect((await render(metricName, properties)).replace(/\u00a0/g, " ")).toContain(summary)
+  }
+})
+
 it("includes Interested in only on wholesale application internal notice email", async () => {
   const received = await render("Wholesale Application Received", {
     CompanyName: "Corner Cafe",
