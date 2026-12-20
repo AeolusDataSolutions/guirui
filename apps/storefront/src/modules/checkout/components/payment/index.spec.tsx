@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { writeStoredPaymentSummary } from "@lib/util/payment-summary"
 import { CheckoutPaymentProvider } from "@modules/checkout/components/payment-wrapper/checkout-payment-context"
@@ -174,8 +174,11 @@ describe("Payment (deferred intent)", () => {
   })
 
   describe("continue to review", () => {
+    let pushState: ReturnType<typeof vi.spyOn>
+    afterEach(() => pushState.mockRestore())
     beforeEach(() => {
       mocks.step = "payment"
+      pushState = vi.spyOn(window.history, "pushState").mockImplementation(() => {})
     })
 
     it("is disabled until the Payment Element reports complete", () => {
@@ -196,11 +199,15 @@ describe("Payment (deferred intent)", () => {
       fireEvent.click(screen.getByTestId("fill-card"))
       fireEvent.click(screen.getByTestId("submit-payment-button"))
 
-      await waitFor(() =>
-        expect(mocks.push).toHaveBeenCalledWith("/us/checkout?step=review", {
-          scroll: false,
-        })
+      // Client-only: a server fetch that fails would reload the page and
+      // silently clear the card the shopper typed.
+      await waitFor(() => expect(pushState).toHaveBeenCalledTimes(1))
+      expect(pushState).toHaveBeenCalledWith(
+        null,
+        "",
+        "/us/checkout?step=review"
       )
+      expect(mocks.push).not.toHaveBeenCalled()
       expect(mocks.capture).toHaveBeenCalledTimes(1)
       expect(mocks.initiatePaymentSession).not.toHaveBeenCalled()
       expect(window.sessionStorage.getItem("guirui:payment-summary")).toContain(
