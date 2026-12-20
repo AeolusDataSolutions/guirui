@@ -21,6 +21,7 @@ it.each([
   "Shipped Order",
   "Delivered Order",
   "Shipment Needs Attention",
+  "Chit Chats Label Needs Attention",
   "Requested Order Help",
   "Retail Subscription Started",
   "Retail Subscription Paused",

@@ -558,6 +558,16 @@ it("gives staff what they need to chase a problem parcel", async () => {
   expect(alert).toContain("https://api.example.com/app/orders/order_1")
 })
 
+it("tells staff why a label was not bought automatically", async () => {
+  const alert = await render("Chit Chats Label Needs Attention", {
+    OrderNumber: "GR-AB12CD", CustomerEmail: "buyer@example.com", Reason: "Chasen has no height set.",
+    AdminURL: "https://api.example.com/app/orders/order_1",
+  })
+  expect(alert).toContain("GR-AB12CD")
+  expect(alert).toContain("Reason: Chasen has no height set.")
+  expect(alert).toContain("https://api.example.com/app/orders/order_1")
+})
+
 it("tells staff whether a failed renewal will be tried again", async () => {
   const base = { Reference: "SUB-X", Product: "Matcha", Reason: "Not enough stock", AdminURL: "https://api.example.com/app/subscriptions/renewals/cycle_1" }
   const retrying = await render("Retail Renewal Needs Attention", { ...base, Stopped: false, Attempts: "1 of 6", NextRetry: "2026-12-12 12:55 UTC" })
