@@ -9,6 +9,7 @@ import {
   canonicalUrl,
   serializeJsonLd,
 } from "@lib/util/seo"
+import ReferencePageSchema from "@modules/editorial/reference-page-schema"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PageHeader from "@modules/content/components/page-header"
 
@@ -69,6 +70,7 @@ export default async function GlossaryPage({
 
   return (
     <>
+      <ReferencePageSchema path="/glossary" countryCode={countryCode} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(termSetLd) }}

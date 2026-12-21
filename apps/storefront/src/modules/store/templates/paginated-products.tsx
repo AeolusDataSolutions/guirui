@@ -1,6 +1,7 @@
 import { listProductsWithSort } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { OptionValueIds } from "@lib/util/product-option-filters"
+import { canonicalUrl, serializeJsonLd } from "@lib/util/seo"
 import ProductPreview from "@modules/products/components/product-preview"
 import { Pagination } from "@modules/store/components/pagination"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
@@ -90,6 +91,23 @@ export default async function PaginatedProducts({
 
   return (
     <>
+      {categoryId && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: serializeJsonLd({
+              "@context": "https://schema.org",
+              "@type": "ItemList",
+              itemListElement: products.map((product, index) => ({
+                "@type": "ListItem",
+                position: (page - 1) * PRODUCT_LIMIT + index + 1,
+                name: product.title,
+                url: canonicalUrl(`/products/${product.handle}`, countryCode),
+              })),
+            }),
+          }}
+        />
+      )}
       <ul
         className="grid grid-cols-2 w-full small:grid-cols-3 gap-x-4 gap-y-10 small:gap-x-8 small:gap-y-12"
         data-testid="products-list"

@@ -8,6 +8,7 @@ import {
   listSitemapProducts,
 } from "@lib/data/sitemap-entries"
 import { family, isFamilyPageReady } from "@lib/family"
+import { referencePages } from "@lib/journal/reference-pages"
 import { JOURNAL_ARTICLES } from "@lib/journal/articles"
 import { methodPath, PREP_METHOD_ORDER, PREP_METHODS } from "@lib/preparation"
 import { BREW_MODIFIED_AT } from "@lib/preparation/structured-data"
@@ -39,7 +40,9 @@ const STATIC_PATHS = [
 const revisions: Partial<Record<string, string>> = {
   "": "2026-12-20",
   "/brew": BREW_MODIFIED_AT,
-  "/glossary": "2026-12-14",
+  ...Object.fromEntries(
+    Object.entries(referencePages).map(([path, page]) => [path, page.dateModified])
+  ),
   "/journal": JOURNAL_ARTICLES.map((a) => a.updatedAt ?? a.publishedAt).sort().pop(),
 }
 
