@@ -259,7 +259,7 @@ function buildServiceEmail(payload: EmailEventPayload) {
         "Add the sample box to your cart and it comes off at checkout by itself.",
         action("See the sample box", p.SampleBoxURL),
         line("Your code", p.Code),
-        "If the box doesn’t show as complimentary, enter this code at checkout. It works once, for your business only.",
+        "If the box doesn’t show as complimentary, enter this code at checkout.",
         "Reply to this email with any questions. We’d love to hear from you!")
     case "Wholesale Application Rejected":
       return message("An update on your wholesale application", greeting,
