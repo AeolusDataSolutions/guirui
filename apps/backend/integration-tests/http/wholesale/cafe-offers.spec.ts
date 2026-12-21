@@ -271,6 +271,27 @@ medusaIntegrationTestRunner({
       const cart = await sampleBoxCart(headers, email)
       expect(Number(cart.discount_total)).toBe(59)
       expect(Number(cart.item_total)).toBe(0)
+
+      // Only one box, and only the sample box: a second box and another
+      // product in the same cart are charged in full.
+      const { data: wider } = await api.post(
+        `/store/carts/${cart.id}/line-items`,
+        { variant_id: w.wholesale.variantId, quantity: 1 },
+        headers,
+      )
+      const boxLine = wider.cart.items.find((item: any) => item.variant_id === boxId)
+      await api.post(`/store/carts/${cart.id}/line-items/${boxLine.id}`, { quantity: 2 }, headers)
+      const both = (await api.get(`/store/carts/${cart.id}`, headers)).data.cart
+      expect(Number(both.discount_total)).toBe(59)
+      const otherLine = both.items.find((item: any) => item.variant_id === w.wholesale.variantId)
+      expect(Number(otherLine.discount_total ?? 0)).toBe(0)
+      // Back to one box for the order.
+      await api.delete(`/store/carts/${cart.id}/line-items/${otherLine.id}`, headers)
+      await api.post(`/store/carts/${cart.id}/line-items/${boxLine.id}`, { quantity: 1 }, headers)
+
+      // A second cart opened before the first order also shows the box free...
+      const early = await sampleBoxCart(headers, email)
+      expect(Number(early.discount_total)).toBe(59)
       const { shipping_options: options } = (
         await api.get(`/store/shipping-options?cart_id=${cart.id}`, headers)
       ).data
@@ -285,6 +306,25 @@ medusaIntegrationTestRunner({
       const next = await sampleBoxCart(headers, email)
       expect(Number(next.discount_total)).toBe(0)
       expect(Number(next.item_total)).toBe(59)
+
+      // ...but once the first order is placed, checking that cart out can't
+      // use the code again: it is either refused or charged in full.
+      await prepareCartForCompletion({ api, headers, cartId: early.id, shippingOptionId: cheapest.id })
+      const second = await failure(api.post(`/store/carts/${early.id}/complete`, {}, headers))
+      if (second.data?.type === "order") {
+        expect(Number(second.data.order.discount_total)).toBe(0)
+        expect(Number(second.data.order.item_total)).toBe(59)
+      } else {
+        expect(second.status).toBeGreaterThanOrEqual(400)
+      }
+      // And the cart, refreshed, no longer shows the box free.
+      const stale = (await failure(api.post(`/store/carts/${early.id}`, { email }, headers))).data?.cart
+      if (stale) expect(Number(stale.discount_total)).toBe(0)
+      const [promotion] = (
+        await api.get(`/admin/promotions?code=${claimed.promotion_code}`, adminHeaders)
+      ).data.promotions
+      const used = (await api.get(`/admin/promotions/${promotion.id}?fields=used,limit`, adminHeaders)).data.promotion
+      expect([Number(used.used), Number(used.limit)]).toEqual([1, 1])
 
       // Another approved company gets nothing, even with the code typed in.
       const other = await createApplicant({ api, world: w, email: "other-cafe@example.com" })
