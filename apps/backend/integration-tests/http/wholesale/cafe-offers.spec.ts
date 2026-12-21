@@ -169,6 +169,41 @@ medusaIntegrationTestRunner({
       expect(await offers().listCafeOffers({})).toHaveLength(2)
     })
 
+    it("makes links through the admin route, for admins only", async () => {
+      const refused = await failure(
+        api.post("/admin/cafe-offers", { cafes: [cafes[0]] }, w.wholesale.headers),
+      )
+      expect(refused.status).toBe(401)
+
+      const { status, data } = await api.post(
+        "/admin/cafe-offers",
+        {
+          cafes: [
+            cafes[0],
+            { external_id: "crm-new", country: "ca", business_name: "Cedar Tea", email: "hi@cedar.example.com" },
+            { country: "us", business_name: "", email: "x@y.co" },
+          ],
+          days: 30,
+        },
+        adminHeaders,
+      )
+      expect(status).toBe(201)
+      expect(data.offers.map((o: any) => [o.external_id, o.status])).toEqual([
+        ["crm-maple", "kept"],
+        ["crm-new", "created"],
+        [null, "skipped"],
+      ])
+      expect(data.offers[1].url).toMatch(/^http:\/\/localhost:8001\/ca\/apply\/[A-Za-z0-9_-]{16}$/)
+
+      const listed = (await api.get("/admin/cafe-offers?external_id=crm-new", adminHeaders)).data
+      expect(listed.offers).toHaveLength(1)
+      expect(listed.offers[0]).toMatchObject({ status: "open", has_code: false, country: "ca" })
+      expect(listed.offers[0]).not.toHaveProperty("email")
+      expect(listed.offers[0]).not.toHaveProperty("token")
+
+      expect((await failure(api.post("/admin/cafe-offers", { cafes: [] }, adminHeaders))).status).toBe(400)
+    })
+
     it("returns the business details for an open link but never the email", async () => {
       const [maple] = await offers().listCafeOffers({ external_id: "crm-maple" })
       const { status, data } = await api.get(
