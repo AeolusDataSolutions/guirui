@@ -1,5 +1,6 @@
 "use client"
 
+import { checkoutErrorMessage } from "@/lib/util/stale-server-action"
 import { isStripeLike } from "@/lib/constants"
 import { createCartApproval, placeOrder } from "@/lib/data/cart"
 import { features } from "@/lib/features"
@@ -103,7 +104,7 @@ const FreeOrderButton = ({
     try {
       await completeCart(cart)
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : t("failed"))
+      setErrorMessage(checkoutErrorMessage(err, t("failed")))
     } finally {
       setSubmitting(false)
     }
@@ -150,7 +151,7 @@ const RequestApprovalButton = ({
     setSubmitting(true)
 
     await createCartApproval(cart.id, cart.customer!.id).catch((err) => {
-      toast.error(err.message)
+      toast.error(checkoutErrorMessage(err, "Could not request approval."))
     })
 
     setSubmitting(false)
@@ -197,7 +198,7 @@ const StripePaymentButton = ({
     try {
       await completeCart(cart)
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : t("failed"))
+      setErrorMessage(checkoutErrorMessage(err, t("failed")))
     } finally {
       setSubmitting(false)
     }
@@ -270,7 +271,7 @@ const StripePaymentButton = ({
       setErrorMessage(outcome.errorMessage)
       setSubmitting(false)
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : t("failed"))
+      setErrorMessage(checkoutErrorMessage(err, t("failed")))
       setSubmitting(false)
     }
   }

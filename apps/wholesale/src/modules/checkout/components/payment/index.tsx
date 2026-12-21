@@ -1,5 +1,6 @@
 "use client"
 
+import { checkoutErrorMessage } from "@/lib/util/stale-server-action"
 import { getPaymentInfo, isStripeLike } from "@/lib/constants"
 import { initiatePaymentSession } from "@/lib/data/cart"
 import { features } from "@/lib/features"
@@ -114,7 +115,7 @@ const Payment = ({
     initiatePaymentSession(cart, { provider_id: soleStripeProviderId }).catch(
       (err) => {
         autoInitiatedCartIdRef.current = null
-        setError(err instanceof Error ? err.message : t("initializeFailed"))
+        setError(checkoutErrorMessage(err, t("initializeFailed")))
       }
     )
   }, [isOpen, soleStripeProviderId, activeSession, cart, t])
@@ -127,7 +128,7 @@ const Payment = ({
       try {
         await initiatePaymentSession(cart, { provider_id: staleProviderId })
       } catch (err) {
-        setError(err instanceof Error ? err.message : t("initializeFailed"))
+        setError(checkoutErrorMessage(err, t("initializeFailed")))
       } finally {
         // Counted whether or not it worked, so a session that cannot match
         // stops after a few tries instead of looping.
@@ -171,7 +172,7 @@ const Payment = ({
       try {
         await initiatePaymentSession(cart, { provider_id: method })
       } catch (err) {
-        setError(err instanceof Error ? err.message : t("initializeFailed"))
+        setError(checkoutErrorMessage(err, t("initializeFailed")))
       }
     }
   }
@@ -231,7 +232,7 @@ const Payment = ({
         )
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("initializeFailed"))
+      setError(checkoutErrorMessage(err, t("initializeFailed")))
     } finally {
       setIsLoading(false)
     }

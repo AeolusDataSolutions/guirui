@@ -1,5 +1,6 @@
 "use client"
 
+import { checkoutErrorMessage } from "@/lib/util/stale-server-action"
 import { features } from "@/lib/features"
 import { setShippingMethod } from "@/lib/data/cart"
 import { convertToLocale } from "@/lib/util/money"
@@ -56,7 +57,7 @@ const Shipping: React.FC<ShippingProps> = ({
     setIsLoading(true)
     await setShippingMethod({ cartId: cart.id, shippingMethodId: id })
       .catch((err) => {
-        setError(err.message)
+        setError(checkoutErrorMessage(err, "Could not set the shipping method."))
       })
       .finally(() => {
         setIsLoading(false)

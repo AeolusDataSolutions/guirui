@@ -1,4 +1,5 @@
 "use client"
+import { checkoutErrorMessage } from "@lib/util/stale-server-action"
 import { RadioGroup } from "@headlessui/react"
 import { isStripeLike, paymentInfoMap } from "@lib/constants"
 import { initiatePaymentSession } from "@lib/data/cart"
@@ -247,7 +248,7 @@ const Payment = ({
         scroll: false,
       })
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(checkoutErrorMessage(err, String(err)))
     } finally {
       setIsLoading(false)
     }
