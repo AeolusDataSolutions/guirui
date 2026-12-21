@@ -22,8 +22,10 @@ export function refillVariant(
 export const retailHandles = [...teaHandles, ...teawareHandles]
 
 // Product cards need prices and refill metadata but no inventory, options or variant galleries.
+// Variants are requested whole: with region_id set, Medusa drops an explicitly
+// listed variants.metadata, and the lineup cannot find the refill without it.
 export const productCardFields =
-  "id,handle,title,subtitle,thumbnail,metadata,images.url,variants.id,variants.title,variants.metadata,*variants.calculated_price"
+  "id,handle,title,subtitle,thumbnail,metadata,images.url,*variants,*variants.calculated_price"
 
 export function productsInOrder<T extends Pick<HttpTypes.StoreProduct, "handle">>(
   products: T[],
