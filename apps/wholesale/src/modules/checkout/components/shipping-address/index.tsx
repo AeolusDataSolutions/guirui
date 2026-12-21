@@ -1,5 +1,6 @@
 "use client"
 
+import { checkoutErrorMessage } from "@/lib/util/stale-server-action"
 import { features } from "@/lib/features"
 import { setShippingAddress } from "@/lib/data/cart"
 import { isAddressFieldsComplete } from "@/lib/util/stripe-address"
@@ -74,7 +75,7 @@ const ShippingAddress = ({
     try {
       await setShippingAddress(formData)
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save shipping address.")
+      setError(checkoutErrorMessage(e, "Could not save shipping address."))
       return
     }
 

@@ -1,4 +1,5 @@
 "use client"
+import { checkoutErrorMessage } from "@lib/util/stale-server-action"
 import { Radio, RadioGroup } from "@headlessui/react"
 import { setShippingMethod } from "@lib/data/cart"
 import { calculatePriceForShippingOption } from "@lib/data/fulfillment"
@@ -177,7 +178,7 @@ const Shipping: React.FC<ShippingProps> = ({
       .catch((err) => {
         setShippingMethodId(currentId)
 
-        setError(err.message)
+        setError(checkoutErrorMessage(err, "Could not set the shipping method."))
       })
       .finally(() => {
         setIsLoading(false)

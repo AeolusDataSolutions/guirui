@@ -1,5 +1,6 @@
 "use client"
 
+import { checkoutErrorMessage } from "@/lib/util/stale-server-action"
 import { features } from "@/lib/features"
 import { setBillingAddress, updateCart } from "@/lib/data/cart"
 import compareAddresses from "@/lib/util/compare-addresses"
@@ -86,7 +87,7 @@ const BillingAddress = ({ cart }: { cart: B2BCart | null }) => {
     try {
       await setBillingAddress(formData)
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save billing address.")
+      setError(checkoutErrorMessage(e, "Could not save billing address."))
       return
     }
 

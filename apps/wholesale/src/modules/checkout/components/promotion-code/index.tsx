@@ -1,5 +1,6 @@
 "use client"
 
+import { checkoutErrorMessage } from "@/lib/util/stale-server-action"
 import { applyPromotionCodesSafe } from "@/lib/data/cart"
 import { getCartApprovalStatus } from "@/lib/util/get-cart-approval-status"
 import { convertToLocale } from "@/lib/util/money"
@@ -41,9 +42,15 @@ const PromotionCode: React.FC<PromotionCodeProps> = ({ cart }) => {
       .filter((c): c is string => Boolean(c) && c !== code)
 
     startTransition(async () => {
-      const res = await applyPromotionCodesSafe(remaining)
-      if (!res.success) {
-        setErrorMessage(res.error)
+      try {
+        const res = await applyPromotionCodesSafe(remaining)
+        if (!res.success) {
+          setErrorMessage(res.error)
+        }
+      } catch (err) {
+        setErrorMessage(
+          checkoutErrorMessage(err, "Could not update the promotion code.")
+        )
       }
     })
   }
@@ -62,12 +69,18 @@ const PromotionCode: React.FC<PromotionCodeProps> = ({ cart }) => {
     const nextCodes = Array.from(new Set([...existing, trimmed]))
 
     startTransition(async () => {
-      const res = await applyPromotionCodesSafe(nextCodes)
-      if (!res.success) {
-        setErrorMessage(res.error)
-        return
+      try {
+        const res = await applyPromotionCodesSafe(nextCodes)
+        if (!res.success) {
+          setErrorMessage(res.error)
+          return
+        }
+        setCodeInput("")
+      } catch (err) {
+        setErrorMessage(
+          checkoutErrorMessage(err, "Could not apply the promotion code.")
+        )
       }
-      setCodeInput("")
     })
   }
 

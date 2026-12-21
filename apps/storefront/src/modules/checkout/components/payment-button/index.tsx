@@ -11,6 +11,7 @@ import {
   placeMixedSubscriptionOrder,
   placeSubscriptionOrder,
 } from "@lib/data/subscriptions"
+import { checkoutErrorMessage } from "@lib/util/stale-server-action"
 import {
   isMixedSubscriptionCheckoutCart,
   isSubscriptionCart,
@@ -53,7 +54,7 @@ async function completeCheckout(
     await placeOrder()
     return null
   } catch (err) {
-    return err instanceof Error ? err.message : String(err)
+    return checkoutErrorMessage(err, String(err))
   }
 }
 
@@ -247,9 +248,7 @@ const StripePaymentButton = ({
 
       setSubmitting(false)
     } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : "Could not place the order."
-      )
+      setErrorMessage(checkoutErrorMessage(err, "Could not place the order."))
       setSubmitting(false)
     }
   }
