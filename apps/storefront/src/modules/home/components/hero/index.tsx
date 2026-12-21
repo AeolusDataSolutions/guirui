@@ -2,7 +2,7 @@ import { brand, fanjingshan, photos } from "@lib/brand"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Image from "next/image"
 
-const mobileGarden = "/images/guirui/tea-garden-mobile.avif"
+const mobileGarden = "/images/guirui/tea-garden-portrait.avif"
 const phone = "(max-width: 640px) and (orientation: portrait)"
 
 const Hero = () => {

@@ -1,6 +1,7 @@
 import Image from "next/image"
 import type { ReactNode } from "react"
 
+import StoryPicture from "@modules/common/components/story-picture"
 import { photos } from "@lib/brand"
 import { clx } from "@modules/common/components/ui"
 
@@ -54,7 +55,7 @@ export default function ProductStory({
           left ? "small:col-span-5 small:col-start-1" : "small:col-span-5 small:col-start-8"
         )}
       >
-        <picture>
+        <StoryPicture>
           {storyCards[image] && (
             <source type="image/avif" media="(max-width: 767px)" srcSet={storyCards[image]} />
           )}
@@ -67,7 +68,7 @@ export default function ProductStory({
             sizes="(min-width: 1024px) 40vw, 100vw"
             className={clx("object-cover", imageClassName)}
           />
-        </picture>
+        </StoryPicture>
       </div>
       <div
         className={clx(

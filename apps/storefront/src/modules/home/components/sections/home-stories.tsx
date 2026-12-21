@@ -1,5 +1,6 @@
 import Image from "next/image"
 
+import StoryPicture from "@modules/common/components/story-picture"
 import { photos } from "@lib/brand"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { clx } from "@modules/common/components/ui"
@@ -107,13 +108,24 @@ export default function HomeStories() {
                   mediaColumn
                 )}
               >
-                <Image
-                  src={image}
-                  alt={alt}
-                  fill
-                  sizes={sizes}
-                  className={clx("object-cover", imageClassName)}
-                />
+                <StoryPicture>
+                  {image === photos.teaGardenLandscape && (
+                    <source
+                      type="image/avif"
+                      media="(max-width: 767px)"
+                      srcSet="/images/guirui/tea-garden-landscape-card.avif"
+                    />
+                  )}
+                  <Image
+                    src={image}
+                    alt={alt}
+                    fill
+                    loading="lazy"
+                    fetchPriority="low"
+                    sizes={sizes}
+                    className={clx("object-cover", imageClassName)}
+                  />
+                </StoryPicture>
               </div>
               <div
                 className={clx(
