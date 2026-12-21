@@ -2,7 +2,7 @@ import { clx } from "@medusajs/ui"
 import Image from "next/image"
 import React from "react"
 
-import { isCutoutImage, resolveProductImage } from "@/lib/util/packshot"
+import { gridCutout, isCutoutImage, resolveProductImage } from "@/lib/util/packshot"
 import PlaceholderImage from "@/modules/common/icons/placeholder-image"
 
 type ThumbnailProps = {
@@ -63,7 +63,8 @@ const ImageOrPlaceholder = ({
   const src = resolveProductImage(image)
   const isCutout = isCutoutImage(src)
 
-  return src ? (
+  const small = src && size === "square" ? gridCutout(src) : undefined
+  const imageElement = src ? (
     <Image
       src={src}
       alt={alt ?? ""}
@@ -82,6 +83,14 @@ const ImageOrPlaceholder = ({
       <PlaceholderImage size={size === "small" ? 16 : 24} />
     </div>
   )
+
+  return small ? (
+    <picture>
+      <source media="(max-width: 576px)" srcSet={small} />
+      <source media="(max-resolution: 1dppx)" srcSet={small} />
+      {imageElement}
+    </picture>
+  ) : imageElement
 }
 
 export default Thumbnail

@@ -225,6 +225,9 @@
     "catalogNote": "Sign in to see the wholesale catalog."
   },
   "Application": {
+    "manualAddress": "Enter address manually",
+    "searchAddress": "Find my address with autocomplete",
+    "searchUnavailable": "Address lookup is unavailable. Enter your address below.",
     "title": "Apply for a wholesale account",
     "description": "Tell us a little about your café, shop or kitchen and how to reach you. A real person on our team reads every note personally. Eligible business receives free sample box.",
     "metaDescription": "Apply for a Guirui Matcha wholesale account. Tell us about your café, bakery or kitchen to unlock 1 kg single-origin matcha and hojicha trade pricing.",
@@ -305,6 +308,9 @@
     "inviteExpired": "This invitation has expired. You can still apply below and we’ll review your application.",
     "inviteInvalid": "We couldn’t read this invitation link. You can still apply below and we’ll review your application.",
     "inviteOtherEmail": "This invitation is for a different email address. To use it, sign out and open the link again. You can still apply below and we’ll review your application.",
+    "offerTitle": "A complimentary sample box is set aside for {business}",
+    "offerNotice": "We’ve filled in the business details we have. Check them, change anything that’s out of date, and add the email and phone you’d like us to use. Once your account is approved, the sample box comes off at checkout by itself. You pay only shipping.",
+    "offerUnavailable": "This link has expired or has already been used. You can still apply below and we’ll review your application.",
     "signInFirstInvited": "You already have a Guirui account with this email. Sign in, then open your invitation link again.",
     "requiredMark": "(required)",
     "businessPhoneHelp": "Your contact phone counts if you leave this blank."

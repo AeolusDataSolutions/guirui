@@ -1,4 +1,4 @@
-import { readChitChatsConfig, requireEnabled } from "../config"
+import { autoLabelEnabled, readChitChatsConfig, requireEnabled } from "../config"
 
 const base = { CHIT_CHATS_CLIENT_ID: "42", CHIT_CHATS_API_TOKEN: "tok" }
 
@@ -61,6 +61,28 @@ describe("readChitChatsConfig", () => {
       province_code: "GZ",
       postal_code: "550000",
       country_code: "CN",
+    })
+  })
+
+  describe("CHIT_CHATS_AUTO_LABEL", () => {
+    it("is off by default and when false", () => {
+      expect(readChitChatsConfig(base).autoLabel).toBe(false)
+      expect(readChitChatsConfig({ ...base, CHIT_CHATS_AUTO_LABEL: "false" }).autoLabel).toBe(false)
+    })
+
+    it("is on for true, in any case", () => {
+      expect(readChitChatsConfig({ ...base, CHIT_CHATS_AUTO_LABEL: "True" }).autoLabel).toBe(true)
+    })
+
+    it("fails on any other value", () => {
+      expect(() => readChitChatsConfig({ ...base, CHIT_CHATS_AUTO_LABEL: "yes" })).toThrow(/CHIT_CHATS_AUTO_LABEL/)
+      expect(() => readChitChatsConfig({ CHIT_CHATS_AUTO_LABEL: "1" })).toThrow(/true/)
+    })
+
+    it("buys automatically only when the account is configured too", () => {
+      expect(autoLabelEnabled(readChitChatsConfig({ ...base, CHIT_CHATS_AUTO_LABEL: "true" }))).toBe(true)
+      expect(autoLabelEnabled(readChitChatsConfig({ CHIT_CHATS_AUTO_LABEL: "true" }))).toBe(false)
+      expect(autoLabelEnabled(readChitChatsConfig(base))).toBe(false)
     })
   })
 })

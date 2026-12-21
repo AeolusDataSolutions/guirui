@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import Image from "next/image"
 
 import { scrollProgress } from "@lib/util/scroll-progress"
@@ -20,6 +20,24 @@ export type RefillLink = {
  */
 export default function TinUnfold({ refillLinks }: { refillLinks: RefillLink[] }) {
   const trackRef = useRef<HTMLDivElement>(null)
+
+  const [loadLayers, setLoadLayers] = useState(false)
+
+  useEffect(() => {
+    const track = trackRef.current
+    if (!track || !window.IntersectionObserver) {
+      setLoadLayers(true)
+      return
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      setLoadLayers(true)
+      observer.disconnect()
+    }, { rootMargin: "450px" })
+    observer.observe(track)
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
     const track = trackRef.current
@@ -89,7 +107,7 @@ export default function TinUnfold({ refillLinks }: { refillLinks: RefillLink[] }
             aria-label="The matte-white Guirui tin unfolding: cap, inner lid, foil-sealed refill and engraved body"
             className="tin-reveal-parts"
           >
-            {LAYERS.map((layer) => (
+            {loadLayers && LAYERS.map((layer) => (
               <Image
                 key={layer}
                 src={`/images/products/tin-parts/${layer}.webp?finish=matte-white-studio-v2`}

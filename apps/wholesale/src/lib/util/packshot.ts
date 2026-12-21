@@ -50,3 +50,13 @@ export function isCutoutImage(url?: string | null): boolean {
   const path = url.split(/[?#]/, 1)[0]
   return CUTOUT_PATTERN.test(path)
 }
+
+// These seven bundled grid files are 400px-wide derivatives. Remote and
+// future products keep their original images until derivatives exist.
+export function gridCutout(src: string): string | undefined {
+  const path = src.split(/[?#]/, 1)[0]
+  if (!/^\/images\/products\/(?:(?:mist|dew|grove|ridge|summit)-matcha-1kg|ember-hojicha-1kg|sample-box-20g)-cutout\.webp$/.test(path)) {
+    return undefined
+  }
+  return src.replace(PRODUCT_IMAGE_PREFIX, PRODUCT_IMAGE_PREFIX + "grid/")
+}

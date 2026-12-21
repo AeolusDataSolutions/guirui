@@ -14,8 +14,8 @@ export const listOrderedSamples = async (): Promise<string[]> => {
       ...pricedFetchOptions,
     })
     .then(({ ordered_variant_ids }) => ordered_variant_ids)
-    .catch((error: unknown) => {
-      console.error("Could not load the ordered samples", error)
+    .catch(() => {
+      console.error("Could not load the ordered samples")
       return []
     })
 }

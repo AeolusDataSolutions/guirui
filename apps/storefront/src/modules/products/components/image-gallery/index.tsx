@@ -13,6 +13,10 @@ type ImageGalleryProps = {
   title?: string
 }
 
+const mobileMedia = "(max-width: 767px)"
+const mobileCamellia = "/images/guirui/white-camellia-mobile.avif"
+const mobileTin = "/images/products/guirui-tin-and-refill-gallery.webp"
+
 const ritualPhotoLabels = new Map([
   ["ritual-preparation-set-hero-cutout.webp", "Ritual Preparation Set in front of a kraft gift box"],
   ["ritual-chawan-photo.webp", "Matcha bowl (chawan)"],
@@ -107,6 +111,8 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
   }
 
   const activeFile = activeImage.url.split("/").at(-1) ?? ""
+  const hasCamellia = packshotBackground === "/images/guirui/white-camellia.webp"
+  const hasTin = activeImage.url.split("?")[0] === "/images/products/guirui-tin-and-refill-cutout.webp"
   const imageAlt = ritualPhotoLabels.get(activeFile)
     ?? (count > 1 ? `${title}, frame ${safeIndex + 1} of ${count}` : title)
   const formattedIndex = `${safeIndex + 1} / ${count}`
@@ -144,29 +150,42 @@ const ImageGallery = ({ product, title = "Product" }: ImageGalleryProps) => {
         >
           {isComposite && !!activeImage.url ? (
             <div className="relative aspect-[3/2] w-full">
-              <Image
-                src={packshotBackground}
-                priority={safeIndex === 0}
-                fetchPriority={safeIndex === 0 ? "high" : undefined}
-                className="packshot-backdrop object-cover object-center"
-                alt=""
-                fill
-                sizes="(max-width: 1024px) 100vw, 55vw"
-              />
+              {hasCamellia && safeIndex === 0 && (
+                <link rel="preload" as="image" type="image/avif" media={mobileMedia} href={mobileCamellia} fetchPriority="high" />
+              )}
+              <picture>
+                {hasCamellia && (
+                  <source media={mobileMedia} type="image/avif" srcSet={mobileCamellia} />
+                )}
+                <Image
+                  src={packshotBackground}
+                  loading={safeIndex === 0 ? "eager" : "lazy"}
+                  fetchPriority={safeIndex === 0 ? "high" : undefined}
+                  className="packshot-backdrop object-cover object-center"
+                  alt=""
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 55vw"
+                />
+              </picture>
               <div
                 className="absolute -bottom-[18%] left-1/2 h-[63%] -translate-x-1/2"
                 style={{ aspectRatio: "1200 / 1060" }}
               >
-                <Image
-                  key={activeImage.id}
-                  src={activeImage.url}
-                  priority={safeIndex === 0}
-                  fetchPriority={safeIndex === 0 ? "high" : undefined}
-                  className="object-contain object-bottom"
-                  alt={imageAlt}
-                  fill
-                  sizes="(max-width: 1024px) 54vw, 36vw"
-                />
+                <picture>
+                  {hasTin && (
+                    <source media={mobileMedia} type="image/webp" srcSet={mobileTin} />
+                  )}
+                  <Image
+                    key={activeImage.id}
+                    src={activeImage.url}
+                    loading={safeIndex === 0 ? "eager" : "lazy"}
+                    fetchPriority={safeIndex === 0 ? "high" : undefined}
+                    className="object-contain object-bottom"
+                    alt={imageAlt}
+                    fill
+                    sizes="(max-width: 1024px) 54vw, 36vw"
+                  />
+                </picture>
               </div>
             </div>
           ) : (

@@ -1,6 +1,7 @@
 "use client"
 
-import { submitApplication } from "@/lib/data/wholesale"
+import { captureEvent } from "@/lib/analytics/posthog"
+import { submitApplication, type CafeOfferPrefill } from "@/lib/data/wholesale"
 import {
   applicationCountries,
   applicationFieldMaxLengths,
@@ -20,6 +21,8 @@ import {
   type ComponentProps,
   type ReactNode,
   useActionState,
+  useEffect,
+  useRef,
   useState,
 } from "react"
 
@@ -56,6 +59,7 @@ export default function ApplicationForm({
   contact,
   invite,
   invitedEmail,
+  offer = null,
 }: {
   countryCode: string
   contact: Contact | null
@@ -63,26 +67,31 @@ export default function ApplicationForm({
   invite: string | null
   /** Set only when the invitation applies to this visitor. */
   invitedEmail: string | null
+  /**
+   * A café's own outreach link: its business details, all editable. Email and
+   * phone are left for the café to fill in. The backend pre-approves when the
+   * email is the one we wrote to, so the same business fields are required.
+   */
+  offer?: { token: string; prefill: CafeOfferPrefill } | null
 }) {
   const invited = invitedEmail !== null
+  const requiresBusinessFields = invited || offer !== null
+  const prefill = offer?.prefill
   const t = useTranslations("Application")
   const [state, action, pending] = useActionState(
     submitApplication.bind(null, countryCode),
     null
   )
-  const [country, setCountry] = useState(countryCode === "ca" ? "ca" : "us")
+  const initialCountry = prefill?.country ?? (countryCode === "ca" ? "ca" : "us")
   const [address, setAddress] = useState<ApplicationAddressFields>({
-    name: "",
-    address: "",
-    city: "",
-    state: "",
-    zip: "",
-    country: countryCode === "ca" ? "ca" : "us",
+    name: prefill?.business_name ?? "",
+    address: prefill?.address ?? "",
+    city: prefill?.city ?? "",
+    state: prefill?.state ?? "",
+    zip: prefill?.zip ?? "",
+    country: initialCountry,
   })
-  const handleAddressChange = (next: ApplicationAddressFields) => {
-    setAddress(next)
-    if (next.country && next.country !== country) setCountry(next.country)
-  }
+  const { country } = address
   const [businessType, setBusinessType] = useState("")
   const [selectedInquiryTypes, setSelectedInquiryTypes] = useState<
     InquiryType[]
@@ -94,6 +103,19 @@ export default function ApplicationForm({
   }
   const errors = state && "errors" in state ? state.errors : {}
   const message = state && "message" in state ? state.message : null
+
+  const started = useRef(false)
+  const addressReady = useRef(false)
+  const received = useRef(false)
+  useEffect(() => {
+    if (message === "received" && !received.current) {
+      received.current = true
+      captureEvent("application_received")
+    } else if (!addressReady.current) {
+      addressReady.current = true
+      captureEvent("application_address_ready")
+    }
+  }, [message])
 
   if (message === "received") {
     return (
@@ -171,7 +193,8 @@ export default function ApplicationForm({
         name as keyof typeof applicationFieldMaxLengths
       ]
     const invitedRequired =
-      invited && invitedRequiredFields.some((field) => field === name)
+      requiresBusinessFields &&
+      invitedRequiredFields.some((field) => field === name)
     const required = invitedRequired || name in requiredApplicationFields
     return renderField(
       name,
@@ -193,10 +216,16 @@ export default function ApplicationForm({
   return (
     <form
       action={action}
+      onChange={() => {
+        if (started.current) return
+        started.current = true
+        captureEvent("application_started")
+      }}
       onReset={(event) => event.preventDefault()}
       className="space-y-8"
     >
       {invite && <input type="hidden" name="invite" value={invite} />}
+      {offer && <input type="hidden" name="offer" value={offer.token} />}
       <fieldset
         disabled={pending}
         className="min-w-0 border-t border-mist pt-4"
@@ -296,7 +325,7 @@ export default function ApplicationForm({
           </div>
           <ApplicationAddressField
             fields={address}
-            onChange={handleAddressChange}
+            onChange={setAddress}
             footer={invitedRequiredFields.map(
               (field) =>
                 errors[field] && (
@@ -308,15 +337,18 @@ export default function ApplicationForm({
             )}
             fallback={
               <>
-                {input("name", { autoComplete: "organization" })}
-                {/* plain inputs: no Stripe key or the script failed to load */}
+                {input("name", {
+                  autoComplete: "organization",
+                  value: address.name,
+                  onChange: (event) => setAddress({ ...address, name: event.target.value }),
+                })}
                 {renderField("country", (props) => (
                   <select
                     {...props}
                     className={fieldClass}
                     autoComplete="country"
                     value={country}
-                    onChange={(event) => setCountry(event.target.value)}
+                    onChange={(event) => setAddress({ ...address, country: event.target.value })}
                   >
                     {applicationCountries.map((code) => (
                       <option key={code} value={code}>
@@ -325,10 +357,26 @@ export default function ApplicationForm({
                     ))}
                   </select>
                 ))}
-                {input("address", { autoComplete: "street-address" })}
-                {input("city", { autoComplete: "address-level2" })}
-                {input("state", { autoComplete: "address-level1" })}
-                {input("zip", { autoComplete: "postal-code" })}
+                {input("address", {
+                  autoComplete: "street-address",
+                  value: address.address,
+                  onChange: (event) => setAddress({ ...address, address: event.target.value }),
+                })}
+                {input("city", {
+                  autoComplete: "address-level2",
+                  value: address.city,
+                  onChange: (event) => setAddress({ ...address, city: event.target.value }),
+                })}
+                {input("state", {
+                  autoComplete: "address-level1",
+                  value: address.state,
+                  onChange: (event) => setAddress({ ...address, state: event.target.value }),
+                })}
+                {input("zip", {
+                  autoComplete: "postal-code",
+                  value: address.zip,
+                  onChange: (event) => setAddress({ ...address, zip: event.target.value }),
+                })}
               </>
             }
           />
@@ -347,7 +395,7 @@ export default function ApplicationForm({
               ))}
             </select>
           ))}
-          {invited
+          {requiresBusinessFields
             ? renderField(
                 "company_phone",
                 // Not `required`: the contact phone counts as well.
@@ -369,7 +417,11 @@ export default function ApplicationForm({
                 maxLength: 40,
                 autoComplete: "work tel",
               })}
-          {input("website_or_social", {}, t("websiteHelp"))}
+          {input(
+            "website_or_social",
+            { defaultValue: prefill?.website_or_social ?? undefined },
+            t("websiteHelp")
+          )}
           {input("expected_monthly_volume", {}, t("volumeHelp"))}
           {country === "us" && input("us_ein", { maxLength: 20 }, t("einHelp"))}
           {country === "ca" &&

@@ -2,23 +2,29 @@ import { brand, fanjingshan, photos } from "@lib/brand"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Image from "next/image"
 
+const mobileGarden = "/images/guirui/tea-garden-portrait.avif"
+const phone = "(max-width: 640px) and (orientation: portrait)"
+
 const Hero = () => {
   return (
     <>
       <section className="relative flex h-[64svh] min-h-[min(440px,calc(100svh-6rem))] max-h-[620px] w-full items-end overflow-hidden bg-ink small:h-[62svh] small:min-h-[min(540px,calc(100svh-6rem))] small:max-h-[700px]">
-        {/* The hero is the homepage's LCP candidate. Keep its mobile
-            transformation small enough for a constrained connection while
-            retaining the responsive width selection from `sizes`. */}
-        <Image
-          src={photos.teaGarden}
-          alt="Terraced green tea rows on the slopes of Fanjing Mountain"
-          fill
-          priority
-          fetchPriority="high"
-          quality={55}
-          sizes="100vw"
-          className="object-cover object-[42%_40%] small:object-[50%_46%]"
-        />
+        {/* Only preload the portrait crop on phones. An unconditional Next
+            priority preload would also fetch the wide desktop image. */}
+        <link rel="preload" as="image" type="image/avif" href={mobileGarden} media={phone} fetchPriority="high" />
+        <picture>
+          <source type="image/avif" media={phone} srcSet={mobileGarden} />
+          <Image
+            src={photos.teaGarden}
+            alt="Terraced green tea rows on the slopes of Fanjing Mountain"
+            fill
+            loading="eager"
+            fetchPriority="high"
+            quality={55}
+            sizes="100vw"
+            className="object-cover object-[42%_40%] small:object-[50%_46%]"
+          />
+        </picture>
         {/* A soft scrim keeps the headline legible without boxing it in. */}
         <div
           aria-hidden="true"

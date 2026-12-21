@@ -1,8 +1,10 @@
 import { Metadata } from "next"
+import { Suspense } from "react"
 
 import { brand } from "@lib/brand"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
+import { productCardFields, retailHandles } from "@lib/retail-catalog"
 import {
   HOME_META_DESCRIPTION,
   buildAlternates,
@@ -42,18 +44,20 @@ export default async function Home(props: {
     return null
   }
 
-  const {
-    response: { products },
-  } = await listProducts({
+  const products = listProducts({
     countryCode,
-    queryParams: { limit: 50 },
+    queryParams: { handle: retailHandles, fields: productCardFields },
   })
 
   return (
     <>
       <Hero />
       <div className="isolate pt-14 pb-12 small:pt-20 small:pb-20">
-        <Lineup products={products} region={region} />
+        <Suspense fallback={<div className="min-h-[36rem]" aria-busy="true" />}>
+          {products.then(({ response }) => (
+            <Lineup products={response.products} region={region} />
+          ))}
+        </Suspense>
         <FarmContours />
         <HomeStories />
       </div>

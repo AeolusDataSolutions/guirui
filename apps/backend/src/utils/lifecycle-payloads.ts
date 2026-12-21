@@ -6,7 +6,7 @@ import type { EmailEventPayload, EmailEventsProfile } from "../email/payload"
 import { flightItems } from "./flight-credit"
 import { brewGuidePath, brewMethodFor } from "./brew-guide"
 import { estimateDelivery } from "./delivery-estimate"
-import { trackingUrl } from "./tracking"
+import { parcelTracking } from "./tracking"
 import { formatOrderNumber } from "../modules/order-code/utils/format"
 import {
   OrderLinkError,
@@ -498,11 +498,7 @@ export function buildShippedOrder(
   const shippedAt = toDate(fulfillment.shipped_at) ?? now
   const countryCode = countryOf(order)
   const lines = fulfillmentLines(order, fulfillment)
-  const labels = (fulfillment.labels ?? []).filter((label): label is Label => label != null)
-  const tracking = labels.map((label) => ({
-    Number: label.tracking_number ?? undefined,
-    URL: trackingUrl(label),
-  }))
+  const tracking = parcelTracking(fulfillment.labels)
   const window = estimateDelivery(shippedAt, countryCode)
   const flags = productFlags(lines)
 
@@ -516,6 +512,7 @@ export function buildShippedOrder(
       Tracking: tracking,
       TrackingNumber: tracking[0]?.Number,
       TrackingURL: tracking[0]?.URL,
+      ShippingAddress: addressProperties(order.shipping_address),
       EstimatedDeliveryFrom: isoDay(window.from),
       EstimatedDeliveryTo: isoDay(window.to),
       Items: storefrontItems(order, lines),

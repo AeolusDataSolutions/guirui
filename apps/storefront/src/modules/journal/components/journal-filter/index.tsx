@@ -5,7 +5,7 @@ import { useState } from "react"
 import {
   JOURNAL_CATEGORY_LABELS,
   JOURNAL_CATEGORY_ORDER,
-  type JournalArticle,
+  type JournalSummary,
   type JournalCategory,
 } from "@lib/journal/types"
 import AiImageCaption from "@modules/common/components/ai-image-caption"
@@ -17,7 +17,7 @@ type Filter = "all" | JournalCategory
 export default function JournalFilter({
   articles,
 }: {
-  articles: readonly JournalArticle[]
+  articles: readonly JournalSummary[]
 }) {
   const [active, setActive] = useState<Filter>("all")
 

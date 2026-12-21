@@ -1,4 +1,5 @@
 "use client"
+import { checkoutErrorMessage } from "@lib/util/stale-server-action"
 import { RadioGroup } from "@headlessui/react"
 import { isStripeLike, paymentInfoMap } from "@lib/constants"
 import { initiatePaymentSession } from "@lib/data/cart"
@@ -221,6 +222,17 @@ const Payment = ({
           return
         }
         setDetailsConfirmed(true)
+        // Client-only step change. router.push fetches the page from the
+        // server, and when that fetch fails (expired session, a deploy that
+        // changed the build, a network blip) Next falls back to a full page
+        // load that wipes the card typed into Stripe's iframe, silently. The
+        // review step needs nothing new from the server here.
+        window.history.pushState(
+          null,
+          "",
+          pathname + "?" + createQueryString("step", "review")
+        )
+        return
       } else if (selectedPaymentMethod) {
         const hasSession = cart.payment_collection?.payment_sessions?.some(
           (session) =>
@@ -236,7 +248,7 @@ const Payment = ({
         scroll: false,
       })
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(checkoutErrorMessage(err, String(err)))
     } finally {
       setIsLoading(false)
     }

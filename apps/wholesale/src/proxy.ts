@@ -1,3 +1,4 @@
+import { preparePagePolicy } from "../page-policy"
 import { countryCodeHeader } from "@/i18n/locales"
 import {
   ATTRIBUTION_COOKIE,
@@ -249,11 +250,13 @@ export async function proxy(request: NextRequest) {
       return setAttrCookie(mdResponse)
     }
 
+    const policy = preparePagePolicy(requestHeaders)
     const pageResponse = outreachAlias
       ? NextResponse.rewrite(new URL(outreachAlias.targetPath, request.url), options)
       : isRoot
         ? NextResponse.rewrite(new URL(`/${countryCode}`, request.url), options)
         : NextResponse.next(options)
+    pageResponse.headers.set("Content-Security-Policy", policy)
     if (outreachAlias) {
       pageResponse.headers.set(
         "X-Robots-Tag",

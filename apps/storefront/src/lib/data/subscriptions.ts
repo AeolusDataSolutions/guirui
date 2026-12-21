@@ -102,7 +102,7 @@ export async function getSubscriptionOffer(
   }
 
   const headers = { ...(await getAuthHeaders()) }
-  const cacheConfig = fresh
+  const cacheConfig = fresh || "authorization" in headers
     ? { cache: "no-store" as const }
     : {
         next: {

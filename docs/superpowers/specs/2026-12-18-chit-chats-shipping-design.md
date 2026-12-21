@@ -13,7 +13,7 @@ Staff buy Chit Chats labels from the order page in Medusa Admin.
 ## Non-goals
 
 - Live rates at checkout. Flat and free shipping prices do not change.
-- Automatic purchase, batches, return labels, policy copy.
+- Batches, return labels, policy copy.
 
 ## Approaches
 
@@ -140,6 +140,33 @@ code `0902109050`, origin `cn` and `customs_value` 5 USD / 7 CAD;
 `ritual-preparation-set` gets HS code `6911105800` (porcelain cups valued over
 US$29 per dozen; as a retail set the chawan, a tea cup, decides the code) and
 origin `cn`.
+
+## Automatic labels (LEON-559)
+
+When `CHIT_CHATS_AUTO_LABEL=true` and Chit Chats is configured, a subscriber on
+`order.placed` runs the `auto-buy-chit-chats-label` workflow. The flag is
+`true` or `false` (default false; anything else fails at boot). Staging sets it
+to `true` in its compose file; production leaves it off.
+
+- **Skips quietly** (logged, no email) when the order is canceled, ships outside
+  the US and Canada, is an unpaid wholesale order (the same guard as the order
+  page), already has a non-canceled Chit Chats fulfillment (so event redelivery
+  never buys twice), or has nothing left to ship.
+- **Parcel** comes from the products, not from guessing, via the pure
+  `buildAutoParcel`: weight is the sum of weight x quantity plus 100 g for the
+  outer box; length and width are the largest item's; height is every unit
+  stacked. Each measure is the variant's, else the product's. A missing one is
+  an error that names the product.
+- **Purchase** goes through the order page's own workflows: quote all unfulfilled
+  items with that parcel, take the rate with the lowest `payment_amount`, then
+  `buy-chit-chats-label` (same order lock, same fulfillment workflow, with that
+  rate as `expected_amount`).
+- **Failure** (missing size, Chit Chats or customs error, no rates) never throws
+  out of the subscriber. It is logged with the order number and reason, the
+  unpaid quote is deleted, and one "Chit Chats Label Needs Attention" email goes
+  to hello@guiruimatcha.com so staff buy the label from the order-page panel. If
+  a failure turns out to be a lost race with another run that bought the label,
+  it is treated as done and no email is sent.
 
 ## Testing
 

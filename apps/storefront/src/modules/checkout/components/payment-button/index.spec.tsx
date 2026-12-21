@@ -276,6 +276,33 @@ describe("PaymentButton (Stripe, deferred intent)", () => {
     expect(screen.getByTestId("submit-order-button")).not.toBeDisabled()
   })
 
+  it("shows the session expired text when a server action is stale", async () => {
+    mocks.getPendingPaymentClientSecret.mockRejectedValue(
+      new Error(
+        'Server Action "700c93f9f8" was not found on the server. Read more: https://nextjs.org/docs/messages/failed-to-find-server-action'
+      )
+    )
+    renderButton()
+    click()
+
+    expect(
+      await screen.findByTestId("stripe-payment-error-message")
+    ).toHaveTextContent("Your session has expired. Refresh the page to continue.")
+    expect(screen.getByTestId("submit-order-button")).not.toBeDisabled()
+  })
+
+  it("shows the session expired text when placeOrder is a stale action", async () => {
+    mocks.placeOrder.mockRejectedValue(
+      new Error('Server Action "700c93f9f8" was not found on the server.')
+    )
+    renderButton()
+    click()
+
+    expect(
+      await screen.findByTestId("stripe-payment-error-message")
+    ).toHaveTextContent("Your session has expired. Refresh the page to continue.")
+  })
+
   it("picks the button from the selected provider, not the first session", async () => {
     const cart = makeCart({
       payment_collection: {

@@ -1,5 +1,7 @@
 import localFont from "next/font/local"
 
+// Both families appear above the fold. Deferring their discovery delayed
+// the application form's first paint on constrained mobile connections.
 export const montserrat = localFont({
   src: [
     {

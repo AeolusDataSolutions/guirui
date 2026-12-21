@@ -1,23 +1,26 @@
-import { isTea, productsInOrder, teaHandles, teawareHandles } from "@lib/retail-catalog"
+import { listProducts } from "@lib/data/products"
+import { isTea, productCardFields, productsInOrder, teaHandles, teawareHandles } from "@lib/retail-catalog"
 import type { HttpTypes } from "@medusajs/types"
 import ProductPreview from "@modules/products/components/product-preview"
 
-export default function CompleteTheRitual({
+export default async function CompleteTheRitual({
   product,
-  catalog,
+  countryCode,
   region,
 }: {
   product: HttpTypes.StoreProduct
-  catalog: HttpTypes.StoreProduct[]
+  countryCode: string
   region: HttpTypes.StoreRegion
 }) {
   const handles = isTea(product)
     ? [...teawareHandles, ...teaHandles]
     : [...teaHandles, ...teawareHandles]
-  const picks = productsInOrder(
-    catalog,
-    handles.filter((handle) => handle !== product.handle)
-  ).slice(0, 4)
+  const related = handles.filter((handle) => handle !== product.handle)
+  const { response } = await listProducts({
+    countryCode,
+    queryParams: { handle: related, fields: productCardFields },
+  })
+  const picks = productsInOrder(response.products, related).slice(0, 4)
 
   if (!picks.length) {
     return null

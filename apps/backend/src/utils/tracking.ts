@@ -45,3 +45,28 @@ export function trackingUrl(
   }
   return template(encodeURIComponent(trackingNumber))
 }
+
+export type ParcelTracking = { Number?: string; URL?: string }
+
+/**
+ * One entry per parcel. A tracking number entered again when marking the
+ * fulfillment shipped adds a second label with the same number; it is still
+ * one parcel, so labels are merged by number, or by link when there is none.
+ */
+export function parcelTracking(
+  labels: ReadonlyArray<TrackingLabel | null | undefined> | null | undefined
+): ParcelTracking[] {
+  const parcels = new Map<string, ParcelTracking>()
+  for (const label of labels ?? []) {
+    if (!label) continue
+    const number = label.tracking_number?.trim() || undefined
+    const url = trackingUrl(label)
+    const key = number ? `n:${number.toUpperCase()}` : url ? `u:${url}` : undefined
+    if (!key) continue
+    const seen = parcels.get(key)
+    parcels.set(key, seen ? { ...seen, URL: seen.URL ?? url } : { Number: number, URL: url })
+  }
+  return [...parcels.values()].map((parcel) =>
+    Object.fromEntries(Object.entries(parcel).filter(([, value]) => value !== undefined))
+  )
+}

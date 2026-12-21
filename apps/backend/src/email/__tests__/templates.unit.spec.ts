@@ -110,16 +110,32 @@ it("numbers the parcels and never links an unsafe tracking URL", async () => {
   expect(shipped).not.toMatch(/javascript:|Track parcel 2|Shipping to/)
 })
 
-it("omits estimated arrival and cardboard note from Shipped Order and uses clean order phrasing", async () => {
+it("renders the retail shipped email in the same layout as wholesale", async () => {
   const shipped = await render("Shipped Order", {
     OrderNumber: "GR-YXVGDQ",
     EstimatedDeliveryFrom: "2026-11-10",
     EstimatedDeliveryTo: "2026-11-12",
+    Items: [{ ItemName: "Ritual Preparation Set", Quantity: 1 }],
+    Tracking: [{ Number: "LX1", URL: "https://chitchats.com/tracking/ABC" }],
+    ShippingAddress: { FirstName: "Ada", LastName: "Lee", Address1: "1 Main St", City: "Seattle", Province: "WA", PostalCode: "98101", CountryCode: "us" },
   })
-  expect(shipped).toContain("Order GR-YXVGDQ is on its way. Here’s what’s inside.")
-  expect(shipped).not.toContain("A shipment from")
-  expect(shipped).not.toContain("Estimated arrival")
-  expect(shipped).not.toContain("cardboard box")
+  expect(shipped).toContain("Your order has shipped. You can track it below.")
+  expect(shipped).toContain("Track your parcel: https://chitchats.com/tracking/ABC\nTracking number: LX1")
+  expect(shipped).toContain("In this parcel\n• 1 × Ritual Preparation Set\nOrder number: GR-YXVGDQ")
+  expect(shipped).toContain("Shipping to\nAda Lee\n1 Main St\nSeattle, WA 98101\nUnited States")
+  expect(shipped).not.toMatch(/Estimated arrival|cardboard box|A shipment from|undefined/)
+})
+
+it.each(["Shipped Order", "Wholesale Order Shipped"])("lists a tracking number entered twice once in %s", async (metric) => {
+  const shipped = await render(metric, {
+    Tracking: [
+      { Number: "923001797797548753", URL: "https://chitchats.com/tracking/q5d" },
+      { Number: "923001797797548753", URL: "https://chitchats.com/tracking/q5d" },
+    ],
+  })
+  expect(shipped).toContain("Track your parcel: https://chitchats.com/tracking/q5d")
+  expect(shipped).not.toContain("Track parcel 2")
+  expect(shipped.match(/Tracking number: 923001797797548753/g)).toHaveLength(1)
 })
 
 it.each(["Standing Order Reminder", "Standing Order Payment Failed"])("shows only valid masked card details in %s", async (metric) => {
@@ -539,6 +555,16 @@ it("gives staff what they need to chase a problem parcel", async () => {
   })
   expect(alert).toContain("Customer: buyer@example.com")
   expect(alert).toContain("https://chitchats.com/tracking/T1")
+  expect(alert).toContain("https://api.example.com/app/orders/order_1")
+})
+
+it("tells staff why a label was not bought automatically", async () => {
+  const alert = await render("Chit Chats Label Needs Attention", {
+    OrderNumber: "GR-AB12CD", CustomerEmail: "buyer@example.com", Reason: "Chasen has no height set.",
+    AdminURL: "https://api.example.com/app/orders/order_1",
+  })
+  expect(alert).toContain("GR-AB12CD")
+  expect(alert).toContain("Reason: Chasen has no height set.")
   expect(alert).toContain("https://api.example.com/app/orders/order_1")
 })
 

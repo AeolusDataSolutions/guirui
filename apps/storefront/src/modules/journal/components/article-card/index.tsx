@@ -1,6 +1,6 @@
 import Image from "next/image"
 
-import type { JournalArticle } from "@lib/journal/articles"
+import type { JournalSummary } from "@lib/journal/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 /** Image card linking to a journal article. */
@@ -9,7 +9,7 @@ export default function ArticleCard({
   headingLevel = 2,
   priority = false,
 }: {
-  article: JournalArticle
+  article: JournalSummary
   headingLevel?: 2 | 3
   priority?: boolean
 }) {

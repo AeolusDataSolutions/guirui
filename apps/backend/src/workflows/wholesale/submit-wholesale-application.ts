@@ -25,6 +25,7 @@ import { registerCompanyWorkflow } from "../company/workflows/register-company"
 import { approveCompanyWorkflow } from "./approve-company"
 import { assertInvitedApplicationStep } from "./steps/assert-invited-application"
 import { checkInviteUnusedStep } from "./steps/check-invite-unused"
+import { claimCafeOfferStep } from "./steps/claim-cafe-offer"
 import { resolveApplicantStep } from "./steps/resolve-applicant"
 import { uploadResaleCertificateStep } from "./steps/upload-resale-certificate"
 
@@ -55,6 +56,8 @@ export type WholesaleApplicationInput = {
   resale_certificate?: ResaleCertificateInput
   /** The email of a verified invitation, which pre-approves that address. */
   invited_email?: string
+  /** An open café outreach offer the applicant came through (LEON-557). */
+  cafe_offer_id?: string
 }
 
 export type WholesaleApplicationResult = {
@@ -255,6 +258,20 @@ export const submitWholesaleApplicationWorkflow = createWorkflow(
           },
         ),
       }),
+    )
+
+    // Before approval, so the approved event finds the offer's company.
+    when(
+      "applicant-has-cafe-offer",
+      { input, applicant },
+      ({ input, applicant }) => !applicant.company && Boolean(input.cafe_offer_id),
+    ).then(() =>
+      claimCafeOfferStep(
+        transform({ input, created }, ({ input, created }) => ({
+          offer_id: input.cafe_offer_id!,
+          company_id: created!.company.id,
+        })),
+      ),
     )
 
     when("applicant-is-invited", { invited }, ({ invited }) => invited).then(

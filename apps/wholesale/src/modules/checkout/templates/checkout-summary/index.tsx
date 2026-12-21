@@ -1,4 +1,4 @@
-import { retrieveCustomer } from "@/lib/data/customer"
+import { retrieveCartCustomer } from "@/lib/data/customer"
 import { companyAccess } from "@/lib/util/company-status"
 import { canRepeat } from "@/lib/util/standing-order"
 import ItemsPreviewTemplate from "@/modules/cart/templates/preview"
@@ -12,7 +12,7 @@ import RepeatOrder from "@/modules/standing-orders/components/repeat-order"
 import { B2BCart } from "@/types"
 
 const CheckoutSummary = async ({ cart }: { cart: B2BCart }) => {
-  const customer = await retrieveCustomer()
+  const customer = await retrieveCartCustomer()
 
   return (
     <Container className="h-fit w-full flex flex-col border-0 bg-paper-deep p-6 small:sticky small:top-24 small:p-8">

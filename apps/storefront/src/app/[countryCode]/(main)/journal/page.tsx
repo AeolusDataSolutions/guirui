@@ -44,7 +44,11 @@ export default function JournalPage() {
       />
       <section aria-label="Articles" className="border-b border-mist bg-paper">
         <div className="content-container py-12 small:py-20">
-          <JournalFilter articles={JOURNAL_ARTICLES} />
+          <JournalFilter
+            articles={JOURNAL_ARTICLES.map(({ slug, title, dek, hero, category }) => ({
+              slug, title, dek, hero, category,
+            }))}
+          />
         </div>
       </section>
 

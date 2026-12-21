@@ -3,6 +3,7 @@ import {
   ambassadorNotifyEmail,
   buildAmbassadorApplicationConfirmation,
   buildAmbassadorApplicationNotice,
+  buildAutoLabelFailedNotice,
   buildPartnershipInquiryConfirmation,
   buildPartnershipInquiryNotice,
   partnershipNotifyEmail,
@@ -79,4 +80,26 @@ it("falls back to the brand address and honours the env overrides", () => {
   process.env.AMBASSADOR_NOTIFY_EMAIL = "a@example.com"
   expect(partnershipNotifyEmail()).toBe("p@example.com")
   expect(ambassadorNotifyEmail()).toBe("a@example.com")
+})
+
+describe("buildAutoLabelFailedNotice", () => {
+  it("names the order and the reason for staff", () => {
+    process.env.MEDUSA_BACKEND_URL = "https://api.example.com"
+    expect(
+      buildAutoLabelFailedNotice(
+        { id: "order_1", display_id: 7, order_code: { code: "AB12CD" }, email: "buyer@example.com" },
+        "Chasen has no height set.",
+      ),
+    ).toEqual({
+      metricName: "Chit Chats Label Needs Attention",
+      profile: { email: "hello@guiruimatcha.com" },
+      properties: {
+        OrderNumber: "AB12CD",
+        CustomerEmail: "buyer@example.com",
+        Reason: "Chasen has no height set.",
+        AdminURL: "https://api.example.com/app/orders/order_1",
+      },
+      uniqueId: "auto-label-failed-order_1",
+    })
+  })
 })

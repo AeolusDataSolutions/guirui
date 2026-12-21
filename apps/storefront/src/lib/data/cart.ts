@@ -17,7 +17,6 @@ import {
   advanceCartQueue,
   clearPendingCartIds,
   getAuthHeaders,
-  getCacheOptions,
   getCacheTag,
   getCartId,
   getLandingAttribution,
@@ -75,8 +74,6 @@ export async function retrieveCart(
     ...(await getAuthHeaders()),
   }
 
-  const next = options?.fresh ? undefined : { ...(await getCacheOptions("carts")) }
-
   return await sdk.client
     .fetch<HttpTypes.StoreCartResponse>(`/store/carts/${id}`, {
       method: "GET",
@@ -84,8 +81,9 @@ export async function retrieveCart(
         fields: requestedFields,
       },
       headers,
-      next,
-      cache: options?.fresh ? "no-store" : "force-cache",
+      cache: "no-store",
+      // After a pricing write, bypass request memoization as well.
+      ...(options?.fresh ? { signal: new AbortController().signal } : {}),
     })
     .then(async ({ cart }: { cart: HttpTypes.StoreCart }) => {
       // A completed cart is no cart: completion paths that bypass the
@@ -294,7 +292,6 @@ export async function addToCart({
   // commit that payload, leaving the header at "Cart (0)". The client
   // publishes this return value as well (see lib/cart-store), so the header
   // does not depend on the router applying the payload.
-  // Read after revalidateTag, so this is a fresh fetch, not the cached cart.
   return { status: "added", cart: await retrieveCart(cart.id) }
 }
 
@@ -339,7 +336,7 @@ export async function updateLineItem({
     .catch(medusaError)
 
   // Hand the fresh cart back so the client can publish it to the header
-  // (see lib/cart-store); read after revalidateTag, so it is not the cached one.
+  // (see lib/cart-store).
   return retrieveCart(cartId)
 }
 
@@ -1030,16 +1027,11 @@ export async function listCartOptions() {
   const headers = {
     ...(await getAuthHeaders()),
   }
-  const next = {
-    ...(await getCacheOptions("shippingOptions")),
-  }
-
   return await sdk.client.fetch<{
     shipping_options: HttpTypes.StoreCartShippingOption[]
   }>("/store/shipping-options", {
     query: { cart_id: cartId },
-    next,
     headers,
-    cache: "force-cache",
+    cache: "no-store",
   })
 }

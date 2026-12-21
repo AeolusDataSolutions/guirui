@@ -1,7 +1,8 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
-import { isCutoutImage, resolveProductImage } from "../packshot.ts"
+import { statSync } from "node:fs"
+import { gridCutout, isCutoutImage, resolveProductImage } from "../packshot.ts"
 
 const FILE = "/images/products/mist-matcha-1kg-cutout.webp"
 
@@ -60,4 +61,20 @@ describe("isCutoutImage", () => {
     assert.equal(isCutoutImage("/images/products/x.webp"), false)
     assert.equal(isCutoutImage(null), false)
   })
+})
+
+it("keeps the seven responsive grid images within the mobile transfer budget", () => {
+  let bytes = 0
+  for (const name of [
+    "mist-matcha-1kg", "dew-matcha-1kg", "grove-matcha-1kg",
+    "ridge-matcha-1kg", "summit-matcha-1kg", "ember-hojicha-1kg", "sample-box-20g",
+  ]) {
+    const path = gridCutout(`/images/products/${name}-cutout.webp`)
+    assert.ok(path)
+    bytes += statSync(new URL(`../../../../public${path}`, import.meta.url)).size
+  }
+  assert.ok(bytes < 325000)
+  assert.equal(gridCutout(FILE + "?v=2"), "/images/products/grid/mist-matcha-1kg-cutout.webp?v=2")
+  assert.equal(gridCutout("https://example.org" + FILE), undefined)
+  assert.equal(gridCutout("/images/products/mist-matcha-20g-cutout.webp"), undefined)
 })

@@ -1,3 +1,4 @@
+import { preparePagePolicy } from "../page-policy"
 import { HttpTypes } from "@medusajs/types"
 import { NextRequest, NextResponse } from "next/server"
 
@@ -201,7 +202,10 @@ export async function middleware(request: NextRequest) {
       return setAttrCookie(response)
     }
 
-    const response = NextResponse.next()
+    const headers = new Headers(request.headers)
+    const policy = preparePagePolicy(headers)
+    const response = NextResponse.next({ request: { headers } })
+    response.headers.set("Content-Security-Policy", policy)
     appendVaryAccept(response.headers)
     if (!cacheIdCookie || attrResult.changed) {
       if (!cacheIdCookie) {

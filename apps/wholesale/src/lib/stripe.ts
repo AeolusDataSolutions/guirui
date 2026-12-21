@@ -1,10 +1,22 @@
-import { loadStripe } from "@stripe/stripe-js"
+import { loadStripe } from "@stripe/stripe-js/pure"
 import { canadaStripeProviderId } from "./constants"
 
-const stripeKey = process.env.NEXT_PUBLIC_STRIPE_KEY
-const canadaStripeKey = process.env.NEXT_PUBLIC_STRIPE_CA_KEY
-const defaultStripe = { key: stripeKey, promise: stripeKey ? loadStripe(stripeKey) : null }
-const canadaStripe = { key: canadaStripeKey, promise: canadaStripeKey ? loadStripe(canadaStripeKey) : null }
+// The pure entrypoint leaves Stripe unloaded until a shopper opts into
+// address search or checkout needs the selected payment account.
+function stripeAccount(key?: string) {
+  let promise: ReturnType<typeof loadStripe> | undefined
+  return {
+    key,
+    get promise() {
+      if (!key) return null
+      promise ??= loadStripe(key)
+      return promise
+    },
+  }
+}
+
+const defaultStripe = stripeAccount(process.env.NEXT_PUBLIC_STRIPE_KEY)
+const canadaStripe = stripeAccount(process.env.NEXT_PUBLIC_STRIPE_CA_KEY)
 
 export function stripeForProvider(providerId?: string) {
   return providerId === canadaStripeProviderId ? canadaStripe : defaultStripe

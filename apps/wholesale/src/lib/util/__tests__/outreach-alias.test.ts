@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import { readFileSync } from "node:fs"
-import { sanitizePostHogEvent } from "../../analytics/posthog.ts"
+import { analyticsProperties } from "../../analytics/posthog.ts"
 import {
   buildApplyAlternates,
   resolveApplyRobots,
@@ -78,6 +78,33 @@ describe("outreach short links", () => {
     const plain = land("/us/apply/x")
     assert.equal(plain.touch.utm_source, undefined)
     assert.equal(plain.hasSignal, false)
+  })
+
+  it("maps a café's own offer link to the same form, as email", () => {
+    const path = "/ca/apply/Ab3_xY-9Qw2Ez7Lk"
+    const alias = matchOutreachAlias(path)
+    assert.equal(alias?.market, "ca")
+    assert.equal(alias?.channel, "email")
+    assert.equal(alias?.offerToken, "Ab3_xY-9Qw2Ez7Lk")
+    assert.equal(alias?.aliasPath, path)
+    assert.equal(alias?.targetPath, "/ca/apply?offer=Ab3_xY-9Qw2Ez7Lk")
+    const { touch, hasSignal } = land(path)
+    assert.equal(hasSignal, true)
+    assert.equal(touch.utm_source, "cafe_outreach")
+    assert.equal(touch.utm_medium, "email")
+    assert.equal(touch.utm_content, "offer_link")
+    // The token never reaches analytics.
+    assert.equal(touch.landing_path, "/ca/apply/[offer]")
+    for (const bad of [
+      "/ca/apply/Ab3_xY-9Qw2Ez7L",
+      "/ca/apply/Ab3_xY-9Qw2Ez7Lkx",
+      "/ca/apply/Ab3_xY-9Qw2Ez7L!",
+      "/gb/apply/Ab3_xY-9Qw2Ez7Lk",
+      "/ca/apply/Ab3_xY-9Qw2Ez7Lk/",
+      "/ca/account/Ab3_xY-9Qw2Ez7Lk",
+    ]) {
+      assert.equal(matchOutreachAlias(bad), null, bad)
+    }
   })
 
   it("derives the channel from the path, not from query parameters", () => {
@@ -185,14 +212,12 @@ describe("analytics for short links", () => {
       ["/ca/apply/e", "ca", "email"],
       ["/ca/apply/f", "ca", "contact_form"],
     ] as const) {
-      const event = sanitizePostHogEvent({
-        event: "$pageview",
-        properties: {
-          $current_url: `https://${HOST}${path}?cafe_id=9&email=a@b.com`,
-          $pathname: path,
-        },
-      })
-      assert.deepEqual(event.properties, {
+      const properties = analyticsProperties(
+        "$pageview",
+        new URL(`https://${HOST}${path}?cafe_id=9&email=a@b.com`)
+      )
+      assert.deepEqual(properties, {
+        market,
         $current_url: `https://${HOST}${path}`,
         $pathname: path,
         utm_source: "cafe_outreach",
@@ -204,20 +229,15 @@ describe("analytics for short links", () => {
   })
 
   it("does not tag an invitation link or a regional page", () => {
-    const invite = sanitizePostHogEvent({
-      event: "$pageview",
-      properties: { $current_url: `https://${HOST}/us/apply/e?invite=secret` },
-    })
-    assert.equal((invite.properties as Record<string, unknown>).outreach_channel, undefined)
-    assert.equal(
-      invite.properties?.$current_url,
-      `https://${HOST}/us/apply/e`
+    const invite = analyticsProperties(
+      "$pageview", new URL(`https://${HOST}/us/apply/e?invite=secret`)
     )
-    const regional = sanitizePostHogEvent({
-      event: "$pageview",
-      properties: { $current_url: `https://${HOST}/us/apply` },
-    })
-    assert.equal((regional.properties as Record<string, unknown>).outreach_channel, undefined)
+    assert.equal(invite?.outreach_channel, undefined)
+    assert.equal(invite?.$current_url, `https://${HOST}/us/apply/e`)
+    const regional = analyticsProperties(
+      "$pageview", new URL(`https://${HOST}/us/apply`)
+    )
+    assert.equal(regional?.outreach_channel, undefined)
   })
 })
 

@@ -1,5 +1,6 @@
 "use client"
 
+import { checkoutErrorMessage } from "@lib/util/stale-server-action"
 import React, { useState, useTransition } from "react"
 import { captureEvent } from "@lib/analytics/posthog"
 import { applyPromoCode, removePromoCode } from "@lib/data/cart"
@@ -56,8 +57,13 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({
           return
         }
         setStatus(`Coupon ${trimmed} applied.`)
-      } catch {
-        setErrorMessage("Couldn’t apply the coupon code. Please try again.")
+      } catch (err) {
+        setErrorMessage(
+          checkoutErrorMessage(
+            err,
+            "Couldn’t apply the coupon code. Please try again."
+          )
+        )
       }
     })
   }
@@ -75,8 +81,13 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({
         }
 
         setStatus(`Coupon ${promoCode} removed.`)
-      } catch {
-        setErrorMessage("Couldn’t remove the coupon code. Please try again.")
+      } catch (err) {
+        setErrorMessage(
+          checkoutErrorMessage(
+            err,
+            "Couldn’t remove the coupon code. Please try again."
+          )
+        )
       }
     })
   }

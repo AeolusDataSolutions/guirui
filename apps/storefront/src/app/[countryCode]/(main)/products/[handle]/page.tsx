@@ -1,3 +1,4 @@
+import { cache } from "react"
 import { Metadata } from "next"
 import { notFound, permanentRedirect } from "next/navigation"
 import { listProducts } from "@lib/data/products"
@@ -15,14 +16,14 @@ type Props = {
   searchParams: Promise<{ v_id?: string }>
 }
 
-async function getPageProduct(countryCode: string, handle: string) {
+const getPageProduct = cache(async (countryCode: string, handle: string) => {
   const parentHandle = teaForRefill(handle) ?? handle
   const { response: { products } } = await listProducts({
     countryCode,
     queryParams: { handle: parentHandle },
   })
   return products[0]
-}
+})
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params
@@ -83,20 +84,12 @@ export default async function ProductPage(props: Props) {
     permanentRedirect(`/${params.countryCode}/products/${parentHandle}${query}`)
   }
 
-  const {
-    response: { products: catalog },
-  } = await listProducts({
-    countryCode: params.countryCode,
-    queryParams: { limit: 50 },
-  })
-
   return (
     <ProductTemplate
       product={pricedProduct}
       region={region}
       countryCode={params.countryCode}
       selectedVariantId={selectedVariantId}
-      catalog={catalog}
     />
   )
 }

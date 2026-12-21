@@ -40,6 +40,37 @@ export async function lookupWholesaleInvite(
   }
 }
 
+export type CafeOfferPrefill = {
+  country: "us" | "ca"
+  business_name: string
+  address: string | null
+  city: string | null
+  state: string | null
+  zip: string | null
+  website_or_social: string | null
+}
+
+const CAFE_OFFER_TOKEN = /^[A-Za-z0-9_-]{16}$/
+
+/**
+ * The business details behind a café's own outreach link, or null when the
+ * link is unknown, expired or already used (the form then works as usual).
+ */
+export async function lookupCafeOffer(
+  token: string
+): Promise<CafeOfferPrefill | null> {
+  if (!CAFE_OFFER_TOKEN.test(token)) return null
+  try {
+    const { offer } = await sdk.client.fetch<{ offer: CafeOfferPrefill }>(
+      `/store/wholesale/offers/${token}`,
+      { cache: "no-store" }
+    )
+    return offer
+  } catch {
+    return null
+  }
+}
+
 async function registerApplicant(email: string, password: string) {
   try {
     return await sdk.auth.register("customer", "emailpass", { email, password })
@@ -91,6 +122,11 @@ export async function submitApplication(
       await lookupWholesaleInvite(invite),
       String(submittedEmail ?? "")
     ).status === "invited"
+  const rawOffer = formData.get("offer")
+  const offer =
+    typeof rawOffer === "string" && CAFE_OFFER_TOKEN.test(rawOffer)
+      ? rawOffer
+      : null
 
   const result = validateApplication(
     {
@@ -98,7 +134,8 @@ export async function submitApplication(
       inquiry_types: formData.getAll("inquiry_types"),
       email: submittedEmail,
     },
-    { invited }
+    // A café's offer link may pre-approve, so it asks for the same fields.
+    { invited: invited || offer !== null }
   )
   if (!result.ok) return { errors: result.errors }
 
@@ -152,6 +189,7 @@ export async function submitApplication(
           ...(attribution ? { attribution } : {}),
           // The backend checks it again and ignores one it cannot use.
           ...(invite ? { invite } : {}),
+          ...(offer ? { offer } : {}),
         },
       }
     )

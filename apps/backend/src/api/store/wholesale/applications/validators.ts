@@ -66,6 +66,8 @@ export const StoreWholesaleApplication = z
     attribution: LandingAttributionSchema.optional(),
     // A pre-approval token. An unusable one must not fail the application.
     invite: z.string().max(2000).optional().catch(undefined),
+    // A café outreach offer token. An unusable one must not fail the application.
+    offer: z.string().max(64).optional().catch(undefined),
   })
   .strict()
 

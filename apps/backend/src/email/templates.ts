@@ -131,15 +131,28 @@ function deliveryAddress(value: unknown): string[] {
   return lines.length ? [...lines, countryName(address.CountryCode)].filter(Boolean) : []
 }
 
-function wholesaleShipment(
+/** One entry per parcel: a number entered twice is still one parcel. */
+function parcelsOf(value: unknown): { number?: string; url?: string }[] {
+  const parcels = new Map<string, { number?: string; url?: string }>()
+  for (const item of records(value)) {
+    const number = text(item.Number) || undefined
+    const url = safeUrl(item.URL)
+    const key = number ? `n:${number.toUpperCase()}` : url ? `u:${url}` : undefined
+    if (!key) continue
+    const seen = parcels.get(key)
+    parcels.set(key, seen ? { ...seen, url: seen.url ?? url } : { number, url })
+  }
+  return [...parcels.values()]
+}
+
+/** The shipping email for retail and wholesale alike: tracking, then what is inside. */
+function shipmentNotice(
   p: EmailEventPayload["properties"],
   ref: string,
   company: string,
   greeting: string | undefined,
 ): ShipmentBlock {
-  const tracking = records(p.Tracking)
-    .map((item) => ({ number: text(item.Number) || undefined, url: safeUrl(item.URL) }))
-    .filter((item) => item.number || item.url)
+  const tracking = parcelsOf(p.Tracking)
   const canTrack = tracking.some((item) => item.url)
   const shipped = `Your order${company ? ` for ${company}` : ""} has shipped.`
   return {
@@ -240,6 +253,14 @@ function buildServiceEmail(payload: EmailEventPayload) {
         company ? `We’ve approved the wholesale account for ${company}.` : "We’ve approved your Guirui wholesale account.",
         "Sign in to see wholesale pricing and order a sample box.", signIn,
         "Reply to this email with any questions regarding matcha selection, pricing, shipping or just say hi.\nWe'd love to hear from you!")
+    case "Cafe Offer Sample Box Code":
+      return message("Your complimentary sample box", greeting,
+        company ? `We’ve set aside a complimentary sample box for ${company}.` : "We’ve set aside a complimentary sample box for you.",
+        "Add the sample box to your cart and it comes off at checkout by itself.",
+        action("See the sample box", p.SampleBoxURL),
+        line("Your code", p.Code),
+        "If the box doesn’t show as complimentary, enter this code at checkout. It works once, for your business only.",
+        "Reply to this email with any questions. We’d love to hear from you!")
     case "Wholesale Application Rejected":
       return message("An update on your wholesale application", greeting,
         "Thank you for telling us about your business. We can’t approve your wholesale application at this time.",
@@ -282,20 +303,14 @@ function buildServiceEmail(payload: EmailEventPayload) {
         ], orderTotals(p)),
         safeUrl(p.OrderURL) ? undefined : signIn, customerHelp)
     case "Wholesale Order Shipped":
-      return message("Your wholesale order is on its way", wholesaleShipment(p, ref, company, greeting), customerHelp)
+      return message("Your wholesale order is on its way", shipmentNotice(p, ref, company, greeting), customerHelp)
     case "Wholesale Order Delivered":
       return message("Your wholesale order has arrived", deliveredParcel(p, ref, company, greeting), missingParcel)
     case "Canceled Order":
       return message(withRef("Your order was canceled"), `We’ve canceled${order}. If you weren’t expecting this, get in touch and we’ll look into it.`, customerHelp)
-    case "Shipped Order": {
-      const tracking = records(p.Tracking)
-      return message("Your order is on its way", greeting,
-        `${ref ? `Order ${ref}` : "Your order"} is on its way. Here’s what’s inside.`,
-        summary("Items", details(p.Items)),
-        summary("Delivery", tracking.map((item) => line("Tracking number", item.Number))),
-        ...tracking.map((item) => action(text(item.Number) ? `Track ${text(item.Number)}` : "Track shipment", item.URL)),
-        support, signIn, action("Brewing guide", p.BrewGuideURL, false))
-    }
+    case "Shipped Order":
+      return message("Your order is on its way", shipmentNotice(p, ref, company, greeting),
+        customerHelp, action("Brewing guide", p.BrewGuideURL, false))
     case "Delivered Order":
       return message("Your order has arrived", deliveredParcel(p, ref, company, greeting),
         missingParcel, action("Brewing guide", p.BrewGuideURL, false))
@@ -535,6 +550,13 @@ function buildServiceEmail(payload: EmailEventPayload) {
         ]),
         action("Track the parcel", p.TrackingURL),
         action("Open the order in Medusa Admin", p.AdminURL, false))
+    case "Chit Chats Label Needs Attention":
+      return message(withRef("A shipping label needs attention"),
+        "The shipping label for this order could not be bought automatically. Nothing was bought or charged. Open the order and use the Chit Chats panel to buy the label by hand.",
+        summary("Order details", [
+          line("Order", ref), line("Customer", p.CustomerEmail), line("Reason", p.Reason),
+        ]),
+        action("Open the order in Medusa Admin", p.AdminURL))
     case "Ambassador Application":
       return message("New Guirui ambassador application", "Someone has applied to the Guirui ambassador program.",
         summary("Applicant details", [
