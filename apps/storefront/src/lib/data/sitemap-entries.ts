@@ -1,3 +1,4 @@
+import { logCommerceFailure } from "@lib/util/medusa-error"
 import { SUPPORTED_COUNTRIES } from "@lib/util/seo"
 import Medusa from "@medusajs/js-sdk"
 
@@ -97,29 +98,28 @@ const fetchAllHandles = async <K extends string>(
 
 /** Runs one fetch; logs and returns [] on failure so the sitemap still builds. */
 const safely = async (
-  label: string,
   load: () => Promise<SitemapEntry[]>
 ): Promise<SitemapEntry[]> => {
   try {
     return await load()
   } catch (error) {
-    console.error(`[sitemap] failed to load ${label}:`, error)
+    logCommerceFailure("sitemap", error)
     return []
   }
 }
 
 export const listSitemapProducts = () =>
-  safely("products", () =>
+  safely(() =>
     fetchAllHandles("/store/products", "products", "handle,updated_at,*variants")
   )
 
 export const listSitemapCollections = () =>
-  safely("collections", () =>
+  safely(() =>
     fetchAllHandles("/store/collections", "collections")
   )
 
 export const listSitemapCategories = () =>
-  safely("categories", () =>
+  safely(() =>
     fetchAllHandles("/store/product-categories", "product_categories")
   )
 
@@ -144,7 +144,7 @@ export const listSitemapCountryCodes = async (): Promise<string[]> => {
 
     return codes.length > 0 ? codes : [...SUPPORTED_COUNTRIES]
   } catch (error) {
-    console.error("[sitemap] failed to load regions:", error)
+    logCommerceFailure("sitemap", error)
     return [...SUPPORTED_COUNTRIES]
   }
 }

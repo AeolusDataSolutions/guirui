@@ -68,13 +68,16 @@ it("completes when an error accompanies an already authorized PaymentIntent", ()
   }
 })
 
-it("returns card error messages directly and falls back for setup errors", () => {
+it("keeps payment details out of errors and logs", (t) => {
+  const logger = t.mock.method(console, "error", () => {})
+  const secret = "guest@example.com?token=private"
   assert.deepEqual(
     resolveConfirmPaymentOutcome(
       {
         error: {
           type: "card_error",
-          message: "Your card was declined.",
+          code: "card_declined",
+          message: secret,
         },
       },
       messages
@@ -82,24 +85,15 @@ it("returns card error messages directly and falls back for setup errors", () =>
     { shouldComplete: false, errorMessage: "Your card was declined." }
   )
 
-  const originalError = console.error
-  console.error = () => {}
-  try {
-    assert.deepEqual(
-      resolveConfirmPaymentOutcome(
-        {
-          error: {
-            type: "api_error",
-            message: "Internal error",
-          },
-        },
-        messages
-      ),
-      { shouldComplete: false, errorMessage: messages.failed }
-    )
-  } finally {
-    console.error = originalError
-  }
+  assert.deepEqual(
+    resolveConfirmPaymentOutcome(
+      { error: { type: "api_error", message: secret, payment_intent: { client_secret: secret } as never } },
+      messages
+    ),
+    { shouldComplete: false, errorMessage: messages.failed }
+  )
+  assert.equal(logger.mock.calls.length, 2)
+  assert.ok(!JSON.stringify(logger.mock.calls.map((call) => call.arguments)).includes(secret))
 })
 
 it("defines the CheckoutPayment processing and incomplete translation keys", () => {

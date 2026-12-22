@@ -76,6 +76,8 @@ describe("WHOLESALE_GUIDES", () => {
       )
       assert.match(guide.hero.src, /^\/images\/guides\/.+\.webp$/)
       assert.ok(existsSync(join(publicDir, guide.hero.src)), guide.hero.src)
+      const card = guide.hero.src.replace("/guides/", "/guides/cards/").replace(".webp", ".avif")
+      assert.ok(existsSync(join(publicDir, card)), card)
 
       const allText = [
         guide.title,
@@ -132,6 +134,8 @@ describe("WHOLESALE_GUIDES", () => {
       brandName: "Guirui Matcha",
     }) as Record<string, unknown>
     assert.equal(ld["@type"], "Article")
+    assert.equal(ld.dateModified, first.updatedAt)
+    assert.ok(first.updatedAt >= first.publishedAt)
     assert.ok(guideFaqJsonLd(first.faq))
     assert.equal(
       (guideBreadcrumbJsonLd([{ name: "Home", url: "https://wholesale.guiruimatcha.com/us" }]) as Record<string, unknown>)["@type"],
