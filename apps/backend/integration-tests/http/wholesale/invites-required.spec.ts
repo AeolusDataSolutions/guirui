@@ -69,13 +69,21 @@ medusaIntegrationTestRunner({
         }).catch((error: any) => error.response)
         expect([field, res.status]).toEqual([field, 400])
       }
-      const noPhone = await applyInvited(email, token, {
-        customer: { phone: "" },
-        company: { phone: "" },
-      }).catch((error: any) => error.response)
-      expect(noPhone.status).toBe(400)
 
       expect(await rowCounts()).toEqual(before)
+    })
+
+    it("approves an invited application with no phone at all", async () => {
+      const email = "no-phone@example.com"
+      const token = await registerIdentity({ api, email })
+
+      const res = await applyInvited(email, token, {
+        customer: { phone: "" },
+        company: { phone: "" },
+      })
+
+      expect(res.status).toBe(201)
+      expect(res.data.company).toMatchObject({ status: "approved", phone: null })
     })
 
     it("accepts the contact phone as the business phone", async () => {
