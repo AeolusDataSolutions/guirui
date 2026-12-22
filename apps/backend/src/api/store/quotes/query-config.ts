@@ -1,3 +1,4 @@
+import { allowedFields } from "../../../utils/allowed-fields"
 import { storeSafeCompanyFieldsAt } from "../companies/query-config"
 
 export const quoteFields = [
@@ -48,12 +49,19 @@ export const quoteFields = [
   "*order_change.actions",
 ]
 
+const quoteAllowedFields = allowedFields(quoteFields, [
+  "created_at",
+  "updated_at",
+])
+
 export const retrieveQuoteTransformQueryConfig = {
   defaults: quoteFields,
+  allowed: quoteAllowedFields,
   isList: false,
 }
 
 export const listQuotesTransformQueryConfig = {
   defaults: quoteFields,
+  allowed: quoteAllowedFields,
   isList: true,
 }

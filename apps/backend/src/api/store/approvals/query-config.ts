@@ -1,3 +1,4 @@
+import { allowedFields } from "../../../utils/allowed-fields"
 import { storeSafeCompanyFieldsAt } from "../companies/query-config"
 
 export const approvalFields = [
@@ -11,5 +12,6 @@ export const approvalFields = [
 
 export const approvalTransformQueryConfig = {
   defaults: approvalFields,
+  allowed: allowedFields(approvalFields, ["created_at", "updated_at"]),
   isList: true,
 }

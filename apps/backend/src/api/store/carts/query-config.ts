@@ -1,3 +1,4 @@
+import { allowedFields } from "../../../utils/allowed-fields"
 import { storeSafeCompanyFieldsAt } from "../companies/query-config"
 
 export const cartFields = [
@@ -11,5 +12,6 @@ export const cartFields = [
 
 export const retrieveCartTransformQueryConfig = {
   defaults: cartFields,
+  allowed: allowedFields(cartFields),
   isList: false,
 }
