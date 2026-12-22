@@ -69,8 +69,8 @@ export default function ApplicationForm({
   invitedEmail: string | null
   /**
    * A café's own outreach link: its business details, all editable. Email and
-   * phone are left for the café to fill in. The backend pre-approves when the
-   * email is the one we wrote to, so the same business fields are required.
+   * phone are left for the café to fill in. The backend pre-approves whoever
+   * applies through an open link, so the same business fields are required.
    */
   offer?: { token: string; prefill: CafeOfferPrefill } | null
 }) {

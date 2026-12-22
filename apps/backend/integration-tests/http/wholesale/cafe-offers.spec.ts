@@ -376,7 +376,7 @@ medusaIntegrationTestRunner({
       expect(Number(after.item_total)).toBe(59)
     })
 
-    it("sends another address to review, and gives the code only when approved by hand", async () => {
+    it("approves whatever address applies through an open link, and only that company", async () => {
       const [birch] = await offers().listCafeOffers({ external_id: "crm-birch" })
       const email = "owner.personal@example.com"
       const token = await registerIdentity({ api, email })
@@ -387,21 +387,54 @@ medusaIntegrationTestRunner({
         email,
         overrides: { offer: birch.token, company: { name: "Birch Bakery" } },
       })
-      expect(res.data.company.status).toBe("pending")
-      const [pending] = await offers().listCafeOffers({ id: birch.id })
-      expect(pending.company_id).toBe(res.data.company.id)
-      expect(pending.promotion_code).toBeNull()
+      expect(res.data.company.status).toBe("approved")
 
-      await api.post(`/admin/companies/${res.data.company.id}/approve`, {}, adminHeaders)
-      const approved = await eventually(async () => {
+      const claimed = await eventually(async () => {
         const [offer] = await offers().listCafeOffers({ id: birch.id })
+        expect(offer.company_id).toBe(res.data.company.id)
         expect(offer.promotion_code).toBeTruthy()
         return offer
       })
 
-      // Approving again (or a redelivered event) makes no second code.
-      const before = await offers().listCafeOffers({ id: birch.id })
-      expect(before[0].promotion_code).toBe(approved.promotion_code)
+      // The approval email and the code email both go to the applicant, and
+      // there is no "application received" email, as for an invitation.
+      await eventually(() => {
+        const sent = spy.mock.calls.map(([payload]) => [payload.metricName, payload.profile.email])
+        expect(sent).toContainEqual(["Wholesale Application Approved", email])
+        expect(sent).toContainEqual(["Cafe Offer Sample Box Code", email])
+        expect(sent.map(([name]) => name)).not.toContain("Wholesale Application Received")
+      })
+
+      // A used link approves nobody else.
+      const lateEmail = "late.applicant@example.com"
+      const late = await applyForWholesale({
+        api,
+        headers: w.wholesale.headers,
+        token: await registerIdentity({ api, email: lateEmail }),
+        email: lateEmail,
+        overrides: { offer: birch.token, company: { name: "Birch Bakery" } },
+      })
+      expect(late.data.company.status).toBe("pending")
+      const [after] = await offers().listCafeOffers({ id: birch.id })
+      expect(after.company_id).toBe(res.data.company.id)
+      expect(after.promotion_code).toBe(claimed.promotion_code)
+    })
+
+    it("gives the code when a company holding a claimed offer is approved by hand", async () => {
+      const [birch] = await offers().listCafeOffers({ external_id: "crm-birch" })
+      const applicant = await createApplicant({ api, world: w, email: "by-hand@example.com" })
+      await offers().updateCafeOffers({
+        id: birch.id,
+        company_id: applicant.companyId,
+        claimed_at: new Date(),
+      })
+
+      await api.post(`/admin/companies/${applicant.companyId}/approve`, {}, adminHeaders)
+
+      await eventually(async () => {
+        const [offer] = await offers().listCafeOffers({ id: birch.id })
+        expect(offer.promotion_code).toBeTruthy()
+      })
     })
 
   },

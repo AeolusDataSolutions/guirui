@@ -134,7 +134,7 @@ export async function submitApplication(
       inquiry_types: formData.getAll("inquiry_types"),
       email: submittedEmail,
     },
-    // A café's offer link may pre-approve, so it asks for the same fields.
+    // A café's offer link pre-approves, so it asks for the same fields.
     { invited: invited || offer !== null }
   )
   if (!result.ok) return { errors: result.errors }
