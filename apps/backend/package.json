@@ -27,7 +27,7 @@
     "@hookform/resolvers": "5.5.7",
     "@medusajs/admin-sdk": "2.23.2",
     "@medusajs/admin-shared": "2.23.2",
-    "@medusajs/caching": "2.23.1",
+    "@medusajs/caching": "2.23.2",
     "@medusajs/cli": "2.23.1",
     "@medusajs/dashboard": "2.23.1",
     "@medusajs/draft-order": "2.23.1",
