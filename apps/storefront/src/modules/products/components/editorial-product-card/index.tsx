@@ -50,6 +50,7 @@ export default function EditorialProductCard({
   )
 
   const mobileSrc = mobileCardImage(imageSrc)
+  const isCutout = isCutoutImage(imageSrc)
   // A Next priority preload would fetch the desktop fallback on phones.
   // Let the picture select its source before starting an eager request.
   const image = imageSrc ? (
@@ -61,7 +62,7 @@ export default function EditorialProductCard({
       loading={priority && mobileSrc ? "eager" : undefined}
       fetchPriority={priority ? "high" : undefined}
       sizes={sizes}
-      className={isCutoutImage(imageSrc) ? "object-contain object-center p-[12%]" : "object-contain object-center"}
+      className={isCutout ? "object-contain object-center p-[12%]" : "object-contain object-center"}
       draggable={false}
     />
   ) : (
@@ -73,7 +74,7 @@ export default function EditorialProductCard({
   return (
     <article data-testid="product-wrapper" className="h-full">
       <LocalizedClientLink href={href} className="group block h-full">
-        <div className="relative aspect-square w-full overflow-hidden bg-paper">
+        <div className={`relative aspect-square w-full overflow-hidden ${isCutout ? "" : "bg-paper"}`}>
           {mobileSrc ? (
             <picture>
               <source media="(max-width: 576px)" srcSet={mobileSrc} />

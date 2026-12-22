@@ -4,7 +4,7 @@ import { retrieveCustomer } from "@/lib/data/customer"
 import { buildCustomerAddressFromCompany, shouldSeedCompanyAddress } from "@/lib/util/company-address"
 import type { StoreCompanyResponse } from "@/types"
 import type { B2BCustomer } from "@/types/global"
-import { getRegion } from "@/lib/data/regions"
+import { getRegion, listRegions } from "@/lib/data/regions"
 import AddressBook from "@/modules/account/components/address-book"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -40,7 +40,12 @@ export default async function Addresses(props: {
 }) {
   const params = await props.params
   const { countryCode } = params
-  const [customer, region] = await Promise.all([retrieveCustomer(), getRegion(countryCode)])
+  const [customer, region, regions] = await Promise.all([
+    retrieveCustomer(),
+    getRegion(countryCode),
+    // Only used to match saved addresses from the other market.
+    listRegions().catch(() => []),
+  ])
 
   if (!customer || !region) {
     notFound()
@@ -55,11 +60,15 @@ export default async function Addresses(props: {
           Shipping addresses
         </h1>
         <p className="mt-1 max-w-2xl font-sans text-sm leading-relaxed text-ink-soft">
-          View and update your shipping addresses, you can add as many as you
-          like. Saving your addresses will make them available during checkout.
+          Save shipping addresses here to use them at checkout.
         </p>
       </div>
-      <AddressBook customer={customer} region={region} suggestion={suggestion} />
+      <AddressBook
+        customer={customer}
+        region={region}
+        regions={regions}
+        suggestion={suggestion}
+      />
     </div>
   )
 }

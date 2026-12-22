@@ -1,6 +1,7 @@
 import { type PrepStep } from "@lib/preparation"
 import PrepSpecs from "@modules/brew/components/prep-specs"
 import Image from "next/image"
+import ResponsiveImage from "@modules/editorial/responsive-image"
 
 type Variant = "compact" | "illustrated"
 
@@ -36,10 +37,13 @@ export default function PrepSteps({
           >
             {step.illustration && (
               <div className="relative aspect-square w-full overflow-hidden">
-                <Image
+                <ResponsiveImage
                   src={step.illustration.src}
+                  mobileSrc={step.illustration.src.startsWith("/images/brew/step-")
+                    ? step.illustration.src.replace("/brew/", "/brew/mobile/").replace(".webp", ".avif")
+                    : undefined}
                   alt={step.illustration.alt}
-                  fill
+                  defer
                   sizes="(min-width: 1024px) 33vw, 100vw"
                   className="object-cover"
                 />

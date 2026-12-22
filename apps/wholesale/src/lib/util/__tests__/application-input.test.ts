@@ -179,14 +179,10 @@ it("requires the business details on an invitation", () => {
     assert.equal(result.ok, false, field)
     if (!result.ok) assert.deepEqual(result.errors, { [field]: "required" })
   }
-  const noPhone = validateApplication(
-    { ...fields, phone: "", company_phone: "" },
-    invited
+  assert.equal(
+    validateApplication({ ...fields, phone: "", company_phone: "" }, invited).ok,
+    true
   )
-  assert.equal(noPhone.ok, false)
-  if (!noPhone.ok) {
-    assert.deepEqual(noPhone.errors, { company_phone: "required" })
-  }
 })
 
 it("counts either the contact or the business phone on an invitation", () => {

@@ -143,7 +143,7 @@ export async function listProductReviews(
       }
     )
   } catch (err) {
-    console.error("listProductReviews failed", productId, errorStatus(err))
+    console.error("listProductReviews failed", errorStatus(err))
     return emptyPage(limit, offset)
   }
 }

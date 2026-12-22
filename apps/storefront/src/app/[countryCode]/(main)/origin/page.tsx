@@ -162,6 +162,7 @@ export default async function OriginPage({
       <EditorialTitleHeader
         title="The mountains are our home"
         image={photos.teaGardenAerial}
+        mobileImage="/images/guirui/mobile/tea-garden-aerial.avif"
         imageAlt="Aerial view of terraced green tea rows and winding roads across the slopes of Fanjing Mountain"
         intro={
           <p>
@@ -174,6 +175,7 @@ export default async function OriginPage({
       <EditorialSpread
         title="The tea trees were our playground"
         image={photos.handsAmongTea}
+        mobileImage="/images/guirui/mobile/hands-among-tea.avif"
         imageAlt="A picker's hands gathering shoots among tea bushes and other native plants"
         imagePosition="left"
       >
@@ -191,6 +193,7 @@ export default async function OriginPage({
       <EditorialSpread
         title="It takes a village to raise a tea farm"
         image={photos.harvestPickers}
+        mobileImage="/images/guirui/mobile/harvest-tea-pickers.avif"
         imageAlt="Tea pickers gathering leaves among the rows in the Guirui garden"
         imagePosition="right"
       >

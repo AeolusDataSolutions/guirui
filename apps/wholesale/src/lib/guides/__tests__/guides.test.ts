@@ -76,6 +76,8 @@ describe("WHOLESALE_GUIDES", () => {
       )
       assert.match(guide.hero.src, /^\/images\/guides\/.+\.webp$/)
       assert.ok(existsSync(join(publicDir, guide.hero.src)), guide.hero.src)
+      const card = guide.hero.src.replace("/guides/", "/guides/cards/").replace(".webp", ".avif")
+      assert.ok(existsSync(join(publicDir, card)), card)
 
       const allText = [
         guide.title,

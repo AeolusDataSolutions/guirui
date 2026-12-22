@@ -12,6 +12,15 @@ describe("BrewHero", () => {
     ).toBeInTheDocument()
   })
 
+  it("uses a mobile crop that matches the preload and retains the desktop painting", () => {
+    const { container } = render(<BrewHero />)
+    const source = container.querySelector("picture source")
+    const preload = document.querySelector('link[href="/images/brew/mobile/hero-brew.avif"]')
+    expect(source).toHaveAttribute("srcset", "/images/brew/mobile/hero-brew.avif")
+    expect(preload).toHaveAttribute("media", source?.getAttribute("media"))
+    expect(screen.getByRole("img")).toHaveAttribute("src", PREP_ILLUSTRATIONS.hero.src)
+  })
+
   it("has a real h1", () => {
     render(<BrewHero />)
     expect(
