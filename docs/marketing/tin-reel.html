@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A mountain on a tin · Guirui Matcha</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #faf9f4; color: #303b25; font: 16px/1.45 Georgia, serif }
+  main { max-width: 1640px; margin: auto; padding: 3.5vw 4vw }
+  header, footer, .cue { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .6em }
+  header, footer, .cue { font: 500 11px/1.5 "Helvetica Neue", Arial, sans-serif; text-transform: uppercase; letter-spacing: .14em }
+  header { padding-bottom: 16px; border-bottom: 1px solid #aeb39e }
+  header strong { font-size: 14px; letter-spacing: .22em }
+  h1, h2, p { margin: 0; font-weight: normal }
+  h1 { font-size: clamp(42px, 5.2vw, 86px); letter-spacing: -.045em; line-height: 1.08; margin: .48em 0 .62em }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 36px 1.4vw; grid-template-columns: repeat(5, minmax(0, 1fr)) }
+  li { container-type: inline-size }
+  .cue { margin-bottom: 10px; font-variant-numeric: tabular-nums; letter-spacing: .1em }
+  .cue span { color: #72795d }
+  .frame { position: relative; aspect-ratio: 9 / 16; overflow: hidden; background: radial-gradient(ellipse at 38% 32%, #fffdf6, #eee9dd) }
+  img { position: absolute; width: 94%; top: 53%; left: 50%; transform: translate(-50%,-50%) }
+  .terrain { position: absolute; width: 96%; aspect-ratio: 108 / 40; left: 2%; top: 50%; transform: translateY(-50%) }
+  .terrain img { width: 100%; top: 50%; opacity: .82 }
+  .pin { position: absolute; width: 0; height: 0; font-size: 6.5cqw; line-height: 1.12; letter-spacing: -.025em }
+  .pin::before, .pin::after { content: ""; position: absolute; transform: translateX(-50%); background: currentColor }
+  .pin::before { width: 1px; height: 35cqw; box-shadow: 0 0 0 0.45cqw #f8f6ee }
+  .pin::after { width: 3.5cqw; height: 3.5cqw; top: -1.75cqw; border-radius: 50%; box-shadow: 0 0 0 1cqw #f8f6ee }
+  .pin span { position: absolute; white-space: nowrap }
+  .summit { left: 75%; top: 55%; color: #444641 }
+  .summit::before { bottom: 0 }
+  .summit span { bottom: 39cqw; right: -18cqw; text-align: right }
+  .farm { left: 20.64%; top: 73.18%; color: #456033 }
+  .farm::after { box-shadow: 0 0 0 1cqw #f8f6ee, 0 0 0 1.7cqw currentColor, 0 0 0 2.2cqw #f8f6ee }
+  .farm span { top: 39cqw; left: -15cqw }
+  .parts { position: relative; height: 90%; top: 5%; aspect-ratio: 100 / 236; margin: auto; --tin-open: 1; transform: translateY(calc(var(--tin-open) * 29% - 26%)) }
+  .parts img { inset: 0; width: 100%; transform: none }
+  .parts .cap { transform: translateY(calc(clamp(0, var(--tin-open) / 0.86, 1) * -61.4%)) }
+  .parts .lid { transform: translateY(calc(clamp(0, (var(--tin-open) - 0.16) / 0.78, 1) * -40.9%)) }
+  .parts .refill { transform: translateY(calc(clamp(0, (var(--tin-open) - 0.34) / 0.66, 1) * -34.4%)) }
+  h2 { font-size: clamp(20px, 1.6vw, 28px); margin: .7em 0 .25em; letter-spacing: -.025em }
+  p { font: 14px/1.5 "Helvetica Neue", Arial, sans-serif; color: #525947; max-width: 36ch }
+  footer { border-top: 1px solid #aeb39e; padding-top: 16px; margin-top: 36px; text-transform: none; letter-spacing: .015em; font-size: 13px }
+  a { color: inherit; text-underline-offset: 4px }
+  @media screen and (max-width: 950px) { ol { grid-template-columns: repeat(3, 1fr); column-gap: 3vw } }
+  @media screen and (max-width: 680px) { ol { grid-template-columns: repeat(2, 1fr) } main { padding: 6vw } }
+  @media screen and (max-width: 420px) { ol { grid-template-columns: 1fr } }
+  @page { size: landscape; margin: 10mm }
+  @media print { main { padding: 0 } body { print-color-adjust: exact } p { font-size: 12px } }
+</style>
+</head>
+<body>
+<main>
+  <header><strong>Guirui Matcha</strong><span>Instagram Reel &nbsp; / &nbsp; 10 seconds &nbsp; / &nbsp; 9:16 &nbsp; / &nbsp; 30 fps</span></header>
+  <h1>A mountain on a tin</h1>
+  <ol>
+    <li>
+      <div class="cue"><span>01</span>0–0.6 s</div>
+      <div class="frame">
+        <img src="../../apps/storefront/public/images/products/guirui-tin-cutout.webp" alt="Closed matte-white Guirui tin">
+      </div>
+      <h2>Meet the tin</h2>
+      <p>Hold on the whole tin, then ease back to make room for the opening.</p>
+    </li>
+    <li>
+      <div class="cue"><span>02</span>0.6–3.1 s</div>
+      <div class="frame">
+        <div class="parts" role="img" aria-label="Cap and inner lid lifting as the silver refill emerges">
+          <img class="shadow" src="../../apps/storefront/public/images/products/tin-parts/shadow.webp" alt="">
+          <img class="body" src="../../apps/storefront/public/images/products/tin-parts/body.webp" alt="">
+          <img class="refill" src="../../apps/storefront/public/images/products/tin-parts/refill.webp" alt="">
+          <img class="lid" src="../../apps/storefront/public/images/products/tin-parts/lid.webp" alt="">
+          <img class="front" src="../../apps/storefront/public/images/products/tin-parts/front.webp" alt="">
+          <img class="cap" src="../../apps/storefront/public/images/products/tin-parts/cap.webp" alt="">
+        </div>
+      </div>
+      <h2>Open the tin</h2>
+      <p>Open by 2 s. Fade the tin from 2.1 to 3.1 s. Start expanding the map at 2.3 s as the tin fades.</p>
+    </li>
+    <li>
+      <div class="cue"><span>03</span>3.1–5.8 s</div>
+      <div class="frame map">
+        <div class="terrain">
+          <img src="../../apps/storefront/public/images/guirui/fanjing-landscape.svg" alt="Elevation contours around Fanjing Mountain">
+          <div class="pin summit"><span>Fanjing Mountain<br>Summit</span></div>
+          <div class="pin farm"><span>Guirui farm</span></div>
+        </div>
+      </div>
+      <h2>Unfold the map</h2>
+      <p>Continue expanding the map to full size by 4.1 s. Hold both pins in view until 5.8 s.</p>
+    </li>
+    <li>
+      <div class="cue"><span>04</span>5.8–7.9 s</div>
+      <div class="frame">
+        <div class="parts" role="img" aria-label="Cap, inner lid and silver refill suspended above the engraved body">
+          <img class="shadow" src="../../apps/storefront/public/images/products/tin-parts/shadow.webp" alt="">
+          <img class="body" src="../../apps/storefront/public/images/products/tin-parts/body.webp" alt="">
+          <img class="refill" src="../../apps/storefront/public/images/products/tin-parts/refill.webp" alt="">
+          <img class="lid" src="../../apps/storefront/public/images/products/tin-parts/lid.webp" alt="">
+          <img class="front" src="../../apps/storefront/public/images/products/tin-parts/front.webp" alt="">
+          <img class="cap" src="../../apps/storefront/public/images/products/tin-parts/cap.webp" alt="">
+        </div>
+      </div>
+      <h2>Retrace the lines</h2>
+      <p>Shrink the map from 5.8 to 7.6 s. As the lines wrap back around the tin, fade it in from 6.8 to 7.8 s.</p>
+    </li>
+    <li>
+      <div class="cue"><span>05</span>7.9–10 s</div>
+      <div class="frame">
+        <img src="../../apps/storefront/public/images/products/guirui-tin-cutout.webp" alt="Front view of the reusable tin">
+      </div>
+      <h2>Close the tin</h2>
+      <p>Seat the refill, inner lid and cap by 9.1 s. Match the opening frame by 9.5 s, then hold.</p>
+    </li>
+  </ol>
+  <footer><span>Reference stills from Guirui’s Blender renders and Fanjing contour artwork.</span><a href="tin-reel-preview.html">Play the silent preview</a><a href="tin-reel.md">Read the production brief</a></footer>
+</main>
+</body>
+</html>

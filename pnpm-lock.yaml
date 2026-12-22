@@ -67,8 +67,8 @@ importers:
         specifier: 2.23.2
         version: 2.23.2
       '@medusajs/caching':
-        specifier: 2.23.1
-        version: 2.23.1(@medusajs/framework@2.23.1(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@8.4.0(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))(zod@4.6.7))(awilix@13.0.7)
+        specifier: 2.23.2
+        version: 2.23.2(@medusajs/framework@2.23.1(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@8.4.0(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))(zod@4.6.7))(awilix@13.0.7)
       '@medusajs/cli':
         specifier: 2.23.2
         version: 2.23.2(@types/node@20.19.43)
@@ -2013,6 +2013,12 @@ packages:
     resolution: {integrity: sha512-kHm9p9L0EfgzrOc3JymmKI72DS3ZioSnCseFsGq6zc3t9aMqk/Sj+xFUDllioiDd+jiomRSDGJZIaQ4YjzHcnA==}
     peerDependencies:
       '@medusajs/framework': 2.23.1
+      awilix: ^13.0.5
+
+  '@medusajs/caching@2.23.2':
+    resolution: {integrity: sha512-ZPeGsI/3K4APfRnHKyMRKBNj4INvFKtDV9AiJMYct8/PK5ISypgx8NNZDYSB/6pGK0X1AqtAgyJJMarKzJ2TrA==}
+    peerDependencies:
+      '@medusajs/framework': 2.23.2
       awilix: ^13.0.5
 
   '@medusajs/cart@2.23.1':
@@ -10566,7 +10572,7 @@ snapshots:
       '@graphql-tools/schema': 11.0.10(graphql@17.1.0)
       '@graphql-tools/utils': 13.2.3(graphql@17.1.0)
       graphql: 17.1.0
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   '@graphql-codegen/plugin-helpers@8.0.0(graphql@17.1.0)':
     dependencies:
@@ -10619,7 +10625,7 @@ snapshots:
     dependencies:
       '@graphql-tools/utils': 13.2.3(graphql@17.1.0)
       graphql: 17.1.0
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   '@graphql-tools/optimize@3.0.0(graphql@17.1.0)':
     dependencies:
@@ -10638,7 +10644,7 @@ snapshots:
       '@graphql-tools/merge': 10.0.10(graphql@17.1.0)
       '@graphql-tools/utils': 13.2.3(graphql@17.1.0)
       graphql: 17.1.0
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   '@graphql-tools/utils@13.2.3(graphql@17.1.0)':
     dependencies:
@@ -11386,6 +11392,14 @@ snapshots:
       - supports-color
 
   '@medusajs/caching@2.23.1(@medusajs/framework@2.23.1(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@8.4.0(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))(zod@4.6.7))(awilix@13.0.7)':
+    dependencies:
+      '@medusajs/framework': 2.23.1(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@8.4.0(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))(zod@4.6.7)
+      awilix: 13.0.7
+      fast-json-stable-stringify: 2.1.0
+      node-cache: 5.1.2
+      xxhash-wasm: 1.1.0
+
+  '@medusajs/caching@2.23.2(@medusajs/framework@2.23.1(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@8.4.0(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))(zod@4.6.7))(awilix@13.0.7)':
     dependencies:
       '@medusajs/framework': 2.23.1(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@8.4.0(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))(zod@4.6.7)
       awilix: 13.0.7
@@ -17931,7 +17945,7 @@ snapshots:
   lru-memoizer@3.0.0:
     dependencies:
       lodash.clonedeep: 4.5.0
-      lru-cache: 11.5.2
+      lru-cache: 11.5.3
 
   luxon@3.7.2: {}
 
