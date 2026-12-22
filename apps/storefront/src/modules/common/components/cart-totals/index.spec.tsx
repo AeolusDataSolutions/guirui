@@ -27,7 +27,7 @@ describe("CartTotals taxes row", () => {
     render(<CartTotals totals={makeTotals()} />)
 
     expect(screen.queryByTestId("cart-taxes")).not.toBeInTheDocument()
-    expect(screen.getByTestId("cart-discount")).toHaveTextContent("- $3.00")
+    expect(screen.getByTestId("cart-discount")).toHaveTextContent("- US$3.00")
     expect(screen.getByTestId("cart-total")).toHaveTextContent("$47.00")
   })
 

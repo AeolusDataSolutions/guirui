@@ -299,12 +299,12 @@ const Shipping: React.FC<ShippingProps> = ({
                         </div>
                         <span className="text-sm text-ink tabular-nums">
                           {option.price_type === "flat" ? (
-                            convertToLocale({
+                            convertToLocale({ labelCurrency: true, 
                               amount: option.amount!,
                               currency_code: cart?.currency_code,
                             })
                           ) : calculatedPricesMap[option.id] ? (
-                            convertToLocale({
+                            convertToLocale({ labelCurrency: true, 
                               amount: calculatedPricesMap[option.id],
                               currency_code: cart?.currency_code,
                             })
@@ -375,7 +375,7 @@ const Shipping: React.FC<ShippingProps> = ({
                             </div>
                           </div>
                           <span className="text-sm text-ink tabular-nums">
-                            {convertToLocale({
+                            {convertToLocale({ labelCurrency: true, 
                               amount: option.amount!,
                               currency_code: cart?.currency_code,
                             })}
@@ -414,7 +414,7 @@ const Shipping: React.FC<ShippingProps> = ({
               <p>
                 {cart.shipping_methods!.at(-1)!.name}{" "}
                 <span className="text-ink">
-                  {convertToLocale({
+                  {convertToLocale({ labelCurrency: true, 
                     amount: cart.shipping_methods!.at(-1)!.amount!,
                     currency_code: cart?.currency_code,
                   })}

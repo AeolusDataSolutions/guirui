@@ -63,7 +63,7 @@ export default function SubscriptionDisclosure({
   }
 
   const formatMoney = (amount: number, currencyCode = cart.currency_code) =>
-    convertToLocale({ amount, currency_code: currencyCode })
+    convertToLocale({ labelCurrency: true, amount, currency_code: currencyCode })
 
   const starterToRefill =
     !mixed && offer && resolved && isStarterToRefillOffer(offer)
@@ -72,14 +72,14 @@ export default function SubscriptionDisclosure({
             offer.recurring_unit_amount!,
             resolved.frequency.discount
           )
-          const recurringMerchandiseLabel = convertToLocale({
+          const recurringMerchandiseLabel = convertToLocale({ labelCurrency: true,
             amount: recurringAmount,
             currency_code: offer.recurring_currency_code ?? cart.currency_code,
           })
           const recurringShippingLabel = renewalShippingQuote
             ? renewalShippingQuote.amount === 0
               ? "free"
-              : convertToLocale({
+              : convertToLocale({ labelCurrency: true,
                   amount: renewalShippingQuote.amount,
                   currency_code: renewalShippingQuote.currency_code,
                 })

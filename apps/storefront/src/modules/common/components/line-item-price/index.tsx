@@ -28,14 +28,14 @@ const LineItemPrice = ({
           })}
           data-testid="product-price"
         >
-          {convertToLocale({ amount: currentPrice, currency_code: currencyCode })}
+          {convertToLocale({ labelCurrency: true, amount: currentPrice, currency_code: currencyCode })}
         </span>
         {hasReducedPrice && (
           <span
             className="whitespace-nowrap text-xs line-through text-ui-fg-muted"
             data-testid="product-original-price"
           >
-            {convertToLocale({ amount: originalPrice, currency_code: currencyCode })}
+            {convertToLocale({ labelCurrency: true, amount: originalPrice, currency_code: currencyCode })}
           </span>
         )}
       </div>
@@ -53,7 +53,7 @@ const LineItemPrice = ({
                 className="line-through text-ui-fg-muted"
                 data-testid="product-original-price"
               >
-                {convertToLocale({
+                {convertToLocale({ labelCurrency: true, 
                   amount: originalPrice,
                   currency_code: currencyCode,
                 })}
@@ -70,7 +70,7 @@ const LineItemPrice = ({
           })}
           data-testid="product-price"
         >
-          {convertToLocale({
+          {convertToLocale({ labelCurrency: true, 
             amount: currentPrice,
             currency_code: currencyCode,
           })}
