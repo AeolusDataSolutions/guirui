@@ -15,19 +15,21 @@ echo " CAUTION: Database Restore Operation"
 echo " File:   $BACKUP_FILE"
 echo " Target: $TARGET"
 echo "=================================================="
-read -p "Are you sure you want to restore? This will overwrite existing data. (y/N): " -r CONFIRM
+read -p "Are you sure you want to restore? Use a trusted dump and an empty database. (y/N): " -r CONFIRM
 if [[ ! "$CONFIRM" =~ ^[Yy]$ ]]; then
   echo "Restore aborted by user."
   exit 0
 fi
 
+# Check the entire gzip stream before psql can receive any SQL.
+gzip -t < "$BACKUP_FILE"
 if [ "$TARGET" = "dev" ]; then
   CONTAINER="dtc-dev-postgres"
   DB_USER="postgres"
   DB_NAME="dtc_store_dev"
 
   echo "==> Restoring to local container $CONTAINER ($DB_NAME)..."
-  gunzip -c "$BACKUP_FILE" | docker exec -i "$CONTAINER" psql -U "$DB_USER" -d "$DB_NAME"
+  gunzip -c < "$BACKUP_FILE" | docker exec -i "$CONTAINER" psql -X --set=ON_ERROR_STOP=1 --single-transaction --file=- -U "$DB_USER" -d "$DB_NAME"
   echo "==> Local restore completed successfully!"
 
 elif [ "$TARGET" = "prod-remote" ]; then
@@ -44,7 +46,7 @@ elif [ "$TARGET" = "prod-remote" ]; then
   fi
 
   echo "==> Restoring to production container $CONTAINER on Zhenghe..."
-  gunzip -c "$BACKUP_FILE" | ssh "$REMOTE_HOST" "docker exec -i $CONTAINER psql -U $DB_USER -d $DB_NAME"
+  gunzip -c < "$BACKUP_FILE" | ssh "$REMOTE_HOST" "docker exec -i $CONTAINER psql -X --set=ON_ERROR_STOP=1 --single-transaction --file=- -U $DB_USER -d $DB_NAME"
   echo "==> Remote production restore completed successfully!"
 
 else
