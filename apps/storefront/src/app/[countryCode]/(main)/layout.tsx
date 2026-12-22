@@ -1,6 +1,7 @@
 import { Metadata } from "next"
 
-import { alignCartToCountry, listCartOptions, retrieveCart } from "@lib/data/cart"
+import { retrieveAlignedCart } from "@lib/data/aligned-cart"
+import { listCartOptions, retrieveCart } from "@lib/data/cart"
 import { retrieveCustomer } from "@lib/data/customer"
 import { getBaseURL } from "@lib/util/env"
 import { StoreCartShippingOption } from "@medusajs/types"
@@ -20,12 +21,14 @@ export default async function PageLayout(props: {
 }) {
   const resolvedParams = props.params ? await props.params : undefined
   const countryCode = resolvedParams?.countryCode
-  const [customer, initialCart] = await Promise.all([retrieveCustomer(), retrieveCart()])
-  // Keep the cart in the currency of the page's country, so a Canadian page
-  // never shows a US cart. The aligned cart is passed to the page below.
-  const { cart, switchedFrom } = countryCode && initialCart
-    ? await alignCartToCountry(initialCart, countryCode)
-    : { cart: initialCart, switchedFrom: null }
+  // The cart follows the page's country, so a Canadian page never shows a US
+  // cart. The nav and the cart page read the same aligned cart.
+  const [customer, { cart, switchedFrom }] = await Promise.all([
+    retrieveCustomer(),
+    countryCode
+      ? retrieveAlignedCart(countryCode)
+      : retrieveCart().then((cart) => ({ cart, switchedFrom: null })),
+  ])
   let shippingOptions: StoreCartShippingOption[] = []
 
   if (cart?.items?.length) {
