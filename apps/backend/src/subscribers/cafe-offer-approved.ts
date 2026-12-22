@@ -23,8 +23,8 @@ const deliveryOptions = () => {
 }
 
 /**
- * When a company that applied through a café outreach link is approved, by
- * the matching-email rule or by hand, it gets its own one-time sample box
+ * When a company that applied through a café outreach link is approved, at
+ * once through the open link or by hand, it gets its own one-time sample box
  * code, and a separate email with that code follows the approval email.
  */
 export default async function cafeOfferApprovedHandler({
