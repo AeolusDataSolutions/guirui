@@ -33,7 +33,7 @@ const LineItemUnitPrice = ({
               className="line-through"
               data-testid="product-unit-original-price"
             >
-              {convertToLocale({
+              {convertToLocale({ labelCurrency: true, 
                 amount: original_total / item.quantity,
                 currency_code: currencyCode,
               })}
@@ -50,7 +50,7 @@ const LineItemUnitPrice = ({
         })}
         data-testid="product-unit-price"
       >
-        {convertToLocale({
+        {convertToLocale({ labelCurrency: true, 
           amount: total / item.quantity,
           currency_code: currencyCode,
         })}

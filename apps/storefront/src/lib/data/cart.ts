@@ -984,6 +984,45 @@ export async function placeOrder(cartId?: string) {
 }
 
 /**
+ * Moves the cart onto the region of the country the page's address names.
+ * Used on storefront pages so a Canadian page never shows a US cart (or the
+ * reverse). Does not revalidate caches: it runs during render, and the cart
+ * fetch is uncached. Returns the currency the cart was in before the move
+ * when it changed, so the page can say so.
+ */
+export async function alignCartToCountry(
+  cart: HttpTypes.StoreCart,
+  countryCode: string
+): Promise<{ cart: HttpTypes.StoreCart; switchedFrom: string | null }> {
+  const region = await getRegion(countryCode)
+
+  if (!region || cart.region_id === region.id) {
+    return { cart, switchedFrom: null }
+  }
+
+  const previousCurrency = cart.currency_code ?? null
+
+  await sdk.store.cart.update(
+    cart.id,
+    { region_id: region.id },
+    {},
+    { ...(await getAuthHeaders()) }
+  )
+
+  if (isSubscriptionsEnabled() && isSubscriptionCart(cart)) {
+    await syncSubscriptionPricing(cart.id, { revalidate: false })
+  }
+
+  const refreshed = await retrieveCart(cart.id, undefined, { fresh: true })
+  const switchedFrom =
+    previousCurrency && previousCurrency !== region.currency_code
+      ? previousCurrency
+      : null
+
+  return { cart: refreshed ?? cart, switchedFrom }
+}
+
+/**
  * Updates the countrycode param and revalidates the regions cache
  * @param regionId
  * @param countryCode

@@ -1,9 +1,11 @@
 import { Metadata } from "next"
 
+import { retrieveAlignedCart } from "@lib/data/aligned-cart"
 import { listCartOptions, retrieveCart } from "@lib/data/cart"
 import { retrieveCustomer } from "@lib/data/customer"
 import { getBaseURL } from "@lib/util/env"
 import { StoreCartShippingOption } from "@medusajs/types"
+import CurrencySwitchNotice from "@modules/common/components/currency-switch-notice"
 import CartMismatchBanner from "@modules/layout/components/cart-mismatch-banner"
 import Footer from "@modules/layout/templates/footer"
 import Nav from "@modules/layout/templates/nav"
@@ -19,7 +21,14 @@ export default async function PageLayout(props: {
 }) {
   const resolvedParams = props.params ? await props.params : undefined
   const countryCode = resolvedParams?.countryCode
-  const [customer, cart] = await Promise.all([retrieveCustomer(), retrieveCart()])
+  // The cart follows the page's country, so a Canadian page never shows a US
+  // cart. The nav and the cart page read the same aligned cart.
+  const [customer, { cart, switchedFrom }] = await Promise.all([
+    retrieveCustomer(),
+    countryCode
+      ? retrieveAlignedCart(countryCode)
+      : retrieveCart().then((cart) => ({ cart, switchedFrom: null })),
+  ])
   let shippingOptions: StoreCartShippingOption[] = []
 
   if (cart?.items?.length) {
@@ -31,6 +40,7 @@ export default async function PageLayout(props: {
   return (
     <>
       <Nav countryCode={countryCode} />
+      <CurrencySwitchNotice fromCurrency={switchedFrom} toCurrency={cart?.currency_code} />
       {customer && cart && (
         <CartMismatchBanner customer={customer} cart={cart} />
       )}

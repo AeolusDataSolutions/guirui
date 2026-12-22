@@ -1,5 +1,5 @@
 import { logCommerceFailure } from "@lib/util/medusa-error"
-import { retrieveCart } from "@lib/data/cart"
+import { retrieveAlignedCart } from "@lib/data/aligned-cart"
 import { getPendingReferralCode } from "@lib/data/referral"
 import { retrieveCustomer } from "@lib/data/customer"
 import { getCartSubscriptionOffers } from "@lib/data/subscriptions"
@@ -13,8 +13,13 @@ export const metadata: Metadata = {
   description: "View your cart",
 }
 
-export default async function Cart() {
-  const cart = await retrieveCart().catch((error) => {
+export default async function Cart({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}) {
+  const { countryCode } = await params
+  const { cart } = await retrieveAlignedCart(countryCode).catch((error) => {
     logCommerceFailure("cart", error)
     return notFound()
   })

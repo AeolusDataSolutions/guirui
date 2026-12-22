@@ -78,6 +78,12 @@ jobs:
       - name: Run Typecheck
         run: pnpm typecheck
 
+      - name: Backup and restore tests
+        run: bash scripts/tests/backup-restore.test.sh
+
+      - name: Scheduler compatibility tests
+        run: node --test scripts/tests/scheduler.test.mjs
+
       - name: Deploy script tests
         run: bash scripts/tests/coolify-deploy.test.sh
 
