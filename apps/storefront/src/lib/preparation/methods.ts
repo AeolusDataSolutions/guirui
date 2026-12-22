@@ -42,6 +42,7 @@ export type PrepMethod = {
   kind: "matcha" | "hojicha"
   bestWith: string
   publishedAt?: string
+  updatedAt: string
   illustration: Illustration
   steps: PrepStep[]
   tips: string[]
@@ -152,6 +153,7 @@ export const PREP_METHOD_ORDER: PrepMethodId[] = [
 export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
   usucha: {
     id: "usucha",
+    updatedAt: "2026-12-09",
     name: "Usucha",
     gloss: "thin tea",
     summary:
@@ -202,6 +204,7 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
   },
   koicha: {
     id: "koicha",
+    updatedAt: "2026-12-09",
     name: "Koicha",
     gloss: "thick tea",
     summary:
@@ -254,6 +257,7 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
   },
   "iced-matcha": {
     id: "iced-matcha",
+    updatedAt: "2026-12-06",
     name: "Iced matcha",
     gloss: "whisked, over ice",
     summary:
@@ -307,6 +311,7 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
   },
   "matcha-latte": {
     id: "matcha-latte",
+    updatedAt: "2026-12-06",
     name: "Matcha latte",
     gloss: "hot or iced",
     summary:
@@ -352,6 +357,7 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
   },
   "hojicha-latte": {
     id: "hojicha-latte",
+    updatedAt: "2026-12-14",
     name: "Hojicha latte",
     gloss: "evening, low caffeine",
     summary:
@@ -398,10 +404,11 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
     ],
     totalTime: "PT3M",
     recipeYield: "1 cup",
-    related: ["matcha-latte", "usucha"],
+    related: ["matcha-latte", "iced-hojicha-latte"],
   },
   "cold-whisked-matcha": {
     id: "cold-whisked-matcha",
+    updatedAt: "2026-12-07",
     name: "Cold-whisked matcha",
     gloss: "whisked cold, no hot water",
     summary:
@@ -456,6 +463,7 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
   },
   "iced-matcha-latte": {
     id: "iced-matcha-latte",
+    updatedAt: "2026-12-07",
     name: "Iced matcha latte",
     gloss: "concentrated shot over cold milk",
     summary:
@@ -510,6 +518,7 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
   },
   "strawberry-matcha-latte": {
     id: "strawberry-matcha-latte",
+    updatedAt: "2026-12-07",
     name: "Strawberry matcha latte",
     gloss: "layered fruit, cold milk & matcha",
     summary:
@@ -564,6 +573,7 @@ export const PREP_METHODS: Record<PrepMethodId, PrepMethod> = {
   },
   "iced-hojicha-latte": {
     id: "iced-hojicha-latte",
+    updatedAt: "2026-12-14",
     name: "Iced hojicha latte",
     gloss: "evening, light-roast & chilled",
     summary:

@@ -59,7 +59,7 @@ const Modal = ({
               <Dialog.Panel
                 data-testid={dataTestId}
                 className={clx(
-                  "flex h-fit max-h-[85vh] w-full flex-col justify-start overflow-y-auto p-6 text-left",
+                  "flex h-fit max-h-[85dvh] w-full flex-col justify-start overflow-y-auto overscroll-contain p-6 text-left",
                   {
                     "max-w-md": size === "small",
                     "max-w-xl": size === "medium",

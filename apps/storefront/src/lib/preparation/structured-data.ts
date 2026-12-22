@@ -7,7 +7,7 @@ import {
 import type { PrepTool } from "./tools.ts"
 
 export const BREW_PUBLISHED_AT = "2026-11-23"
-export const BREW_MODIFIED_AT = "2026-12-06"
+export const BREW_MODIFIED_AT = "2026-12-14"
 
 function stepIngredients(step: PrepStep, powder: string): string[] {
   const out: string[] = []
@@ -36,6 +36,8 @@ export function recipeJsonLd(
   return {
     "@context": "https://schema.org",
     "@type": "Recipe",
+    datePublished: method.publishedAt ?? BREW_PUBLISHED_AT,
+    dateModified: method.updatedAt,
     name: `How to make ${method.name}`,
     description: method.summary,
     image: [abs(method.illustration.src)],

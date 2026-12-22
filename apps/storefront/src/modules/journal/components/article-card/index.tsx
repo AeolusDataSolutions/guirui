@@ -1,4 +1,4 @@
-import Image from "next/image"
+import ResponsiveImage from "@modules/editorial/responsive-image"
 
 import type { JournalSummary } from "@lib/journal/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -20,12 +20,11 @@ export default function ArticleCard({
       className="group flex h-full flex-col"
     >
       <div className="relative aspect-[3/2] w-full bg-paper-deep">
-        <Image
+        <ResponsiveImage
           src={article.hero.src}
+          mobileSrc={article.hero.src.replace("/journal/", "/journal/cards/").replace(".webp", ".avif")}
           alt={article.hero.alt}
-          fill
           priority={priority}
-          fetchPriority={priority ? "high" : undefined}
           sizes="(min-width: 1024px) 33vw, 100vw"
           className="object-cover"
         />

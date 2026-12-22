@@ -40,6 +40,9 @@ describe("PrepSteps", () => {
       expect(imgs[i]).toHaveAttribute("alt", step.illustration!.alt)
       expect(imgs[i]).toHaveAttribute("sizes", "(min-width: 1024px) 33vw, 100vw")
     })
+    expect(container.querySelector("picture source")).toHaveAttribute(
+      "srcset", "/images/brew/mobile/step-1-sift.avif"
+    )
     expect(container.querySelector("ol")!.className).toContain("small:grid-cols-3")
   })
 

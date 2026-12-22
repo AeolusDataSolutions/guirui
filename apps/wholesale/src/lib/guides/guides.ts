@@ -18,6 +18,7 @@ export type WholesaleGuide = {
   metaDescription: string
   /** YYYY-MM-DD */
   publishedAt: string
+  updatedAt: string
   readMinutes: number
   hero: { src: string; alt: string }
   blocks: GuideBlock[]
@@ -32,6 +33,7 @@ export const WHOLESALE_GUIDES: readonly WholesaleGuide[] = [
     metaDescription:
       "A practical bulk matcha buying guide for US and Canadian cafés: evaluate harvest season, micron size, 1 kg bag freshness, and sample testing.",
     publishedAt: "2026-12-02",
+    updatedAt: "2026-12-19",
     readMinutes: 5,
     hero: {
       src: "/images/guides/bulk-matcha-buying-guide-cafes.webp",
@@ -129,6 +131,7 @@ export const WHOLESALE_GUIDES: readonly WholesaleGuide[] = [
     metaDescription:
       "Compare Guirui wholesale matcha grades 01 Mist through 05 Summit by harvest season, particle size (5–25 µm), flavour profile, and café menu application.",
     publishedAt: "2026-10-28",
+    updatedAt: "2026-12-09",
     readMinutes: 5,
     hero: {
       src: "/images/guides/choosing-wholesale-matcha-grades-01-to-05.webp",
@@ -220,6 +223,7 @@ export const WHOLESALE_GUIDES: readonly WholesaleGuide[] = [
     metaDescription:
       "Design a fast café matcha bar workflow: compare whisking to order vs. cold-batching concentrates for rush service without losing bright green colour.",
     publishedAt: "2026-09-23",
+    updatedAt: "2026-12-07",
     readMinutes: 5,
     hero: {
       src: "/images/guides/cafe-matcha-bar-workflow.webp",
@@ -304,6 +308,7 @@ export const WHOLESALE_GUIDES: readonly WholesaleGuide[] = [
     metaDescription:
       "Calculate matcha cost per drink from 1 kg wholesale bags: see exact yields for 2 g, 2.5 g, 3 g, and 4 g café servings across lattes and straight bowls.",
     publishedAt: "2026-08-19",
+    updatedAt: "2026-12-19",
     readMinutes: 4,
     hero: {
       src: "/images/guides/calculating-matcha-cost-per-drink-1kg-yield.webp",
@@ -377,6 +382,7 @@ export const WHOLESALE_GUIDES: readonly WholesaleGuide[] = [
     metaDescription:
       "Grow afternoon and evening café sales with 1 kg light-roast hojicha powder: bright golden-green low-caffeine lattes, simple 80°C bar prep, and pastry pairings.",
     publishedAt: "2026-07-15",
+    updatedAt: "2026-12-19",
     readMinutes: 4,
     hero: {
       src: "/images/guides/adding-roasted-hojicha-to-cafe-menu.webp",

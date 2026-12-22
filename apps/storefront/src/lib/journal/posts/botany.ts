@@ -3,6 +3,7 @@ import type { JournalArticle } from "../types.ts"
 export const BOTANY_ARTICLES: JournalArticle[] = [
   {
     slug: "tea-species-for-matcha-camellia-sinensis",
+    metaTitle: "Which tea plants make the best matcha?",
     title: "What tea species make the best matcha? Camellia sinensis explained",
     category: "botany",
     eyebrow: "Botany",
@@ -10,6 +11,7 @@ export const BOTANY_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Learn which tea species are used for matcha: why small-leaf Camellia sinensis var. sinensis outperforms var. assamica under shade for sweet, smooth bowls.",
     publishedAt: "2026-10-08",
+    updatedAt: "2026-12-12",
     readMinutes: 5,
     hero: {
       src: "/images/journal/tea-species-for-matcha-camellia-sinensis.webp",
@@ -111,6 +113,7 @@ export const BOTANY_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "matcha-cultivars-explained",
+    metaTitle: "How cultivars shape matcha flavour",
     title: "Matcha cultivars explained: how tea plant varieties shape flavour",
     category: "botany",
     eyebrow: "Cultivars",
@@ -118,6 +121,7 @@ export const BOTANY_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Understand how tea cultivars shape matcha flavour, colour, and creaminess, comparing well-known varieties and single-cultivar harvests.",
     publishedAt: "2026-09-30",
+    updatedAt: "2026-12-09",
     readMinutes: 5,
     hero: {
       src: "/images/journal/matcha-cultivars-explained.webp",
@@ -207,6 +211,7 @@ export const BOTANY_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "single-origin-vs-blended-matcha",
+    metaTitle: "Single-origin vs. blended matcha",
     title: "Single-origin vs. blended matcha (gogumi): how to choose",
     category: "botany",
     eyebrow: "Sourcing",
@@ -214,6 +219,7 @@ export const BOTANY_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Compare single-origin estate matcha with traditional gogumi blends: flavour character, year-round consistency, and which suits straight bowls or cafés.",
     publishedAt: "2026-06-18",
+    updatedAt: "2026-12-09",
     readMinutes: 4,
     hero: {
       src: "/images/journal/single-origin-vs-blended-matcha.webp",
@@ -295,6 +301,7 @@ export const BOTANY_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "first-harvest-vs-second-harvest-matcha",
+    metaTitle: "First vs. second harvest matcha",
     title: "First harvest vs. second harvest matcha: what changes in the bowl",
     category: "botany",
     eyebrow: "Harvest",
@@ -302,6 +309,7 @@ export const BOTANY_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Compare first-harvest spring matcha with second-harvest summer matcha: umami sweetness, colour, astringency, and which belongs in straight bowls vs. lattes.",
     publishedAt: "2026-06-10",
+    updatedAt: "2026-12-09",
     readMinutes: 5,
     hero: {
       src: "/images/journal/first-harvest-vs-second-harvest-matcha.webp",
