@@ -5,7 +5,6 @@ import AddressForm from "@/modules/account/components/address-card/address-form"
 import Modal from "@/modules/common/components/modal"
 import { Plus } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
-import { Heading } from "@medusajs/ui"
 
 const AddAddress = ({ region, suggestion }: {
   region: HttpTypes.StoreRegion
@@ -32,7 +31,7 @@ const AddAddress = ({ region, suggestion }: {
 
       <Modal isOpen={state} close={close} data-testid="add-address-modal">
         <Modal.Title>
-          <Heading className="mb-2">Add address</Heading>
+          Add address
         </Modal.Title>
         <AddressForm region={region} suggestion={initial} close={close} />
       </Modal>
