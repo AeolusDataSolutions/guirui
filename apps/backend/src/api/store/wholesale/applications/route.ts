@@ -37,8 +37,8 @@ export const POST = async (
       })
     : null
 
-  // A café's own outreach link: the address we wrote to pre-approves, like an
-  // invitation, and the offer is claimed for the new company.
+  // A café's own outreach link: while it is open, whoever applies through it is
+  // pre-approved, and the offer is claimed for the new company.
   const offer =
     body.offer && isCafeOfferToken(body.offer)
       ? (
@@ -48,8 +48,6 @@ export const POST = async (
         )[0]
       : undefined
   const openOffer = offer && cafeOfferStatus(offer) === "open" ? offer : undefined
-  const invitedEmail =
-    invite?.status === "valid" ? invite.email : openOffer?.email
 
   const { result } = await submitWholesaleApplicationWorkflow(req.scope).run({
     input: {
@@ -58,7 +56,7 @@ export const POST = async (
       customer: body.customer,
       company: body.company,
       resale_certificate: body.resale_certificate,
-      invited_email: invitedEmail,
+      invited_email: invite?.status === "valid" ? invite.email : undefined,
       cafe_offer_id: openOffer?.id,
     },
   })

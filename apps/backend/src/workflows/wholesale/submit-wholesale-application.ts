@@ -25,7 +25,10 @@ import { registerCompanyWorkflow } from "../company/workflows/register-company"
 import { approveCompanyWorkflow } from "./approve-company"
 import { assertInvitedApplicationStep } from "./steps/assert-invited-application"
 import { checkInviteUnusedStep } from "./steps/check-invite-unused"
-import { claimCafeOfferStep } from "./steps/claim-cafe-offer"
+import {
+  checkCafeOfferOpenStep,
+  claimCafeOfferStep,
+} from "./steps/claim-cafe-offer"
 import { resolveApplicantStep } from "./steps/resolve-applicant"
 import { uploadResaleCertificateStep } from "./steps/upload-resale-certificate"
 
@@ -72,33 +75,55 @@ export type WholesaleApplicationResult = {
  * its admin employee. A customer who already has a company gets that company
  * back unchanged. A signed-in retail customer keeps their account. A new
  * applicant gets a customer tagged signup_channel "wholesale". A new company
- * whose applicant holds an invitation for their email is approved at once, if
- * no company exists for that address yet.
+ * is approved at once when its applicant holds an invitation for their email,
+ * or came through an open café offer link (any email), if no company exists
+ * for that address yet. A café offer approves one company at most.
  */
 export const submitWholesaleApplicationWorkflow = createWorkflow(
   "submit-wholesale-application",
   function (input: WholesaleApplicationInput) {
     // Serialize submits per auth identity (stable across stale tokens), so a
-    // double click finds the first application instead of racing it. Invited
-    // submits also lock the address, which spans all of its casings. The
-    // default locking provider is in-process; with several backend instances a
-    // shared provider (Redis) is needed.
-    const lockKey = transform(
+    // double click finds the first application instead of racing it. Submits
+    // through one café offer link also lock the offer, and pre-approvable ones
+    // lock the address, which spans all of its casings. Each key is its own
+    // step: a retried multi-key acquire blocks on the keys it already took.
+    // The default locking provider is in-process; with several backend
+    // instances a shared provider (Redis) is needed.
+    const identityLockKey = transform(
       { input },
-      ({ input }) => [
-        `wholesale-application:${input.auth_identity_id}`,
-        ...(input.invited_email
-          ? [`wholesale-invite:${input.invited_email.trim().toLowerCase()}`]
-          : []),
-      ],
+      ({ input }) => `wholesale-application:${input.auth_identity_id}`,
     )
-    acquireLockStep({ key: lockKey, timeout: 30, ttl: 60 })
+    acquireLockStep({ key: identityLockKey, timeout: 30, ttl: 60 })
+
+    const offerLockKey = transform({ input }, ({ input }) =>
+      input.cafe_offer_id ? [`wholesale-cafe-offer:${input.cafe_offer_id}`] : [],
+    )
+    acquireLockStep({ key: offerLockKey, timeout: 30, ttl: 60 }).config({
+      name: "lock-cafe-offer",
+    })
 
     const applicant = resolveApplicantStep(
       transform({ input }, ({ input }) => ({
         auth_identity_id: input.auth_identity_id,
         customer_id: input.customer_id,
         submitted_email: input.customer.email,
+      })),
+    )
+
+    const emailLockKey = transform(
+      { input, applicant },
+      ({ input, applicant }) =>
+        input.invited_email || input.cafe_offer_id
+          ? [`wholesale-invite:${applicant.customer_email?.trim().toLowerCase()}`]
+          : [],
+    )
+    acquireLockStep({ key: emailLockKey, timeout: 30, ttl: 60 }).config({
+      name: "lock-applicant-email",
+    })
+
+    const offerIsOpen = checkCafeOfferOpenStep(
+      transform({ input, applicant }, ({ input, applicant }) => ({
+        offer_id: applicant.company ? null : (input.cafe_offer_id ?? null),
       })),
     )
 
@@ -112,9 +137,13 @@ export const submitWholesaleApplicationWorkflow = createWorkflow(
     )
 
     const inviteUnused = checkInviteUnusedStep(
-      transform({ input, emailIsInvited }, ({ input, emailIsInvited }) => ({
-        email: emailIsInvited ? input.invited_email! : null,
-      })),
+      transform(
+        { applicant, emailIsInvited, offerIsOpen },
+        ({ applicant, emailIsInvited, offerIsOpen }) => ({
+          email:
+            emailIsInvited || offerIsOpen ? applicant.customer_email : null,
+        }),
+      ),
     )
     const invited = transform(
       { inviteUnused },
@@ -216,14 +245,6 @@ export const submitWholesaleApplicationWorkflow = createWorkflow(
         input: registration,
       })
 
-      emitEventStep({
-        eventName: WholesaleEvents.ApplicationSubmitted,
-        data: transform({ registered, invited }, ({ registered, invited }) => ({
-          id: registered.companies[0].id,
-          ...(invited && { invited: true as const }),
-        })),
-      })
-
       return transform(
         { registered, registration },
         ({ registered, registration }) => ({
@@ -261,10 +282,10 @@ export const submitWholesaleApplicationWorkflow = createWorkflow(
     )
 
     // Before approval, so the approved event finds the offer's company.
-    when(
+    const claim = when(
       "applicant-has-cafe-offer",
-      { input, applicant },
-      ({ input, applicant }) => !applicant.company && Boolean(input.cafe_offer_id),
+      { offerIsOpen },
+      ({ offerIsOpen }) => offerIsOpen,
     ).then(() =>
       claimCafeOfferStep(
         transform({ input, created }, ({ input, created }) => ({
@@ -274,7 +295,28 @@ export const submitWholesaleApplicationWorkflow = createWorkflow(
       ),
     )
 
-    when("applicant-is-invited", { invited }, ({ invited }) => invited).then(
+    // A café offer approves only the company that actually claimed it.
+    const approved = transform(
+      { invited, emailIsInvited, claim },
+      ({ invited, emailIsInvited, claim }) =>
+        invited && (emailIsInvited || Boolean(claim?.claimed)),
+    )
+
+    when(
+      "new-application-submitted",
+      { applicant },
+      ({ applicant }) => !applicant.company,
+    ).then(() =>
+      emitEventStep({
+        eventName: WholesaleEvents.ApplicationSubmitted,
+        data: transform({ created, approved }, ({ created, approved }) => ({
+          id: created!.company.id,
+          ...(approved && { invited: true as const }),
+        })),
+      }),
+    )
+
+    when("applicant-is-invited", { approved }, ({ approved }) => approved).then(
       () =>
         approveCompanyWorkflow.runAsStep({
           input: transform({ created }, ({ created }) => ({
@@ -284,7 +326,16 @@ export const submitWholesaleApplicationWorkflow = createWorkflow(
         }),
     )
 
-    releaseLockStep({ key: lockKey })
+    releaseLockStep({
+      key: transform(
+        { identityLockKey, offerLockKey, emailLockKey },
+        ({ identityLockKey, offerLockKey, emailLockKey }) => [
+          identityLockKey,
+          ...offerLockKey,
+          ...emailLockKey,
+        ],
+      ),
+    })
 
     const result = transform(
       { applicant, created },
