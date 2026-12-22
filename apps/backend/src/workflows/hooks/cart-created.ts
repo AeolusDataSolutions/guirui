@@ -12,17 +12,33 @@ createCartWorkflow.hooks.cartCreated(
     | StepResponse<undefined, null>
     | StepResponse<undefined, { cart_id: string; company_id: string }>
   > => {
-    const remoteLink = container.resolve(ContainerRegistrationKeys.LINK)
-
     const cartInputdata = cart as CartDTO
+    const companyId = cartInputdata.metadata?.company_id
+    const customerId = cartInputdata.customer_id
 
-    if (!cartInputdata.metadata?.company_id) {
+    if (!companyId || !customerId) {
       return new StepResponse(undefined, null)
     }
 
+    // A cart is linked only to the company its customer works for.
+    const query = container.resolve(ContainerRegistrationKeys.QUERY)
+    const {
+      data: [customer],
+    } = await query.graph({
+      entity: "customer",
+      fields: ["employee.company_id"],
+      filters: { id: customerId },
+    })
+
+    if (customer?.employee?.company_id !== companyId) {
+      return new StepResponse(undefined, null)
+    }
+
+    const remoteLink = container.resolve(ContainerRegistrationKeys.LINK)
+
     await remoteLink.create({
       [COMPANY_MODULE]: {
-        company_id: cartInputdata.metadata?.company_id,
+        company_id: companyId,
       },
       [Modules.CART]: {
         cart_id: cartInputdata.id,
@@ -31,7 +47,7 @@ createCartWorkflow.hooks.cartCreated(
 
     return new StepResponse(undefined, {
       cart_id: cartInputdata.id,
-      company_id: cartInputdata.metadata?.company_id as string,
+      company_id: companyId as string,
     })
   },
   async (

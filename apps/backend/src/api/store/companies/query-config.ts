@@ -1,3 +1,5 @@
+import { allowedFields } from "../../../utils/allowed-fields"
+
 /* Store Company Query Config */
 /**
  * The only company columns a buyer may see. Internal fields (notes,
@@ -33,13 +35,20 @@ export const storeCompanyFields = [
   "*approval_settings",
 ]
 
+const storeCompanyAllowedFields = allowedFields(storeCompanyFields, [
+  "spending_limit_reset_frequency",
+  "employees.customer",
+])
+
 export const storeCompanyQueryConfig = {
   list: {
     defaults: storeCompanyFields,
+    allowed: storeCompanyAllowedFields,
     isList: true,
   },
   retrieve: {
     defaults: storeCompanyFields,
+    allowed: storeCompanyAllowedFields,
     isList: false,
   },
 }
@@ -55,13 +64,17 @@ export const storeEmployeeFields = [
   ...storeSafeCompanyFieldsAt("company"),
 ]
 
+const storeEmployeeAllowedFields = allowedFields(storeEmployeeFields)
+
 export const storeEmployeeQueryConfig = {
   list: {
     defaults: storeEmployeeFields,
+    allowed: storeEmployeeAllowedFields,
     isList: true,
   },
   retrieve: {
     defaults: storeEmployeeFields,
+    allowed: storeEmployeeAllowedFields,
     isList: false,
   },
 }
@@ -89,6 +102,7 @@ export const storeApprovalSettingsFields: ApprovalSettingsField[] = [
 export const storeApprovalSettingsQueryConfig = {
   retrieve: {
     defaults: storeApprovalSettingsFields,
+    allowed: allowedFields(storeApprovalSettingsFields),
     isList: false,
   },
 }
