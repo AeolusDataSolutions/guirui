@@ -479,7 +479,24 @@ jobs:
           CF_ACCESS_CLIENT_ID: ${{ secrets.STAGING_CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.STAGING_CF_ACCESS_CLIENT_SECRET }}
           SMOKE_MODE: full
-        run: node scripts/smoke-test.mjs
+        run: |
+          : "${WHOLESALE_URL:?Missing wholesale URL}" "${WHOLESALE_PUBLISHABLE_KEY:?Missing wholesale key}"
+          node scripts/smoke-test.mjs
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install browser test dependencies
+        run: pnpm --filter dtc-store install --frozen-lockfile --ignore-scripts
+      - name: Check staging in mobile Chrome
+        timeout-minutes: 6
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.STAGING_CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.STAGING_CF_ACCESS_CLIENT_SECRET }}
+        run: node scripts/staging-browser.mjs
 
       - name: Coolify logs
         if: failure() && steps.deploy.outputs.deployment_uuid != ''

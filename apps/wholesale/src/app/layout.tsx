@@ -6,7 +6,6 @@ import { getLocale, getTranslations } from "next-intl/server"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import PostHogProvider from "@/modules/layout/components/posthog-provider"
-import { baskervville, montserrat } from "./fonts"
 import "@/styles/globals.css"
 
 const isStaging = process.env.NEXT_PUBLIC_DEPLOY_ENV === "staging"
@@ -35,7 +34,11 @@ export default async function RootLayout({
   ])
 
   return (
-    <html lang={locale} data-mode="light" className={`${montserrat.variable} ${baskervville.variable}`}>
+    <html lang={locale} data-mode="light">
+      <head>
+        <link rel="preload" href="/fonts/montserrat-latin-wght-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/baskervville-latin-400-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+      </head>
       <body>
         <NextIntlClientProvider>
           <a
