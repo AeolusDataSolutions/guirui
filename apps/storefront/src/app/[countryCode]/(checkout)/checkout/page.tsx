@@ -1,6 +1,6 @@
 import { paymentInfoMap } from "@lib/constants"
 import { listCartPaymentMethods } from "@lib/data/payment"
-import { retrieveCart } from "@lib/data/cart"
+import { alignCartToCountry, retrieveCart } from "@lib/data/cart"
 import { getPendingReferralCode } from "@lib/data/referral"
 import { listCartShippingMethods } from "@lib/data/fulfillment"
 import { retrieveCustomer } from "@lib/data/customer"
@@ -23,6 +23,7 @@ import {
   needsSubscriptionCartTransfer,
   subscriptionCheckoutGate,
 } from "@lib/util/subscription-sign-in"
+import CurrencySwitchNotice from "@modules/common/components/currency-switch-notice"
 import CheckoutTracker from "@modules/checkout/components/checkout-tracker"
 import SubscriptionBlocked from "@modules/checkout/components/subscription-blocked"
 import SubscriptionGate from "@modules/checkout/components/subscription-gate"
@@ -43,12 +44,14 @@ export default async function Checkout({
   params: Promise<{ countryCode: string }>
   searchParams: Promise<{ step?: string }>
 }) {
-  const [{ countryCode }, { step }, initialCart] = await Promise.all([params, searchParams, retrieveCart()])
+  const [{ countryCode }, { step }, fetchedCart] = await Promise.all([params, searchParams, retrieveCart()])
 
-  if (!initialCart) {
+  if (!fetchedCart) {
     return notFound()
   }
 
+  // Checkout prices in the currency of the page's country, as the cart pages do.
+  const { cart: initialCart, switchedFrom } = await alignCartToCountry(fetchedCart, countryCode)
   let cart = initialCart
   // Price the subscription lines before the payment step renders: the Stripe
   // Elements amount must match the cart total the payment session uses.
@@ -137,6 +140,8 @@ export default async function Checkout({
   }`
 
   return (
+    <>
+    <CurrencySwitchNotice fromCurrency={switchedFrom} toCurrency={cart.currency_code} />
     <div className="grid grid-cols-1 small:grid-cols-[minmax(0,1fr)_380px] large:grid-cols-[minmax(0,1fr)_416px] content-container gap-12 small:gap-x-12 large:gap-x-20 py-16 small:py-24">
       <CheckoutTracker
         currencyCode={cart.currency_code ?? "usd"}
@@ -173,5 +178,6 @@ export default async function Checkout({
         shippingOptions={shippingOptions}
       />
     </div>
+    </>
   )
 }

@@ -171,7 +171,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({
               val !== undefined && val !== null
                 ? isPercent
                   ? `${val}% off`
-                  : convertToLocale({
+                  : convertToLocale({ labelCurrency: true, 
                       amount: +val,
                       currency_code:
                         promotion.application_method?.currency_code ||
