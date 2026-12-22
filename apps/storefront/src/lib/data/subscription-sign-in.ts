@@ -22,6 +22,7 @@ import { isIP } from "node:net"
 import { getCacheTag, setAuthToken } from "./cookies"
 import { transferCart } from "./customer"
 import { retrieveOrder } from "./orders"
+import { fillPostPurchaseName } from "./profile-name"
 import { isSubscriptionEmailSignInEnabled } from "./subscription-sign-in-flag"
 import { retrieveOrderSubscription } from "./subscriptions"
 
@@ -296,6 +297,7 @@ export async function verifySubscriptionSignInForOrder(
   }
 
   await setAuthToken(verified.token)
+  await fillPostPurchaseName(verified.token, resolved.order.id)
 
   const country =
     resolved.order.currency_code?.toLowerCase() === "cad" ? "ca" : "us"

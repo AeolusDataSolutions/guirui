@@ -69,7 +69,7 @@ describe("Lineup", () => {
     expect(screen.queryByTestId("lineup-roasted-hojicha-refill")).not.toBeInTheDocument()
 
     const refills = screen.getByTestId("lineup-refills")
-    expect(refills).toHaveTextContent("Keep the tin, refill the tea")
+    expect(refills).toHaveTextContent("Reduce, Reuse and Recycle")
     expect(
       screen.getByRole("link", { name: "Shop Ceremonial Matcha refill" })
     ).toHaveAttribute("href", "/us/products/ceremonial-matcha?v_id=var_ceremonial-matcha_refill")

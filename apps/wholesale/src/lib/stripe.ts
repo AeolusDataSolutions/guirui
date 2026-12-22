@@ -1,10 +1,23 @@
 import { loadStripe } from "@stripe/stripe-js"
 import { canadaStripeProviderId } from "./constants"
 
-const stripeKey = process.env.NEXT_PUBLIC_STRIPE_KEY
-const canadaStripeKey = process.env.NEXT_PUBLIC_STRIPE_CA_KEY
-const defaultStripe = { key: stripeKey, promise: stripeKey ? loadStripe(stripeKey) : null }
-const canadaStripe = { key: canadaStripeKey, promise: canadaStripeKey ? loadStripe(canadaStripeKey) : null }
+// Load only the selected account. A blocked script must not also reject an
+// unused account's promise when the application switches to manual entry.
+function stripeAccount(key?: string) {
+  let promise: ReturnType<typeof loadStripe> | undefined
+  return {
+    key,
+    get promise() {
+      if (!key) return null
+      // The test-mode assistant overlays the submit button on narrow phones.
+      promise ??= loadStripe(key, { developerTools: { assistant: { enabled: false } } })
+      return promise
+    },
+  }
+}
+
+const defaultStripe = stripeAccount(process.env.NEXT_PUBLIC_STRIPE_KEY)
+const canadaStripe = stripeAccount(process.env.NEXT_PUBLIC_STRIPE_CA_KEY)
 
 export function stripeForProvider(providerId?: string) {
   return providerId === canadaStripeProviderId ? canadaStripe : defaultStripe

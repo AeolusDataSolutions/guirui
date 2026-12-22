@@ -88,7 +88,11 @@ export const ensureCompanyShippingAddress = async (
   if (!payload) return customer
 
   try {
-    await sdk.store.customer.createAddress(payload, {}, authHeaders)
+    const { customer: saved } = await sdk.store.customer.createAddress(
+      payload,
+      { fields: "*addresses" },
+      authHeaders
+    )
     await sdk.store.customer.update(
       {
         metadata: {
@@ -99,7 +103,8 @@ export const ensureCompanyShippingAddress = async (
       {},
       authHeaders
     )
-    return (await retrieveCustomer()) ?? customer
+    // A second GET during this render can return the pre-seed customer.
+    return { ...customer, addresses: saved.addresses }
   } catch {
     return customer
   }

@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+const fillPostPurchaseName = vi.fn()
 const fetchMock = vi.fn()
 const getClaimableOrder = vi.fn()
 const clearClaimableOrder = vi.fn()
 const revalidateTag = vi.fn()
 
+vi.mock("./profile-name", () => ({
+  fillPostPurchaseName: (...args: unknown[]) => fillPostPurchaseName(...args),
+}))
 vi.mock("@lib/config", () => ({
   sdk: { client: { fetch: (...a: unknown[]) => fetchMock(...a) } },
 }))
@@ -43,17 +47,21 @@ describe("claimPendingOrder", () => {
     })
     expect(clearClaimableOrder).toHaveBeenCalled()
     expect(revalidateTag).toHaveBeenCalledWith("orders-x")
+    expect(fillPostPurchaseName).toHaveBeenCalledWith("tok", "order_9")
+    expect(revalidateTag).toHaveBeenCalledWith("customers-x")
   })
 
   it("never throws and drops the cookie when the backend refuses the claim", async () => {
     fetchMock.mockRejectedValue({ status: 403, message: "different email" })
     await expect(claimPendingOrder("tok")).resolves.toBeUndefined()
+    expect(fillPostPurchaseName).not.toHaveBeenCalled()
     expect(clearClaimableOrder).toHaveBeenCalled()
   })
 
   it("keeps the cookie for a retry when the backend is unreachable", async () => {
     fetchMock.mockRejectedValue(new Error("fetch failed"))
     await expect(claimPendingOrder("tok")).resolves.toBeUndefined()
+    expect(fillPostPurchaseName).not.toHaveBeenCalled()
     expect(clearClaimableOrder).not.toHaveBeenCalled()
   })
 })

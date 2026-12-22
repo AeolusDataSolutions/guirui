@@ -2,6 +2,8 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
   applicationAddressDefaults,
+  companyAddressFields,
+  companyCountryForSave,
   mapStripeAddressToApplication,
 } from "../application-address.ts"
 import { validateApplication } from "../application-input.ts"
@@ -93,4 +95,49 @@ test("a plain (no-autocomplete) submission still validates", () => {
     zip: "97201",
   })
   assert.equal(result.ok, true)
+})
+
+const partialCompany = {
+  name: "Maple Tea",
+  address: "123 Main St",
+  city: null,
+  state: null,
+  zip: null,
+  country: null,
+}
+
+test("company editing keeps partial address data and seeds the local search country", () => {
+  const fields = companyAddressFields(partialCompany, "ca")
+  assert.deepEqual(fields, {
+    name: "Maple Tea",
+    address: "123 Main St",
+    city: "",
+    state: "",
+    zip: "",
+    country: "ca",
+  })
+  assert.equal(companyCountryForSave(partialCompany, "ca", fields), null)
+  assert.equal(
+    companyCountryForSave(partialCompany, "ca", {
+      ...fields,
+      city: "Vancouver",
+    }),
+    "ca"
+  )
+  assert.equal(
+    companyCountryForSave(partialCompany, "ca", { ...fields, country: "us" }),
+    "us"
+  )
+})
+
+test("saved company countries take precedence, including manual-only addresses", () => {
+  for (const code of ["CA", "US", "GB"]) {
+    const company = { ...partialCompany, country: code }
+    const fields = companyAddressFields(company, "us")
+    assert.equal(fields.country, code.toLowerCase())
+    assert.equal(
+      companyCountryForSave(company, "us", fields),
+      code.toLowerCase()
+    )
+  }
 })

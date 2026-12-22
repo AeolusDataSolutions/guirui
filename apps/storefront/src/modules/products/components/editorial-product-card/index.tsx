@@ -35,11 +35,12 @@ export default function EditorialProductCard({
   const imageSrc = resolveProductImage(
     thumbnail || images?.find((image) => image?.url)?.url
   )
+  const isCutout = isCutoutImage(imageSrc)
 
   return (
     <article data-testid="product-wrapper" className="h-full">
       <LocalizedClientLink href={href} className="group block h-full">
-        <div className="relative aspect-square w-full overflow-hidden bg-paper">
+        <div className={`relative aspect-square w-full overflow-hidden ${isCutout ? "" : "bg-paper"}`}>
           {imageSrc ? (
             <Image
               src={imageSrc}
@@ -48,7 +49,7 @@ export default function EditorialProductCard({
               priority={priority}
               fetchPriority={priority ? "high" : undefined}
               sizes={sizes}
-              className={isCutoutImage(imageSrc) ? "object-contain object-center p-[12%]" : "object-contain object-center"}
+              className={isCutout ? "object-contain object-center p-[12%]" : "object-contain object-center"}
               draggable={false}
             />
           ) : (

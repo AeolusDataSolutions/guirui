@@ -62,7 +62,6 @@ export default function ApplicationForm({
     submitApplication.bind(null, countryCode),
     null
   )
-  const [country, setCountry] = useState(countryCode === "ca" ? "ca" : "us")
   const [address, setAddress] = useState<ApplicationAddressFields>({
     name: "",
     address: "",
@@ -71,10 +70,7 @@ export default function ApplicationForm({
     zip: "",
     country: countryCode === "ca" ? "ca" : "us",
   })
-  const handleAddressChange = (next: ApplicationAddressFields) => {
-    setAddress(next)
-    if (next.country && next.country !== country) setCountry(next.country)
-  }
+  const { country } = address
   const [businessType, setBusinessType] = useState("")
   const [selectedInquiryTypes, setSelectedInquiryTypes] = useState<
     InquiryType[]
@@ -275,18 +271,22 @@ export default function ApplicationForm({
           </div>
           <ApplicationAddressField
             fields={address}
-            onChange={handleAddressChange}
+            onChange={setAddress}
             fallback={
               <>
-                {input("name", { autoComplete: "organization" })}
-                {/* plain inputs: no Stripe key or the script failed to load */}
+                {input("name", {
+                  autoComplete: "organization",
+                  defaultValue: address.name,
+                })}
                 {renderField("country", (props) => (
                   <select
                     {...props}
                     className={fieldClass}
                     autoComplete="country"
                     value={country}
-                    onChange={(event) => setCountry(event.target.value)}
+                    onChange={(event) =>
+                      setAddress({ ...address, country: event.target.value })
+                    }
                   >
                     {applicationCountries.map((code) => (
                       <option key={code} value={code}>
@@ -295,10 +295,22 @@ export default function ApplicationForm({
                     ))}
                   </select>
                 ))}
-                {input("address", { autoComplete: "street-address" })}
-                {input("city", { autoComplete: "address-level2" })}
-                {input("state", { autoComplete: "address-level1" })}
-                {input("zip", { autoComplete: "postal-code" })}
+                {input("address", {
+                  autoComplete: "street-address",
+                  defaultValue: address.address,
+                })}
+                {input("city", {
+                  autoComplete: "address-level2",
+                  defaultValue: address.city,
+                })}
+                {input("state", {
+                  autoComplete: "address-level1",
+                  defaultValue: address.state,
+                })}
+                {input("zip", {
+                  autoComplete: "postal-code",
+                  defaultValue: address.zip,
+                })}
               </>
             }
           />

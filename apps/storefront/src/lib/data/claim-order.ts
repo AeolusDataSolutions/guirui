@@ -1,4 +1,5 @@
 import { sdk } from "@lib/config"
+import { fillPostPurchaseName } from "./profile-name"
 import { revalidateTag } from "next/cache"
 import { clearClaimableOrder, getCacheTag, getClaimableOrder } from "./cookies"
 
@@ -41,6 +42,8 @@ export async function claimPendingOrder(token: string): Promise<void> {
 
   await forgetClaimableOrder()
   revalidateTag(await getCacheTag("orders"))
+  await fillPostPurchaseName(token, claimable.order_id)
+  revalidateTag(await getCacheTag("customers"))
 }
 
 async function forgetClaimableOrder(): Promise<void> {

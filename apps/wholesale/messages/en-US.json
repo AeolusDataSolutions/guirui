@@ -233,6 +233,7 @@
     "contact": "Contact details",
     "business": "Business details",
     "selectBusiness": "Select a business type",
+    "manualAddress": "Enter address manually",
     "inquiryTypesHelp": "Select one or both.",
     "inquiryTypes": {
       "wholesale": "Wholesale",

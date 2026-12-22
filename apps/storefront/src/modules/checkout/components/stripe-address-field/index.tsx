@@ -9,13 +9,17 @@ import {
 } from "@lib/util/stripe-address"
 import type { HttpTypes } from "@medusajs/types"
 import { AddressElement, Elements } from "@stripe/react-stripe-js"
-import React, { useContext, useMemo, useState } from "react"
-import { SharedStripeElementsContext } from "../payment-wrapper/stripe-wrapper"
+import React, { useContext, useEffect, useMemo, useState } from "react"
+import {
+  HiddenPaymentElement,
+  SharedStripeElementsContext,
+} from "../payment-wrapper/stripe-wrapper"
 
 type StripeAddressFieldProps = {
   mode: "shipping" | "billing"
-  prefix: "shipping_address" | "billing_address"
-  cart: HttpTypes.StoreCart | null
+  prefix?: "shipping_address" | "billing_address"
+  cart?: HttpTypes.StoreCart | null
+  region?: Pick<HttpTypes.StoreRegion, "countries" | "currency_code"> | null
   fields: MedusaAddressFields
   resetKey?: number
   onChange: (next: MedusaAddressFields) => void
@@ -39,23 +43,50 @@ export default function StripeAddressField({
   mode,
   prefix,
   cart,
+  region = cart?.region,
   fields,
   resetKey = 0,
   onChange,
   fallback,
 }: StripeAddressFieldProps) {
   const [loadFailed, setLoadFailed] = useState(false)
+  const [ready, setReady] = useState(false)
   const inSharedElements = useContext(SharedStripeElementsContext)
 
-  const allowedKey = allowedCountriesForRegion(cart?.region).join(",")
+  const allowedKey = allowedCountriesForRegion(region).join(",")
   const allowedCountries = useMemo(
     () => allowedKey.split(",").filter(Boolean),
     [allowedKey]
   )
-  const regionCountry = cart?.region?.countries?.[0]?.iso_2
+  const regionCountry = region?.countries?.[0]?.iso_2
+  const currency = cart?.currency_code ?? region?.currency_code
   const stripePromise = useMemo(
-    () => stripeForRegion(cart?.currency_code, regionCountry),
-    [cart?.currency_code, regionCountry]
+    () => stripeForRegion(currency, regionCountry),
+    [currency, regionCountry]
+  )
+  useEffect(() => {
+    if (prefix || !stripePromise || ready || loadFailed) return
+
+    // A blocked script or iframe can leave Elements blank without a load event.
+    let active = true
+    const timeout = window.setTimeout(() => setLoadFailed(true), 10000)
+    stripePromise.then((instance) => {
+      if (active && !instance) setLoadFailed(true)
+    })
+    return () => {
+      active = false
+      window.clearTimeout(timeout)
+    }
+  }, [prefix, stripePromise, ready, loadFailed])
+
+  // Account forms have no payment session. Setup mode enables automatic
+  // suggestions without a cart, amount or PaymentIntent.
+  const standaloneOptions = useMemo(
+    () =>
+      currency
+        ? { ...ELEMENTS_OPTIONS, mode: "setup" as const, currency }
+        : ELEMENTS_OPTIONS,
+    [currency]
   )
   const addressOptions = useMemo(
     () => ({
@@ -81,6 +112,7 @@ export default function StripeAddressField({
       onChange={(event) => {
         onChange(mapStripeAddressToMedusa(event.value))
       }}
+      onReady={() => setReady(true)}
       onLoadError={() => setLoadFailed(true)}
     />
   )
@@ -93,16 +125,26 @@ export default function StripeAddressField({
         <Elements
           key={`${mode}-${allowedKey}-${resetKey}`}
           stripe={stripePromise}
-          options={ELEMENTS_OPTIONS}
+          options={prefix ? ELEMENTS_OPTIONS : standaloneOptions}
         >
           {addressElement}
+          {!prefix && currency && <HiddenPaymentElement />}
         </Elements>
+      )}
+      {!prefix && (
+        <button
+          type="button"
+          className="mt-2 text-sm text-ink-soft underline underline-offset-4 hover:text-ink"
+          onClick={() => setLoadFailed(true)}
+        >
+          Enter address manually
+        </button>
       )}
       {HIDDEN_KEYS.map((key) => (
         <input
           key={key}
           type="hidden"
-          name={`${prefix}.${key}`}
+          name={prefix ? `${prefix}.${key}` : key}
           value={fields[key]}
         />
       ))}

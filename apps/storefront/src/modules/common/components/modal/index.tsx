@@ -40,7 +40,7 @@ const Modal = ({
         <div className="fixed inset-0 overflow-y-hidden">
           <div
             className={clx(
-              "flex min-h-full h-full justify-center p-4 text-center",
+              "flex h-full max-h-[100dvh] justify-center p-2 xsmall:p-4 text-center",
               {
                 "items-center": !search,
                 "items-start": search,
@@ -59,7 +59,7 @@ const Modal = ({
               <Dialog.Panel
                 data-testid={dataTestId}
                 className={clx(
-                  "flex h-fit max-h-[75vh] w-full flex-col justify-start p-5 text-left",
+                  "flex h-fit max-h-full w-full flex-col justify-start overflow-y-auto overscroll-contain p-4 xsmall:p-5 text-left",
                   {
                     "max-w-md": size === "small",
                     "max-w-xl": size === "medium",
@@ -83,7 +83,7 @@ const Title: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { close } = useModal()
 
   return (
-    <div className="flex items-center justify-between gap-4">
+    <div className="flex shrink-0 items-center justify-between gap-4 pb-3">
       <Dialog.Title className="editorial-heading text-storefront-mobile-heading">
         {children}
       </Dialog.Title>
@@ -109,11 +109,11 @@ const Description: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 }
 
 const Body: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  return <div className="flex justify-center">{children}</div>
+  return <div className="min-h-0 overflow-y-auto overscroll-contain px-1 py-1">{children}</div>
 }
 
 const Footer: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  return <div className="flex items-center justify-end gap-x-4">{children}</div>
+  return <div className="mt-3 flex shrink-0 items-center justify-end gap-x-3 border-t border-mist pt-3">{children}</div>
 }
 
 Modal.Title = Title
