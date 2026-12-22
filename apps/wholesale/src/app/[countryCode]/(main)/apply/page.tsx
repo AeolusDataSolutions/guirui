@@ -122,17 +122,6 @@ export default async function ApplyPage({
             <p className="text-sm text-ink">{t("inviteRequired")}</p>
           </div>
         )}
-        {offerPrefill && (
-          <div
-            role="status"
-            className="space-y-2 border border-mist bg-paper-deep p-6"
-          >
-            <h2 className="display text-2xl text-ink">
-              {t("offerTitle", { business: offerPrefill.business_name })}
-            </h2>
-            <p className="text-sm text-ink">{t("offerNotice")}</p>
-          </div>
-        )}
         {offerToken && !offerPrefill && (
           <p role="status" className="text-sm text-ember">
             {t("offerUnavailable")}

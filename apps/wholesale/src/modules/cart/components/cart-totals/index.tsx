@@ -29,21 +29,47 @@ const CartTotals: React.FC<CartTotalsProps> = ({ variant = "full" }) => {
   } = cart
 
   if (variant === "compact") {
-    const netSubtotal = Math.max(
-      0,
-      (item_subtotal ?? 0) - (discount_total ?? 0)
-    )
+    const discount = discount_total ?? 0
+    const netSubtotal = Math.max(0, (item_subtotal ?? 0) - discount)
 
     return (
       <div>
-        <div className="flex items-baseline justify-between gap-3 text-storefront-body font-medium text-ink tabular-nums">
-          <span>Subtotal</span>
-          {isUpdatingCart ? (
-            <div className="h-6 w-24 animate-pulse bg-paper" />
-          ) : (
-            <span data-testid="cart-item-subtotal" data-value={netSubtotal}>
-              {convertToLocale({ amount: netSubtotal, currency_code })}
-            </span>
+        <div className="flex flex-col gap-3 tabular-nums">
+          <div className="flex items-baseline justify-between gap-3 text-storefront-body font-medium text-ink">
+            <span>Subtotal</span>
+            {isUpdatingCart ? (
+              <div className="h-6 w-24 animate-pulse bg-paper" />
+            ) : (
+              <span
+                data-testid="cart-item-subtotal"
+                data-value={item_subtotal ?? 0}
+              >
+                {convertToLocale({ amount: item_subtotal ?? 0, currency_code })}
+              </span>
+            )}
+          </div>
+          {!isUpdatingCart && discount > 0 && (
+            <>
+              <div className="flex justify-between gap-3 text-storefront-small text-ink-muted">
+                <span>Discount</span>
+                <span
+                  className="text-ink"
+                  data-testid="cart-discount"
+                  data-value={discount}
+                >
+                  - {convertToLocale({ amount: discount, currency_code })}
+                </span>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 text-storefront-body font-medium text-ink">
+                <span>Estimated total</span>
+                <span
+                  data-testid="cart-estimated-total"
+                  data-value={netSubtotal}
+                >
+                  {convertToLocale({ amount: netSubtotal, currency_code })}
+                </span>
+              </div>
+            </>
           )}
         </div>
         <p className="mt-1 text-storefront-small text-ink-muted">
