@@ -15,9 +15,48 @@ export type ApplicationAddressFields = {
 
 type ApplicationCountry = (typeof applicationCountries)[number]
 
+type CompanyAddress = {
+  [K in keyof ApplicationAddressFields]: string | null
+}
+
 const toApplicationCountry = (raw?: string | null): ApplicationCountry | "" => {
   const code = raw?.trim().toLowerCase()
   return applicationCountries.find((c) => c === code) ?? ""
+}
+
+export function companyAddressFields(
+  company: CompanyAddress,
+  defaultCountry: string
+): ApplicationAddressFields {
+  return {
+    name: company.name ?? "",
+    address: company.address ?? "",
+    city: company.city ?? "",
+    state: company.state ?? "",
+    zip: company.zip ?? "",
+    country:
+      company.country?.trim().toLowerCase() ||
+      toApplicationCountry(defaultCountry) ||
+      "us",
+  }
+}
+
+// A suggested country is not a saved address. Updating a phone number or
+// company name alone must not silently assign the company's trading region.
+export function companyCountryForSave(
+  company: CompanyAddress,
+  defaultCountry: string,
+  fields: Omit<ApplicationAddressFields, "name">
+): string | null {
+  const initial = companyAddressFields(company, defaultCountry)
+  const keys = ["country", "address", "city", "state", "zip"] as const
+  if (
+    !company.country &&
+    keys.every((key) => initial[key].trim() === fields[key])
+  ) {
+    return null
+  }
+  return fields.country || null
 }
 
 export function mapStripeAddressToApplication(

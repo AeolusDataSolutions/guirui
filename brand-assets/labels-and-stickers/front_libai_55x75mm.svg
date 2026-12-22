@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 61 81" width="61mm" height="81mm">
+  <defs>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .grid-line { stroke: #000000; stroke-width: 0.35; stroke-linecap: square; }
+      .grid-outer { fill: none; stroke: #000000; stroke-width: 0.5; }
+      .dieline { fill: none; stroke: #E63946; stroke-width: 0.3; stroke-dasharray: 1, 0.8; }
+      .safe-guide { fill: none; stroke: #457B9D; stroke-width: 0.2; stroke-dasharray: 0.6, 0.6; }
+      
+      /* Typography */
+      .font-mono-bold { font-family: 'Courier New', 'Roboto Mono', 'Space Mono', monospace; font-size: 2.1px; font-weight: 700; fill: #000000; }
+      .font-mono-white { font-family: 'Courier New', 'Roboto Mono', 'Space Mono', monospace; font-size: 2.1px; font-weight: 700; fill: #FFFFFF; }
+      .font-mono-sm { font-family: 'Courier New', 'Roboto Mono', 'Space Mono', monospace; font-size: 1.25px; font-weight: 700; fill: #000000; }
+      .font-mono-body { font-family: 'Courier New', 'Roboto Mono', 'Space Mono', monospace; font-size: 1.2px; font-weight: 400; fill: #111111; line-height: 1.35; }
+      
+      .hero-title { font-family: 'Impact', 'Arial Black', 'Helvetica Neue', sans-serif; font-size: 10.5px; font-weight: 900; fill: #000000; letter-spacing: 1.2px; text-anchor: middle; }
+      .hero-sub-en { font-family: 'Helvetica Neue', 'Arial', sans-serif; font-size: 1.65px; font-weight: 800; fill: #000000; letter-spacing: 0.4px; text-anchor: middle; text-transform: uppercase; }
+      .hero-sub-fr { font-family: 'Helvetica Neue', 'Arial', sans-serif; font-size: 1.3px; font-weight: 600; fill: #444444; letter-spacing: 0.2px; text-anchor: middle; font-style: italic; }
+      
+      .net-val { font-family: 'Courier New', 'Roboto Mono', monospace; font-size: 2.1px; font-weight: 800; fill: #000000; }
+      .stamp-char { font-family: 'Songti SC', 'SimSun', serif; font-size: 5.5px; fill: #000000; font-weight: bold; }
+    </style>
+  </defs>
+
+  <!-- Full Bleed White Background (61mm x 81mm) -->
+  <rect class="bg" x="0" y="0" width="61" height="81" />
+
+  <!-- Outer Grid Container (Safe Area: 49mm x 69mm, x=6..55, y=6..75) -->
+  <rect class="grid-outer" x="6" y="6" width="49" height="69" />
+
+  <!-- ========================================== -->
+  <!-- ROW 1: HEADER (y=6 to 14.5, h=8.5)         -->
+  <!-- ========================================== -->
+  <!-- Inverted Black Brand Block (x=6 to 26.5) -->
+  <rect x="6" y="6" width="20.5" height="8.5" fill="#000000" />
+  <text x="8.5" y="11.4" class="font-mono-white" letter-spacing="0.4px">Easterlies</text>
+  
+  <!-- Right Header: Product Type (x=26.5 to 55) -->
+  <line class="grid-line" x1="26.5" y1="6" x2="26.5" y2="14.5" />
+  <text x="29" y="10.2" class="font-mono-bold" font-size="1.6px">Single-Origin Matcha</text>
+  <text x="29" y="12.8" class="font-mono-body" font-size="1.15px" fill="#555555">Thé Vert Matcha Pur</text>
+
+  <!-- Horizontal Divider 1 -->
+  <line class="grid-line" x1="6" y1="14.5" x2="55" y2="14.5" />
+
+  <!-- ========================================== -->
+  <!-- ROW 2: HERO PRODUCT NAME (y=14.5 to 33)    -->
+  <!-- ========================================== -->
+  <text x="30.5" y="24.8" class="hero-title">LI BAI</text>
+  <text x="30.5" y="28.8" class="hero-sub-en">PURE MATCHA GREEN TEA POWDER</text>
+  <text x="30.5" y="31.2" class="hero-sub-fr">POUDRE DE THÉ VERT MATCHA PUR</text>
+
+  <!-- Horizontal Divider 2 -->
+  <line class="grid-line" x1="6" y1="33" x2="55" y2="33" />
+
+  <!-- ========================================== -->
+  <!-- ROW 3: SPECIFICATIONS 1 (y=33 to 47, h=14)  -->
+  <!-- ========================================== -->
+  <!-- Left Column: Tasting Notes (x=6 to 31.5) -->
+  <g transform="translate(8, 35.2)">
+    <text x="0" y="0" class="font-mono-sm">Know the Notes</text>
+    <text x="0" y="2.8" class="font-mono-body">Fresh Vegetal, Rich</text>
+    <text x="0" y="5.1" class="font-mono-body">Umami, Sweet Grass,</text>
+    <text x="0" y="7.4" class="font-mono-body">Roasted Chestnut.</text>
+    <text x="0" y="9.8" class="font-mono-body" font-size="0.95px" fill="#666666">Notes : Herbe fraîche, umami.</text>
+  </g>
+
+  <!-- Vertical Divider 2 -->
+  <line class="grid-line" x1="31.5" y1="33" x2="31.5" y2="47" />
+
+  <!-- Right Column: Grade & Milling (x=31.5 to 55) -->
+  <g transform="translate(33.5, 35.2)">
+    <text x="0" y="0" class="font-mono-sm">Grade &amp; Grind</text>
+    <text x="0" y="2.8" class="font-mono-body" font-weight="700">First Grade (一级)</text>
+    <text x="0" y="5.1" class="font-mono-body">Catégorie 1</text>
+    <text x="0" y="7.4" class="font-mono-body">14 μm Ultra-Fine</text>
+    <text x="0" y="9.8" class="font-mono-body" font-size="0.95px" fill="#666666">Mouture ultra-fine</text>
+  </g>
+
+  <!-- Horizontal Divider 3 -->
+  <line class="grid-line" x1="6" y1="47" x2="55" y2="47" />
+
+  <!-- ========================================== -->
+  <!-- ROW 4: SPECIFICATIONS 2 (y=47 to 61, h=14)  -->
+  <!-- ========================================== -->
+  <!-- Left Column: Terroir / Harvest (x=6 to 31.5) -->
+  <g transform="translate(8, 49.2)">
+    <text x="0" y="0" class="font-mono-sm">Terroir &amp; Origin</text>
+    <text x="0" y="2.8" class="font-mono-body" font-weight="700">Guizhou Plateau</text>
+    <text x="0" y="5.1" class="font-mono-body">Tongren, China / Chine</text>
+    <text x="0" y="7.4" class="font-mono-body">High-Mountain Mist</text>
+    <text x="0" y="9.8" class="font-mono-body" font-size="0.95px" fill="#666666">Hautes montagnes</text>
+  </g>
+
+  <!-- Vertical Divider 3 -->
+  <line class="grid-line" x1="31.5" y1="47" x2="31.5" y2="61" />
+
+  <!-- Right Column: Method & Cultivar (x=31.5 to 55) -->
+  <g transform="translate(33.5, 49.2)">
+    <text x="0" y="0" class="font-mono-sm">Method &amp; Botanical</text>
+    <text x="0" y="2.8" class="font-mono-body">Shade-Grown Tea</text>
+    <text x="0" y="5.1" class="font-mono-body">Steamed (蒸青绿茶)</text>
+    <text x="0" y="7.4" class="font-mono-body">Camellia sinensis</text>
+    <text x="0" y="9.8" class="font-mono-body" font-size="0.95px" fill="#666666">100% Thé vert pur</text>
+  </g>
+
+  <!-- Horizontal Divider 4 -->
+  <line class="grid-line" x1="6" y1="61" x2="55" y2="61" />
+
+  <!-- ========================================== -->
+  <!-- ROW 5: FOOTER (y=61 to 75, h=14)           -->
+  <!-- ========================================== -->
+  <!-- Left Column: Legal Country of Origin (x=6 to 31.5) -->
+  <g transform="translate(8, 63.5)">
+    <text x="0" y="0" class="font-mono-sm">Country of Origin</text>
+    <text x="0" y="2.8" class="font-mono-body" font-weight="700">Product of China</text>
+    <text x="0" y="5.2" class="font-mono-body">Produit de la Chine</text>
+    <text x="0" y="8.2" class="font-mono-body" font-size="1.0px" fill="#555555">Spring Harvest • 2026</text>
+  </g>
+
+  <!-- Vertical Divider 4 -->
+  <line class="grid-line" x1="31.5" y1="61" x2="31.5" y2="75" />
+
+  <!-- Right Column: Net Quantity (x=31.5 to 55) -->
+  <g transform="translate(33.5, 63.5)">
+    <text x="0" y="0" class="font-mono-sm">Netto / Net Wt</text>
+    <text x="0" y="3.5" class="net-val">15g / 0.53oz</text>
+    <text x="0" y="6.8" class="font-mono-body" font-size="1.1px" font-weight="700">NET WT 0.53 OZ (15g)</text>
+    <text x="0" y="9.2" class="font-mono-body" font-size="1.0px">Poids Net 15 g</text>
+  </g>
+
+  <!-- Prepress Guides (Toggled for inspection) -->
+  <rect id="trim-front" class="dieline" x="3" y="3" width="55" height="75" rx="2.5" />
+  <rect id="safe-front" class="safe-guide" x="6" y="6" width="49" height="69" />
+</svg>

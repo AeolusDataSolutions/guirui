@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 61 81" width="61mm" height="81mm">
+  <defs>
+    <style>
+      .bg { fill: #172B20; }
+      .gold-border { fill: none; stroke: #C8A97E; stroke-width: 0.35; }
+      .inner-border { fill: none; stroke: #2F4D3C; stroke-width: 0.25; }
+      .dieline { fill: none; stroke: #E63946; stroke-width: 0.3; stroke-dasharray: 1, 0.8; }
+      .safe-guide { fill: none; stroke: #457B9D; stroke-width: 0.2; stroke-dasharray: 0.6, 0.6; }
+      .title-en { font-family: 'Helvetica Neue', 'Arial', sans-serif; font-size: 3.2px; font-weight: 700; fill: #FFFFFF; letter-spacing: 0.3px; text-anchor: middle; }
+      .title-fr { font-family: 'Helvetica Neue', 'Arial', sans-serif; font-size: 2.3px; font-weight: 500; fill: #E3D3BE; letter-spacing: 0.2px; text-anchor: middle; }
+      .sub-gold { font-family: 'Helvetica Neue', 'Arial', sans-serif; font-size: 1.8px; font-weight: 600; fill: #C8A97E; letter-spacing: 0.4px; text-anchor: middle; text-transform: uppercase; }
+      .badge-text { font-family: 'Helvetica Neue', 'Arial', sans-serif; font-size: 1.5px; fill: #A3B899; text-anchor: middle; letter-spacing: 0.2px; }
+      .origin-text { font-family: 'Helvetica Neue', 'Arial', sans-serif; font-size: 1.7px; fill: #C8A97E; text-anchor: middle; letter-spacing: 0.2px; }
+      .net-wt { font-family: 'Helvetica Neue', 'Arial', sans-serif; font-size: 2.6px; font-weight: 700; fill: #FFFFFF; letter-spacing: 0.3px; text-anchor: middle; }
+      .chinese-char { font-family: 'Songti SC', 'SimSun', 'Noto Serif CJK SC', serif; font-size: 8px; fill: #C8A97E; text-anchor: middle; opacity: 0.9; }
+    </style>
+  </defs>
+
+  <!-- LAYER 1: Full Bleed Background (61mm x 81mm) -->
+  <rect class="bg" x="0" y="0" width="61" height="81" />
+
+  <!-- Subdued decorative frame (within safe area) -->
+  <rect class="inner-border" x="5.5" y="5.5" width="50" height="70" rx="1.5" />
+  <rect class="gold-border" x="6.5" y="6.5" width="48" height="68" rx="1.2" />
+
+  <!-- BRAND ICON / EMBLEM -->
+  <g transform="translate(30.5, 14.5)">
+    <!-- Elegant tea leaf monogram emblem -->
+    <circle cx="0" cy="0" r="4.8" fill="none" stroke="#C8A97E" stroke-width="0.35" />
+    <path d="M-2.2,2 C-2.5,-1.5 0,-3.8 2.2,-3.5 C2.5,0 0,3.8 -2.2,2 Z" fill="#2E5A42" stroke="#C8A97E" stroke-width="0.25" />
+    <path d="M-0.8,0.5 C0,-0.5 1,-2.2 1.8,-2.6" fill="none" stroke="#C8A97E" stroke-width="0.2" />
+  </g>
+
+  <!-- BRAND NAME -->
+  <text x="30.5" y="24" class="sub-gold">EASTERLIES</text>
+  <line x1="22" y1="25.5" x2="39" y2="25.5" stroke="#C8A97E" stroke-width="0.25" />
+
+  <!-- STATEMENT OF IDENTITY (COMMON NAME) - BILINGUAL US/CAN COMPLIANT -->
+  <text x="30.5" y="31.5" class="title-en">PURE MATCHA</text>
+  <text x="30.5" y="35" class="title-en">GREEN TEA POWDER</text>
+  <text x="30.5" y="38.5" class="title-fr">POUDRE DE THÉ VERT MATCHA PUR</text>
+
+  <!-- PRODUCT SPECIFICATION / GRADE -->
+  <g transform="translate(30.5, 43.5)">
+    <rect x="-16" y="-2" width="32" height="4" rx="0.8" fill="#1C3829" stroke="#C8A97E" stroke-width="0.25" />
+    <text x="0" y="0.8" class="sub-gold" font-size="1.6px">PREMIUM FIRST GRADE • CATÉGORIE 1</text>
+  </g>
+
+  <!-- CHINESE TRADITIONAL CALLIGRAPHIC SEAL -->
+  <text x="30.5" y="52" class="chinese-char">抹茶</text>
+  <text x="30.5" y="57" class="badge-text">SHADE-GROWN • STEAMED • ULTRA-FINE (14 μm)</text>
+
+  <!-- REGIONAL ORIGIN (GUIZHOU MOUNTAINS) -->
+  <text x="30.5" y="61.5" class="origin-text">GUIZHOU HIGH-MOUNTAIN ORIGIN</text>
+  <text x="30.5" y="64" class="badge-text" font-size="1.3px">ORIGINE DES HAUTES MONTAGNES DU GUIZHOU</text>
+
+  <!-- MANDATORY NET QUANTITY (BOTTOM 30% OF PDP - DUAL US & CANADIAN UNITS) -->
+  <line x1="16" y1="67.5" x2="45" y2="67.5" stroke="#2F4D3C" stroke-width="0.25" />
+  <text x="30.5" y="72" class="net-wt">NET WT 0.53 OZ (15 g)</text>
+
+  <!-- GUIDE LAYERS (Hidden by default or toggled for prepress inspection) -->
+  <!-- Trim Line (55mm x 75mm) -->
+  <rect id="trim-front" class="dieline" x="3" y="3" width="55" height="75" rx="2.5" />
+  <!-- Safe Area (49mm x 69mm) -->
+  <rect id="safe-front" class="safe-guide" x="6" y="6" width="49" height="69" rx="1.5" />
+</svg>
