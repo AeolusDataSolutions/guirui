@@ -3,6 +3,7 @@ import Image from "next/image"
 
 import { brand, fanjingshan, photos } from "@lib/brand"
 import { buildAlternates, buildOpenGraph } from "@lib/util/seo"
+import ReferencePageSchema from "@modules/editorial/reference-page-schema"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { EditorialFacts } from "@modules/editorial/editorial-facts"
 import { EditorialTitleHeader } from "@modules/editorial/editorial-header"
@@ -149,9 +150,15 @@ function CaptionedPhoto({
   )
 }
 
-export default function OriginPage() {
+export default async function OriginPage({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}) {
+  const { countryCode } = await params
   return (
     <>
+      <ReferencePageSchema path="/origin" countryCode={countryCode} />
       <EditorialTitleHeader
         title="The mountains are our home"
         image={photos.teaGardenAerial}

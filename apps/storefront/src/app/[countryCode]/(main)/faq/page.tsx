@@ -12,7 +12,7 @@ export async function generateMetadata({
   params: Promise<{ countryCode: string }>
 }): Promise<Metadata> {
   const { countryCode } = await params
-  const title = `FAQ | ${brand.name}`
+  const title = `Matcha and ordering FAQs | ${brand.name}`
   const description = `Answers to common questions about US and Canada shipping, returns, storing matcha, and managing your ${brand.name} account.`
   return {
     title,

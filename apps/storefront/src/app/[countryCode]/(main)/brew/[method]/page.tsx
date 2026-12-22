@@ -10,7 +10,6 @@ import {
 } from "@lib/preparation"
 import { breadcrumbJsonLd } from "@lib/journal/structured-data"
 import {
-  BREW_MODIFIED_AT,
   BREW_PUBLISHED_AT,
   brewArticleJsonLd,
   ingredientsFor,
@@ -52,7 +51,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       path: methodPath(id),
       countryCode,
       publishedTime: method.publishedAt ?? BREW_PUBLISHED_AT,
-      modifiedTime: BREW_MODIFIED_AT,
+      modifiedTime: method.updatedAt,
       images: [{ url: method.illustration.src, alt: method.illustration.alt }],
     }),
   }
@@ -82,6 +81,7 @@ export default async function BrewMethodPage({ params }: Props) {
     pageUrl,
     siteUrl,
     brandName: brand.name,
+    dateModified: method.updatedAt,
     datePublished: method.publishedAt ?? BREW_PUBLISHED_AT,
   })
   const breadcrumbs = breadcrumbJsonLd([

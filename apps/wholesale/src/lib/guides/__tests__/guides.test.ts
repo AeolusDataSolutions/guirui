@@ -132,6 +132,8 @@ describe("WHOLESALE_GUIDES", () => {
       brandName: "Guirui Matcha",
     }) as Record<string, unknown>
     assert.equal(ld["@type"], "Article")
+    assert.equal(ld.dateModified, first.updatedAt)
+    assert.ok(first.updatedAt >= first.publishedAt)
     assert.ok(guideFaqJsonLd(first.faq))
     assert.equal(
       (guideBreadcrumbJsonLd([{ name: "Home", url: "https://wholesale.guiruimatcha.com/us" }]) as Record<string, unknown>)["@type"],

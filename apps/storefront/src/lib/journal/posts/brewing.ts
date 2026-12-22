@@ -3,6 +3,7 @@ import type { JournalArticle } from "../types.ts"
 export const BREWING_ARTICLES: JournalArticle[] = [
   {
     slug: "koicha-vs-usucha",
+    metaTitle: "Koicha vs. usucha: thick and thin matcha",
     title: "Koicha vs. usucha: two ways to drink matcha straight",
     category: "brewing",
     eyebrow: "Brewing",
@@ -10,6 +11,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Compare koicha and usucha by water, temperature, and whisk motion. Start with Guirui’s ratios and learn when to choose each bowl.",
     publishedAt: "2026-12-09",
+    updatedAt: "2026-12-15",
     readMinutes: 4,
     hero: {
       src: "/images/journal/koicha-vs-usucha.webp",
@@ -80,6 +82,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "whisk-without-lumps",
+    metaTitle: "How to whisk matcha without lumps",
     title: "How to whisk matcha without lumps",
     category: "brewing",
     eyebrow: "Brewing",
@@ -87,6 +90,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Learn how to whisk matcha without lumps: sifting 5–15 µm powder, warming your bowl, 75°C water temperature, pre-pasting, and brisk W-shaped strokes.",
     publishedAt: "2026-11-23",
+    updatedAt: "2026-12-15",
     readMinutes: 5,
     hero: {
       src: "/images/journal/whisk-without-lumps.webp",
@@ -165,6 +169,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "why-does-matcha-taste-bitter",
+    metaTitle: "Six fixes for bitter matcha",
     title: "Why does my matcha taste bitter? Six simple fixes",
     category: "brewing",
     eyebrow: "Troubleshooting",
@@ -172,6 +177,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Fix bitter matcha cleanly: cool water to 75°C, stop whisking at 20 seconds, tune tea-to-water ratios, sift clumps, and check harvest grade and freshness.",
     publishedAt: "2026-08-21",
+    updatedAt: "2026-12-15",
     readMinutes: 5,
     hero: {
       src: "/images/journal/why-does-matcha-taste-bitter.webp",
@@ -244,6 +250,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "why-matcha-latte-looks-dull-or-brownish",
+    metaTitle: "Why your matcha latte turns brown",
     title: "Why your matcha latte looks dull or brownish (and how to fix it)",
     category: "brewing",
     eyebrow: "Troubleshooting",
@@ -251,6 +258,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Stop your matcha latte from looking dull or brownish: protect chlorophyll from scalding heat and light, whisk a 75°C paste first, and adjust for oat milk.",
     publishedAt: "2026-08-13",
+    updatedAt: "2026-12-15",
     readMinutes: 5,
     hero: {
       src: "/images/journal/why-matcha-latte-looks-dull-or-brownish.webp",
@@ -322,6 +330,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "w-and-m-whisking-motion-for-microfoam",
+    metaTitle: "Whisking matcha for fine foam",
     title: "The W- and M-shaped whisking motion: how to build fine microfoam",
     category: "brewing",
     eyebrow: "Technique",
@@ -329,6 +338,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Learn the W- and M-shaped bamboo whisking motion to build velvety matcha microfoam in 15–20 seconds without scraping your chawan.",
     publishedAt: "2026-04-07",
+    updatedAt: "2026-12-15",
     readMinutes: 4,
     hero: {
       src: "/images/journal/w-and-m-whisking-motion-for-microfoam.webp",
@@ -400,6 +410,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "water-temperature-and-water-quality-for-matcha",
+    metaTitle: "Water quality and temperature for matcha",
     title: "Water temperature and water quality for matcha: why 75°C works",
     category: "brewing",
     eyebrow: "Brewing",
@@ -407,6 +418,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Get matcha water right: why 75°C (167°F) brings out creamy umami, how soft 30–80 ppm water affects foam, and vessel-transfer cooling math.",
     publishedAt: "2026-03-30",
+    updatedAt: "2026-12-15",
     readMinutes: 5,
     hero: {
       src: "/images/journal/water-temperature-and-water-quality-for-matcha.webp",
@@ -480,6 +492,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "cold-whisked-and-cold-brew-matcha",
+    metaTitle: "Cold-whisked vs. cold-brew matcha",
     title: "Cold-whisked and cold-brew matcha: brewing without hot water",
     category: "brewing",
     eyebrow: "Iced Brewing",
@@ -487,6 +500,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Make cold-whisked matcha without hot water: why cold water softens astringency, the 20 ml paste-first method, cold milk vs. water, and jar shaking.",
     publishedAt: "2026-03-22",
+    updatedAt: "2026-12-16",
     readMinutes: 5,
     hero: {
       src: "/images/journal/cold-whisked-and-cold-brew-matcha.webp",
@@ -559,6 +573,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "iced-matcha-latte-ratios-for-melting-ice",
+    metaTitle: "How to fix a watery iced matcha latte",
     title: "Iced matcha latte too watery? Ratios that hold up to melting ice",
     category: "brewing",
     eyebrow: "Lattes",
@@ -566,6 +581,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Fix watery iced matcha lattes with balanced ratios: whisk 3 g in 35–40 ml water, use large solid ice cubes, and pair with 140–160 ml cold milk.",
     publishedAt: "2026-03-14",
+    updatedAt: "2026-12-16",
     readMinutes: 4,
     hero: {
       src: "/images/journal/iced-matcha-latte-ratios-for-melting-ice.webp",
@@ -635,6 +651,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "how-to-layer-iced-matcha-drinks",
+    metaTitle: "Layering iced matcha with milk and fruit",
     title: "How to layer iced matcha drinks cleanly with milk and fruit",
     category: "brewing",
     eyebrow: "Recipes",
@@ -642,6 +659,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Layer iced strawberry matcha lattes cleanly: use specific gravity order, a solid ice barrier, and a 35–40 ml whisked shot poured slowly over ice.",
     publishedAt: "2026-03-06",
+    updatedAt: "2026-12-16",
     readMinutes: 4,
     hero: {
       src: "/images/journal/how-to-layer-iced-matcha-drinks.webp",
@@ -705,6 +723,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "baking-with-matcha-and-hojicha",
+    metaTitle: "Baking with matcha and hojicha",
     title: "Baking and cooking with matcha and hojicha — and why matcha fades",
     category: "brewing",
     eyebrow: "Kitchen",
@@ -712,6 +731,7 @@ export const BREWING_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Bake better with matcha and roasted hojicha: understand chlorophyll breakdown above 160°C and alkaline pH, light protection in creams, and grade choice.",
     publishedAt: "2026-02-26",
+    updatedAt: "2026-12-16",
     readMinutes: 5,
     hero: {
       src: "/images/journal/baking-with-matcha-and-hojicha.webp",

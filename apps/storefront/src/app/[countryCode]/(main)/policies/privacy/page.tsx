@@ -16,7 +16,7 @@ export async function generateMetadata({
   params: Promise<{ countryCode: string }>
 }): Promise<Metadata> {
   const { countryCode } = await params
-  const title = `Privacy | ${brand.name}`
+  const title = `Customer privacy policy | ${brand.name}`
   const description = `How ${brand.name} uses the information you give us when you shop, create an account, write a review or contact us.`
   return {
     title,

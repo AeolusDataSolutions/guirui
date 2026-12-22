@@ -20,12 +20,16 @@ const PUBLIC_PATHS = [
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [origin, regions] = await Promise.all([getSiteOrigin(), listRegions()])
+  const revisions = new Map(
+    WHOLESALE_GUIDES.map((guide) => [`/guides/${guide.slug}`, guide.updatedAt])
+  )
   const countryCodes = listCountryCodes(regions)
   const defaultCountry = getDefaultCountryCode(regions) || DEFAULT_COUNTRY_CODE
 
   return countryCodes.flatMap((countryCode) =>
     PUBLIC_PATHS.map((path) => ({
       url: `${origin}/${countryCode}${path}`,
+      lastModified: revisions.get(path),
       alternates: {
         languages: {
           ...Object.fromEntries(

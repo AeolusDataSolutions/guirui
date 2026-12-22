@@ -81,6 +81,9 @@ jobs:
       - name: Deploy script tests
         run: bash scripts/tests/coolify-deploy.test.sh
 
+      - name: IndexNow notification tests
+        run: node --test scripts/tests/indexnow.test.mjs
+
       - name: Smoke test script tests
         run: node --test scripts/tests/smoke-test.test.mjs
 
@@ -512,6 +515,13 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
+      - name: Record production sitemaps before deployment
+        if: vars.INDEXNOW_ENABLED == 'true'
+        continue-on-error: true
+        env:
+          INDEXNOW_ENABLED: ${{ vars.INDEXNOW_ENABLED }}
+        run: node scripts/indexnow.mjs snapshot
+
       - name: Deploy production stack on Coolify
         id: deploy
         env:
@@ -530,6 +540,13 @@ jobs:
           WHOLESALE_PUBLISHABLE_KEY: ${{ secrets.WHOLESALE_PUBLISHABLE_KEY }}
           SMOKE_MODE: readonly
         run: node scripts/smoke-test.mjs
+
+      - name: Notify IndexNow of new and revised public pages
+        if: success() && vars.INDEXNOW_ENABLED == 'true'
+        continue-on-error: true
+        env:
+          INDEXNOW_ENABLED: ${{ vars.INDEXNOW_ENABLED }}
+        run: node scripts/indexnow.mjs submit
 
       - name: Coolify logs
         if: failure() && steps.deploy.outputs.deployment_uuid != ''

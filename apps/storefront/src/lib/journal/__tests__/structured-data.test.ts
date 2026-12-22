@@ -27,7 +27,7 @@ describe("articleJsonLd", () => {
     assert.equal(ld.headline, article.title)
     assert.equal(ld.description, article.dek)
     assert.equal(ld.datePublished, article.publishedAt)
-    assert.equal(ld.dateModified, article.publishedAt)
+    assert.equal(ld.dateModified, article.updatedAt ?? article.publishedAt)
   })
 
   it("uses an absolute image URL without double slashes", () => {

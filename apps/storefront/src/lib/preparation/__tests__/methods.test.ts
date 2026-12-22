@@ -245,7 +245,7 @@ describe("phase 2 method data", () => {
       }
     }
     assert.deepEqual(PREP_METHODS.usucha.related, ["koicha", "iced-matcha"])
-    assert.deepEqual(PREP_METHODS["hojicha-latte"].related, ["matcha-latte", "usucha"])
+    assert.deepEqual(PREP_METHODS["hojicha-latte"].related, ["matcha-latte", "iced-hojicha-latte"])
   })
 
   it("recommends the matching retail tea for every method", () => {
