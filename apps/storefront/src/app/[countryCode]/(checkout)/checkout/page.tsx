@@ -1,4 +1,5 @@
 import { paymentInfoMap } from "@lib/constants"
+import { checkoutStepRedirect } from "@lib/util/checkout-step-redirect"
 import { listCartPaymentMethods } from "@lib/data/payment"
 import { alignCartToCountry, retrieveCart } from "@lib/data/cart"
 import { getPendingReferralCode } from "@lib/data/referral"
@@ -42,9 +43,9 @@ export default async function Checkout({
   searchParams,
 }: {
   params: Promise<{ countryCode: string }>
-  searchParams: Promise<{ step?: string }>
+  searchParams: Promise<{ step?: string; switched?: string }>
 }) {
-  const [{ countryCode }, { step }, fetchedCart] = await Promise.all([params, searchParams, retrieveCart()])
+  const [{ countryCode }, { step, switched }, fetchedCart] = await Promise.all([params, searchParams, retrieveCart()])
 
   if (!fetchedCart) {
     return notFound()
@@ -52,6 +53,15 @@ export default async function Checkout({
 
   // Checkout prices in the currency of the page's country, as the cart pages do.
   const { cart: initialCart, switchedFrom } = await alignCartToCountry(fetchedCart, countryCode)
+  const stepRedirect = checkoutStepRedirect({
+    countryCode,
+    step,
+    switchedFrom,
+    hasShippingAddress: !!initialCart.shipping_address?.address_1,
+  })
+  if (stepRedirect) {
+    redirect(stepRedirect)
+  }
   let cart = initialCart
   // Price the subscription lines before the payment step renders: the Stripe
   // Elements amount must match the cart total the payment session uses.
@@ -141,7 +151,7 @@ export default async function Checkout({
 
   return (
     <>
-    <CurrencySwitchNotice fromCurrency={switchedFrom} toCurrency={cart.currency_code} />
+    <CurrencySwitchNotice fromCurrency={switchedFrom ?? switched ?? null} toCurrency={cart.currency_code} />
     <div className="grid grid-cols-1 small:grid-cols-[minmax(0,1fr)_380px] large:grid-cols-[minmax(0,1fr)_416px] content-container gap-12 small:gap-x-12 large:gap-x-20 py-16 small:py-24">
       <CheckoutTracker
         currencyCode={cart.currency_code ?? "usd"}

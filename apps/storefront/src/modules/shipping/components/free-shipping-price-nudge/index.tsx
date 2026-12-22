@@ -82,6 +82,7 @@ function FreeShippingInline({
 }: FreeShippingInlineProps) {
   const progress = reached ? 100 : Math.min(100, Math.max(0, percentage))
   const amount = convertToLocale({
+    labelCurrency: true,
     amount: remaining,
     currency_code: cart.currency_code,
   })
@@ -188,6 +189,7 @@ function FreeShippingPopup({
 
   const progress = Math.min(100, Math.max(0, percentage))
   const amount = convertToLocale({
+    labelCurrency: true,
     amount: remaining,
     currency_code: cart.currency_code,
   })
