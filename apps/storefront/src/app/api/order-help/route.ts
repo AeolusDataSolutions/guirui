@@ -1,3 +1,4 @@
+import { logCommerceFailure } from "@lib/util/medusa-error"
 import { NextResponse } from "next/server"
 import { getAuthHeaders } from "@lib/data/cookies"
 import {
@@ -107,7 +108,7 @@ export async function POST(request: Request) {
       cache: "no-store",
     })
   } catch (error) {
-    console.error("order-help upstream unreachable", error instanceof Error ? error.name : "unknown")
+    logCommerceFailure("orderHelp", error)
     return fail(503, "We could not send your report just now. Please try again in a moment.")
   }
 

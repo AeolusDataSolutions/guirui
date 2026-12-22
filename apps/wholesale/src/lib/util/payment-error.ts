@@ -1,9 +1,10 @@
+import { logCommerceFailure } from "./medusa-error.ts"
 import type { PaymentIntent, StripeError } from "@stripe/stripe-js"
 
 const GENERIC_PAYMENT_ERROR =
   "We couldn't process your payment. Please try again or use a different payment method."
 
-// Only card and validation errors are meant for customers, others describe our setup, so they're logged instead.
+// Keep provider details out of both the checkout UI and browser console.
 export const getPaymentErrorMessage = (
   error?: Partial<StripeError> | null,
   fallbackMessage = GENERIC_PAYMENT_ERROR
@@ -12,14 +13,13 @@ export const getPaymentErrorMessage = (
     return null
   }
 
-  if (
-    (error.type === "card_error" || error.type === "validation_error") &&
-    error.message
-  ) {
-    return error.message
+  logCommerceFailure("confirmPayment", error)
+  if (error.type === "card_error" && error.code === "card_declined") {
+    return "Your card was declined."
   }
-
-  console.error("Payment failed", error)
+  if (error.type === "validation_error") {
+    return "Please check your payment details and try again."
+  }
   return fallbackMessage
 }
 
