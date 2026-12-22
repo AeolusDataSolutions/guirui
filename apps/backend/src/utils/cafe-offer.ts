@@ -5,10 +5,12 @@ import { randomBytes } from "crypto"
  *
  * Each café gets its own link, /us|ca/apply/<token>, that opens today's
  * wholesale application form with its business details filled in. The token
- * is random (96 bits), so links can't be guessed or enumerated. When the café
- * applies with the address we wrote to, the account is approved at once; any
- * other address goes to normal review. When the company is approved, it gets
- * its own one-time sample box code, applied automatically to its cart.
+ * is random (96 bits), so links can't be guessed or enumerated. While a link is
+ * open (not expired, not yet claimed), whoever applies through it is approved
+ * at once, whatever email they use, and claims it: one link, one company. An
+ * address that already belongs to a company is not approved again. When the
+ * company is approved, it gets its own one-time sample box code, applied
+ * automatically to its cart.
  */
 
 export const CAFE_OFFER_TTL_DAYS = 60
