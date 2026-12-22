@@ -30,7 +30,11 @@ const toFormState = (
 
 const CompanyCard = ({
   company,
-}: StoreCompanyResponse & { regions?: HttpTypes.StoreRegion[] }) => {
+  canEdit,
+}: StoreCompanyResponse & {
+  regions?: HttpTypes.StoreRegion[]
+  canEdit: boolean
+}) => {
   const router = useRouter()
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -56,18 +60,25 @@ const CompanyCard = ({
   const handleSave = async (event: React.FormEvent) => {
     event.preventDefault()
     setError(null)
+    const name = companyData.name?.trim()
+    // `required` accepts a name made only of spaces.
+    if (!name) {
+      setError("Enter your company name before saving.")
+      return
+    }
     setIsSaving(true)
     try {
-      await updateCompany(companyData)
+      await updateCompany({
+        ...companyData,
+        name,
+        phone: companyData.phone?.trim(),
+      })
       setIsEditing(false)
       setSavedMessage("Company details updated.")
       router.refresh()
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Could not update company details. Please try again."
-      )
+    } catch {
+      // Server action errors are redacted in production, so don't show them.
+      setError("Could not update company details. Please try again.")
     } finally {
       setIsSaving(false)
     }
@@ -90,7 +101,7 @@ const CompanyCard = ({
         <h2 className="editorial-heading text-storefront-mobile-heading">
           Business details
         </h2>
-        {!isEditing && (
+        {canEdit && !isEditing && (
           <Button
             type="button"
             variant="secondary"
@@ -101,6 +112,12 @@ const CompanyCard = ({
           </Button>
         )}
       </div>
+
+      {!canEdit && (
+        <p className="font-sans text-sm text-ink-muted">
+          Only a company admin can edit these details.
+        </p>
+      )}
 
       {savedMessage && !isEditing && (
         <p

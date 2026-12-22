@@ -28,7 +28,11 @@ export default async function Company() {
         </p>
       </div>
       <div className="flex flex-col gap-y-10">
-        <CompanyCard company={company} regions={regions} />
+        <CompanyCard
+          company={company}
+          regions={regions}
+          canEdit={customer.employee.is_admin === true}
+        />
         {features.approvals && (
           <section className="flex flex-col gap-y-4">
             <h2 className="editorial-heading text-storefront-mobile-heading">
