@@ -146,3 +146,17 @@ describe("order transfer request per-IP rate limit", () => {
     expect(other.next).toHaveBeenCalledTimes(1)
   })
 })
+
+describe("outreach token routes", () => {
+  it("caps token guesses on the auth window (20 per 15 minutes per client)", () => {
+    const ip = "198.51.100.77"
+
+    for (let i = 0; i < 20; i += 1) {
+      expect(signup(ip, "POST", "/outreach/cafe-offers").state.statusCode).toBeUndefined()
+    }
+
+    const { state, next } = signup(ip, "GET", "/OUTREACH/cafe-offers?external_id=x")
+    expect(next).not.toHaveBeenCalled()
+    expect(state.statusCode).toBe(429)
+  })
+})
