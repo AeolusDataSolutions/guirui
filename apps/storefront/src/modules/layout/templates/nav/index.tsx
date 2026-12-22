@@ -102,7 +102,7 @@ export default async function Nav({ countryCode }: { countryCode?: string } = {}
               <User className="h-5 w-5" aria-hidden="true" />
             </LocalizedClientLink>
             <Suspense fallback={<CartLink count={0} />}>
-              <CartButton />
+              <CartButton countryCode={countryCode} />
             </Suspense>
           </div>
         </nav>
