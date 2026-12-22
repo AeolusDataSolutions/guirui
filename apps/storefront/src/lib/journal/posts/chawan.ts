@@ -3,6 +3,7 @@ import type { JournalArticle } from "../types.ts"
 export const CHAWAN_ARTICLES: JournalArticle[] = [
   {
     slug: "history-of-the-chawan",
+    metaTitle: "Chawan history from Jian ware to today",
     title: "The history of the chawan: from Song Jian ware to modern tea bowls",
     category: "chawan",
     eyebrow: "Teaware",
@@ -10,6 +11,7 @@ export const CHAWAN_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Explore the history of the chawan tea bowl from Song-dynasty Jian ware (tenmoku) in China to Japanese Raku bowls and modern spouted pouring chawan.",
     publishedAt: "2026-09-22",
+    updatedAt: "2026-12-07",
     readMinutes: 5,
     hero: {
       src: "/images/journal/history-of-the-chawan.webp",
@@ -107,6 +109,7 @@ export const CHAWAN_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "how-to-choose-a-chawan",
+    metaTitle: "How to choose a chawan for matcha",
     title: "How to choose the right chawan: size, shape, base and material",
     category: "chawan",
     eyebrow: "Teaware",
@@ -114,6 +117,7 @@ export const CHAWAN_ARTICLES: JournalArticle[] = [
     metaDescription:
       "A practical guide to choosing a matcha bowl (chawan): ideal diameter, flat vs. curved floor, ceramic vs. glass, and why interior colour helps you whisk.",
     publishedAt: "2026-09-14",
+    updatedAt: "2026-12-09",
     readMinutes: 5,
     hero: {
       src: "/images/journal/how-to-choose-a-chawan.webp",
@@ -193,6 +197,7 @@ export const CHAWAN_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "spouted-katakuchi-vs-traditional-chawan",
+    metaTitle: "Katakuchi vs. chawan for matcha",
     title: "Spouted bowl (katakuchi) vs. traditional chawan: which suits your routine?",
     category: "chawan",
     eyebrow: "Teaware",
@@ -200,6 +205,7 @@ export const CHAWAN_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Compare a spouted pouring chawan (katakuchi) with a traditional round chawan: sipping straight vs. pouring cleanly into iced glasses and milk.",
     publishedAt: "2026-05-09",
+    updatedAt: "2026-12-12",
     readMinutes: 4,
     hero: {
       src: "/images/journal/spouted-katakuchi-vs-traditional-chawan.webp",
@@ -274,6 +280,7 @@ export const CHAWAN_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "how-to-care-for-ceramic-chawan",
+    metaTitle: "Caring for a handmade ceramic chawan",
     title: "How to care for a handmade ceramic chawan",
     category: "chawan",
     eyebrow: "Care",
@@ -281,6 +288,7 @@ export const CHAWAN_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Learn how to clean, dry, and preserve a handmade ceramic chawan: why warm water beats harsh detergents and how to prevent glaze cracks and stains.",
     publishedAt: "2026-05-01",
+    updatedAt: "2026-12-12",
     readMinutes: 4,
     hero: {
       src: "/images/journal/how-to-care-for-ceramic-chawan.webp",

@@ -85,6 +85,7 @@ const CartDrawer = ({ customer }: CartDrawerProps) => {
 
   const promotions = cart?.promotions || []
   const subtotal = useMemo(() => cart?.item_subtotal ?? 0, [cart])
+  const discount = cart?.discount_total ?? 0
   const spendLimitExceeded = useMemo(
     () => features.approvals && checkSpendingLimit(cart, customer),
     [cart, customer]
@@ -186,6 +187,29 @@ const CartDrawer = ({ customer }: CartDrawerProps) => {
                       })}
                     </Text>
                   </div>
+                )}
+                {access === "approved" && cart?.items && discount > 0 && (
+                  <>
+                    <div className="flex justify-between">
+                      <Text>{t("discount")}</Text>
+                      <Text data-testid="drawer-discount">
+                        -{" "}
+                        {convertToLocale({
+                          amount: discount,
+                          currency_code: cart.currency_code,
+                        })}
+                      </Text>
+                    </div>
+                    <div className="flex justify-between font-medium">
+                      <Text>{t("estimatedTotal")}</Text>
+                      <Text data-testid="drawer-estimated-total">
+                        {convertToLocale({
+                          amount: Math.max(0, subtotal - discount),
+                          currency_code: cart.currency_code,
+                        })}
+                      </Text>
+                    </div>
+                  </>
                 )}
                 {cart && canRepeat(cart, access) && (
                   <div className="border-t border-mist pt-3">

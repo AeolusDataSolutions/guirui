@@ -14,6 +14,7 @@ export const PRODUCTION_CONTENT_SIGNAL = "ai-train=no, search=yes, ai-input=yes"
 export type BuildRobotsTxtOptions = {
   isStaging: boolean
   canonicalBase: string
+  wholesaleSitemap?: string
 }
 
 /**
@@ -22,6 +23,7 @@ export type BuildRobotsTxtOptions = {
 export function buildRobotsTxt({
   isStaging,
   canonicalBase,
+  wholesaleSitemap,
 }: BuildRobotsTxtOptions): string {
   if (isStaging) {
     return [
@@ -45,6 +47,7 @@ export function buildRobotsTxt({
     ...disallows.map((path) => `Disallow: ${path}`),
     "",
     `Sitemap: ${canonicalBase}/sitemap.xml`,
+    ...(wholesaleSitemap ? [`Sitemap: ${wholesaleSitemap}`] : []),
     "",
   ].join("\n")
 }

@@ -14,7 +14,7 @@ import {
   PaymentElement,
 } from "@stripe/react-stripe-js"
 import type { StripeElementsOptions } from "@stripe/stripe-js"
-import React, { useContext, useMemo, useState } from "react"
+import React, { useContext, useEffect, useMemo, useState } from "react"
 import { SharedStripeElementsContext } from "../payment-wrapper/stripe-wrapper"
 
 type StripeAddressFieldProps = {
@@ -59,6 +59,7 @@ export default function StripeAddressField({
   fallback,
 }: StripeAddressFieldProps) {
   const [loadFailed, setLoadFailed] = useState(false)
+  const [ready, setReady] = useState(false)
   const inSharedElements = useContext(SharedStripeElementsContext)
 
   const resolvedRegion = region ?? cart?.region ?? null
@@ -86,6 +87,24 @@ export default function StripeAddressField({
     () => stripeForRegion(resolvedCurrency, regionCountry),
     [resolvedCurrency, regionCountry]
   )
+  // Account forms only (no prefix): checkout keeps its own loading behavior.
+  useEffect(() => {
+    if (prefix || !stripePromise || ready || loadFailed) return
+
+    // A blocked script or iframe can leave Elements blank without a load event.
+    let active = true
+    const timeout = window.setTimeout(() => setLoadFailed(true), 10000)
+    const fail = () => {
+      if (active) setLoadFailed(true)
+    }
+    stripePromise.then((instance) => {
+      if (!instance) fail()
+    }, fail)
+    return () => {
+      active = false
+      window.clearTimeout(timeout)
+    }
+  }, [prefix, stripePromise, ready, loadFailed])
   const standaloneElementsOptions = useMemo<StripeElementsOptions>(
     () => ({
       mode: "setup",
@@ -118,6 +137,7 @@ export default function StripeAddressField({
       onChange={(event) => {
         onChange(mapStripeAddressToMedusa(event.value))
       }}
+      onReady={() => setReady(true)}
       onLoadError={() => setLoadFailed(true)}
     />
   )
@@ -146,6 +166,15 @@ export default function StripeAddressField({
             />
           </div>
         </Elements>
+      )}
+      {!prefix && (
+        <button
+          type="button"
+          className="mt-2 text-sm text-ink-soft underline underline-offset-4 hover:text-ink"
+          onClick={() => setLoadFailed(true)}
+        >
+          Enter address manually
+        </button>
       )}
       {HIDDEN_KEYS.map((key) => (
         <input

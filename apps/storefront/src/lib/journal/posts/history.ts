@@ -3,6 +3,7 @@ import type { JournalArticle } from "../types.ts"
 export const HISTORY_ARTICLES: JournalArticle[] = [
   {
     slug: "guizhou-matcha-old-tea-province",
+    metaTitle: "Guizhou matcha and its tea origins",
     title: "Guizhou matcha: a new name from an old tea province",
     category: "history",
     eyebrow: "Origins",
@@ -10,6 +11,7 @@ export const HISTORY_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Why Guizhou's high misty mountains and mineral soil suit shade-grown matcha, and how our family carries powdered tea forward on Fanjing Mountain.",
     publishedAt: "2026-12-06",
+    updatedAt: "2026-12-07",
     readMinutes: 6,
     hero: {
       src: "/images/journal/guizhou-matcha-old-tea-province.webp",
@@ -113,6 +115,7 @@ export const HISTORY_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "chinese-and-japanese-matcha-side-by-side",
+    metaTitle: "Chinese vs. Japanese matcha",
     title: "Chinese and Japanese matcha, side by side",
     category: "history",
     eyebrow: "Origins",
@@ -120,6 +123,7 @@ export const HISTORY_ARTICLES: JournalArticle[] = [
     metaDescription:
       "A clear, respectful comparison of Chinese and Japanese matcha: shared Song-dynasty roots, steaming, milling, cultivars, and how they taste in the bowl.",
     publishedAt: "2026-11-29",
+    updatedAt: "2026-12-07",
     readMinutes: 6,
     hero: {
       src: "/images/journal/chinese-and-japanese-matcha-side-by-side.webp",
@@ -210,6 +214,7 @@ export const HISTORY_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "whisked-tea-song-china",
+    metaTitle: "Whisked tea in Song-dynasty China",
     title: "Whisked tea began in Song-dynasty China",
     category: "history",
     eyebrow: "Origins",
@@ -217,6 +222,7 @@ export const HISTORY_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Explore the history of diancha in Song-dynasty China, Jian zhan black bowls, bamboo whisks, dou cha contests, and how Eisai carried it to Japan in 1191.",
     publishedAt: "2026-11-09",
+    updatedAt: "2026-12-12",
     readMinutes: 6,
     hero: {
       src: "/images/journal/whisked-tea-song-china.webp",
@@ -301,6 +307,7 @@ export const HISTORY_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "history-of-matcha",
+    metaTitle: "Matcha history from diancha to today",
     title: "The complete history of matcha: from Song diancha to today",
     category: "history",
     eyebrow: "History",
@@ -308,6 +315,7 @@ export const HISTORY_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Follow the complete history of matcha from Tang steamed bricks and Song-dynasty diancha in China to 12th-century Japan, Uji shading, and modern tea bars.",
     publishedAt: "2026-11-01",
+    updatedAt: "2026-12-07",
     readMinutes: 7,
     hero: {
       src: "/images/journal/history-of-matcha.webp",
@@ -396,6 +404,7 @@ export const HISTORY_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "history-of-green-tea",
+    metaTitle: "The history of green tea in China",
     title: "The history of green tea: from southwest China to the modern cup",
     category: "history",
     eyebrow: "History",
@@ -403,6 +412,7 @@ export const HISTORY_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Trace the history of green tea from wild mountain trees in southwest China through Tang steaming, Ming pan-firing, and global green tea traditions.",
     publishedAt: "2026-10-24",
+    updatedAt: "2026-12-07",
     readMinutes: 5,
     hero: {
       src: "/images/journal/history-of-green-tea.webp",
@@ -487,6 +497,7 @@ export const HISTORY_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "what-is-hojicha",
+    metaTitle: "What is hojicha? Roasted tea explained",
     title: "What is hojicha? The craft and flavour of roasted green tea powder",
     category: "history",
     eyebrow: "Tea Guide",
@@ -494,6 +505,7 @@ export const HISTORY_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Learn what hojicha is, how slow-roasting transforms green tea leaves into a warm caramel-sweet powder low in caffeine, and how to whisk a hojicha latte.",
     publishedAt: "2026-02-18",
+    updatedAt: "2026-12-14",
     readMinutes: 5,
     hero: {
       src: "/images/journal/what-is-hojicha.webp",
@@ -584,6 +596,7 @@ export const HISTORY_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "omotesenke-vs-urasenke-matcha-foam",
+    metaTitle: "Matcha foam in two Japanese tea schools",
     title: "Omotesenke vs. Urasenke: why some bowls have thick foam and others do not",
     category: "history",
     eyebrow: "Tradition",
@@ -591,6 +604,7 @@ export const HISTORY_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Understand Omotesenke and Urasenke matcha foam styles: why Urasenke favours full microfoam while Omotesenke leaves a quiet crescent of green tea.",
     publishedAt: "2026-02-10",
+    updatedAt: "2026-12-12",
     readMinutes: 5,
     hero: {
       src: "/images/journal/omotesenke-vs-urasenke-matcha-foam.webp",

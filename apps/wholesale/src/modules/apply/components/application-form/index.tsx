@@ -395,28 +395,11 @@ export default function ApplicationForm({
               ))}
             </select>
           ))}
-          {requiresBusinessFields
-            ? renderField(
-                "company_phone",
-                // Not `required`: the contact phone counts as well.
-                (props) => (
-                  <input
-                    {...props}
-                    className={fieldClass}
-                    type="tel"
-                    maxLength={40}
-                    autoComplete="work tel"
-                  />
-                ),
-                t("businessPhoneHelp"),
-                t("fields.company_phone_invited"),
-                true
-              )
-            : input("company_phone", {
-                type: "tel",
-                maxLength: 40,
-                autoComplete: "work tel",
-              })}
+          {input("company_phone", {
+            type: "tel",
+            maxLength: 40,
+            autoComplete: "work tel",
+          })}
           {input(
             "website_or_social",
             { defaultValue: prefill?.website_or_social ?? undefined },

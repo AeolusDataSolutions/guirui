@@ -73,7 +73,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: guide.title,
       description: guide.metaDescription,
       publishedTime: guide.publishedAt,
-      modifiedTime: guide.publishedAt,
+      modifiedTime: guide.updatedAt,
       images: [{ url: guide.hero.src, alt: guide.hero.alt }],
     }),
   }

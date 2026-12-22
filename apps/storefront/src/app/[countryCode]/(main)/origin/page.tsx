@@ -3,6 +3,7 @@ import Image from "next/image"
 
 import { brand, fanjingshan, photos } from "@lib/brand"
 import { buildAlternates, buildOpenGraph } from "@lib/util/seo"
+import ReferencePageSchema from "@modules/editorial/reference-page-schema"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { EditorialFacts } from "@modules/editorial/editorial-facts"
 import { EditorialTitleHeader } from "@modules/editorial/editorial-header"
@@ -149,12 +150,19 @@ function CaptionedPhoto({
   )
 }
 
-export default function OriginPage() {
+export default async function OriginPage({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>
+}) {
+  const { countryCode } = await params
   return (
     <>
+      <ReferencePageSchema path="/origin" countryCode={countryCode} />
       <EditorialTitleHeader
         title="The mountains are our home"
         image={photos.teaGardenAerial}
+        mobileImage="/images/guirui/mobile/tea-garden-aerial.avif"
         imageAlt="Aerial view of terraced green tea rows and winding roads across the slopes of Fanjing Mountain"
         intro={
           <p>
@@ -167,6 +175,7 @@ export default function OriginPage() {
       <EditorialSpread
         title="The tea trees were our playground"
         image={photos.handsAmongTea}
+        mobileImage="/images/guirui/mobile/hands-among-tea.avif"
         imageAlt="A picker's hands gathering shoots among tea bushes and other native plants"
         imagePosition="left"
       >
@@ -184,6 +193,7 @@ export default function OriginPage() {
       <EditorialSpread
         title="It takes a village to raise a tea farm"
         image={photos.harvestPickers}
+        mobileImage="/images/guirui/mobile/harvest-tea-pickers.avif"
         imageAlt="Tea pickers gathering leaves among the rows in the Guirui garden"
         imagePosition="right"
       >

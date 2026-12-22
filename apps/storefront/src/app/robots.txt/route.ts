@@ -1,3 +1,4 @@
+import { wholesaleUrl } from "@lib/wholesale-url"
 import { isStaging } from "@lib/brand"
 import { buildRobotsTxt } from "@lib/util/robots"
 import { getCanonicalBase } from "@lib/util/seo"
@@ -8,6 +9,7 @@ export async function GET(): Promise<Response> {
   const body = buildRobotsTxt({
     isStaging,
     canonicalBase: getCanonicalBase(),
+    wholesaleSitemap: wholesaleUrl("/sitemap.xml"),
   })
 
   return new Response(body, {

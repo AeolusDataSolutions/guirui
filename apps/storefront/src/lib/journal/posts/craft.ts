@@ -3,6 +3,7 @@ import type { JournalArticle } from "../types.ts"
 export const CRAFT_ARTICLES: JournalArticle[] = [
   {
     slug: "how-green-tea-is-turned-into-matcha",
+    metaTitle: "How matcha is made from leaf to tin",
     title: "How green tea is turned into matcha: every step from shade to tin",
     category: "craft",
     eyebrow: "Craft",
@@ -10,6 +11,7 @@ export const CRAFT_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Follow every step that turns green tea leaves into matcha: pre-harvest shading, hand-picking, quick steaming, deveined tencha drying, and fine milling.",
     publishedAt: "2026-10-16",
+    updatedAt: "2026-12-07",
     readMinutes: 6,
     hero: {
       src: "/images/journal/how-green-tea-is-turned-into-matcha.webp",
@@ -101,6 +103,7 @@ export const CRAFT_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "how-matcha-is-graded",
+    metaTitle: "What ceremonial grade matcha means",
     title: "How matcha is graded — and why ceremonial grade is not regulated",
     category: "craft",
     eyebrow: "Grading",
@@ -108,6 +111,7 @@ export const CRAFT_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Learn how matcha is graded by harvest, shading, leaf sorting, and micron size—and why the term 'ceremonial grade' has no legal standard.",
     publishedAt: "2026-08-05",
+    updatedAt: "2026-12-12",
     readMinutes: 5,
     hero: {
       src: "/images/journal/how-matcha-is-graded.webp",
@@ -200,6 +204,7 @@ export const CRAFT_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "stone-milling-vs-fine-milling-matcha",
+    metaTitle: "Stone vs. modern milling for matcha",
     title: "Stone milling vs. modern fine milling: particle size, heat and honesty",
     category: "craft",
     eyebrow: "Milling",
@@ -207,6 +212,7 @@ export const CRAFT_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Compare granite stone milling and modern fine milling for matcha: particle size in microns, heat control, shelf freshness, and Guirui's transparent approach.",
     publishedAt: "2026-07-20",
+    updatedAt: "2026-12-07",
     readMinutes: 5,
     hero: {
       src: "/images/journal/stone-milling-vs-fine-milling-matcha.webp",
@@ -288,6 +294,7 @@ export const CRAFT_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "why-shade-growing-matters-for-matcha",
+    metaTitle: "How shade changes matcha leaves",
     title: "Why shade-growing matters: how blocking sunlight transforms tea leaves",
     category: "craft",
     eyebrow: "Cultivation",
@@ -295,6 +302,7 @@ export const CRAFT_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Discover why matcha bushes are shaded before harvest: how reducing sunlight boosts chlorophyll and L-theanine sweetness while keeping catechins gentle.",
     publishedAt: "2026-06-02",
+    updatedAt: "2026-12-15",
     readMinutes: 5,
     hero: {
       src: "/images/journal/why-shade-growing-matters-for-matcha.webp",
@@ -374,6 +382,7 @@ export const CRAFT_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "what-is-tencha",
+    metaTitle: "What is tencha, the leaf behind matcha?",
     title: "What is tencha? The unmilled leaf behind every tin of matcha",
     category: "craft",
     eyebrow: "Leaf Craft",
@@ -381,6 +390,7 @@ export const CRAFT_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Learn what tencha is, how it differs from sencha and gyokuro by skipping rolling and removing stems, and why pure tencha makes smooth matcha.",
     publishedAt: "2026-05-25",
+    updatedAt: "2026-12-15",
     readMinutes: 5,
     hero: {
       src: "/images/journal/what-is-tencha.webp",
@@ -470,6 +480,7 @@ export const CRAFT_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "matcha-vs-green-tea-powder",
+    metaTitle: "Matcha vs. green tea powder",
     title: "Matcha vs. regular green tea powder: how to tell them apart",
     category: "craft",
     eyebrow: "Comparison",
@@ -477,6 +488,7 @@ export const CRAFT_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Tell true matcha apart from regular green tea powder (funmatsu-cha): compare shading, stems, milling texture, colour, and behaviour in the bowl.",
     publishedAt: "2026-05-17",
+    updatedAt: "2026-12-12",
     readMinutes: 5,
     hero: {
       src: "/images/journal/matcha-vs-green-tea-powder.webp",

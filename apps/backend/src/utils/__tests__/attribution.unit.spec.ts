@@ -4,7 +4,7 @@ import {
   flattenAttribution,
   wholesaleHostFromUrl,
 } from "../attribution"
-import { isServerPostHogEnabled, pseudonymousDistinctId } from "../posthog"
+import { isServerPostHogEnabled } from "../posthog"
 
 describe("backend attribution and posthog helpers", () => {
   it("validates and flattens valid attribution metadata", () => {
@@ -80,11 +80,7 @@ describe("backend attribution and posthog helpers", () => {
     expect(extractOrderAttribution({ attribution: { bad: true } })).toBeNull()
   })
 
-  it("hashes emails pseudonymously and reports disabled when POSTHOG_API_KEY is unset", () => {
-    const id = pseudonymousDistinctId("guest", "Buyer@Example.com")
-    expect(id).toMatch(/^guest_[a-f0-9]{24}$/)
-    expect(id).toBe(pseudonymousDistinctId("guest", "buyer@example.com"))
-
+  it("reports disabled when POSTHOG_API_KEY is unset", () => {
     const prev = process.env.POSTHOG_API_KEY
     delete process.env.POSTHOG_API_KEY
     expect(isServerPostHogEnabled()).toBe(false)

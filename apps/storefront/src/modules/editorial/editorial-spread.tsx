@@ -1,4 +1,4 @@
-import Image from "next/image"
+import ResponsiveImage from "@modules/editorial/responsive-image"
 import React from "react"
 
 import { clx } from "@modules/common/components/ui"
@@ -7,6 +7,7 @@ type EditorialSpreadProps = {
   title: string
   children: React.ReactNode
   image: string
+  mobileImage?: string
   imageAlt: string
   imageCaption?: string
   imagePosition?: "left" | "right"
@@ -34,6 +35,7 @@ export function EditorialSpread({
   title,
   children,
   image,
+  mobileImage,
   imageAlt,
   imageCaption,
   imagePosition = "left",
@@ -83,11 +85,11 @@ export function EditorialSpread({
               imageAspect === "portrait" && "max-w-[520px] mx-auto small:mx-0"
             )}
           >
-            <Image
+            <ResponsiveImage
               src={image}
+              mobileSrc={mobileImage}
               alt={imageAlt}
-              fill
-              loading="lazy"
+              defer={Boolean(mobileImage)}
               sizes="(min-width: 1024px) 44vw, 100vw"
               className={imageClassName}
             />

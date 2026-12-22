@@ -1,6 +1,6 @@
 import { PREP_ILLUSTRATIONS } from "@lib/preparation"
 import AiImageCaption from "@modules/common/components/ai-image-caption"
-import Image from "next/image"
+import ResponsiveImage from "@modules/editorial/responsive-image"
 
 const INTRO =
   "Good matcha needs three things: water that is hot but not boiling, a bamboo whisk, and about a minute."
@@ -15,12 +15,11 @@ export default function BrewHero() {
   return (
     <header className="relative border-b border-mist bg-paper">
       <div className="relative aspect-[4/3] max-h-[78vh] w-full small:aspect-video">
-        <Image
+        <ResponsiveImage
+          mobileSrc="/images/brew/mobile/hero-brew.avif"
           src={src}
           alt={alt}
-          fill
           priority
-          fetchPriority="high"
           sizes="100vw"
           className="object-cover"
         />

@@ -1,6 +1,6 @@
 import { brand, organic } from "@lib/brand"
 import { listRegions } from "@lib/data/regions"
-import { helpNav, learnNav, shopNav } from "@lib/navigation"
+import { helpNav, learnNav } from "@lib/navigation"
 import { normalizeCountryCode } from "@lib/util/seo"
 import { isExternalHref, wholesaleUrl } from "@lib/wholesale-url"
 import { EmailLink } from "@modules/common/components/email-link"
@@ -11,7 +11,16 @@ import NewsletterForm from "@modules/marketing/components/newsletter-form"
 
 const linkClass = "inline-block py-1 underline-offset-4 hover:underline"
 const buildFooterGroups = (countryCode: string) => [
-  { title: "Shop", links: [{ label: "Shop all", href: "/#lineup" }, ...shopNav] },
+  {
+    title: "Shop",
+    links: [
+      { label: "Shop all", href: "/#lineup" },
+      { label: "Matcha", href: "/categories/matcha" },
+      { label: "Hojicha", href: "/categories/hojicha" },
+      { label: "Teaware", href: "/categories/teaware" },
+      { label: "Sets", href: "/categories/sets" },
+    ],
+  },
   { title: "Help", links: [...helpNav, { label: brand.email, href: `mailto:${brand.email}` }] },
   { title: "About", links: learnNav },
   {

@@ -48,7 +48,6 @@ it("has the invitation copy in every locale", () => {
     "inviteOtherEmail",
     "signInFirstInvited",
     "requiredMark",
-    "businessPhoneHelp",
   ]
   for (const locale of ["en-US", "en-CA", "fr-CA"]) {
     const { Application } = JSON.parse(
@@ -60,6 +59,5 @@ it("has the invitation copy in every locale", () => {
     for (const key of keys) {
       assert.ok(Application?.[key]?.trim(), `${locale} Application.${key}`)
     }
-    assert.ok(Application.fields.company_phone_invited, locale)
   }
 })

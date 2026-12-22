@@ -26,7 +26,7 @@ export const optionalApplicationFields = {
   expected_monthly_volume: 200,
 } as const
 
-/** An invited company is approved unreviewed; a phone is required as well. */
+/** An invited company is approved unreviewed; these must be filled in. */
 export const invitedRequiredFields = [
   "name",
   "address",
@@ -152,7 +152,6 @@ export function validateApplication(
     for (const field of invitedRequiredFields) {
       if (!optional[field]) errors[field] = "required"
     }
-    if (!companyPhone && !optional.phone) errors.company_phone = "required"
   }
 
   const file = raw.resale_certificate
