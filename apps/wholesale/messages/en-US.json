@@ -19,6 +19,8 @@
     "emptyCart": "Your cart is empty",
     "emptyCartCheckout": "Add items to your cart to check out.",
     "subtotal": "Subtotal",
+    "discount": "Discount",
+    "estimatedTotal": "Estimated total",
     "viewCart": "View cart",
     "secureCheckout": "Secure checkout",
     "logInToCheckout": "Log in to checkout",
