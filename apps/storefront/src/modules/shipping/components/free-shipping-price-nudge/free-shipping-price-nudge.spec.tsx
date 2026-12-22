@@ -76,7 +76,7 @@ describe("FreeShippingPopup strip", () => {
   it("shows the remaining amount and progress", () => {
     renderStrip()
 
-    expect(screen.getByText("$22.00")).toBeInTheDocument()
+    expect(screen.getByText("US$22.00")).toBeInTheDocument()
     // Phones read "to free shipping"; wider screens "away from free shipping".
     expect(screen.getByText("to")).toHaveClass("xsmall:hidden")
     expect(screen.getByText("away from")).toHaveClass("hidden", "xsmall:inline")
@@ -146,7 +146,7 @@ describe("FreeShippingInline", () => {
   it("shows the remaining amount and progress", () => {
     renderInline({ className: "mb-5" })
 
-    expect(screen.getByText("$22.00")).toBeInTheDocument()
+    expect(screen.getByText("US$22.00")).toBeInTheDocument()
     expect(
       screen.getByText(/away from\s+free standard shipping/)
     ).toBeInTheDocument()
@@ -174,7 +174,7 @@ describe("FreeShippingInline", () => {
   it("excludes tax from the amount counted toward free shipping", () => {
     renderInline({ cart: makeCart(62, 4) })
 
-    expect(screen.getByText("$2.00")).toBeInTheDocument()
+    expect(screen.getByText("US$2.00")).toBeInTheDocument()
   })
 
   it("renders nothing when no option has a free_shipping rule", () => {
@@ -195,7 +195,7 @@ describe("FreeShippingInline", () => {
   it("renders when only the free option carries the rule", () => {
     renderInline({ options: [shippingOptions[1]] })
 
-    expect(screen.getByText("$22.00")).toBeInTheDocument()
+    expect(screen.getByText("US$22.00")).toBeInTheDocument()
   })
 
   it("renders nothing for a currency without a threshold", () => {
