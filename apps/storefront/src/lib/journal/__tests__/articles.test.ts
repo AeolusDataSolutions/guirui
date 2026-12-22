@@ -149,6 +149,8 @@ describe("JOURNAL_ARTICLES", () => {
       })
 
       it("uses .webp images that exist on disk with alt text", () => {
+        const card = article.hero.src.replace("/journal/", "/journal/cards/").replace(".webp", ".avif")
+        assert.ok(existsSync(join(publicDir, card)), card)
         const images = [
           article.hero,
           ...article.blocks.filter(
