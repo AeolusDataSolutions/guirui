@@ -6,7 +6,11 @@ PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BACKUP_DIR="$PROJECT_ROOT/backups"
 TIMESTAMP="$(date +'%Y%m%d_%H%M%S')"
 
+umask 077
 mkdir -p "$BACKUP_DIR"
+# Keep incomplete streams out of the archive list, even on failed SSH or pg_dump.
+PARTIAL="$(mktemp "$BACKUP_DIR/.partial.XXXXXXXX")"
+trap 'rm -f "$PARTIAL"' EXIT
 
 if [ "$TARGET" = "dev" ]; then
   CONTAINER="dtc-dev-postgres"
@@ -15,8 +19,7 @@ if [ "$TARGET" = "dev" ]; then
   BACKUP_FILE="$BACKUP_DIR/dtc_dev_${TIMESTAMP}.sql.gz"
 
   echo "==> Backing up local development database ($DB_NAME)..."
-  docker exec "$CONTAINER" pg_dump -U "$DB_USER" "$DB_NAME" | gzip > "$BACKUP_FILE"
-  echo "==> Backup created: $BACKUP_FILE ($(du -h "$BACKUP_FILE" | cut -f1))"
+  docker exec "$CONTAINER" pg_dump -U "$DB_USER" "$DB_NAME" | gzip > "$PARTIAL"
 
 elif [ "$TARGET" = "prod-remote" ]; then
   REMOTE_HOST="root@100.108.164.107"
@@ -34,10 +37,14 @@ elif [ "$TARGET" = "prod-remote" ]; then
 
   echo "==> Backing up production database on Zhenghe ($DB_NAME via Tailscale from container $CONTAINER)..."
   # No -t: a TTY would turn LF into CRLF and corrupt the dump.
-  ssh "$REMOTE_HOST" "set -o pipefail; docker exec $CONTAINER pg_dump -U $DB_USER $DB_NAME | gzip" > "$BACKUP_FILE"
-  echo "==> Backup created: $BACKUP_FILE ($(du -h "$BACKUP_FILE" | cut -f1))"
+  ssh "$REMOTE_HOST" "set -o pipefail; docker exec $CONTAINER pg_dump -U $DB_USER $DB_NAME | gzip" > "$PARTIAL"
 
 else
   echo "Usage: $0 [dev|prod-remote]"
   exit 1
 fi
+
+gzip -t "$PARTIAL"
+# Publish atomically without replacing another backup made in the same second.
+ln "$PARTIAL" "$BACKUP_FILE"
+echo "==> Backup created: $BACKUP_FILE ($(du -h "$BACKUP_FILE" | cut -f1))"
