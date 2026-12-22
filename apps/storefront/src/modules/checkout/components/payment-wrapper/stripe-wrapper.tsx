@@ -73,28 +73,31 @@ export const DeferredStripeWrapper: React.FC<DeferredStripeWrapperProps> = ({
           stripe={stripePromise}
         >
           {children}
-          {hiddenPaymentElement && (
-            // The Address Element's autocomplete needs a Payment Element in
-            // its Elements group (commit 44cd0d8). While the real one is not
-            // mounted, an inert one stands in; never both (one per Elements).
-            <div
-              aria-hidden="true"
-              ref={(el) => {
-                if (el) {
-                  el.inert = true
-                }
-              }}
-              className="fixed -left-[9999px] top-0 h-px w-px overflow-hidden opacity-0 pointer-events-none"
-            >
-              <PaymentElement
-                options={HIDDEN_PAYMENT_ELEMENT_OPTIONS}
-                onLoadError={() => {}}
-              />
-            </div>
-          )}
+          {hiddenPaymentElement && <HiddenPaymentElement />}
         </Elements>
       </StripeContext.Provider>
     </SharedStripeElementsContext.Provider>
+  )
+}
+
+// Automatic address suggestions need a Payment Element in the same Elements
+// group. Only use this when there isn't a visible one.
+export function HiddenPaymentElement() {
+  return (
+    <div
+      aria-hidden="true"
+      ref={(el) => {
+        if (el) {
+          el.inert = true
+        }
+      }}
+      className="fixed -left-[9999px] top-0 h-px w-px overflow-hidden opacity-0 pointer-events-none"
+    >
+      <PaymentElement
+        options={HIDDEN_PAYMENT_ELEMENT_OPTIONS}
+        onLoadError={() => {}}
+      />
+    </div>
   )
 }
 

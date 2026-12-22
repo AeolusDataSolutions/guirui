@@ -1,5 +1,9 @@
 import { canadaStripeProviderId } from "@lib/constants"
-import { loadStripe, type Stripe, type StripeElementsOptions } from "@stripe/stripe-js"
+import {
+  loadStripe,
+  type Stripe,
+  type StripeElementsOptions,
+} from "@stripe/stripe-js"
 
 const stripeKey =
   process.env.NEXT_PUBLIC_STRIPE_KEY ||
@@ -7,15 +11,28 @@ const stripeKey =
 
 const medusaAccountId = process.env.NEXT_PUBLIC_MEDUSA_PAYMENTS_ACCOUNT_ID
 
-const defaultPromise = stripeKey
-  ? loadStripe(
-      stripeKey,
-      medusaAccountId ? { stripeAccount: medusaAccountId } : undefined
-    )
-  : null
+// The test-mode assistant otherwise floats over the address dialog's Save button.
+const developerTools = { assistant: { enabled: false } }
 
-const canadaStripeKey = process.env.NEXT_PUBLIC_STRIPE_CA_KEY
-const canadaPromise = canadaStripeKey ? loadStripe(canadaStripeKey) : null
+// Cache one promise per account and only load the one the page needs.
+// A blocked Stripe script must not reject an unused account's promise.
+function stripeAccount(key?: string, stripeAccount?: string) {
+  let promise: ReturnType<typeof loadStripe> | undefined
+  return {
+    key,
+    get promise() {
+      if (!key) return null
+      promise ??= loadStripe(key, {
+        developerTools,
+        ...(stripeAccount ? { stripeAccount } : {}),
+      }).catch(() => null)
+      return promise
+    },
+  }
+}
+
+const defaultStripe = stripeAccount(stripeKey, medusaAccountId)
+const canadaStripe = stripeAccount(process.env.NEXT_PUBLIC_STRIPE_CA_KEY)
 
 export const STRIPE_APPEARANCE: StripeElementsOptions["appearance"] = {
   theme: "flat",
@@ -41,9 +58,7 @@ export function stripeForProvider(providerId?: string): {
   key: string | undefined
   promise: Promise<Stripe | null> | null
 } {
-  return providerId === canadaStripeProviderId
-    ? { key: canadaStripeKey, promise: canadaPromise }
-    : { key: stripeKey, promise: defaultPromise }
+  return providerId === canadaStripeProviderId ? canadaStripe : defaultStripe
 }
 
 export function stripeForRegion(
@@ -54,9 +69,9 @@ export function stripeForRegion(
     currencyCode?.trim().toLowerCase() === "cad" ||
     countryCode?.trim().toLowerCase() === "ca"
 
-  if (prefersCanada && canadaPromise) {
-    return canadaPromise
+  if (prefersCanada && canadaStripe.promise) {
+    return canadaStripe.promise
   }
 
-  return defaultPromise ?? canadaPromise
+  return defaultStripe.promise ?? canadaStripe.promise
 }
