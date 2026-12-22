@@ -1,13 +1,9 @@
-import { Disclosure } from "@headlessui/react"
-import { clx } from "@modules/common/components/ui"
-import { useEffect } from "react"
-
-import useToggleState from "@lib/hooks/use-toggle-state"
+import { useEffect, useState } from "react"
 import { useFormStatus } from "react-dom"
 
 type AccountInfoProps = {
   label: string
-  currentInfo: string | React.ReactNode
+  currentInfo: React.ReactNode
   isSuccess?: boolean
   isError?: boolean
   errorMessage?: string
@@ -22,120 +18,80 @@ const AccountInfo = ({
   isSuccess,
   isError,
   clearState,
-  errorMessage = "An error occurred, please try again",
+  errorMessage = "We couldn’t save your changes. Please try again.",
   children,
   "data-testid": dataTestid,
 }: AccountInfoProps) => {
-  const { state, close, toggle } = useToggleState()
-
+  const [editing, setEditing] = useState(false)
   const { pending } = useFormStatus()
 
-  const handleToggle = () => {
-    clearState()
-    setTimeout(() => toggle(), 100)
-  }
-
   useEffect(() => {
-    if (isSuccess) {
-      close()
-    }
-  }, [isSuccess, close])
+    if (isSuccess) setEditing(false)
+  }, [isSuccess])
 
   return (
     <div className="text-sm" data-testid={dataTestid}>
       <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1 [overflow-wrap:anywhere]">
           <span className="label-eyebrow">{label}</span>
-          <div className="flex items-center flex-1 basis-0 justify-start gap-x-4 text-ink">
-            {typeof currentInfo === "string" ? (
-              <span className="font-medium text-ink" data-testid="current-info">
-                {currentInfo}
-              </span>
-            ) : (
-              currentInfo
-            )}
-          </div>
+          {typeof currentInfo === "string" ? (
+            <span className="font-medium text-ink" data-testid="current-info">
+              {currentInfo}
+            </span>
+          ) : (
+            currentInfo
+          )}
         </div>
-        <div>
-          <button
-            className="btn-secondary px-4 py-2 min-w-[92px] text-[11px]"
-            onClick={handleToggle}
-            type={state ? "reset" : "button"}
-            data-testid="edit-button"
-            data-active={state}
-          >
-            {state ? "Cancel" : "Edit"}
-          </button>
-        </div>
+        <button
+          className="btn-secondary shrink-0 px-4 py-2 min-w-[92px] text-[11px]"
+          onClick={() => {
+            clearState()
+            setEditing(!editing)
+          }}
+          type={editing ? "reset" : "button"}
+          aria-expanded={editing}
+          disabled={pending}
+          data-testid="edit-button"
+          data-active={editing}
+        >
+          {editing ? "Cancel" : "Edit"}
+        </button>
       </div>
 
-      {/* Success state */}
-      <Disclosure>
-        <Disclosure.Panel
-          static
-          className={clx(
-            "transition-[max-height,opacity] duration-300 ease-in-out overflow-hidden",
-            {
-              "max-h-[1000px] opacity-100": isSuccess,
-              "max-h-0 opacity-0": !isSuccess,
-            }
-          )}
+      {isSuccess && (
+        <p
+          role="status"
+          className="bg-paper-deep font-sans text-xs px-3 py-2.5 my-3 text-ink"
           data-testid="success-message"
         >
-          <div className="bg-paper-deep font-sans text-xs px-3 py-2.5 my-3 text-ink">
-            <span>{label} updated succesfully</span>
-          </div>
-        </Disclosure.Panel>
-      </Disclosure>
+          {label} updated successfully.
+        </p>
+      )}
 
-      {/* Error state  */}
-      <Disclosure>
-        <Disclosure.Panel
-          static
-          className={clx(
-            "transition-[max-height,opacity] duration-300 ease-in-out overflow-hidden",
-            {
-              "max-h-[1000px] opacity-100": isError,
-              "max-h-0 opacity-0": !isError,
-            }
+      {editing && (
+        <div className="flex flex-col gap-y-3 py-4 mt-2 border-t border-mist">
+          {children}
+          {isError && (
+            <p
+              role="alert"
+              className="bg-ember/10 border border-ember/30 text-ember font-sans text-xs px-3 py-2.5"
+              data-testid="error-message"
+            >
+              {errorMessage}
+            </p>
           )}
-          data-testid="error-message"
-        >
-          <div
-            role="alert"
-            className="bg-ember/10 border border-ember/30 text-ember font-sans text-xs px-3 py-2.5 my-3"
-          >
-            <span>{errorMessage}</span>
+          <div className="flex items-center justify-end mt-2">
+            <button
+              disabled={pending}
+              className="btn-ink w-full small:w-auto"
+              type="submit"
+              data-testid="save-button"
+            >
+              {pending ? "Saving…" : "Save changes"}
+            </button>
           </div>
-        </Disclosure.Panel>
-      </Disclosure>
-
-      <Disclosure>
-        <Disclosure.Panel
-          static
-          className={clx(
-            "transition-[max-height,opacity] duration-300 ease-in-out overflow-visible",
-            {
-              "max-h-[1000px] opacity-100": state,
-              "max-h-0 opacity-0": !state,
-            }
-          )}
-        >
-          <div className="flex flex-col gap-y-3 py-4 mt-2 border-t border-mist">
-            <div>{children}</div>
-            <div className="flex items-center justify-end mt-2">
-              <button
-                disabled={pending}
-                className="btn-ink w-full small:w-auto"
-                type="submit"
-                data-testid="save-button"
-              >
-                {pending ? "Saving…" : "Save changes"}
-              </button>
-            </div>
-          </div>
-        </Disclosure.Panel>
-      </Disclosure>
+        </div>
+      )}
     </div>
   )
 }

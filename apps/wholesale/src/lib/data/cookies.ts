@@ -1,6 +1,7 @@
 "use server"
 
 import "server-only"
+import { serverCookieOptions } from "@/lib/util/cookie-policy"
 
 import {
   ATTRIBUTION_COOKIE,
@@ -66,20 +67,13 @@ export const getCacheOptions = async (
 export const setAuthToken = async (token: string) => {
   const cookies = await nextCookies()
 
-  cookies.set(WHOLESALE_JWT_COOKIE, token, {
-    maxAge: 60 * 60 * 24 * 7,
-    httpOnly: true,
-    // Not strict: the catalog needs sign-in, and strict would sign a buyer out
-    // of any product link opened from an email.
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-  })
+  cookies.set(WHOLESALE_JWT_COOKIE, token, serverCookieOptions("account"))
 }
 
 export const removeAuthToken = async () => {
   const cookies = await nextCookies()
 
-  cookies.delete(WHOLESALE_JWT_COOKIE)
+  cookies.set(WHOLESALE_JWT_COOKIE, "", serverCookieOptions("clear"))
 }
 
 export const getCartId = async () => {
@@ -91,20 +85,13 @@ export const getCartId = async () => {
 export const setCartId = async (cartId: string) => {
   const cookies = await nextCookies()
 
-  cookies.set(WHOLESALE_CART_COOKIE, cartId, {
-    maxAge: 60 * 60 * 24 * 7,
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-  })
+  cookies.set(WHOLESALE_CART_COOKIE, cartId, serverCookieOptions("account"))
 }
 
 export const removeCartId = async () => {
   const cookies = await nextCookies()
 
-  cookies.set(WHOLESALE_CART_COOKIE, "", {
-    maxAge: -1,
-  })
+  cookies.set(WHOLESALE_CART_COOKIE, "", serverCookieOptions("clear"))
 }
 
 export const getLandingAttribution = async (): Promise<LandingAttribution | null> => {

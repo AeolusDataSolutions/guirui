@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const {
   fetchMock,
+  fillPostPurchaseName,
   setAuthToken,
   getCacheTag,
   transferCart,
@@ -12,6 +13,7 @@ const {
   retrieveOrderSubscription,
 } = vi.hoisted(() => ({
   fetchMock: vi.fn(),
+  fillPostPurchaseName: vi.fn(),
   setAuthToken: vi.fn(),
   getCacheTag: vi.fn(),
   transferCart: vi.fn(),
@@ -25,6 +27,7 @@ const {
 vi.mock("server-only", () => ({}))
 vi.mock("@lib/config", () => ({ sdk: { client: { fetch: fetchMock } } }))
 vi.mock("./cookies", () => ({ getCacheTag, setAuthToken }))
+vi.mock("./profile-name", () => ({ fillPostPurchaseName }))
 vi.mock("./customer", () => ({ transferCart }))
 vi.mock("./orders", () => ({ retrieveOrder }))
 vi.mock("./subscriptions", () => ({ retrieveOrderSubscription }))
@@ -378,6 +381,7 @@ describe("order-bound subscription sign-in", () => {
       }
     )
     expect(setAuthToken).toHaveBeenCalledWith("customer_token")
+    expect(fillPostPurchaseName).toHaveBeenCalledWith("customer_token", "order_1")
     expect(retrieveOrderSubscription).toHaveBeenCalledWith({
       displayId: 42,
       orderCode: null,
@@ -388,6 +392,13 @@ describe("order-bound subscription sign-in", () => {
     )
     expect(redirect).toHaveBeenCalledWith("/ca/account/subscriptions/sub_9")
     expect(transferCart).not.toHaveBeenCalled()
+  })
+
+  it("leaves the profile alone when code verification fails", async () => {
+    retrieveOrder.mockResolvedValue(order)
+    fetchMock.mockRejectedValue(new Error("Wrong code"))
+    await verifySubscriptionSignInForOrder(null, orderForm())
+    expect(fillPostPurchaseName).not.toHaveBeenCalled()
   })
 
   it("falls back to the localized list path when no subscription is found", async () => {

@@ -1,3 +1,4 @@
+import { logCommerceFailure } from "@lib/util/medusa-error"
 import { retrieveCart } from "@lib/data/cart"
 import { getPendingReferralCode } from "@lib/data/referral"
 import { retrieveCustomer } from "@lib/data/customer"
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 
 export default async function Cart() {
   const cart = await retrieveCart().catch((error) => {
-    console.error(error)
+    logCommerceFailure("cart", error)
     return notFound()
   })
 

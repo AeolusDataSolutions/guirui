@@ -9,7 +9,10 @@ function stripeAccount(key?: string) {
     key,
     get promise() {
       if (!key) return null
-      promise ??= loadStripe(key)
+      // The test-mode assistant overlays the submit button on narrow phones.
+      promise ??= loadStripe(key, {
+        developerTools: { assistant: { enabled: false } },
+      })
       return promise
     },
   }

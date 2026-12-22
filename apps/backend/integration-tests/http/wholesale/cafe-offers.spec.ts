@@ -204,6 +204,42 @@ medusaIntegrationTestRunner({
       expect((await failure(api.post("/admin/cafe-offers", { cafes: [] }, adminHeaders))).status).toBe(400)
     })
 
+    it("makes links with the outreach token, which opens nothing else", async () => {
+      const token = "outreach-test-token-0123456789-abcdefghij"
+      const previous = process.env.CAFE_OFFER_API_TOKEN
+      const bearer = (value: string) => ({ headers: { authorization: `Bearer ${value}` } })
+      const body = {
+        cafes: [{ external_id: "crm-spark", country: "ca", business_name: "Spark Test", email: "hi@spark.example.com" }],
+      }
+      try {
+        delete process.env.CAFE_OFFER_API_TOKEN
+        // Closed while no token is configured, even for an admin.
+        expect((await failure(api.post("/outreach/cafe-offers", body, bearer(token)))).status).toBe(401)
+        expect((await failure(api.post("/outreach/cafe-offers", body, adminHeaders))).status).toBe(401)
+
+        process.env.CAFE_OFFER_API_TOKEN = token
+        expect((await failure(api.post("/outreach/cafe-offers", body, bearer(`${token}x`)))).status).toBe(401)
+
+        const { status, data } = await api.post("/outreach/cafe-offers", body, bearer(token))
+        expect(status).toBe(201)
+        expect(data.offers).toEqual([
+          expect.objectContaining({ external_id: "crm-spark", status: "created", country: "ca" }),
+        ])
+        expect(data.offers[0].url).toMatch(/^http:\/\/localhost:8001\/ca\/apply\/[A-Za-z0-9_-]{16}$/)
+
+        const listed = (await api.get("/outreach/cafe-offers?external_id=crm-spark", bearer(token))).data
+        expect(listed.offers).toEqual([expect.objectContaining({ status: "open", has_code: false })])
+        expect(listed.offers[0]).not.toHaveProperty("email")
+        expect(listed.offers[0]).not.toHaveProperty("token")
+
+        // The token is not an admin credential.
+        expect((await failure(api.get("/admin/cafe-offers", bearer(token)))).status).toBe(401)
+      } finally {
+        if (previous === undefined) delete process.env.CAFE_OFFER_API_TOKEN
+        else process.env.CAFE_OFFER_API_TOKEN = previous
+      }
+    })
+
     it("returns the business details for an open link but never the email", async () => {
       const [maple] = await offers().listCafeOffers({ external_id: "crm-maple" })
       const { status, data } = await api.get(

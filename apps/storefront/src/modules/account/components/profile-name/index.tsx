@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useActionState } from "react";
+import React, { useEffect, useActionState } from "react"
 
 import Input from "@modules/common/components/input"
 
@@ -9,7 +9,7 @@ import { HttpTypes } from "@medusajs/types"
 import { updateCustomer } from "@lib/data/customer"
 
 type MyInformationProps = {
-  customer: HttpTypes.StoreCustomer
+  customer: Partial<Pick<HttpTypes.StoreCustomer, "first_name" | "last_name">>
 }
 
 const ProfileName: React.FC<MyInformationProps> = ({ customer }) => {
@@ -49,7 +49,10 @@ const ProfileName: React.FC<MyInformationProps> = ({ customer }) => {
     <form action={formAction} className="w-full overflow-visible">
       <AccountInfo
         label="Name"
-        currentInfo={`${customer.first_name} ${customer.last_name}`}
+        currentInfo={
+          [customer.first_name, customer.last_name].filter(Boolean).join(" ").trim() ||
+          "No name added"
+        }
         isSuccess={successState}
         isError={!!state?.error}
         clearState={clearState}
@@ -59,6 +62,7 @@ const ProfileName: React.FC<MyInformationProps> = ({ customer }) => {
           <Input
             label="First name"
             name="first_name"
+            autoComplete="given-name"
             required
             defaultValue={customer.first_name ?? ""}
             data-testid="first-name-input"
@@ -66,6 +70,7 @@ const ProfileName: React.FC<MyInformationProps> = ({ customer }) => {
           <Input
             label="Last name"
             name="last_name"
+            autoComplete="family-name"
             required
             defaultValue={customer.last_name ?? ""}
             data-testid="last-name-input"

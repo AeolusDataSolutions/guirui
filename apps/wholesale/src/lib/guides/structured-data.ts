@@ -15,7 +15,7 @@ export function guideArticleJsonLd(
     description: guide.dek,
     image: [`${trimEnd(opts.siteUrl)}/${trimStart(guide.hero.src)}`],
     datePublished: guide.publishedAt,
-    dateModified: guide.publishedAt,
+    dateModified: guide.updatedAt,
     author: org,
     publisher: org,
     mainEntityOfPage: { "@type": "WebPage", "@id": opts.pageUrl },

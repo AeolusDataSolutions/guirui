@@ -1,5 +1,6 @@
 "use client"
 
+import { logCommerceFailure } from "@lib/util/medusa-error"
 import { ChevronDownMini } from "@medusajs/icons"
 import { sdk } from "@lib/config"
 import { HttpTypes } from "@medusajs/types"
@@ -34,7 +35,7 @@ const OptionsPicker = ({
           setOptions(response.product_options)
         }
       } catch (error) {
-        console.error("Failed to fetch product options", error)
+        logCommerceFailure("productOptions", error)
       }
     }
 

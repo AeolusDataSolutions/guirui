@@ -30,6 +30,17 @@ describe("storefront sitemap", () => {
     ])
   })
 
+  it("dates editorial pages from the content in both regions", async () => {
+    const entries = await sitemap()
+    for (const region of ["us", "ca"]) {
+      const lastModified = (path: string) =>
+        entries.find((e) => e.url === `https://guiruimatcha.com/${region}/${path}`)?.lastModified
+      expect(lastModified("brew/iced-hojicha-latte")).toEqual(new Date("2026-12-14"))
+      expect(lastModified("journal/guizhou-matcha-old-tea-province")).toEqual(new Date("2026-12-07"))
+      expect(lastModified("contact")).toBeUndefined()
+    }
+  })
+
   it("emits regional URLs with hreflang alternates, faq, contact, and refill pages", async () => {
     const entries = await sitemap()
     const urls = entries.map((entry) => entry.url)

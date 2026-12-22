@@ -23,6 +23,14 @@ const BREW_IDS = [
   "iced-hojicha-latte",
   "tools",
 ]
+it("keeps branded search titles concise and unique across the journal", () => {
+  const titles = JOURNAL_ARTICLES.map((a) => `${a.metaTitle} | Guirui Matcha`)
+  assert.equal(new Set(titles).size, titles.length)
+  for (const title of titles) {
+    assert.ok(title.length >= 30 && title.length <= 60, title)
+  }
+})
+
 const slugs = JOURNAL_ARTICLES.map((a) => a.slug)
 const glossaryIds = GLOSSARY_TERMS.map((g) => g.id)
 
@@ -149,6 +157,8 @@ describe("JOURNAL_ARTICLES", () => {
       })
 
       it("uses .webp images that exist on disk with alt text", () => {
+        const card = article.hero.src.replace("/journal/", "/journal/cards/").replace(".webp", ".avif")
+        assert.ok(existsSync(join(publicDir, card)), card)
         const images = [
           article.hero,
           ...article.blocks.filter(
