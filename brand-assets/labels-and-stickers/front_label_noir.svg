@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 61 81" width="61mm" height="81mm">
+  <defs>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .border-outer { fill: none; stroke: #FFFFFF; stroke-width: 0.35; }
+      .border-inner { fill: none; stroke: #444444; stroke-width: 0.15; }
+      .dieline { fill: none; stroke: #E63946; stroke-width: 0.3; stroke-dasharray: 1, 0.8; }
+      .safe-guide { fill: none; stroke: #457B9D; stroke-width: 0.2; stroke-dasharray: 0.6, 0.6; }
+      .brand-sub { font-family: 'Helvetica Neue', 'Arial', sans-serif; font-size: 1.8px; font-weight: 700; fill: #FFFFFF; letter-spacing: 0.6px; text-anchor: middle; text-transform: uppercase; }
+      .title-en { font-family: 'Helvetica Neue', 'Arial', sans-serif; font-size: 3.2px; font-weight: 800; fill: #FFFFFF; letter-spacing: 0.3px; text-anchor: middle; }
+      .title-fr { font-family: 'Helvetica Neue', 'Arial', sans-serif; font-size: 2.2px; font-weight: 600; fill: #CCCCCC; letter-spacing: 0.2px; text-anchor: middle; }
+      .grade-pill-bg { fill: #FFFFFF; }
+      .grade-pill-text { font-family: 'Helvetica Neue', 'Arial', sans-serif; font-size: 1.5px; font-weight: 700; fill: #000000; letter-spacing: 0.3px; text-anchor: middle; text-transform: uppercase; }
+      .badge-text { font-family: 'Helvetica Neue', 'Arial', sans-serif; font-size: 1.45px; font-weight: 500; fill: #AAAAAA; text-anchor: middle; letter-spacing: 0.2px; }
+      .origin-text { font-family: 'Helvetica Neue', 'Arial', sans-serif; font-size: 1.65px; font-weight: 700; fill: #FFFFFF; text-anchor: middle; letter-spacing: 0.3px; text-transform: uppercase; }
+      .net-wt { font-family: 'Helvetica Neue', 'Arial', sans-serif; font-size: 2.7px; font-weight: 800; fill: #FFFFFF; letter-spacing: 0.3px; text-anchor: middle; }
+      .chinese-char { font-family: 'Songti SC', 'SimSun', 'Noto Serif CJK SC', serif; font-size: 7.5px; fill: #FFFFFF; text-anchor: middle; font-weight: bold; }
+    </style>
+  </defs>
+
+  <!-- Full Bleed White Canvas (61mm x 81mm) -->
+  <rect class="bg" x="0" y="0" width="61" height="81" style="fill:#000000;" />
+
+  <!-- Clean Architectural Framing (within 49mm x 69mm safe area) -->
+  <rect class="border-outer" x="6" y="6" width="49" height="69" rx="1.5" />
+  <rect class="border-inner" x="7" y="7" width="47" height="67" rx="1.0" />
+
+  <!-- BRAND MONOGRAM / EMBLEM -->
+  <g transform="translate(30.5, 14.5)">
+    <circle cx="0" cy="0" r="4.6" fill="none" stroke="#FFFFFF" stroke-width="0.35" />
+    <path d="M-2.2,2 C-2.5,-1.5 0,-3.8 2.2,-3.5 C2.5,0 0,3.8 -2.2,2 Z" fill="#FFFFFF" />
+    <path d="M-0.8,0.5 C0,-0.5 1,-2.2 1.8,-2.6" fill="none" stroke="#FFFFFF" stroke-width="0.25" />
+  </g>
+
+  <!-- BRAND NAME -->
+  <text x="30.5" y="23.8" class="brand-sub">EASTERLIES</text>
+  <line x1="21" y1="25.5" x2="40" y2="25.5" stroke="#FFFFFF" stroke-width="0.25" />
+
+  <!-- COMMON NAME / STATEMENT OF IDENTITY (MANDATORY BILINGUAL EN/FR) -->
+  <text x="30.5" y="31.2" class="title-en">PURE MATCHA</text>
+  <text x="30.5" y="34.8" class="title-en">GREEN TEA POWDER</text>
+  <text x="30.5" y="38.3" class="title-fr">POUDRE DE THÉ VERT MATCHA PUR</text>
+
+  <!-- GRADE BADGE -->
+  <g transform="translate(30.5, 43.5)">
+    <rect class="grade-pill-bg" x="-16.5" y="-2" width="33" height="4" rx="0.6" />
+    <text x="0" y="0.8" class="grade-pill-text">PREMIUM FIRST GRADE • CATÉGORIE 1</text>
+  </g>
+
+  <!-- CHINESE TRADITIONAL MARK & PROCESS SPECIFICATION -->
+  <text x="30.5" y="52" class="chinese-char">抹茶</text>
+  <text x="30.5" y="56.8" class="badge-text">SHADE-GROWN • STEAMED • ULTRA-FINE (14 μm)</text>
+
+  <!-- REGIONAL ORIGIN (GUIZHOU MOUNTAINS) -->
+  <text x="30.5" y="61.2" class="origin-text">GUIZHOU HIGH-MOUNTAIN ORIGIN</text>
+  <text x="30.5" y="63.6" class="badge-text" font-size="1.25px">ORIGINE DES HAUTES MONTAGNES DU GUIZHOU</text>
+
+  <!-- MANDATORY NET QUANTITY (BOTTOM 30% OF PDP) -->
+  <line x1="16" y1="67.2" x2="45" y2="67.2" stroke="#FFFFFF" stroke-width="0.25" />
+  <text x="30.5" y="71.8" class="net-wt">NET WT 0.53 OZ (15 g)</text>
+
+  <!-- Prepress Guides (Toggled for inspection) -->
+  <rect id="trim-front" class="dieline" x="3" y="3" width="55" height="75" rx="2.5" />
+  <rect id="safe-front" class="safe-guide" x="6" y="6" width="49" height="69" rx="1.5" />
+</svg>

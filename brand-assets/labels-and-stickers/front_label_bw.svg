@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 61 81" width="61mm" height="81mm">
+  <defs>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .border-outer { fill: none; stroke: #000000; stroke-width: 0.35; }
+      .border-inner { fill: none; stroke: #000000; stroke-width: 0.15; }
+      .dieline { fill: none; stroke: #E63946; stroke-width: 0.3; stroke-dasharray: 1, 0.8; }
+      .safe-guide { fill: none; stroke: #457B9D; stroke-width: 0.2; stroke-dasharray: 0.6, 0.6; }
+      
+      .brand-title { font-family: 'Helvetica Neue', 'Arial', Helvetica, sans-serif; font-size: 2.6px; font-weight: 800; fill: #000000; letter-spacing: 0.8px; text-anchor: middle; text-transform: uppercase; }
+      .brand-sub { font-family: 'Helvetica Neue', 'Arial', Helvetica, sans-serif; font-size: 1.3px; font-weight: 600; fill: #444444; letter-spacing: 0.4px; text-anchor: middle; text-transform: uppercase; }
+      
+      .title-en { font-family: 'Helvetica Neue', 'Arial', Helvetica, sans-serif; font-size: 3.3px; font-weight: 800; fill: #000000; letter-spacing: 0.3px; text-anchor: middle; }
+      .title-fr { font-family: 'Helvetica Neue', 'Arial', Helvetica, sans-serif; font-size: 2.2px; font-weight: 600; fill: #222222; letter-spacing: 0.2px; text-anchor: middle; }
+      
+      .grade-box { fill: #000000; }
+      .grade-text { font-family: 'Helvetica Neue', 'Arial', Helvetica, sans-serif; font-size: 1.5px; font-weight: 700; fill: #FFFFFF; letter-spacing: 0.3px; text-anchor: middle; text-transform: uppercase; }
+      
+      .chinese-char { font-family: 'Songti SC', 'SimSun', 'Noto Serif CJK SC', serif; font-size: 7.2px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .spec-text { font-family: 'Helvetica Neue', 'Arial', Helvetica, sans-serif; font-size: 1.4px; font-weight: 600; fill: #333333; text-anchor: middle; letter-spacing: 0.2px; }
+      
+      .origin-title { font-family: 'Helvetica Neue', 'Arial', Helvetica, sans-serif; font-size: 1.65px; font-weight: 700; fill: #000000; text-anchor: middle; letter-spacing: 0.25px; text-transform: uppercase; }
+      .origin-sub { font-family: 'Helvetica Neue', 'Arial', Helvetica, sans-serif; font-size: 1.3px; font-weight: 500; fill: #555555; text-anchor: middle; letter-spacing: 0.15px; }
+      
+      .net-wt-val { font-family: 'Helvetica Neue', 'Arial', Helvetica, sans-serif; font-size: 2.8px; font-weight: 800; fill: #000000; letter-spacing: 0.3px; text-anchor: middle; }
+      .net-wt-desc { font-family: 'Helvetica Neue', 'Arial', Helvetica, sans-serif; font-size: 1.2px; font-weight: 600; fill: #444444; text-anchor: middle; letter-spacing: 0.2px; text-transform: uppercase; }
+    </style>
+  </defs>
+
+  <!-- Full Bleed White Canvas (61mm x 81mm) -->
+  <rect class="bg" x="0" y="0" width="61" height="81" />
+
+  <!-- Standard Double-Rule Border Framing (Safe Margin 49mm x 69mm) -->
+  <rect class="border-outer" x="6" y="6" width="49" height="69" rx="1.5" />
+  <rect class="border-inner" x="7" y="7" width="47" height="67" rx="1.0" />
+
+  <!-- 1. BRAND HEADER (PURE TYPOGRAPHY, NO GRAPHIC LOGO) -->
+  <text x="30.5" y="13.5" class="brand-title">EASTERLIES</text>
+  <text x="30.5" y="16.0" class="brand-sub">TEA IMPORTERS &amp; PURVEYORS</text>
+  <line x1="18" y1="18.5" x2="43" y2="18.5" stroke="#000000" stroke-width="0.3" />
+
+  <!-- 2. MANDATORY STATEMENT OF IDENTITY (BILINGUAL US FDA & CANADA CFIA) -->
+  <text x="30.5" y="25.5" class="title-en">PURE MATCHA</text>
+  <text x="30.5" y="29.2" class="title-en">GREEN TEA POWDER</text>
+  <text x="30.5" y="33.0" class="title-fr">POUDRE DE THÉ VERT MATCHA PUR</text>
+
+  <!-- 3. GRADE & QUALITY CLASSIFICATION -->
+  <g transform="translate(30.5, 38.5)">
+    <rect class="grade-box" x="-17" y="-2" width="34" height="4" rx="0.5" />
+    <text x="0" y="0.8" class="grade-text">PREMIUM FIRST GRADE • CATÉGORIE 1</text>
+  </g>
+
+  <!-- 4. AUTHENTIC TEA IDENTIFIER & MILLING STANDARD -->
+  <text x="30.5" y="47.5" class="chinese-char">抹茶</text>
+  <text x="30.5" y="52.0" class="spec-text">SHADE-GROWN • STEAMED • ULTRA-FINE (14 μm)</text>
+  <text x="30.5" y="54.2" class="origin-sub">CULTIVÉ À L'OMBRE • CAMELLIA SINENSIS</text>
+
+  <line x1="20" y1="56.8" x2="41" y2="56.8" stroke="#000000" stroke-width="0.2" />
+
+  <!-- 5. REGIONAL PROVENANCE -->
+  <text x="30.5" y="61.2" class="origin-title">GUIZHOU HIGH-MOUNTAIN ORIGIN</text>
+  <text x="30.5" y="63.5" class="origin-sub">ORIGINE DES HAUTES MONTAGNES DU GUIZHOU</text>
+
+  <!-- 6. MANDATORY NET QUANTITY (LOWER 30% OF PDP - DUAL US & CANADIAN UNITS) -->
+  <line x1="14" y1="66.5" x2="47" y2="66.5" stroke="#000000" stroke-width="0.3" />
+  <text x="30.5" y="70.8" class="net-wt-val">NET WT 0.53 OZ (15 g)</text>
+  <text x="30.5" y="72.8" class="net-wt-desc">POIDS NET 15 g</text>
+
+  <!-- Prepress Guides (Toggled for inspection) -->
+  <rect id="trim-front" class="dieline" x="3" y="3" width="55" height="75" rx="2.5" />
+  <rect id="safe-front" class="safe-guide" x="6" y="6" width="49" height="69" rx="1.5" />
+</svg>
