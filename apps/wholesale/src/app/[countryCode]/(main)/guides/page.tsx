@@ -77,14 +77,22 @@ export default function WholesaleGuidesPage() {
                 className="group flex h-full flex-col"
               >
                 <div className="relative aspect-[16/9] w-full bg-paper-deep">
-                  <Image
-                    src={guide.hero.src}
-                    alt={guide.hero.alt}
-                    fill
-                    priority={index < 3}
-                    sizes="(min-width: 1024px) 33vw, 100vw"
-                    className="object-cover"
-                  />
+                  <picture>
+                    <source
+                      media="(max-width: 767px)"
+                      type="image/avif"
+                      srcSet={guide.hero.src.replace("/guides/", "/guides/cards/").replace(".webp", ".avif")}
+                    />
+                    <Image
+                      src={guide.hero.src}
+                      alt={guide.hero.alt}
+                      fill
+                      loading={index === 0 ? "eager" : "lazy"}
+                      fetchPriority={index === 0 ? "high" : "low"}
+                      sizes="(min-width: 1024px) 33vw, 100vw"
+                      className="object-cover"
+                    />
+                  </picture>
                 </div>
                 <div className="flex flex-1 flex-col gap-2 pt-4">
                   <h2 className="font-serif text-xl text-ink group-hover:underline group-hover:underline-offset-4">

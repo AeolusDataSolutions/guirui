@@ -4,7 +4,6 @@ import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
 /** An invited company is approved unreviewed, so these must be filled in. */
 const REQUIRED_FIELDS = [
   "name",
-  "phone",
   "address",
   "city",
   "state",

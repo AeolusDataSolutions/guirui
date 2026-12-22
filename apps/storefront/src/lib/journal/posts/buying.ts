@@ -3,6 +3,7 @@ import type { JournalArticle } from "../types.ts"
 export const BUYING_ARTICLES: JournalArticle[] = [
   {
     slug: "latte-or-ceremonial",
+    metaTitle: "Matcha bowl or latte? How to choose",
     title: "A whisked bowl or a latte?",
     category: "buying",
     eyebrow: "Choosing",
@@ -10,6 +11,7 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Compare single-origin Ceremonial Matcha and Roasted Hojicha for usucha, iced water, and creamy milk lattes with exact brewing specs.",
     publishedAt: "2026-11-16",
+    updatedAt: "2026-12-12",
     readMinutes: 5,
     hero: {
       src: "/images/journal/latte-or-ceremonial.webp",
@@ -90,6 +92,7 @@ export const BUYING_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "how-to-store-matcha-for-freshness",
+    metaTitle: "How to store matcha after opening",
     title: "How to store matcha and how long it stays fresh after opening",
     category: "buying",
     eyebrow: "Storage",
@@ -97,6 +100,7 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Store matcha properly to preserve bright jade colour and sweet aroma: shield from light, oxygen, heat, and moisture, and learn the six-week freshness window.",
     publishedAt: "2026-07-28",
+    updatedAt: "2026-12-12",
     readMinutes: 5,
     hero: {
       src: "/images/journal/how-to-store-matcha-for-freshness.webp",
@@ -178,6 +182,7 @@ export const BUYING_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "matcha-color-myth-bright-green",
+    metaTitle: "Can colour tell you matcha quality?",
     title: "The color myth: why neon green does not always mean better matcha",
     category: "buying",
     eyebrow: "Myths",
@@ -185,6 +190,7 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Uncover the matcha colour myth: why cultivar genetics and natural shading create varied jade tones, and why bright colour alone never proves cup quality.",
     publishedAt: "2026-07-12",
+    updatedAt: "2026-12-15",
     readMinutes: 5,
     hero: {
       src: "/images/journal/matcha-color-myth-bright-green.webp",
@@ -260,6 +266,7 @@ export const BUYING_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "why-matcha-is-expensive-and-global-shortage",
+    metaTitle: "Why matcha costs so much",
     title: "Why matcha is expensive and why global supply stays tight",
     category: "buying",
     eyebrow: "Industry",
@@ -267,6 +274,7 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Understand why real matcha costs more than loose green tea and why global matcha supply is tight: once-a-year spring buds, shading, and careful milling.",
     publishedAt: "2026-07-04",
+    updatedAt: "2026-12-15",
     readMinutes: 5,
     hero: {
       src: "/images/journal/why-matcha-is-expensive-and-global-shortage.webp",
@@ -338,6 +346,7 @@ export const BUYING_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "how-to-buy-quality-matcha-us-canada",
+    metaTitle: "Buying matcha in the US and Canada",
     title: "How to buy quality matcha in the United States and Canada",
     category: "buying",
     eyebrow: "Buying Guide",
@@ -345,7 +354,7 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Choosing matcha in the US or Canada? Compare tins for usucha, koicha, and lattes, then check ingredients, pack size, origin, and delivery terms.",
     publishedAt: "2026-06-26",
-    updatedAt: "2026-12-09",
+    updatedAt: "2026-12-15",
     readMinutes: 5,
     hero: {
       src: "/images/journal/how-to-buy-quality-matcha-us-canada.webp",
@@ -436,6 +445,7 @@ export const BUYING_ARTICLES: JournalArticle[] = [
   },
   {
     slug: "refillable-matcha-tins-and-freshness",
+    metaTitle: "Keeping matcha fresh in refillable tins",
     title: "Refillable matcha tins: cutting waste while keeping powder fresh",
     category: "buying",
     eyebrow: "Packaging",
@@ -443,6 +453,7 @@ export const BUYING_ARTICLES: JournalArticle[] = [
     metaDescription:
       "Learn why 30 g refillable matcha tins with foil-sealed refill cartridges keep powder fresher while reducing tin waste for daily matcha drinkers.",
     publishedAt: "2026-01-29",
+    updatedAt: "2026-12-15",
     readMinutes: 5,
     hero: {
       src: "/images/journal/refillable-matcha-tins-and-freshness.webp",

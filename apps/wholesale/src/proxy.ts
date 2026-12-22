@@ -1,4 +1,5 @@
 import { preparePagePolicy } from "../page-policy"
+import { serverCookieOptions, setCacheCookie } from "@/lib/util/cookie-policy"
 import { countryCodeHeader } from "@/i18n/locales"
 import {
   ATTRIBUTION_COOKIE,
@@ -54,7 +55,7 @@ async function getRegionMap(cacheId: string) {
       const json = await response.json()
 
       if (!response.ok) {
-        throw new Error(json.message)
+        throw new Error("Could not load wholesale regions.")
       }
 
       return json
@@ -110,18 +111,6 @@ async function getCountryCode(
   }
 }
 
-async function setCacheId(request: NextRequest, response: NextResponse) {
-  const cacheId = request.nextUrl.searchParams.get("_medusa_cache_id")
-
-  if (cacheId) {
-    return cacheId
-  }
-
-  const newCacheId = crypto.randomUUID()
-  response.cookies.set(WHOLESALE_CACHE_ID_COOKIE, newCacheId, { maxAge: 60 * 60 * 24 })
-  return newCacheId
-}
-
 /**
  * Middleware to handle region selection and cache id.
  */
@@ -137,7 +126,7 @@ export async function proxy(request: NextRequest) {
   let response = NextResponse.redirect(redirectUrl, 307)
 
   // Set a cache id to invalidate the cache for this instance only
-  const cacheId = await setCacheId(request, response)
+  const cacheId = cacheIdCookie?.value || crypto.randomUUID()
 
   const regionMap = await getRegionMap(cacheId)
 
@@ -186,14 +175,14 @@ export async function proxy(request: NextRequest) {
     touch && !skipAttribution
       ? mergeAttribution(existingAttr, touch, hasSignal)
       : { next: existingAttr, changed: false }
-  const setAttrCookie = (res: NextResponse) => {
+  const setResponseCookies = (res: NextResponse) => {
+    if (!cacheIdCookie?.value) setCacheCookie(res, cacheId)
     if (attrResult.changed && attrResult.next) {
-      res.cookies.set(ATTRIBUTION_COOKIE, encodeAttribution(attrResult.next), {
-        path: "/",
-        httpOnly: true,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
-      })
+      res.cookies.set(
+        ATTRIBUTION_COOKIE,
+        encodeAttribution(attrResult.next),
+        serverCookieOptions("session")
+      )
     }
     return res
   }
@@ -215,7 +204,7 @@ export async function proxy(request: NextRequest) {
         307
       )
       signIn.headers.set("Cache-Control", "private, no-store")
-      return setAttrCookie(signIn)
+      return setResponseCookies(signIn)
     }
 
     const requestHeaders = new Headers(request.headers)
@@ -242,12 +231,7 @@ export async function proxy(request: NextRequest) {
         request.url
       )
       const mdResponse = NextResponse.rewrite(markdownUrl, options)
-      if (!cacheIdCookie) {
-        mdResponse.cookies.set(WHOLESALE_CACHE_ID_COOKIE, cacheId, {
-          maxAge: 60 * 60 * 24,
-        })
-      }
-      return setAttrCookie(mdResponse)
+      return setResponseCookies(mdResponse)
     }
 
     const policy = preparePagePolicy(requestHeaders)
@@ -266,12 +250,7 @@ export async function proxy(request: NextRequest) {
       )
     }
     appendVaryAccept(pageResponse.headers)
-    if (!cacheIdCookie) {
-      pageResponse.cookies.set(WHOLESALE_CACHE_ID_COOKIE, cacheId, {
-        maxAge: 60 * 60 * 24,
-      })
-    }
-    return setAttrCookie(pageResponse)
+    return setResponseCookies(pageResponse)
   }
 
   // check if the url is a static asset
@@ -294,10 +273,10 @@ export async function proxy(request: NextRequest) {
   if (cartId && !checkoutStep) {
     redirectUrl = `${redirectUrl}&step=address`
     response = NextResponse.redirect(`${redirectUrl}`, 307)
-    response.cookies.set(WHOLESALE_CART_COOKIE, cartId, { maxAge: 60 * 60 * 24 })
+    response.cookies.set(WHOLESALE_CART_COOKIE, cartId, serverCookieOptions("cartLink"))
   }
 
-  return setAttrCookie(response)
+  return setResponseCookies(response)
 }
 
 export const config = {

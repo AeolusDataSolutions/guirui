@@ -19,7 +19,7 @@ export async function generateMetadata(props: {
   params: Promise<{ countryCode: string }>
 }): Promise<Metadata> {
   const { countryCode } = await props.params
-  const title = `${brand.name} | Matcha from a UNESCO World Heritage mountain`
+  const title = `Single-origin matcha from Fanjing Mountain | ${brand.name}`
   return {
     title,
     description: HOME_META_DESCRIPTION,

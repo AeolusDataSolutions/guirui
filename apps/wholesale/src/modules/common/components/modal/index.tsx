@@ -34,7 +34,10 @@ const Modal = ({
           leaveFrom="opacity-100"
           leaveTo="opacity-0"
         >
-          <div className="fixed inset-0 bg-opacity-75 backdrop-blur-md  h-screen" />
+          <div
+            aria-hidden="true"
+            className="fixed inset-0 bg-opacity-75 backdrop-blur-md  h-screen"
+          />
         </Transition.Child>
 
         <div className="fixed inset-0 overflow-y-auto">
@@ -83,14 +86,20 @@ const Title: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { close } = useModal()
 
   return (
-    <Dialog.Title className="flex items-center justify-between">
-      <div className="font-serif text-storefront-mobile-heading tracking-[-0.02em]">{children}</div>
-      <div>
-        <button onClick={close} data-testid="close-modal-button">
-          <X size={20} />
-        </button>
-      </div>
-    </Dialog.Title>
+    <div className="flex items-center justify-between gap-4">
+      <Dialog.Title className="font-serif text-storefront-mobile-heading tracking-[-0.02em]">
+        {children}
+      </Dialog.Title>
+      <button
+        type="button"
+        aria-label="Close dialog"
+        className="nav-icon"
+        onClick={close}
+        data-testid="close-modal-button"
+      >
+        <X size={20} />
+      </button>
+    </div>
   )
 }
 

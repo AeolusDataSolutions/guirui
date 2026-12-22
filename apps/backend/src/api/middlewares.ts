@@ -53,6 +53,7 @@ import { guardOrderOwner } from './middlewares/guard-order-owner'
 import { scopeOrdersBySalesChannel } from './middlewares/scope-orders-by-sales-channel'
 import { ensureOrderCodeOnRead } from './middlewares/ensure-order-code'
 import { guardPaginationQuery } from './middlewares/guard-pagination-query'
+import { requireOutreachToken } from './middlewares/require-outreach-token'
 
 // The public order code is the only order number shoppers see. Medusa's store
 // order routes only return linked fields that are explicitly allowed.
@@ -156,6 +157,11 @@ const getAuthRateLimitTier = (pathname: string): AuthRateLimitTier | null => {
   ) {
     return 'auth'
   }
+
+  // The outreach token routes take a bearer token; the auth window (20 per 15
+  // minutes per client) caps guesses. The outreach tool sends one request per
+  // batch of up to 500 cafés, so it stays well inside it.
+  if (normalized === '/outreach' || normalized.startsWith('/outreach/')) return 'auth'
 
   // Standing order routes are left out on purpose: they need a signed-in
   // buyer, and the wholesale app calls them from its own server, so a bucket
@@ -335,6 +341,12 @@ export default defineMiddlewares({
     {
       matcher: '/*',
       middlewares: [securityHeadersMiddleware, rateLimitMiddleware, guardPaginationQuery],
+    },
+    {
+      // Café offer links for the outreach tool (LEON-557). Only the
+      // CAFE_OFFER_API_TOKEN bearer token gets in; it opens nothing else.
+      matcher: '/outreach/*',
+      middlewares: [requireOutreachToken],
     },
     {
       method: ['GET'],

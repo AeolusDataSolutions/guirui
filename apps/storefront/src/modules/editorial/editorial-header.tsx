@@ -1,5 +1,6 @@
 import Image from "next/image"
 import React from "react"
+import ResponsiveImage from "./responsive-image"
 
 import { clx } from "@modules/common/components/ui"
 
@@ -7,6 +8,7 @@ type EditorialTitleHeaderProps = {
   title: string
   intro?: React.ReactNode
   image?: string
+  mobileImage?: string
   imageAlt?: string
   imageCaption?: string
   imageAspect?: "wide" | "landscape"
@@ -22,6 +24,7 @@ export function EditorialTitleHeader({
   title,
   intro,
   image,
+  mobileImage,
   imageAlt = "",
   imageCaption,
   imageAspect = "wide",
@@ -59,12 +62,11 @@ export function EditorialTitleHeader({
                   : "aspect-[4/3] small:aspect-[16/9]"
               )}
             >
-              <Image
+              <ResponsiveImage
                 src={image}
+                mobileSrc={mobileImage}
                 alt={imageAlt}
-                fill
                 priority={imagePriority}
-                fetchPriority={imagePriority ? "high" : undefined}
                 sizes="(min-width: 1440px) 1344px, (min-width: 1024px) 92vw, 100vw"
                 className="object-cover object-center"
               />

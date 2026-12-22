@@ -64,7 +64,7 @@ export default function JournalFilter({
       <ul className="grid gap-x-6 gap-y-12 small:grid-cols-3">
         {visible.map((article, index) => (
           <li key={article.slug}>
-            <ArticleCard article={article} priority={index < 3} />
+            <ArticleCard article={article} priority={index === 0} />
           </li>
         ))}
       </ul>
