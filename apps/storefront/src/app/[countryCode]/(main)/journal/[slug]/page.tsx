@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const article = getArticle(slug)
   if (!article) notFound()
 
-  const title = `${article.title} | ${brand.name}`
+  const title = `${article.metaTitle} | ${brand.name}`
   return {
     title,
     description: article.metaDescription,

@@ -15,6 +15,7 @@ import {
   canonicalUrl,
   serializeJsonLd,
 } from "@lib/util/seo"
+import ReferencePageSchema from "@modules/editorial/reference-page-schema"
 import PrepToolsRow from "@modules/brew/components/prep-tools-row"
 import ToolsList from "@modules/brew/components/tools-list"
 import WhiskCare from "@modules/brew/components/whisk-care"
@@ -68,6 +69,7 @@ export default async function BrewToolsPage({
 
   return (
     <>
+      <ReferencePageSchema path="/brew/tools" countryCode={countryCode} />
       <script
         type="application/ld+json"
         // "<" is escaped by serializeJsonLd so the payload cannot close the tag.

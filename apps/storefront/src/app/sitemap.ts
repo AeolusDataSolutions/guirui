@@ -8,8 +8,10 @@ import {
   listSitemapProducts,
 } from "@lib/data/sitemap-entries"
 import { family, isFamilyPageReady } from "@lib/family"
+import { referencePages } from "@lib/journal/reference-pages"
 import { JOURNAL_ARTICLES } from "@lib/journal/articles"
-import { methodPath, PREP_METHOD_ORDER } from "@lib/preparation"
+import { methodPath, PREP_METHOD_ORDER, PREP_METHODS } from "@lib/preparation"
+import { BREW_MODIFIED_AT } from "@lib/preparation/structured-data"
 import { buildAlternates, canonicalUrl } from "@lib/util/seo"
 
 export const revalidate = 3600
@@ -28,13 +30,21 @@ const STATIC_PATHS = [
   "/policies/returns",
   "/policies/shipping",
   "/policies/terms",
-  ...PREP_METHOD_ORDER.map(methodPath),
   "/journal",
   "/glossary",
-  ...JOURNAL_ARTICLES.map((article) => `/journal/${article.slug}`),
   // Listed only once the family's content is filled in (src/lib/family.ts).
   ...(isFamilyPageReady(family) ? ["/family"] : []),
 ] as const
+
+// Content revisions only. Deploying the same content must not advance lastmod.
+const revisions: Partial<Record<string, string>> = {
+  "": "2026-12-20",
+  "/brew": BREW_MODIFIED_AT,
+  ...Object.fromEntries(
+    Object.entries(referencePages).map(([path, page]) => [path, page.dateModified])
+  ),
+  "/journal": JOURNAL_ARTICLES.map((a) => a.updatedAt ?? a.publishedAt).sort().pop(),
+}
 
 const toRegionalItems = (
   path: string,
@@ -64,9 +74,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     listSitemapCategories(),
   ])
 
-  const staticPages: MetadataRoute.Sitemap = STATIC_PATHS.flatMap((path) =>
-    toRegionalItems(path, countries)
-  )
+  const staticPages: MetadataRoute.Sitemap = STATIC_PATHS.flatMap((path) => {
+    const revision = revisions[path]
+    return toRegionalItems(path, countries, revision ? new Date(revision) : undefined)
+  })
 
   const productPages: MetadataRoute.Sitemap = products.flatMap((entry) => {
     return toRegionalItems(
@@ -78,6 +89,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...staticPages,
+    ...PREP_METHOD_ORDER.flatMap((id) =>
+      toRegionalItems(methodPath(id), countries, new Date(PREP_METHODS[id].updatedAt))
+    ),
+    ...JOURNAL_ARTICLES.flatMap((article) =>
+      toRegionalItems(
+        `/journal/${article.slug}`,
+        countries,
+        new Date(article.updatedAt ?? article.publishedAt)
+      )
+    ),
     ...productPages,
     ...collections
       .filter(({ handle }) => !RETIRED_COLLECTIONS.has(handle))
